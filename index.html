@@ -264,7 +264,7 @@ main{padding-block:16px 48px;gap:16px}
 .fchip select{appearance:none;-webkit-appearance:none;border:0;background:none;min-height:0;height:100%;padding:0 18px 0 0;font:inherit;color:inherit;cursor:pointer;width:auto;field-sizing:content;max-width:170px}
 .fchip.on select option{color:var(--ink)}
 label.fchip{padding:0 12px 0 14px}
-label.fchip::after{content:"";position:absolute;right:13px;top:15px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.6}
+label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.6}
 .fchip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .nextc{background:var(--brand);color:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .nx-top{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
@@ -308,6 +308,7 @@ label.fchip::after{content:"";position:absolute;right:13px;top:15px;width:6px;he
 .orow:hover{background:var(--soft)}
 .orow b{display:block;font-weight:600}
 .orow .grow{min-width:0}
+.orow .tm2{display:block}
 .orow svg{color:var(--muted);flex:none}
 .card .orow{border:1px solid var(--line);border-radius:12px}
 .ok{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
@@ -339,14 +340,14 @@ label.fchip::after{content:"";position:absolute;right:13px;top:15px;width:6px;he
 .dbody{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.dhead .chev{transition:none}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tile{background:var(--soft);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile{background:var(--soft);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.tile.side{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.tile.side .lbl{line-height:1.3}
 .lbl{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .tile .lbl{font-size:10.5px}
 .tile b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .tile b a{color:inherit;text-decoration:none}
 .tile .sub{display:block;font-weight:400;font-size:13px;color:var(--muted)}
-.mine{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--good-soft);border-radius:10px;padding:10px 12px}
-.mine.warn{background:var(--warn-soft)}
 .roster{display:flex;flex-direction:column}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .rrow:first-child{border-top:0}
@@ -362,9 +363,16 @@ label.fchip::after{content:"";position:absolute;right:13px;top:15px;width:6px;he
 input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .rleft{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
 .rst{font-size:12.5px;font-weight:600;color:var(--accent)} .rst.warn{color:var(--warn)}
-.tile .dt{display:inline-flex;min-width:48px;padding:5px 8px;background:var(--surface);margin-top:4px}
+.tile .dt{flex:none;min-width:46px;padding:4px 8px;background:var(--surface)}
 .dcard.open .dhead{border-bottom:0}
 .dhead .grow{gap:6px}
+.stand{table-layout:fixed;min-width:680px}
+.stand col{width:36px} .stand col.c-n{width:28px} .stand col.c-t{width:auto} .stand col.c-w{width:70px} .stand col.c-why{width:100px}
+.stand th{overflow:hidden;text-overflow:ellipsis}
+.stand td.tn{max-width:none}
+.btn.person{justify-content:space-between;text-align:left;gap:12px}
+.btn.person > span:first-child{white-space:nowrap}
+.btn.person > span:last-child{text-align:right}
 </style>
 </head>
 <body>
@@ -992,6 +1000,7 @@ const FR = {
 'Favorite players':'Joueurs favoris',
 'Removed from favorites':'Retiré des favoris',
 '{0} added to favorites':'{0} ajouté aux favoris',
+'{0} divisions':'{0} divisions',
 };
 
 /* ============ Utilities ============ */
@@ -1702,7 +1711,7 @@ function liveHtml(ev){
 const tbLine = div => `<div class="hint">${T('Ranking order')}: ${div.tb.map((k, i) => (i + 1) + '. ' + T(TBN[k])).join(' → ')}${div.split === 'tie' ? ' · ' + T('A 1–1 split is a tie (N).') : ''}</div>`;
 function standTable(st, div){
   const showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v;
-  return `<div class="scroll"><table><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Sets')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th><th style="text-align:left">${T('Decided by')}</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="stand"><colgroup><col class="c-n"><col class="c-t"><col><col><col>${showT ? '<col>' : ''}<col><col class="c-w"><col class="c-w"><col class="c-w"><col class="c-why"></colgroup><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Sets')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th><th style="text-align:left">${T('Decided by')}</th></tr></thead><tbody>
    ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''}" data-act="team" data-t="${r.t}"><td class="num">${i + 1}</td><td class="tn">${esc(tName(r.t))}</td><td>${r.mp}</td><td>${r.w}</td><td>${r.l}</td>${showT ? `<td>${r.tie}</td>` : ''}<td><b>${r.mpts}</b></td><td>${r.sw}–${r.sl}</td><td>${sg(r.sw - r.sl)}</td><td>${sg(r.pw - r.pl)}</td><td style="text-align:left" class="small muted">${i && r.mp && r.why && r.why !== div.tb[0] ? esc(T(TBS[r.why])) : ''}</td></tr>`).join('')}
    </tbody></table></div>`;
 }
@@ -1712,7 +1721,8 @@ function standTable(st, div){
 /* ---------- Shared building blocks: info tiles, player links, team rosters ---------- */
 /* Small calendar square: weekday, day, month (same look as the tournament list). */
 const dateBlock = (ts, cls = '') => { const d = new Date(ts); return `<span class="dt ${cls}"><span class="wd">${WDS[LANG][d.getDay()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="m">${MO[LANG][d.getMonth()].replace('.', '')}</span></span>`; };
-const tiles = pairs => `<div class="tiles">${pairs.filter(Boolean).map(([l, v]) => `<div class="tile"><span class="lbl">${l}</span><b>${v}</b></div>`).join('')}</div>`;
+/* Info tiles: label above value; a date square sits to the right of its label so the tile stays as short as the others. */
+const tiles = pairs => `<div class="tiles">${pairs.filter(Boolean).map(([l, v]) => /class="dt/.test(v) ? `<div class="tile side"><span class="lbl">${l}</span>${v}</div>` : `<div class="tile"><span class="lbl">${l}</span><b>${v}</b></div>`).join('')}</div>`;
 function shortFmt(key){ const f = F(key);
   if (f.bestOf && f.n > 1) return T('{0} of {1} · {2} pts', Math.ceil(f.n / 2), f.n, f.pts);
   return f.n === 1 ? T('1 set · {0} pts', f.pts) : T('{0} sets · {1} pts', f.n, f.pts); }
@@ -2037,7 +2047,7 @@ function vMe(){
    <section class="card stack"><h2>${T('Calendar')}</h2><button class="btn" data-act="cal">${T('Add my matches to my calendar')}</button></section>
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Demo: switch person')}</h2>
-    <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn" style="justify-content:space-between" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
+    <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
     <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>`;
 }
 
@@ -2054,7 +2064,7 @@ function evState(ev){ const today = midnight(Date.now());
   if (lastDay(ev) < today) return ['', T('Finished')];
   if (ev.started) return ['acc', T('Started')];
   if (ev.listed === false) return ['', T('Draft')];
-  return ev.regOpen ? ['good', T('Registration open')] : ['warn', T('Registration closed')]; }
+  return ev.regOpen ? ['good', T('Open')] : ['warn', T('Closed')]; }
 function orgRow(e){ const d = new Date(e.start), st = evState(e), n = e.divs.reduce((s, x) => s + x.teams.length, 0), max = e.divs.reduce((s, x) => s + x.max, 0);
   return `<button class="trow" data-act="openConsole" data-ev="${e.id}"><span class="dt"><span class="wd">${WDS[LANG][d.getDay()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="m">${MO[LANG][d.getMonth()].replace('.', '')}</span></span>
    <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${esc(e.city || '—')} · ${T('{0}/{1} teams', n, max)}</span></span><span class="spot ${st[0]}">${st[1]}</span></button>`; }
@@ -2087,18 +2097,18 @@ function manageHome(ev){
   if (has && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span><button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button></div>`;
   h += phase(1, T('Registration'), [
       orow('info', T('Info and dates'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
-      orow('divs', T('Divisions'), ev.divs.map(d => `${esc(d.name)} · ${T(d.level)}`).join(' · ') || T('None'), ev.divs.length > 0),
+      orow('divs', T('Divisions'), ev.divs.length === 1 ? esc(ev.divs[0].name) : ev.divs.length ? T('{0} divisions', ev.divs.length) : T('None'), ev.divs.length > 0),
       orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : ''), total >= 2),
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && total >= 2);
   h += phase(2, T('Pools and schedule'), [
-      orow('format', T('Match format and rules'), esc(fmtName(d0?.fmt || 'f2-21')), true),
-      orow('pools', T('Pools'), ev.divs.map(d => (d.pools.length ? (d.pools.length === 1 ? T('1 pool') : T('{0} pools', d.pools.length)) : T('Not drawn yet')) + ' · ' + (d.drawMode === 'random' ? T('Random draw') : T('Snake draft'))).join(' · '), pools > 0),
+      orow('format', T('Match format and rules'), shortFmt(d0?.fmt || 'f2-21'), true),
+      orow('pools', T('Pools'), pools ? (pools === 1 ? T('1 pool') : T('{0} pools', pools)) : T('Not drawn yet'), pools > 0),
       orow('schedule', T('Schedule and referees'), has ? T('{0} matches · {1} courts', S.matches.filter(m => m.ev === ev.id).length, ev.courts.length) : T('Courts, times, max matches and breaks in a row'), has),
       `<div class="ph-act"><button class="btn ${has ? '' : 'primary'}" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${has ? T('Rebuild schedule') : T('Generate schedule')}</button>${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`].join(''),
     has && !missing);
   h += phase(3, T('Playoffs'), [
-      orow('playoffs', T('Brackets'), ev.divs.map(d => T('{0} per pool to the main bracket', d.adv) + (d.cons && d.consAdv ? ' · ' + T('consolation') : '')).join(' · '), true),
+      orow('playoffs', T('Brackets'), (() => { const d = ev.divs[0]; return d ? T('{0} per pool to the main bracket', d.adv) + (d.cons && d.consAdv ? ' · ' + T('consolation') : '') : T('None'); })(), true),
       ...(ev.started ? [orow('scores', T('Scores'), T('{0} played', S.matches.filter(m => m.ev === ev.id && played(m)).length), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
