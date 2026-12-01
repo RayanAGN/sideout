@@ -5,6 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
+<meta name="sideout-version" content="8.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -378,6 +379,7 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .champ b{font-family:var(--display);font-size:20px}
 .stpin{width:56px!important;flex:none;min-height:0!important;height:36px;border:0!important;background:transparent!important;text-align:center;font-weight:700;font-size:16px;padding:0!important}
 @media print{.top,.evtop,.utabs,.btn,#toast,.fchips,#subhead{display:none!important}body,html{background:#fff!important;color:#000}.card,.tlist,.dcard{border-color:#bbb;box-shadow:none}main{padding:0}}
+.appver{text-align:center;font-size:13px;color:var(--muted);margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -1079,8 +1081,11 @@ const FR = {
 '{0}: {1}':'{0} : {1}',
 '{0}: {1} wins {2}. Thanks for playing!':'{0} : {1} remporte {2}. Merci d’avoir joué!',
 '1 division copied: {1}':'1 division copiée : {1}',
+'Version':'Version',
 };
 
+/* App version shown in the profile. Bump on every published change. */
+const APP_VERSION = '8.1', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2178,7 +2183,8 @@ function vMe(){
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Demo: switch person')}</h2>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
-    <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>`;
+    <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>
+   <p class="appver">Sideout · ${T('Version')} <b class="num">${APP_VERSION}</b> · ${fDate(new Date(APP_DATE + 'T12:00').getTime())}</p>`;
 }
 
 /* ============ Organizer: create in one short form, then manage in 3 phases ============
