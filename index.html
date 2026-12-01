@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.6">
+<meta name="sideout-version" content="8.9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -392,6 +392,44 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
 .sg{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:10px 12px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .sg:first-child{border-top:0} .sg:hover{background:var(--soft)} .sg span{font-size:12.5px;color:var(--muted)}
+.glegend{display:flex;flex-direction:column;gap:8px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}
+.gchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.gchip.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.tdot{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface)}
+.gscroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+.sgrid{display:grid;min-width:max-content}
+.gh{position:sticky;top:0;z-index:2;background:var(--soft);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);text-align:center}
+.gsticky{position:sticky;left:0;z-index:3;background:var(--soft)}
+.gh.gsticky{z-index:4}
+.gtime{font-size:13px;font-weight:700;padding:8px 6px;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
+.gcell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:84px;transition:background .1s}
+.gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
+.gcell.over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-3px}
+.gc{position:relative;height:100%;display:flex;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:8px;transition:opacity .15s}
+.gc.noref{border-color:var(--bad);border-left-color:var(--pc)}
+.gc.done{opacity:.75}
+.gc.dim{opacity:.28}
+.gc.hl{box-shadow:0 0 0 2.5px var(--accent)}
+.gc.hlref{outline:2.5px dashed var(--accent);outline-offset:1px}
+.gc.lifted{opacity:.3}
+.gbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 6px 6px 8px;cursor:pointer}
+.gt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gmeta{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmeta .bad{color:var(--bad)}
+.grip{flex:none;width:26px;border:0;border-right:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:16px;cursor:grab;touch-action:none;border-radius:4px 0 0 4px;-webkit-user-select:none;user-select:none}
+.grip:hover{color:var(--ink)}
+.gc.ghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;opacity:.95;box-shadow:0 12px 28px rgba(0,0,0,.35);transform-origin:0 0;min-height:76px}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+body.holding .gcell{cursor:copy}
+#holdbar{position:fixed;left:0;right:0;bottom:0;z-index:95;background:var(--ink);color:var(--bg);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+#holdbar .hb-row{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;width:100%}
+#holdbar .hb-err{max-width:760px;margin:0 auto;width:100%;background:var(--bad);color:#fff;border-radius:8px;padding:8px 10px;font-weight:600;font-size:13.5px}
+#holdbar .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.stepper{position:relative}
+.stepper input.chg{background:var(--warn-soft)!important;color:var(--ink)}
+.stepper .was{position:absolute;left:0;right:0;top:100%;text-align:center;font-size:11px;color:var(--warn);margin-top:1px}
+.setrow{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -1106,10 +1144,33 @@ const FR = {
 'Light':'Clair',
 'Night':'Nuit',
 'Phone setting':'Selon le téléphone',
+'{0}: solid outline = plays, dashed = referees.':'{0} : contour plein = joue, pointillé = arbitre.',
+'Show all':'Tout afficher',
+'Tap a team to highlight its matches.':'Touchez une équipe pour voir tous ses matchs.',
+'Undo':'Annuler',
+'This match is already played.':'Ce match est déjà joué.',
+'{0} vs {1} is already played there; pick another cell.':'{0} c. {1} est déjà joué à cet endroit; choisissez une autre case.',
+'{0} already plays at {1} ({2}).':'{0} joue déjà à {1} ({2}).',
+'The playoffs of {0} start at {1}; a pool match must be earlier.':'Les éliminatoires de {0} commencent à {1}; un match de poule doit être avant.',
+'A playoff match must come after the last pool match ({0}).':'Un match éliminatoire doit être après le dernier match de poule ({0}).',
+'{0} must come after {1} ({2}).':'{0} doit être après {1} ({2}).',
+'{0} must come before {1} ({2}).':'{0} doit être avant {1} ({2}).',
+'Swapped: {0} ↔ {1}':'Échangés : {0} ↔ {1}',
+'Moved: {0} → {1}':'Déplacé : {0} → {1}',
+'referee reassigned':'arbitre réassigné',
+'Tap the cell where you want to put it.':'Touchez la case où vous voulez le mettre.',
+'Drop it on a cell of the schedule.':'Déposez-le sur une case de l’horaire.',
+'Move cancelled':'Déplacement annulé',
+'Move undone':'Déplacement annulé',
+'Grid':'Grille',
+'List':'Liste',
+'Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.':'Glissez ⠿ pour déplacer un match (sur téléphone : touchez ⠿, puis la nouvelle case). Déposer sur un match les échange. Touchez un match pour changer son arbitre.',
+'Current score':'Pointage actuel',
+'was {0}':'avant : {0}',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.6', APP_DATE = '2026-12-01';
+const APP_VERSION = '8.9', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1849,6 +1910,8 @@ function liveHtml(ev){
       body = `<span class="small muted">${esc(stageLabel(cur))}</span>` + body;
       body += `<span class="small muted">${T('Ref')}: ${refHtml(cur)}</span>${nxt ? `<span class="small muted">${T('Next')} ${fTime(nxt.start)}: ${side(nxt, 'home')} ${T('vs')} ${side(nxt, 'away')}</span>` : ''}`;
       if (canScore(cur)) body += `<button class="btn sm" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>`; }
+    const last = cm.filter(played).slice(-1)[0];
+    if (last && canScore(last) && canEditScore(last)) body += `<button class="btn sm ghost" data-act="score" data-id="${last.id}" style="justify-content:flex-start">${T('Edit score')}: ${esc(tName(last.home))} ${T('vs')} ${esc(tName(last.away))} <span class="num muted">${setsText(last.sets)}</span></button>`;
     h += `<div class="court ${dot === 'bad' ? 'bad' : ''}"><div class="row between"><b>${esc(cName(c))}</b><span class="row small" style="gap:6px"><span class="sdot ${dot}"></span>${status}</span></div>${body}</div>`; });
   return h + `</div>`;
 }
@@ -1961,7 +2024,7 @@ function modal(html){
   if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
-const close = () => { $('#modal').innerHTML = ''; };
+const close = () => { if (ui.draft && $('#s00')){ readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; $('#modal').innerHTML = ''; };
 function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
 function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
@@ -1985,14 +2048,17 @@ function matchModal(id){
    ${m.home && m.away && m.start > Date.now() ? `<div class="stack" style="gap:6px"><span class="label">${T('Teams')}</span><div class="roster"><div class="rrow"><button class="rteam" data-act="team" data-t="${m.home}">${esc(hn)}</button><div class="rplayers">${roster(m.home)}</div></div><div class="rrow"><button class="rteam" data-act="team" data-t="${m.away}">${esc(an)}</button><div class="rplayers">${roster(m.away)}</div></div></div></div>` : ''}
    ${m.log.length ? `<div class="stack" style="gap:4px"><span class="label">${T('Score log')}</span><div class="log">${m.log.map(l => `<span>${esc(logLine(l))}</span>`).join('')}</div></div>` : ''}`);
 }
-function scoreModal(id){ const m = S.matches.find(x => x.id === id), f = F(m.fmt), init = (m.sets.length ? m.sets : (m.live || [])).map(s => s.slice());
+/* Score entry starts from: an unsent draft for this match, else the score already entered, else the live score. */
+function scoreModal(id){ const m = S.matches.find(x => x.id === id), f = F(m.fmt), kept = (ui.drafts || {})[id], init = (kept || (m.sets.length ? m.sets : (m.live || []))).map(s => s.slice());
   ui.draft = { id, sets: Array.from({length: f.n}, (_, i) => init[i] || ['', '']) }; drawScore(); }
 function drawScore(){
   const d = ui.draft, m = S.matches.find(x => x.id === d.id), f = F(m.fmt), toFor = i => f.to[Math.min(i, f.to.length - 1)];
-  modal(`${head(T('Enter score'))}<span class="muted small">${esc(shortFmt(m.fmt))}</span>
+  const prev = m.sets || [], who = [...m.log].reverse().find(l => l.k && /^entered|^changed/.test(l.k));
+  modal(`${head(played(m) ? T('Edit score') : T('Enter score'))}<span class="muted small">${esc(shortFmt(m.fmt))}</span>
+   ${prev.length ? `<div class="banner"><span class="grow"><span class="lbl">${T('Current score')}</span><br><b class="num">${setsText(prev)}</b>${who ? ` · ${esc(S.users[who.who]?.name || '')}, ${fDay(who.at)} ${fTime(who.at)}` : ''}</span></div>` : ''}
    <div class="setrow"><span></span><b style="text-align:center">${esc(tName(m.home))}</b><b style="text-align:center">${esc(tName(m.away))}</b></div>
    ${d.sets.map((s, i) => `<div class="setrow"><div><b>${T('Set {0}', i + 1)}</b><div class="row" style="gap:3px;margin-top:3px"><button class="btn sm" style="padding:2px 6px;min-height:24px;font-size:11px" data-act="quick" data-i="${i}" data-side="0">${toFor(i)}·</button><button class="btn sm" style="padding:2px 6px;min-height:24px;font-size:11px" data-act="quick" data-i="${i}" data-side="1">·${toFor(i)}</button></div></div>
-     ${[0, 1].map(k => `<div class="stepper"><button data-act="step" data-i="${i}" data-k="${k}" data-v="-1" aria-label="−">−</button><input type="number" inputmode="numeric" id="s${i}${k}" data-set="${i}" data-k="${k}" value="${s[k]}" aria-label="${T('Set {0}', i + 1)} ${esc(tName(k ? m.away : m.home))}"><button data-act="step" data-i="${i}" data-k="${k}" data-v="1" aria-label="+">+</button></div>`).join('')}</div>`).join('')}
+     ${[0, 1].map(k => `<div class="stepper"><button data-act="step" data-i="${i}" data-k="${k}" data-v="-1" aria-label="−">−</button><input type="number" inputmode="numeric" id="s${i}${k}" data-set="${i}" data-k="${k}" value="${s[k]}" class="${prev[i] && String(prev[i][k]) !== String(s[k]) ? 'chg' : ''}" aria-label="${T('Set {0}', i + 1)} ${esc(tName(k ? m.away : m.home))}"><button data-act="step" data-i="${i}" data-k="${k}" data-v="1" aria-label="+">+</button>${prev[i] && String(prev[i][k]) !== String(s[k]) ? `<span class="was num">${T('was {0}', prev[i][k])}</span>` : ''}</div>`).join('')}</div>`).join('')}
    ${f.fixed && f.n % 2 === 0 && m.stage === 'pool' ? `<span class="hint">${divOf(m)?.split === 'tie' ? T('A split counts as a tie for both teams.') : T('If the sets are split, the team with more total points gets the win.')}</span>` : ''}
    <div id="scoreErr" class="banner bad" hidden></div>
    <button class="btn primary" data-act="submitScore">${T('Submit score')}</button>
@@ -2384,11 +2450,11 @@ function pSchedule(ev){
     const issues = fairness(ev), missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;
     h += `<div class="banner ${missing ? 'bad' : 'good'}">${missing ? (missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)) : T('Every match has a referee.')}</div>
      <div class="banner ${issues.length ? 'warn' : 'good'}" style="flex-direction:column;align-items:flex-start">${issues.length ? `<b>${T('{0} rule breaks', issues.length)}</b>${issues.slice(0, 6).map(x => `<span class="issue">${tl(x.t)} · ${x.kind === 'play' ? T('{0} matches in a row (max {1})', x.n, R.maxPlay) : x.kind === 'break' ? T('{0} breaks in a row (max {1})', x.n, R.maxBreak) : x.kind === 'refcap' ? T('referees {0} courts at {1} (max {2})', x.n, fTime(x.at), refCap(ev)) : T('referees while playing at {0}', fTime(x.at))}</span>`).join('')}` : T('All teams within limits: max {0} matches in a row, max {1} breaks in a row (referee duty is not a break).', R.maxPlay, R.maxBreak)}</div>
-     <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2></div>
-      <div class="row" style="align-items:flex-end">${ev.divs.length > 1 ? divFilter(ev) : ''}<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label></div>
-      <span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>
-      <div class="row"><button class="btn sm" data-act="exportSched">${ic('dl', 16)} ${T('Export schedule (CSV)')}</button><button class="btn sm" data-act="print">${T('Print')}</button></div>
-      ${schedHtml(ev, true, ui.schedDiv)}</section>`;
+     <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2><div class="seg" style="flex:none"><button data-act="schedView" data-v="grid" aria-pressed="${(ui.schedView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="schedView" data-v="list" aria-pressed="${ui.schedView === 'list'}">${T('List')}</button></div></div>
+      ${ev.divs.length > 1 ? divFilter(ev) : ''}
+      ${(ui.schedView || 'grid') === 'grid' ? `<span class="hint">${T('Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.')}</span>${gridHtml(ev, ui.schedDiv)}`
+        : `<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label><span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>${schedHtml(ev, true, ui.schedDiv)}`}
+      <div class="row"><button class="btn sm" data-act="exportSched">${ic('dl', 16)} ${T('Export schedule (CSV)')}</button><button class="btn sm" data-act="print">${T('Print')}</button></div></section>`;
   }
   return h;
 }
@@ -2470,6 +2536,118 @@ function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
 
 const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
 
+/* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
+const POOL_COL = ['#2f6fde','#e0752d','#1a9d5a','#b4419a','#0e98b6','#c9a114','#6b5bd6','#d24a4a','#4f8a2b','#8a6a4a'];
+const TEAM_COL = ['#2f6fde','#e0752d','#1a9d5a','#c2417e','#0e98b6','#c9a114','#7b5bd6','#d24a4a','#4f8a2b','#8c6a48','#e05fb0','#3aa39a','#9a9a2a','#5a7fa8','#d48a1e','#6c6c80'];
+const poolColor = (d, pid) => POOL_COL[Math.max(0, d.pools.findIndex(p => p.id === pid)) % POOL_COL.length];
+const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
+const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
+function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}${esc(tName(t))}</span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
+function gridHtml(ev, divId){
+  const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)), slots = slotsOf(ev), hlT = ui.hlTeam;
+  let h = '';
+  // legend: tap a team to highlight its matches everywhere
+  const divs = ev.divs.filter(d => (!divId || d.id === divId) && d.teams.length);
+  h += `<div class="glegend">${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}</button>`).join('')}</div>`).join('')}
+    ${hlT && team(hlT) ? `<span class="hint">${T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))} <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${T('Tap a team to highlight its matches.')}</span>`}</div>`;
+  if (ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
+  for (let d = 0; d < ev.days; d++){
+    const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
+    const times = [...new Set([...slots.filter(s => s.day === d && !s.over).map(s => s.t), ...dm.map(m => m.start)])].sort((a, b) => a - b);
+    if (!times.length) continue;
+    const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
+    let g = `<div class="dayh">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div><div class="gscroll"><div class="sgrid" style="grid-template-columns:58px repeat(${C}, minmax(158px, 1fr))"><div class="gh gsticky"></div>`;
+    for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
+    times.forEach(t => { g += `<div class="gtime gsticky num">${fTime(t)}</div>`;
+      for (let c = 1; c <= C; c++){ const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`;
+        if (!m){ g += `<div class="gcell empty" data-cell="${key}"></div>`; continue; }
+        const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
+        const cls = ['gc', noRefM(m) ? 'noref' : '', played(m) ? 'done' : '', hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''].join(' ');
+        g += `<div class="gcell" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : 'var(--tourney)'}">
+          ${played(m) ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
+          <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
+          <span class="gmeta">${esc(m.stage === 'pool' ? (ev.divs.length > 1 && !divId ? dv.name.split(/\s+/)[0] + ' · ' : '') + T('Pool {0}', m.pool) : (m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label))}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>` : ''}</span>
+          <span class="gmeta">${ic('whistle', 12)} ${m.ref ? esc(tName(m.ref)) : m.refSpec ? esc(slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
+    h += g + `</div></div>`;
+  }
+  return h;
+}
+
+/* ---------- Placing a match: rules ---------- */
+function placeErrors(m, t, court){
+  const ev = evById(m.ev), other = S.matches.find(x => x.ev === m.ev && x.id !== m.id && x.start === t && x.court === court);
+  const plan = new Map([[m.id, t]]); if (other) plan.set(other.id, m.start);
+  const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, errs = [];
+  if (played(m)) errs.push(T('This match is already played.'));
+  if (other && played(other)) errs.push(T('{0} vs {1} is already played there; pick another cell.', tName(other.home), tName(other.away)));
+  const ids = x => [x.home, x.away].filter(Boolean).concat([x.hs, x.as].filter(Boolean));
+  [m, other].filter(Boolean).forEach(x => { const tt = when(x);
+    S.matches.filter(y => y.ev === x.ev && y !== x && y !== m && y !== other && y.start === tt).forEach(y => {
+      const clash = ids(x).find(k => ids(y).includes(k)); if (clash) errs.push(T('{0} already plays at {1} ({2}).', team(clash) ? tName(clash) : slotLabel(clash), fTime(tt), cName(y.court))); });
+    if (x.stage === 'pool'){ const first = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.stage !== 'pool').reduce((a, y) => Math.min(a, when(y)), Infinity);
+      if (tt >= first) errs.push(T('The playoffs of {0} start at {1}; a pool match must be earlier.', divOf(x).name, fTime(first))); }
+    else { const lastPool = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.stage === 'pool').reduce((a, y) => Math.max(a, when(y)), -Infinity);
+      if (tt <= lastPool) errs.push(T('A playoff match must come after the last pool match ({0}).', fTime(lastPool)));
+      [x.hs, x.as].filter(s => s && /^[WL]:/.test(s)).forEach(s => { const src = S.matches.find(y => y.id === s.slice(2)); if (src && when(src) >= tt) errs.push(T('{0} must come after {1} ({2}).', lab(x.label), lab(src.label), fTime(when(src)))); });
+      S.matches.filter(y => y.ev === x.ev && ([y.hs, y.as].includes('W:' + x.id) || [y.hs, y.as].includes('L:' + x.id))).forEach(y => { if (when(y) <= tt) errs.push(T('{0} must come before {1} ({2}).', lab(x.label), lab(y.label), fTime(when(y)))); }); } });
+  return { errs: [...new Set(errs)], other };
+}
+function applyPlace(m, t, court, other){
+  const ev = evById(m.ev), was = [[m.id, m.start, m.court, m.ref, m.refSpec]], from = `${fTime(m.start)}, ${cName(m.court)}`;
+  if (other){ was.push([other.id, other.start, other.court, other.ref, other.refSpec]); other.start = m.start; other.court = m.court; }
+  m.start = t; m.court = court; m.log.push({ at: Date.now(), who: S.me, k:'moved the match from {0}', a:[from] });
+  // a referee who now plays (or is over capacity) at the new time is replaced automatically
+  let reref = 0; [m, other].filter(Boolean).forEach(x => { if (x.ref && busyAt(x).has(x.ref) && !x.refSpec){ x.ref = null; reref++; } });
+  if (reref) fillMissingRefs(ev);
+  if (ev.started) [m, other].filter(Boolean).forEach(x => notifyTeams([x.home, x.away, x.ref], 'Schedule modified: {0} vs {1} moved from {2} to {3}.', [tName(x.home), tName(x.away), x === m ? from : `${fTime(was[1][1])}, ${cName(was[1][2])}`, `${fDay(x.start)} ${fTime(x.start)}, ${cName(x.court)}`], '#ev-' + ev.id));
+  const what = (m.home ? tName(m.home) : slotLabel(m.hs)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as));
+  ui.undo = { ev: ev.id, was, msg: (other ? T('Swapped: {0} ↔ {1}', what, (other.home ? tName(other.home) : slotLabel(other.hs)) + ' ' + T('vs') + ' ' + (other.away ? tName(other.away) : slotLabel(other.as))) : T('Moved: {0} → {1}', what, `${fTime(t)}, ${cName(court)}`)) + (reref ? ' · ' + T('referee reassigned') : '') };
+}
+
+/* ---------- Drag & drop (mouse and touch). A refused drop keeps the match in your hand. ---------- */
+const dnd = { m:null, ghost:null, held:false, x:0, y:0, startX:0, startY:0, moved:false, over:null, eat:false, raf:0 };
+function dndStart(id, e){
+  const card = document.querySelector(`.gc[data-mid="${id}"]`); if (!card) return;
+  dnd.m = S.matches.find(x => x.id === id); dnd.held = false; dnd.moved = false; dnd.startX = e.clientX; dnd.startY = e.clientY;
+  const r = card.getBoundingClientRect(), g = card.cloneNode(true); g.classList.add('ghost'); g.style.width = r.width + 'px';
+  document.body.appendChild(g); dnd.ghost = g; dnd.dx = e.clientX - r.left; dnd.dy = e.clientY - r.top; card.classList.add('lifted');
+  dndPos(e.clientX, e.clientY); document.body.classList.add('dragging');
+}
+function dndPos(x, y){ dnd.x = x; dnd.y = y; if (!dnd.ghost) return; dnd.ghost.style.transform = `translate(${x - (dnd.dx || 20)}px, ${y - (dnd.dy || 20)}px)`;
+  const el = document.elementFromPoint(x, y), cell = el && el.closest('[data-cell]');
+  if (dnd.over && dnd.over !== cell) dnd.over.classList.remove('over'); if (cell){ cell.classList.add('over'); } dnd.over = cell; }
+function dndAuto(){ if (!dnd.m || dnd.held) return; const sc = dnd.over?.closest('.gscroll') || document.querySelector('.gscroll'), E = 40;
+  if (dnd.y < E + 60) window.scrollBy(0, -12); else if (dnd.y > innerHeight - E) window.scrollBy(0, 12);
+  if (sc){ const r = sc.getBoundingClientRect(); if (dnd.x < r.left + E) sc.scrollLeft -= 12; else if (dnd.x > r.right - E) sc.scrollLeft += 12; }
+  dnd.raf = requestAnimationFrame(dndAuto); }
+function dndEnd(){ cancelAnimationFrame(dnd.raf); dnd.ghost?.remove(); dnd.ghost = null; dnd.over?.classList.remove('over'); dnd.over = null; dnd.m = null; dnd.held = false;
+  document.body.classList.remove('dragging', 'holding'); $('#holdbar')?.remove(); document.querySelectorAll('.gc.lifted').forEach(x => x.classList.remove('lifted')); }
+function dndHold(msg){ dnd.held = true; cancelAnimationFrame(dnd.raf); document.body.classList.add('holding');
+  let bar = $('#holdbar'); if (!bar){ bar = document.createElement('div'); bar.id = 'holdbar'; document.body.appendChild(bar); }
+  const m = dnd.m, what = (m.home ? tName(m.home) : slotLabel(m.hs)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as));
+  bar.innerHTML = `${msg ? `<div class="hb-err">${esc(msg)}</div>` : ''}<div class="hb-row"><span class="grow"><b>${esc(what)}</b><br><span class="small">${T('Tap the cell where you want to put it.')}</span></span><button class="btn sm" data-act="dndCancel">${T('Cancel')}</button></div>`;
+  if (dnd.ghost && matchMedia('(pointer: coarse)').matches) dnd.ghost.style.opacity = '.0'; }
+function dndDrop(cell){
+  const [t, court] = cell.dataset.cell.split('|'), m = dnd.m, ts = +t;
+  if (ts === m.start && court === m.court){ dndEnd(); return; }
+  const { errs, other } = placeErrors(m, ts, court);
+  if (errs.length){ toast(errs[0]); dndHold(errs[0]); return; }
+  applyPlace(m, ts, court, other); dndEnd(); toast(ui.undo.msg); render();
+}
+document.addEventListener('pointerdown', e => {
+  if (!dnd.held) dnd.eat = 0;
+  const g = e.target.closest('[data-grip]');
+  if (g && !dnd.m){ e.preventDefault(); dndStart(g.dataset.grip, e); dnd.raf = requestAnimationFrame(dndAuto); try { g.releasePointerCapture?.(e.pointerId); } catch(_){} return; }
+  if (dnd.m && dnd.held && !e.target.closest('#holdbar')){ e.preventDefault(); dnd.eat = Date.now(); const cell = e.target.closest('[data-cell]'); if (cell){ dndPos(e.clientX, e.clientY); dndDrop(cell); } }
+}, { passive:false });
+document.addEventListener('pointermove', e => { if (!dnd.m) return; if (!dnd.held && Math.hypot(e.clientX - dnd.startX, e.clientY - dnd.startY) > 6) dnd.moved = true; if (dnd.held && e.pointerType !== 'mouse') return; dndPos(e.clientX, e.clientY); });
+document.addEventListener('pointerup', e => { if (!dnd.m || dnd.held) return; dnd.eat = Date.now();
+  if (!dnd.moved){ dndHold(''); return; }                                   // a tap on ⠿ picks the match up
+  const el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest('[data-cell]');
+  if (cell) dndDrop(cell); else dndHold(T('Drop it on a cell of the schedule.')); });
+document.addEventListener('click', e => { if (dnd.eat && Date.now() - dnd.eat < 400){ dnd.eat = 0; if (!e.target.closest('#holdbar')){ e.stopPropagation(); e.preventDefault(); } } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dnd.m){ dndEnd(); toast(T('Move cancelled')); } });
+
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
   const z = t => { const d = new Date(t); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
@@ -2550,7 +2728,7 @@ document.addEventListener('click', e => {
       if (!myT) mm.status = 'confirmed';
       const other = myT === mm.home ? mm.away : myT === mm.away ? mm.home : null;
       if (other) note(team(other).captain, '{0} entered {1} vs {2}. Confirm or dispute within 24 hours.', [tName(myT), setsText(sets), tName(other)], '#home');
-      close(); toast(T('Score saved')); render(); break; }
+      if (ui.drafts) delete ui.drafts[d.id]; ui.draft = null; $('#modal').innerHTML = ''; toast(T('Score saved')); render(); break; }
     case 'forfeitT': { const mm = S.matches.find(x => x.id === ui.draft.id), lose = a.dataset.t; ask(T('Record a forfeit by {0}? The other team wins.', esc(tName(lose))), T('Record the forfeit'), () => doForfeit(mm, lose), true); break; }
     case 'forfeit': { const mm = S.matches.find(x => x.id === ui.draft.id), myT = onTeam(mm.home) ? mm.home : mm.away, f = F(mm.fmt);
       const win = myT === mm.home ? 'away' : 'home', n = f.fixed || Math.ceil(f.bestOf / 2);
@@ -2660,6 +2838,10 @@ document.addEventListener('click', e => {
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
     case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
+    case 'schedView': ui.schedView = a.dataset.v; render(); break;
+    case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
+    case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
+    case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
@@ -2738,6 +2920,7 @@ function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0,
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); }
   if (t.dataset.disc && t.tagName === 'INPUT' && t.type !== 'checkbox'){ ui.disc[t.dataset.disc] = t.value; if (ui.route === 'home') $('#app').innerHTML = vHome(); }
   if (t.dataset.note){ team(t.dataset.note).note = t.value; save(); }
   if ((t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.rulef) && t.tagName === 'INPUT' && t.type !== 'checkbox'){ setField(t); save(); }
