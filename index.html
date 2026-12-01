@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.4">
+<meta name="sideout-version" content="8.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1094,10 +1094,15 @@ const FR = {
 'Venue name or address':'Nom du lieu ou adresse',
 'Address saved':'Adresse enregistrée',
 'Automatic for {0} teams':'Automatique pour {0} équipes',
+'Win to the team with more points (default)':'Victoire à l’équipe qui a le plus de points (par défaut)',
+'Both sets always played; at 1–1 the team with more points wins':'Les 2 manches sont toujours jouées; à 1–1, l’équipe qui a le plus de points gagne',
+'Different format for each round':'Format différent selon la ronde',
+'Otherwise every playoff match uses the format above.':'Sinon, tous les matchs éliminatoires utilisent le format ci-dessus.',
+'Quarterfinals and earlier':'Quarts de finale et avant',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.4', APP_DATE = '2026-12-01';
+const APP_VERSION = '8.5', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1164,11 +1169,11 @@ function validate(fk, sets, needWinner, r){
   if (needWinner && h === a && hp === ap) return T('A playoff match needs a winner. Points are tied too: play a deciding set.');
   return null;
 }
-/* Result of a match. A split (1–1 in a 2-set format) is a tie by default; a division can choose to give the win to the team with more points. Playoffs always need a winner. */
+/* Result of a match. A split (1–1 in a 2-set format) goes to the team with more total points by default; a division can choose to count it as a tie. Playoffs always need a winner. */
 function res(m){
   let hw = 0, aw = 0, hp = 0, ap = 0; (m.sets || []).forEach(([x, y]) => { x > y ? hw++ : aw++; hp += x; ap += y; });
   let winner = hw > aw ? m.home : aw > hw ? m.away : null;
-  if (!winner && hw && hw === aw){ const d = divOf(m), rule = m.stage !== 'pool' ? 'points' : (d?.split || 'tie'); if (rule === 'points' && hp !== ap) winner = hp > ap ? m.home : m.away; }
+  if (!winner && hw && hw === aw){ const d = divOf(m), rule = m.stage !== 'pool' ? 'points' : (d?.split || 'points'); if (rule === 'points' && hp !== ap) winner = hp > ap ? m.home : m.away; }
   return { hw, aw, hp, ap, winner, tie: !winner && hw > 0 && hw === aw };
 }
 const played = m => m.status === 'posted' || m.status === 'confirmed';
@@ -1192,7 +1197,7 @@ function normDiv(d){
   ['early','sf','f','cons'].forEach(k => d.rfmt[k] = LEGACY[d.rfmt[k]] || d.rfmt[k] || b);
   d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4'); d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
-  d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'tie';
+  d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
   d.poMode = d.poMode || 'pool'; d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
@@ -1336,9 +1341,12 @@ function migrate(o){
 function migrate7(o){
   S = o; S.v = 7; S.templates = S.templates || []; delete S.subs; delete S.subInv; Object.values(S.teams || {}).forEach(t => delete t.subIn);
   S.events.forEach(ev => { ev.rules = Object.assign({}, DEF_RULES, ev.rules || {}); ev.rules.refCourts = clamp(+ev.rules.refCourts || 2, 1, 3); delete ev.rules.refDouble;
-    ev.divs.forEach(d => { if (!d.split || d.split === 'points') d.split = 'tie'; if (!d.tb || d.tb.join(',') === OLD_TB) d.tb = DEF_TB.slice(); }); });
+    ev.divs.forEach(d => { if (!d.tb || d.tb.join(',') === OLD_TB) d.tb = DEF_TB.slice(); }); });
   return S;
 }
+
+/* 8.5: the default for a 1–1 split became 'win to the team with more points'. */
+function migrateSplit(){ if (S.splitV2) return; S.events.forEach(ev => ev.divs.forEach(d => { d.split = 'points'; })); S.splitV2 = true; }
 
 /* ============ Lookups ============ */
 const evById = id => S.events.find(e => e.id === id);
@@ -2034,7 +2042,7 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
-  sweepInvites(); syncBrackets();
+  migrateSplit(); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;
@@ -2295,7 +2303,7 @@ function pDivs(ev){
    </section>`).join('') + `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`;
 }
 /* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
-const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; a 1–1 split is a tie'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
+const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
 const kindOf = f => f.kind === 'f' ? 'f' + Math.min(f.n, 2) : f.n >= 5 ? 'b5' : 'b3';
 function pFormat(ev){
   const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pageHead(T('Match format and rules')) + `<div class="card empty">${T('Add a division first')}</div>`;
@@ -2314,13 +2322,14 @@ function pFormat(ev){
     ${r.cap ? stp('cap:' + d.id, r.cap, T('Cap at')) : ''}
    </section>
    <div class="banner">${esc(shortFmt(key))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
+   ${slot !== 'pool' ? `<section class="card stack">${tog('perRound', perRound(d), T('Different format for each round'), T('Otherwise every playoff match uses the format above.'), `data-d="${d.id}"`)}
+     ${perRound(d) ? `<div class="stack" style="gap:10px">${fmtPicker(d, 'early', T('Quarterfinals and earlier'))}${fmtPicker(d, 'sf', T('Semifinals'))}${fmtPicker(d, 'f', T('Final'))}${fmtPicker(d, 'cons', T('Consolation bracket'))}</div>` : ''}</section>` : `
    <details class="card"><summary class="small" style="cursor:pointer;font-weight:600">${T('More options')}</summary><div class="stack" style="margin-top:12px">
-    <div class="grid2">${fmtPicker(d, 'early', T('Early rounds'))}${fmtPicker(d, 'sf', T('Semifinals'))}${fmtPicker(d, 'f', T('Final'))}${fmtPicker(d, 'cons', T('Consolation'))}</div>
-    <div class="field"><label for="df-sp-${d.id}">${T('Split result (1–1)')}</label><select id="df-sp-${d.id}" data-divf="${d.id}:split">${optsOf([['tie', T('Counts as a tie (default)')], ['points', T('Win to the team with more points')]], d.split)}</select></div>
+    <div class="field"><label for="df-sp-${d.id}">${T('Split result (1–1)')}</label><select id="df-sp-${d.id}" data-divf="${d.id}:split">${optsOf([['points', T('Win to the team with more points (default)')], ['tie', T('Counts as a tie')]], d.split)}</select></div>
     <span class="label">${T('Tie breakers, in order')}</span>
     <ol class="tbl">${d.tb.map((k, i) => `<li><span class="n num">${i + 1}</span><span class="grow">${T(TBN[k])}</span><button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="-1" ${i ? '' : 'disabled'} aria-label="${T('Move up')}">${ic('up', 16)}</button><button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="1" ${i < d.tb.length - 1 ? '' : 'disabled'} aria-label="${T('Move down')}">${ic('down', 16)}</button><button class="btn sm ghost danger" data-act="tbRm" data-d="${d.id}" data-i="${i}" ${d.tb.length > 1 ? '' : 'disabled'}>${T('Remove')}</button></li>`).join('')}</ol>
     ${ALL_TB.filter(k => !d.tb.includes(k)).length ? `<div class="row" style="gap:6px">${ALL_TB.filter(k => !d.tb.includes(k)).map(k => `<button class="btn sm" data-act="tbAdd" data-d="${d.id}" data-v="${k}">+ ${T(TBN[k])}</button>`).join('')}</div>` : ''}
-   </div></details>`;
+   </div></details>`}`;
   return h;
 }
 function pPools(ev){
@@ -2449,6 +2458,8 @@ function refAdvice(ev){
 /* Create a tournament: blank, from a template, or copied from an earlier tournament. */
 function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
   if (k === 'tpl') return (S.templates || []).find(t => t.id === id)?.data || null; const e = evById(id); return e ? settingsOf(e) : null; }
+
+const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
 
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
@@ -2638,6 +2649,7 @@ document.addEventListener('click', e => {
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
+    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
