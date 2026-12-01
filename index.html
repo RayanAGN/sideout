@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.7">
+<meta name="sideout-version" content="10.8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1452,10 +1452,31 @@ const FR = {
   "Pool {0} ({1} teams): with an odd pool and an odd number of games, one team plays {2} games.": "Poule {0} ({1} équipes) : avec une poule impaire et un nombre de matchs impair, une équipe joue {2} matchs.",
   "Move to another pool": "Changer de poule",
   "Tap the pool where you want to put it.": "Touche la poule où tu veux la mettre.",
+  "{0} will not be there": "{0} ne sera pas là",
+  "Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.": "Retirer l’équipe et ajuster l’horaire avec le moins de changements possible : toutes les autres équipes gardent leurs heures, seuls certains adversaires changent.",
+  "Remove and adjust the schedule": "Retirer et ajuster l’horaire",
+  "Remove only (the schedule will have to be generated again)": "Retirer seulement (l’horaire devra être régénéré)",
+  "opponent who was already there": "adversaire déjà sur place",
+  "team already at the gym": "équipe déjà au gymnase",
+  "team that was refereeing": "équipe qui arbitrait",
+  "Schedule modified: {0} vs {1} at {2} ({3} is absent).": "Horaire modifié : {0} c. {1} à {2} ({3} est absente).",
+  "Schedule modified: your match at {0} is cancelled ({1} is absent).": "Horaire modifié : ton match de {0} est annulé ({1} est absente).",
+  "{0} removed": "{0} retirée",
+  "Every other team keeps its times.": "Toutes les autres équipes gardent leurs heures.",
+  "Match removed: {0} now plays earlier (see above).": "Match retiré : {0} joue plus tôt (voir plus haut).",
+  "Match cancelled: {0} plays one game fewer.": "Match annulé : {0} joue un match de moins.",
+  "{0} replaces {1}": "{0} remplace {1}",
+  "No match to change.": "Aucun match à changer.",
+  "The playoff brackets were redrawn in the same time slots.": "Les tableaux éliminatoires ont été refaits dans les mêmes plages horaires.",
+  "The brackets could not be redrawn in the same slots: regenerate the schedule.": "Les tableaux n’ont pas pu être refaits dans les mêmes plages : régénère l’horaire.",
+  "The teams concerned were notified.": "Les équipes concernées ont été avisées.",
+  "{0} replaces {1} (absent)": "{0} remplace {1} (absente)",
+  "This team is absent": "Cette équipe est absente",
+  "Its first match is now at {0}.": "Son premier match est maintenant à {0}.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.7', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.8', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1959,6 +1980,65 @@ function mkBracket(ev, div, stage, seeds){
   }
   return out;
 }
+/* A team does not show up: remove it and fix the schedule with as few changes as possible.
+   Every remaining team keeps its times (so the teams that start the morning still start it); only opponents change.
+   For each match the absent team had, its opponent gets, in order of preference:
+   1. another opponent of the absent team who is already at the gym by then (their two matches merge into one: no one loses a game);
+   2. a team of the same pool that already played that day (present, and it gets one extra game);
+   3. the team that was refereeing at that time (it was planned to be there);
+   otherwise the match is cancelled. Referees are then refilled, and an unplayed bracket is redrawn in the same time slots. */
+function absentTeam(ev, div, X){
+  const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
+  const pool = div.pools.find(p => p.teams.includes(X)), mates = pool ? pool.teams.filter(t => t !== X) : [];
+  const playsAt = (t, at0, skip) => all().some(m => m !== skip && m.start === at0 && (m.home === t || m.away === t));
+  const met = (a, b) => all().some(m => m.stage === 'pool' && ((m.home === a && m.away === b) || (m.home === b && m.away === a)));
+  const present = (t, at0, skip) => all().some(m => m !== skip && day(m.start) === day(at0) && m.start <= at0 && (m.home === t || m.away === t || m.ref === t));
+  const played1 = (t, at0) => all().some(m => day(m.start) === day(at0) && m.start < at0 && (m.home === t || m.away === t));
+  const games = t => all().filter(m => m.stage === 'pool' && (m.home === t || m.away === t)).length;
+  const what = m => `${fDay(m.start)} ${fTime(m.start)} · ${cName(m.court)}`;
+  let U = all().filter(m => m.stage === 'pool' && !played(m) && (m.home === X || m.away === X)).sort((a, b) => a.start - b.start);
+  const gone = new Set();
+  for (const m of U){ if (gone.has(m.id)) continue;
+    const O = m.home === X ? m.away : m.home, t = m.start;
+    const put = (P, how) => { if (m.home === X) m.home = P; else m.away = P; if (m.ref === P) m.ref = null;
+      all().forEach(y => { if (y !== m && y.start === t && y.ref === P && !played(y)) y.ref = null; });
+      m.log.push({ at: Date.now(), who: S.me, k:'{0} replaces {1} (absent)', a:[tName(P), tName(X)] }); changes.push({ m, P, how }); };
+    // 1. merge with a later match of the absent team
+    const later = U.find(y => y !== m && !gone.has(y.id) && y.start > t && (() => { const O2 = y.home === X ? y.away : y.home; return O2 !== O && !met(O, O2) && !playsAt(O2, t, y) && present(O2, t, y); })());
+    if (later){ const O2 = later.home === X ? later.away : later.home; put(O2, 'merge'); gone.add(later.id); changes.push({ m: later, cancel: true, moved: O2 }); continue; }
+    // 2. a team of the pool that already played that day / 3. the referee of that time
+    const free = mates.filter(P => P !== O && !playsAt(P, t) && !met(O, P));
+    const morning = free.filter(P => played1(P, t)).sort((a, b) => games(a) - games(b));
+    if (morning.length){ put(morning[0], 'morning'); continue; }
+    const refNow = free.find(P => all().some(y => y.start === t && y.ref === P)) || (free.includes(m.ref) ? m.ref : null);
+    if (refNow){ put(refNow, 'ref'); continue; }
+    gone.add(m.id); changes.push({ m, cancel: true, lost: O });
+  }
+  S.matches = S.matches.filter(m => !gone.has(m.id));
+  all().forEach(m => { if (m.ref === X && !played(m)) m.ref = null; });
+  // the team leaves the division (its played results no longer count in the standings)
+  div.teams = div.teams.filter(t => t !== X); if (pool) pool.teams = pool.teams.filter(t => t !== X);
+  if (pool && !pool.teams.length) div.pools = div.pools.filter(p => p !== pool);
+  // brackets: redrawn in the same slots if none of their matches is played yet
+  const br = all().filter(m => m.div === div.id && m.stage !== 'pool');
+  let bracket = 'kept';
+  if (br.length && !br.some(played)){
+    const slots = br.map(m => ({ t: m.start, c: m.court })).sort((a, b) => a.t - b.t || courtNo(a.c) - courtNo(b.c));
+    S.matches = S.matches.filter(m => !br.includes(m));
+    const nT = div.teams.length, ov = div.poMode === 'overall', seq = (from, n) => Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
+    const main = mkBracket(ev, div, 'main', ov ? seq(1, div.advAll) : bracketSeeds(div, 1, clamp(div.adv, 0, 8)));
+    const cons = ov ? (div.consAll > 0 ? mkBracket(ev, div, 'cons', seq(div.advAll + 1, div.consAll)) : []) : div.cons && div.consAdv > 0 ? mkBracket(ev, div, 'cons', bracketSeeds(div, div.adv + 1, div.consAdv)) : [];
+    const q = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1)), used = new Set(), byId = {};
+    for (const m of q){ const after = Math.max(-Infinity, ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => byId[x.slice(2)]?.start ?? Infinity));
+      const k = slots.findIndex((x, i) => !used.has(i) && x.t > after); if (k < 0){ bracket = 'none'; break; }
+      used.add(k); m.start = slots[k].t; m.court = slots[k].c; byId[m.id] = m; }
+    if (bracket === 'none'){ S.matches.push(...br); bracket = 'stale'; }
+    else { S.matches.push(...q); bracket = 'redrawn'; }
+  }
+  fillMissingRefs(ev);
+  ev.schedSig = sig(ev); if (bracket !== 'stale') ev.schedStale = false; else ev.schedStale = true;
+  return { changes, bracket };
+}
 function buildEvent(ev, seedNum){
   syncDays(ev);
   const keep = S.matches.filter(m => m.ev !== ev.id); S.matches = keep;
@@ -2208,6 +2288,7 @@ function teamModal(t){
   modal(`${head(esc(T0.name) + (T0.test ? ` <span class="chip">${T('Test')}</span>` : ''))}${teamSub(t)}
    <div class="roster"><div class="rrow"><span class="lbl" style="align-self:start">${T('Players')}</span><div class="rplayers">${T0.players.map(pl).join('')}</div></div></div>
    <div class="list">${teamSched(t)}</div>
+   ${isAdmin(evById(T0.ev)?.org) && S.matches.some(m => m.stage === 'pool' && (m.home === t || m.away === t) && !played(m)) ? `<button class="btn danger" data-act="withdraw" data-t="${t}">${T('This team is absent')}</button>` : ''}
    ${canSeeSched(evById(T0.ev)) && S.matches.some(m => m.home === t || m.away === t || m.ref === t) ? `<button class="btn" data-act="teamCal" data-t="${t}">${ic('dl', 18)}${T('Download this team’s calendar (.ics)')}</button>` : ''}`);
 }
 function bracketHtml(ev, div, stage){
@@ -3461,7 +3542,24 @@ function onClick(e){
     case 'rmTest': { const ev = OEV(), d = ODIV(); ask(T('Remove the test teams from {0}? A schedule that uses them is cleared.', esc(d.name)), T('Remove'), () => { const n = rmTest(ev, d); toast(T('{0} test teams removed', n)); render(); }, true); break; }
     case 'max': { const ev = OEV(), d = ODIV(), lo = Math.max(2, d.teams.length); if (d.max + Number(a.dataset.v) < lo){ toast(T('{0} teams are already registered.', d.teams.length)); break; } d.max = d.max + Number(a.dataset.v); if (+a.dataset.v > 0) inviteNext(ev, d); render(); break; }
     case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; render(); break; }
-    case 'withdraw': { const ev = OEV(), d = ODIV(), t = a.dataset.t; ask(T('Remove {0} from {1}? If a team is waiting, it is invited.', esc(tName(t)), esc(d.name)), T('Remove'), () => { d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(d.wait.length && ev.regOpen ? T('Removed · next team invited') : T('Removed')); render(); }, true); break; }
+    case 'withdraw': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div);
+      if (S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage === 'pool' && (m.home === t || m.away === t) && !played(m))){
+        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>
+         <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">${T('Remove and adjust the schedule')}</button>
+         ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
+         <button class="btn ghost" data-act="close">${T('Cancel')}</button>`); break; }
+      ask(T('Remove {0} from {1}? If a team is waiting, it is invited.', esc(tName(t)), esc(d.name)), T('Remove'), () => { d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(d.wait.length && ev.regOpen ? T('Removed · next team invited') : T('Removed')); render(); }, true); break; }
+    case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(T('Removed')); render(); break; }
+    case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
+      const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
+      r.changes.filter(c => !c.cancel).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
+      r.changes.filter(c => c.lost).forEach(c => notifyTeams([c.lost], 'Schedule modified: your match at {0} is cancelled ({1} is absent).', [`${fDay(c.m.start)} ${fTime(c.m.start)}`, name], '#ev-' + ev.id));
+      modal(`${head(T('{0} removed', esc(name)))}
+       <p style="margin:0">${T('Every other team keeps its times.')}</p>
+       ${r.changes.length ? `<div class="stack" style="gap:6px">${r.changes.map(c => `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${c.cancel ? (c.moved ? T('Match removed: {0} now plays earlier (see above).', tl(c.moved)) : T('Match cancelled: {0} plays one game fewer.', tl(c.lost)) + (() => { const nx = S.matches.filter(m => m.ev === ev.id && !played(m) && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start > c.m.start).sort((x, y) => x.start - y.start)[0]; return nx && !S.matches.some(m => m.ev === ev.id && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start < c.m.start) ? ' ' + T('Its first match is now at {0}.', fTime(nx.start)) : ''; })()) : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`}</span></div>`).join('')}</div>` : `<span class="hint">${T('No match to change.')}</span>`}
+       ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn in the same time slots.')}</span>` : r.bracket === 'stale' ? `<span class="hint" style="color:var(--warn)">${T('The brackets could not be redrawn in the same slots: regenerate the schedule.')}</span>` : ''}
+       <span class="hint">${T('The teams concerned were notified.')}</span>
+       <button class="btn primary" data-act="close">${T('OK')}</button>`); render(); break; }
     case 'inviteW': { const ev = OEV(), d = ODIV(), t = a.dataset.t; d.invites = (d.invites || []).concat({ t, until: Date.now() + 3 * DAY }); note(team(t).captain, 'A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team.', [ev.name, d.name, 3], '#ev-' + ev.id); toast(T('Invitation sent')); render(); break; }
     case 'promote': { const ev = OEV(), d = ODIV(), t = a.dataset.t; if (d.teams.length >= d.max){ toast(T('This division is full. Add a spot or remove a team first.')); break; } d.wait = d.wait.filter(x => x !== t); d.invites = (d.invites || []).filter(v => v.t !== t); d.teams.push(t); note(team(t).captain, '{0} is in {1} · {2}.', [tName(t), ev.name, d.name], '#ev-' + ev.id); render(); break; }
     case 'emails': { const ev = OEV(); const em = [...new Set(ev.divs.flatMap(d => d.teams.flatMap(t => team(t).players.map(p => S.users[p]?.email).filter(Boolean))))]; copy(em.join(', '), T('{0} emails copied.', em.length)); break; }
