@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.0">
+<meta name="sideout-version" content="9.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -367,8 +367,8 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .tile .dt{flex:none;min-width:46px;padding:4px 8px;background:var(--surface)}
 .dcard.open .dhead{border-bottom:0}
 .dhead .grow{gap:6px}
-.stand{table-layout:fixed;min-width:680px}
-.stand col{width:36px} .stand col.c-n{width:28px} .stand col.c-t{width:auto} .stand col.c-w{width:70px} .stand col.c-why{width:100px}
+.stand{table-layout:fixed;min-width:460px}
+.stand col{width:38px} .stand col.c-n{width:30px} .stand col.c-t{width:auto} .stand col.c-p{width:46px} .stand col.c-w{width:96px}
 .stand th{overflow:hidden;text-overflow:ellipsis}
 .stand td.tn{max-width:none}
 .btn.person{justify-content:space-between;text-align:left;gap:12px}
@@ -455,6 +455,35 @@ body.holding .gcell{cursor:copy}
 .lc-fm i{color:var(--muted)}
 .lc-edit{flex:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:2px 0}
 .lc > :last-child:not(.lc-foot){margin-bottom:14px}
+.stand td.tn{white-space:normal}
+.stand td.tn .tdot{margin-right:4px;vertical-align:1px}
+.stand .why{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:1px}
+.stand tr.q td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+.qkey{display:inline-block;width:3px;height:12px;background:var(--good);vertical-align:-1px;margin-right:4px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:4px 0 6px}
+.mc{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px;font:inherit;color:inherit;cursor:pointer}
+.mc:hover{border-color:var(--muted)}
+.mc.mine{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.mc-h{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.mc-h b{font-family:var(--display);font-size:15px}
+.mc-h .muted{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .lc-board{margin:0;display:block}
+.mc .lc-row{display:flex}
+.mc .lc-ref{padding:0;display:flex}
+.bround .mc{min-width:220px}
+.bracket .bround{gap:14px}
+.gbar{display:flex;align-items:center;gap:6px}
+.gbar .btn{min-width:36px}
+.gscroll.fit .sgrid{min-width:0;width:100%}
+.gscroll.fit .gcell{min-height:52px;padding:2px}
+.gscroll.fit .gc{border-left-width:3px}
+.gscroll.fit .grip{width:16px;font-size:11px}
+.gscroll.fit .gbody{padding:3px 4px;gap:1px}
+.gscroll.fit .gt{font-size:11px;font-weight:600;gap:3px}
+.gscroll.fit .gt .tdot{width:7px;height:7px}
+.gscroll.fit .gmeta{display:none}
+.gscroll.fit .gh{font-size:10px;padding:6px 2px}
+.gscroll.fit .gtime{font-size:11px;padding:6px 2px}
 </style>
 </head>
 <body>
@@ -1196,10 +1225,16 @@ const FR = {
 'No more matches on this court today.':'Plus de match sur ce terrain aujourd’hui.',
 'Last result':'Dernier résultat',
 'Edit':'Modifier',
+'decided by':'départagé par',
+'Goes to the main bracket':'Passe au tableau principal',
+'Previous courts':'Terrains précédents',
+'Next courts':'Terrains suivants',
+'All courts':'Tous les terrains',
+'Normal size':'Taille normale',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.0', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.1', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1510,7 +1545,7 @@ function resolveSlot(ev, div, spec){
   const pool = div.pools.find(p => p.id === spec[0]); if (!pool || !poolDone(ev.id, pool.id, div.id)) return null;
   const st = table(S.matches.filter(m => m.ev === ev.id && m.pool === pool.id && m.div === div.id && m.stage === 'pool'), pool.teams, div); return st[Number(spec.slice(1)) - 1]?.t || null;
 }
-function lab(l){ const m = /^(R\d+|QF|SF|F)(\d*)$/.exec(l || ''); if (!m) return l || '';
+function lab(l){ const m = /^(R\d+?|QF|SF|F)-?(\d*)$/.exec(l || ''); if (!m) return l || '';
   const base = m[1] === 'F' ? T('Final') : m[1] === 'SF' ? T('SF') : m[1] === 'QF' ? T('QF') : T('Round of {0}', m[1].slice(1)); return base + (m[2] ? ' ' + m[2] : ''); }
 function slotLabel(spec){ if (!spec) return T('TBD');
   if (spec.startsWith('W:') || spec.startsWith('L:')){ const m = S.matches.find(x => x.id === spec.slice(2)); const l = (m?.stage === 'cons' ? T('Consolation') + ' ' : '') + lab(m?.label);
@@ -1665,7 +1700,7 @@ function mkBracket(ev, div, stage, seeds){
   while (pairs.length){
     const real = pairs.filter(p => p[1]).length; let idx = 0;
     const base = left === 2 ? 'F' : left === 4 ? 'SF' : left === 8 ? 'QF' : 'R' + left;
-    const specs = pairs.map(([x, y]) => { if (!y) return x; const m = mkMatch({ ev: ev.id, div: div.id, stage, round, label: base + (real > 1 ? ++idx : ''), hs: x, as: y, fmt: fmtForRound(div, stage, left) }); out.push(m); return 'W:' + m.id; });
+    const specs = pairs.map(([x, y]) => { if (!y) return x; const m = mkMatch({ ev: ev.id, div: div.id, stage, round, label: base + (real > 1 ? (base[0] === 'R' ? '-' : '') + (++idx) : ''), hs: x, as: y, fmt: fmtForRound(div, stage, left) }); out.push(m); return 'W:' + m.id; });
     if (specs.length === 1) break;
     pairs = []; for (let i = 0; i < specs.length; i += 2) pairs.push([specs[i], specs[i + 1]]);
     left /= 2; round++;
@@ -1869,8 +1904,9 @@ function schedHtml(ev, editable, divId){
   let h = '', ld = null, lt = null;
   ms.forEach(m => { const dd = midnight(m.start);
     if (dd !== ld){ ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }
-    if (m.start !== lt){ lt = m.start; h += `<div class="sloth num">${fTime(m.start)}</div>`; }
-    h += srow(m, editable); });
+    if (m.start !== lt){ if (!editable && lt !== null) h += `</div>`; lt = m.start; h += `<div class="sloth num">${fTime(m.start)}</div>` + (editable ? '' : `<div class="mcards">`); }
+    h += editable ? srow(m, editable) : mCard(m); });
+  if (!editable && lt !== null) h += `</div>`;
   return `<div class="sched">${h}</div>`;
 }
 function srow(m, editable){
@@ -1921,9 +1957,8 @@ function teamModal(t){
 function bracketHtml(ev, div, stage){
   const ms = S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.stage === stage); if (!ms.length) return `<div class="empty">${T('No consolation bracket.')}</div>`;
   const rounds = [...new Set(ms.map(m => m.round))].sort((a, b) => a - b);
-  return `<div class="bracket">${rounds.map(r => `<div class="bround">${ms.filter(m => m.round === r).sort((a, b) => a.start - b.start).map(m => { const rr = res(m), done = played(m);
-    const line = (k, sc) => { const t = m[k]; return `<div><span class="${t ? (done && rr.winner === t ? 'w' : '') : 'tbd'} ${onTeam(t) ? 'me' : ''}">${side(m, k)}</span><span class="num">${done ? sc : ''}</span></div>`; };
-    return `<button class="bm" data-act="match" data-id="${m.id}"><small>${lab(m.label)} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}<br>${T('Ref')}: ${refHtml(m)}</small>${line('home', rr.hw)}${line('away', rr.aw)}</button>`; }).join('')}</div>`).join('')}</div>`;
+  return `<div class="bracket">${rounds.map(r => `<div class="bround">${ms.filter(m => m.round === r).sort((a, b) => (+(/\d+$/.exec(a.label) || [0])[0]) - (+(/\d+$/.exec(b.label) || [0])[0])).map(m => {
+    return mCard(m, `<b>${esc(lab(m.label))}</b><span class="muted">${ev.days > 1 ? fDay(m.start) + ' ' : ''}${fTime(m.start)} · ${esc(cName(m.court))}</span>`); }).join('')}</div>`).join('')}</div>`;
 }
 /* Live courts: scoreboard cards. Order on every card: court + status, phase · time, the two teams with set scores,
    referee, main action, then a footer with the next match and the last result (editable by the allowed people). */
@@ -1957,10 +1992,10 @@ function liveHtml(ev){
 /* ---------- Standings table: shows the ranking order and what separated each team from the one above ---------- */
 const tbLine = div => `<div class="hint">${T('Ranking order')}: ${div.tb.map((k, i) => (i + 1) + '. ' + T(TBN[k])).join(' → ')}${div.split === 'tie' ? ' · ' + T('A 1–1 split is a tie (N).') : ''}</div>`;
 function standTable(st, div){
-  const showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v;
-  return `<div class="scroll"><table class="stand"><colgroup><col class="c-n"><col class="c-t"><col><col><col>${showT ? '<col>' : ''}<col><col class="c-w"><col class="c-w"><col class="c-w"><col class="c-why"></colgroup><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Sets')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th><th style="text-align:left">${T('Decided by')}</th></tr></thead><tbody>
-   ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''}" data-act="team" data-t="${r.t}"><td class="num">${i + 1}</td><td class="tn">${esc(tName(r.t))}</td><td>${r.mp}</td><td>${r.w}</td><td>${r.l}</td>${showT ? `<td>${r.tie}</td>` : ''}<td><b>${r.mpts}</b></td><td>${r.sw}–${r.sl}</td><td>${sg(r.sw - r.sl)}</td><td>${sg(r.pw - r.pl)}</td><td style="text-align:left" class="small muted">${i && r.mp && r.why && r.why !== div.tb[0] ? esc(T(TBS[r.why])) : ''}</td></tr>`).join('')}
-   </tbody></table></div>`;
+  const showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v, q = div.poMode === 'overall' ? 0 : div.adv;
+  return `<div class="scroll"><table class="stand"><colgroup><col class="c-n"><col class="c-t"><col><col><col>${showT ? '<col>' : ''}<col class="c-p"><col class="c-w"><col class="c-w"></colgroup><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th></tr></thead><tbody>
+   ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''} ${i < q ? 'q' : ''}" data-act="team" data-t="${r.t}"><td class="num">${i + 1}</td><td class="tn">${tdot(r.t)} ${esc(tName(r.t))}${i && r.mp && r.why && r.why !== div.tb[0] ? `<span class="why">${T('decided by')} ${esc(T(TBS[r.why]))}</span>` : ''}</td><td>${r.mp}</td><td>${r.w}</td><td>${r.l}</td>${showT ? `<td>${r.tie}</td>` : ''}<td><b>${r.mpts}</b></td><td>${sg(r.sw - r.sl)}</td><td>${sg(r.pw - r.pl)}</td></tr>`).join('')}
+   </tbody></table></div>${q ? `<span class="hint"><i class="qkey"></i> ${T('Goes to the main bracket')}</span>` : ''}`;
 }
 
 
@@ -2008,6 +2043,18 @@ function divCard(ev, d){
     </div>`;
   }
   return h + `</section>`;
+}
+
+/* Match card (schedule and brackets): header line, two team rows with set scores (winner bold), referee line. */
+function mCard(m, head){
+  const r = res(m), done = played(m), sets = done ? m.sets : (m.live || []), lead = done ? (r.winner === m.home ? 0 : r.winner === m.away ? 1 : -1) : -1;
+  const stage = m.stage === 'pool' ? T('Pool {0}', m.pool) : (m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label);
+  const pill = done ? `<span class="spot">${T('Finished')}</span>` : m.live ? `<span class="spot live">${T('LIVE')}</span>` : '';
+  const mine = onTeam(m.home) || onTeam(m.away) || onTeam(m.ref);
+  return `<button class="mc ${mine ? 'mine' : ''}" data-act="match" data-id="${m.id}">
+    <span class="mc-h">${head || `<b>${esc(cName(m.court))}</b><span class="muted">${esc(stage)}</span>`}${pill}</span>
+    <span class="lc-board">${lcTeam(m, 'home', sets, lead)}${lcTeam(m, 'away', sets, lead)}</span>
+    <span class="lc-ref">${ic('whistle', 13)} ${m.ref ? esc(tName(m.ref)) : m.refSpec ? esc(slotLabel(m.refSpec)) : T('No referee')}</span></button>`;
 }
 
 /* ---------- Organize (console) ----------
@@ -2594,7 +2641,8 @@ function gridHtml(ev, divId){
     const times = [...new Set([...slots.filter(s => s.day === d && !s.over).map(s => s.t), ...dm.map(m => m.start)])].sort((a, b) => a - b);
     if (!times.length) continue;
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
-    let g = `<div class="dayh">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div><div class="gscroll"><div class="sgrid" style="grid-template-columns:58px repeat(${C}, minmax(158px, 1fr))"><div class="gh gsticky"></div>`;
+    const fit = !!ui.gridFit;
+    let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${C > 2 ? `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}<button class="btn sm ${fit ? 'primary' : ''}" data-act="gridFit">${fit ? T('Normal size') : T('All courts')}</button>` : ''}</div><div class="gscroll ${fit ? 'fit' : ''}" id="gs-${d}"><div class="sgrid" style="grid-template-columns:${fit ? '44px' : '58px'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(158px, 1fr)'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
     times.forEach(t => { g += `<div class="gtime gsticky num">${fTime(t)}</div>`;
       for (let c = 1; c <= C; c++){ const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`;
@@ -2647,7 +2695,7 @@ const dnd = { m:null, ghost:null, held:false, x:0, y:0, startX:0, startY:0, move
 function dndStart(id, e){
   const card = document.querySelector(`.gc[data-mid="${id}"]`); if (!card) return;
   dnd.m = S.matches.find(x => x.id === id); dnd.held = false; dnd.moved = false; dnd.startX = e.clientX; dnd.startY = e.clientY;
-  const r = card.getBoundingClientRect(), g = card.cloneNode(true); g.classList.add('ghost'); g.style.width = r.width + 'px';
+  const r = card.getBoundingClientRect(), g = card.cloneNode(true); g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
   document.body.appendChild(g); dnd.ghost = g; dnd.dx = e.clientX - r.left; dnd.dy = e.clientY - r.top; card.classList.add('lifted');
   dndPos(e.clientX, e.clientY); document.body.classList.add('dragging');
 }
@@ -2880,6 +2928,8 @@ document.addEventListener('click', e => {
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
+    case 'gridFit': ui.gridFit = !ui.gridFit; render(); break;
+    case 'gscroll': { const sc = $('#gs-' + a.dataset.d), col = sc?.querySelector('.gh:not(.gsticky)'); if (sc) sc.scrollBy({ left: (+a.dataset.v) * ((col?.offsetWidth || 160) + 1), behavior:'smooth' }); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
