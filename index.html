@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.6">
+<meta name="sideout-version" content="10.7">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -542,6 +542,11 @@ body.holding .gcell{cursor:copy}
 .spot.ff{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .radin{display:inline-flex;align-items:center;gap:6px}
 .radin input{width:84px;text-align:center;font-weight:600}
+.pgrip{border:0;background:none;color:var(--muted);cursor:grab;font-size:17px;line-height:1;padding:6px 4px;touch-action:none;min-width:28px;min-height:32px}
+.pool.over{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.pteam.lifted{opacity:.35}
+.pghost{position:fixed;left:0;top:0;z-index:120;pointer-events:none;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:4px 8px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+body.pdrag{user-select:none;-webkit-user-select:none}
 </style>
 </head>
 <body>
@@ -1436,10 +1441,21 @@ const FR = {
   "My location": "Ma position",
   "Location refused. Type a city or postal code instead.": "Position refusée. Tape plutôt une ville ou un code postal.",
   "Tournaments within {0} km of {1}": "Tournois à moins de {0} km de {1}",
+  "Choose how many teams per pool and how many games each team plays. Drag a team (⠿) to move it to another pool.": "Choisis le nombre d’équipes par poule et le nombre de matchs par équipe. Glisse une équipe (⠿) pour la changer de poule.",
+  "Teams per pool": "Équipes par poule",
+  "1 pool of {0}": "1 poule de {0}",
+  "{0} pools of {1}": "{0} poules de {1}",
+  "Games per team in its pool": "Matchs par équipe dans sa poule",
+  "Everyone plays everyone ({0} games)": "Tout le monde se rencontre ({0} matchs)",
+  "against {0} of the {1} others": "contre {0} des {1} autres",
+  "Pool {0} ({1} teams): {2} games at most, everyone plays everyone.": "Poule {0} ({1} équipes) : {2} matchs au maximum, tout le monde se rencontre.",
+  "Pool {0} ({1} teams): with an odd pool and an odd number of games, one team plays {2} games.": "Poule {0} ({1} équipes) : avec une poule impaire et un nombre de matchs impair, une équipe joue {2} matchs.",
+  "Move to another pool": "Changer de poule",
+  "Tap the pool where you want to put it.": "Touche la poule où tu veux la mettre.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.6', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.7', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1782,7 +1798,7 @@ const stageLabel = m => { const ev = evById(m.ev), d = ev && ev.divs.length > 1 
 function mkMatch(o){ return Object.assign({ id: 'm' + uid(), sets: [], status: 'scheduled', log: [], live: null, ref: null, refSpec: null }, o); }
 function makePools(div){
   const teams = div.teams.slice(), n = teams.length; if (n < 2){ div.pools = []; return; }
-  let P = div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));
+  let P = div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));   // pools come from the chosen pool size
   P = clamp(P, 1, Math.floor(n / 2));
   div.pools = Array.from({length:P}, (_, i) => ({ id: LET[i], teams: [] }));
   if (div.drawMode === 'random'){ const R = rng(Date.now() % 1e9); for (let i = teams.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [teams[i], teams[j]] = [teams[j], teams[i]]; } }
@@ -1794,8 +1810,13 @@ const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length)
 /* All pairs (round robin), or only the first k rounds so each team plays k games. */
 function poolPairs(teams, k){
   const n = teams.length; if (!k || k >= n - 1) { const out = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([teams[i], teams[j]]); return out; }
-  const t = teams.slice(); if (t.length % 2) t.push(null); const m = t.length, out = [];
-  for (let r = 0; r < Math.min(k, m - 1); r++){ for (let i = 0; i < m / 2; i++){ const a = t[i], b = t[m - 1 - i]; if (a && b) out.push([a, b]); } t.splice(1, 0, t.pop()); }
+  const out = [];
+  if (n % 2 === 0){ const t = teams.slice(), m = n;   // even pool: k rounds of the circle method, everyone plays exactly k
+    for (let r = 0; r < k; r++){ for (let i = 0; i < m / 2; i++) out.push([t[i], t[m - 1 - i]]); t.splice(1, 0, t.pop()); }
+    return out; }
+  // odd pool (e.g. 7 teams, 4 games each): team i plays i±1 … i±k/2 around a circle, so everyone plays exactly k
+  for (let d = 1; d <= Math.floor(k / 2); d++) for (let i = 0; i < n; i++) out.push([teams[i], teams[(i + d) % n]]);
+  if (k % 2){ const s = (n - 1) / 2; for (let j = 0; j < s; j++) out.push([teams[j], teams[j + s]]); }   // odd × odd is impossible: one team plays k − 1
   return out;
 }
 /* Advanced: each court can have its own hours on a given day (gyms often open courts at different times). */
@@ -2776,19 +2797,24 @@ function pFormat(ev){
   return h;
 }
 function pPools(ev){
-  let h = pageHead(T('Pools'), T('Draw the pools now to see them. Tap a team’s pool to move it.'));
+  let h = pageHead(T('Pools'), T('Choose how many teams per pool and how many games each team plays. Drag a team (⠿) to move it to another pool.'));
   ev.divs.forEach(d => {
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
-    const autoP = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4)));
+    const sizes = d.pools.map(p => p.teams.length), size = d.poolCount > 0 && sizes.length ? Math.max(...sizes) : (d.poolSize || 4);
+    const groups = {}; sizes.forEach(s => groups[s] = (groups[s] || 0) + 1);
+    const summary = sizes.length ? T('{0} teams', d.teams.length) + ' → ' + Object.keys(groups).sort((a, b) => b - a).map(s => groups[s] === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', groups[s], s)).join(' + ') : '';
+    const maxG = Math.max(1, ...sizes.map(s => s - 1)), k = d.gamesPer || 0;
+    const warn = k ? d.pools.flatMap(p => { const n = p.teams.length; return k > n - 1 ? [T('Pool {0} ({1} teams): {2} games at most, everyone plays everyone.', p.id, n, n - 1)] : (n % 2 && k % 2 && k < n - 1) ? [T('Pool {0} ({1} teams): with an odd pool and an odd number of games, one team plays {2} games.', p.id, n, k - 1)] : []; }) : [];
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', d.teams.length)}</span></div>
-     ${stp('div:' + d.id + ':poolCount', d.poolCount || autoP, T('Number of pools'), d.poolCount ? '' : T('Automatic for {0} teams', d.teams.length))}
+     ${stp('div:' + d.id + ':poolSize', size, T('Teams per pool'), summary)}
      <div class="stack" style="gap:8px">
       <button class="rcard ${d.drawMode !== 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="snake"><span class="rdot"></span><span class="grow"><b>${T('Snake draft')}</b><span class="tm2">${T('Zig-zag by registration order (1→A, 2→B, 3→B, 4→A…) so every pool gets equal strength')}</span></span></button>
       <button class="rcard ${d.drawMode === 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="random"><span class="rdot"></span><span class="grow"><b>${T('Random draw')}</b><span class="tm2">${T('Teams are placed in pools at random')}</span></span></button>
      </div>
-     <div class="field"><label for="gp-${d.id}">${T('How many games will each team play?')}</label><select id="gp-${d.id}" data-divf="${d.id}:gamesPer">${optsOf([[0, T('Play every team in the pool once')], ...[1, 2, 3, 4, 5].map(n => [n, n === 1 ? T('1 game') : T('{0} games', n)])], d.gamesPer)}</select></div>
-     ${d.pools.length ? `<div class="pools">${d.pools.map(p => `<div class="pool"><div class="row between"><span class="chip acc">${T('Pool {0}', p.id)}</span><span class="muted small">${T('{0} teams', p.teams.length)}</span></div>
-       ${p.teams.map((t, i) => `<div class="pteam"><span class="num muted">${d.teams.indexOf(t) + 1}</span><span class="grow">${tl(t)}</span><select data-move="${d.id}:${t}" aria-label="${T('Move to pool')}">${d.pools.map(q => `<option value="${q.id}" ${q === p ? 'selected' : ''}>${q.id}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>
+     <div class="field"><label for="gp-${d.id}">${T('Games per team in its pool')}</label><select id="gp-${d.id}" data-divf="${d.id}:gamesPer">${optsOf([[0, T('Everyone plays everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, i) => i + 1).map(n => [n, (n === 1 ? T('1 game') : T('{0} games', n)) + ' · ' + T('against {0} of the {1} others', n, maxG)])], k && k < maxG ? k : 0)}</select>
+      ${warn.length ? `<span class="hint" style="color:var(--warn)">${warn.map(esc).join('<br>')}</span>` : ''}</div>
+     ${d.pools.length ? `<div class="pools">${d.pools.map(p => `<div class="pool" data-pool="${p.id}" data-div="${d.id}"><div class="row between"><span class="chip acc">${T('Pool {0}', p.id)}</span><span class="muted small">${T('{0} teams', p.teams.length)}</span></div>
+       ${p.teams.map((t, i) => `<div class="pteam"><button class="pgrip" data-pgrip="${t}" data-div="${d.id}" aria-label="${T('Move to another pool')}" title="${T('Move to another pool')}">⠿</button><span class="num muted">${d.teams.indexOf(t) + 1}</span><span class="grow">${tl(t)}</span></div>`).join('')}</div>`).join('')}</div>
        <button class="btn sm" data-act="redraw" data-d="${d.id}">${T('Draw again')}</button>` : `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div>`}
     </section>`; });
   return h;
@@ -3406,6 +3432,7 @@ function onClick(e){
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
+    case 'pdCancel': pdEnd(); break;
     case 'gridFit': ui.gridFit = a.dataset.v === '1'; render(); break;
     case 'gscroll': { const sc = $('#gs-' + a.dataset.d), col = sc?.querySelector('.gh:not(.gsticky)'); if (sc) sc.scrollBy({ left: (+a.dataset.v) * ((col?.offsetWidth || 160) + 1), behavior:'smooth' }); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
@@ -3477,6 +3504,7 @@ function stepField(k, dv, exact){
     if (f === 'consAll'){ d.consAll = clamp(d.consAll + dv, 1, Math.max(1, (d.teams.length || d.max) - d.advAll)); structural(); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
+    if (f === 'poolSize'){ const cur = d.poolCount > 0 && d.pools.length ? Math.max(...d.pools.map(p => p.teams.length)) : (d.poolSize || 4); d.poolSize = clamp(cur + dv, 2, Math.max(2, Math.min(16, d.teams.length || 16))); d.poolCount = 0; makePools(d); structural(); }
     if (f === 'poolCount'){ const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4))); d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2))); makePools(d); structural(); }
     if (f === 'adv'){ d.adv = clamp(d.adv + dv, 0, 8); structural(); }
     if (f === 'consAdv'){ d.consAdv = clamp(d.consAdv + dv, 1, 8); structural(); }
@@ -3498,8 +3526,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did); d.pools.forEach(p => p.teams = p.teams.filter(x => x !== tid)); d.pools.find(p => p.id === t.value).teams.push(tid); d.manual = true;
-    if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('{0} moved to pool {1}', tName(tid), t.value)); render(); return; }
+  if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
   if (t.dataset.stpk){ const dv = (parseInt(t.value, 10) || 0) - (parseInt(t.defaultValue, 10) || 0); t.defaultValue = t.value; if (dv) stepField(t.dataset.stpk, dv, true); clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); return; }
   if (t.id === 'rad-in'){ const v = parseInt(t.value, 10); if (v > 0){ S.radius = clamp(v, 1, 5000); setTimeout(() => { render(); if ($('#rad-in')) distModal(); }, 0); } return; }
@@ -3552,7 +3579,7 @@ function setField(t){
     ev.rules[f] = t.type === 'checkbox' ? t.checked : f === 'refCourts' ? clamp(+t.value || 1, 1, 3) : clamp(+t.value || 1, 1, 6); structural();
   } else { const [id, f] = t.dataset.divf.split(':'), d = ev.divs.find(x => x.id === id); if (!d) return;
     if (['max','price','min'].includes(f)) d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0);
-    else if (['poolCount','poolSize','adv'].includes(f)){ d[f] = +t.value || 0; structural(); }
+    else if (['poolCount','poolSize','adv','gamesPer'].includes(f)){ d[f] = +t.value || 0; structural(); }
     else if (f === 'consAdv'){ d.consAdv = +t.value || 0; d.cons = d.consAdv > 0; structural(); }
     else d[f] = t.value;
     if (f === 'max') inviteNext(ev, d);
@@ -3607,6 +3634,30 @@ function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city =
   toast(T('Address saved'));
 }
 function setLoc(l){ S.loc = l; close(); toast(T('Tournaments within {0} km of {1}', S.radius ?? 250, l.name)); render(); }
+
+function movePoolTeam(did, tid, pid){ const ev = OEV0(), d = ev && ev.divs.find(x => x.id === did); if (!d) return; const to = d.pools.find(p => p.id === pid); if (!to || to.teams.includes(tid)) return;
+  d.pools.forEach(p => p.teams = p.teams.filter(x => x !== tid)); to.teams.push(tid); d.manual = true;
+  if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('{0} moved to pool {1}', tName(tid), pid)); render(); }
+/* Pools: drag a team (⠿) onto another pool. A tap on ⠿ picks it up; then tap the pool. */
+const pd = { t:null, d:null, ghost:null, held:false, moved:false, x0:0, y0:0, over:null };
+function pdEnd(){ cancelAnimationFrame(pd.raf); pd.ghost?.remove(); pd.over?.classList.remove('over'); document.querySelectorAll('.pteam.lifted').forEach(x => x.classList.remove('lifted')); document.body.classList.remove('pdrag'); $('#holdbar')?.remove(); Object.assign(pd, { t:null, d:null, ghost:null, held:false, moved:false, over:null }); }
+function pdOver(x, y){ const el = document.elementFromPoint(x, y), pool = el && el.closest('.pool[data-pool]'); if (pd.over && pd.over !== pool) pd.over.classList.remove('over'); if (pool) pool.classList.add('over'); pd.over = pool; return pool; }
+function pdDrop(pool){ const tid = pd.t, did = pd.d; pd.eat = Date.now(); pdEnd(); if (pool && pool.dataset.div === did) movePoolTeam(did, tid, pool.dataset.pool); }
+document.addEventListener('pointerdown', e => {
+  if (pd.held){ if (e.target.closest('#holdbar')) return; e.preventDefault(); pdDrop(e.target.closest('.pool[data-pool]')); return; }
+  const g = e.target.closest('[data-pgrip]'); if (!g) return; e.preventDefault();
+  const row = g.closest('.pteam'), r = row.getBoundingClientRect(), gh = row.cloneNode(true); gh.classList.add('pghost'); gh.style.width = r.width + 'px'; document.body.appendChild(gh);
+  Object.assign(pd, { t: g.dataset.pgrip, d: g.dataset.div, ghost: gh, moved:false, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top }); row.classList.add('lifted'); document.body.classList.add('pdrag');
+  gh.style.transform = `translate(${r.left}px, ${r.top}px)`; try { g.releasePointerCapture?.(e.pointerId); } catch(_){}
+  pd.lx = e.clientX; pd.ly = e.clientY; const auto = () => { if (!pd.t || pd.held) return; if (pd.ly < 90) window.scrollBy(0, -14); else if (pd.ly > innerHeight - 70) window.scrollBy(0, 14); pdOver(pd.lx, pd.ly); pd.raf = requestAnimationFrame(auto); }; pd.raf = requestAnimationFrame(auto);
+}, { passive:false });
+document.addEventListener('pointermove', e => { if (!pd.t || pd.held) return; pd.lx = e.clientX; pd.ly = e.clientY; if (Math.hypot(e.clientX - pd.x0, e.clientY - pd.y0) > 6) pd.moved = true;
+  pd.ghost.style.transform = `translate(${e.clientX - pd.dx}px, ${e.clientY - pd.dy}px)`; pdOver(e.clientX, e.clientY); });
+document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
+  if (!pd.moved){ pd.held = true; pd.ghost.style.opacity = '0'; const bar = document.createElement('div'); bar.id = 'holdbar';
+    bar.innerHTML = `<div class="hb-row"><span class="grow"><b>${esc(tName(pd.t))}</b><br><span class="small">${T('Tap the pool where you want to put it.')}</span></span><button class="btn sm" data-act="pdCancel">${T('Cancel')}</button></div>`; document.body.appendChild(bar); return; }
+  pdDrop(pdOver(e.clientX, e.clientY)); });
+document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
 </script>
 </body>
