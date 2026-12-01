@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.9">
+<meta name="sideout-version" content="10.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -528,6 +528,11 @@ body.holding .gcell{cursor:copy}
 .ikey{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-weight:600;vertical-align:middle}
 #avatar svg{display:block;margin:auto}
 @media print{#instbar{display:none!important}}
+#avatar{overflow:hidden;padding:0}
+#avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.mehead{display:flex;align-items:center;gap:14px}
+.mehead h1{margin:0}
+.mepic{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
 </style>
 </head>
 <body>
@@ -1354,10 +1359,18 @@ const FR = {
   "Sign in or create an account": "Se connecter ou créer un compte",
   "Google, Apple, phone number or email. No password.": "Google, Apple, téléphone ou courriel. Aucun mot de passe.",
   "Continue with my phone": "Continuer avec mon téléphone",
+  "Google sign-in did not finish. Try again.": "La connexion Google n’a pas abouti. Réessaie.",
+  "Google sign-in cancelled.": "Connexion Google annulée.",
+  "Your browser blocked the Google window. Allow pop-ups, then try again.": "Ton navigateur a bloqué la fenêtre Google. Autorise les fenêtres pop-up, puis réessaie.",
+  "Google sign-in works on the website only.": "La connexion Google fonctionne seulement sur le site web.",
+  "Connecting to Google…": "Connexion à Google…",
+  "Ready. Tap “Continue with Google” again.": "Prêt. Touche « Continuer avec Google » de nouveau.",
+  "Could not reach Google. Check your connection.": "Impossible de joindre Google. Vérifie ta connexion.",
+  "Google account": "Compte Google",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.9', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.0', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2343,7 +2356,7 @@ function render(){
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;
   $('#bell').innerHTML = ic('bell') + (unread ? `<span class="dot num">${unread}</span>` : ''); $('#bell').setAttribute('aria-label', T('Notifications'));
-  if (isGuest()) $('#avatar').innerHTML = ic('player', 20); else $('#avatar').textContent = (me().first[0] || '') + (me().last[0] || ''); $('#avatar').setAttribute('aria-label', T('My profile'));
+  if (isGuest()) $('#avatar').innerHTML = ic('player', 20); else $('#avatar').innerHTML = avatarHtml(me()); $('#avatar').setAttribute('aria-label', T('My profile'));
   $('#subhead').innerHTML = ui.route === 'home' ? `<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="d-q" data-disc="q" value="${esc(ui.disc.q)}" placeholder="${T('Search a tournament, a city…')}" aria-label="${T('Search')}"></div>` : '';
   const v = { home: vHome, organize: vOrganize, me: vMe, ev: vEvent }[ui.route] || vHome;
   const fid = document.activeElement?.id;
@@ -2489,7 +2502,7 @@ function vMe(){
   const orgEvs = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= midnight(Date.now()) - 7 * DAY).sort((a, b) => a.start - b.start);
   return `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button></div>
    ${isGuest() ? `<h1>${T('Profile')}</h1><section class="card stack signin"><h2>${T('Sign in to Sideout')}</h2><span class="muted">${T('Register your team, enter scores, save your favorite players and organize tournaments.')}</span><button class="btn primary" data-act="signIn">${T('Sign in or create an account')}</button><span class="hint">${T('Google, Apple, phone number or email. No password.')}</span></section>`
-   : `<h1>${esc(me().name)}</h1><span class="muted small" style="margin-top:-10px">${esc(me().phone || me().email)}</span>`}
+   : `<div class="mehead">${me().pic ? avatarHtml(me(), 'mepic') : ''}<div class="grow"><h1>${esc(me().name)}</h1><span class="muted small">${esc(me().phone || me().email)}${me().via === 'google' ? ' · ' + T('Google account') : ''}</span></div></div>`}
    <section class="card stack"><label class="switch"><span class="grow"><b>${T('Organizer mode')}</b><span class="hint" style="display:block">${T('Shows the buttons to create and manage tournaments.')}</span></span><input type="checkbox" id="orgmode" data-act="orgMode" ${orgOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label></section>
    ${orgOn() ? `<section class="stack" style="gap:8px"><div class="sec-h"><h2 class="sh">${T('Tournaments I organize')}</h2><button class="btn sm primary" data-act="newEv">${T('Create a tournament')}</button></div>
      ${orgEvs.length ? `<div class="tlist">${orgEvs.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments yet.')}</div>`}
@@ -2896,6 +2909,7 @@ const G_LOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="tru
 const A_LOGO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
 const PH_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
 function authModal(){
+  loadGsi().catch(() => {});
   const A = ui.auth || (ui.auth = { step:'start' }), back = `<button class="btn ghost sm" data-act="authStep" data-v="start" style="align-self:flex-start">‹ ${T('Other options')}</button>`;
   let h = '';
   if (A.step === 'start') h = `${head(T('Sign in to Sideout'))}
@@ -2942,7 +2956,7 @@ function authAct(act, a){
   const A = ui.auth || (ui.auth = { step:'start' });
   switch (act){
     case 'authStep': A.step = a.dataset.v; A.err = ''; if (A.kind !== A.step) A.id = ''; A.kind = A.step === 'start' ? A.kind : A.step; authModal(); return true;
-    case 'authGo': A.kind = a.dataset.v; A.step = 'name'; A.err = ''; authModal(); return true;
+    case 'authGo': if (a.dataset.v === 'google'){ googleStart(); return true; } A.kind = a.dataset.v; A.step = 'name'; A.err = ''; authModal(); return true;
     case 'authSend': { const v = $('#au-id').value.trim();
       if (A.kind === 'phone'){ const d = normPhone(v); if (d.length !== 10){ A.err = T('Enter a 10-digit phone number.'); A.id = v; authModal(); return true; } A.id = fmtPhone(d); }
       else { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ A.err = T('This email does not look right.'); A.id = v; authModal(); return true; } A.id = v.toLowerCase(); }
@@ -2959,12 +2973,48 @@ function authAct(act, a){
       if (A.kind === 'phone'){ u.phone = A.id; u.email = ''; } else if (A.kind === 'email') u.email = A.id;
       authFinish(id); return true; }
     case 'signIn': ui.authNext = null; ui.auth = { step:'start' }; authModal(); return true;
-    case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; toast(T('Signed out.')); go('home'); }); return true;
+    case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { const tok = ui.gTok; ui.gTok = null; if (tok && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(tok, () => {}); } catch(e){} S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; toast(T('Signed out.')); go('home'); }); return true;
   }
   return false;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#modal .sheet') && /^au-/.test(e.target.id)){ e.preventDefault(); const b = $('#modal .btn.primary'); if (b) b.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'au-code' && e.target.value.replace(/\D/g, '').length === 6) $('#modal [data-act="authCode"]')?.click(); });
+
+/* ============ Google sign-in (Google Identity Services, client side, no secret) ============ */
+const GOOGLE_CLIENT_ID = '465505353141-8et5c9mb90b2oc17flhoa4hcctjof3sp.apps.googleusercontent.com';
+let gsiP = null, gTokenClient = null;
+function loadGsi(){
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  return gsiP || (gsiP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => res(); s.onerror = () => { gsiP = null; s.remove(); rej(new Error('gsi')); }; document.head.appendChild(s); }));
+}
+function gClient(){
+  if (gTokenClient) return gTokenClient;
+  gTokenClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: 'openid email profile',
+    callback: r => { if (r && r.access_token) googleProfile(r.access_token); else toast(T('Google sign-in did not finish. Try again.')); },
+    error_callback: e => { toast(e && e.type === 'popup_closed' ? T('Google sign-in cancelled.') : e && e.type === 'popup_failed_to_open' ? T('Your browser blocked the Google window. Allow pop-ups, then try again.') : T('Google sign-in did not finish. Try again.')); } });
+  return gTokenClient;
+}
+/* The account chooser must open inside the tap itself, so the library is preloaded when the sign-in sheet opens. */
+function googleStart(){
+  if (location.protocol === 'file:'){ toast(T('Google sign-in works on the website only.')); return; }
+  if (!window.google?.accounts?.oauth2){ toast(T('Connecting to Google…')); loadGsi().then(() => toast(T('Ready. Tap “Continue with Google” again.'))).catch(() => toast(T('Could not reach Google. Check your connection.'))); return; }
+  try { gClient().requestAccessToken({ prompt: 'select_account' }); } catch(e){ toast(T('Google sign-in did not finish. Try again.')); }
+}
+async function googleProfile(token){
+  let p; try { const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } }); if (!r.ok) throw 0; p = await r.json(); }
+  catch(e){ toast(T('Google sign-in did not finish. Try again.')); return; }
+  ui.gTok = token; googleSignIn(p);
+}
+function googleSignIn(p){
+  if (!p || !p.sub) return;
+  const email = (p.email || '').toLowerCase();
+  let u = Object.values(S.users).find(x => x.gsub === p.sub) || (email && Object.values(S.users).find(x => !x.guest && !x.test && (x.email || '').toLowerCase() === email));
+  if (!u){ const first = p.given_name || (p.name || email.split('@')[0] || 'Joueur').split(' ')[0], last = p.family_name || ''; const id = addUser(first, last, {}); u = S.users[id]; u.name = (first + ' ' + last).trim(); }
+  Object.assign(u, { gsub: p.sub, email: email || u.email, pic: p.picture || u.pic || '', via: 'google' });
+  authFinish(u.id);
+}
+const avatarHtml = (u, cls) => u.pic ? `<img class="${cls || ''}" src="${esc(u.pic)}" alt="" referrerpolicy="no-referrer">` : esc((u.first[0] || '') + (u.last[0] || ''));
 
 /* ============ Install the app (PWA) ============ */
 let installEvt = null;
