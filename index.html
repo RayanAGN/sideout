@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.0">
+<meta name="sideout-version" content="10.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1367,10 +1367,12 @@ const FR = {
   "Ready. Tap “Continue with Google” again.": "Prêt. Touche « Continuer avec Google » de nouveau.",
   "Could not reach Google. Check your connection.": "Impossible de joindre Google. Vérifie ta connexion.",
   "Google account": "Compte Google",
+  "Round of 16 and earlier": "Huitièmes de finale et avant",
+  "Quarterfinals": "Quarts de finale",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.0', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.1', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1461,8 +1463,8 @@ const TYPES = ['6x6','4x4','2x2'];
 const LET = 'ABCDEFGHIJKLMNOP';
 function normDiv(d){
   d.fmt = LEGACY[d.fmt] || d.fmt || 'f2-21';
-  const b = LEGACY[d.bfmt] || d.bfmt || d.fmt; if (!d.rfmt) d.rfmt = { early:b, sf:b, f:b, cons:b }; delete d.bfmt;
-  ['early','sf','f','cons'].forEach(k => d.rfmt[k] = LEGACY[d.rfmt[k]] || d.rfmt[k] || b);
+  const b = LEGACY[d.bfmt] || d.bfmt || d.fmt; if (!d.rfmt) d.rfmt = { early:b, qf:b, sf:b, f:b, cons:b }; delete d.bfmt;
+  if (!d.rfmt.qf) d.rfmt.qf = d.rfmt.early; ['early','qf','sf','f','cons'].forEach(k => d.rfmt[k] = LEGACY[d.rfmt[k]] || d.rfmt[k] || b);
   d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4'); d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
@@ -1581,7 +1583,7 @@ function seed(){
     [['Mixte 6x6','Intermediate','Coed','6x6',20,11,0,450,'b3-25-15',6]]);
 
   S.templates.push({ id:'tp1', org:'o1', name:'Mixte 4x4 · samedi standard', at: now - 20 * DAY, data: { name:'', venue:'Pavillon du Parc-Vert', city:'Montréal', days:1, dayCfg:[{ start:'09:00', end:'18:00', courts:4 }], slot:30, online:true, poDay:0, rules:{ ...DEF_RULES },
-    divs:[{ name:'Mixte 4x4', level:'Intermediate', gender:'Coed', type:'4x4', fmt:'f2-21', rfmt:{ early:'b3-21-15', sf:'b3-21-15', f:'b3-21-15', cons:'b3-21-15' }, max:16, price:160, min:4 }] } });
+    divs:[{ name:'Mixte 4x4', level:'Intermediate', gender:'Coed', type:'4x4', fmt:'f2-21', rfmt:{ early:'b3-21-15', qf:'b3-21-15', sf:'b3-21-15', f:'b3-21-15', cons:'b3-21-15' }, max:16, price:160, min:4 }] } });
   S.ann.push({ ev:'t1', at: now - 3 * HOUR, text:'Les séries éliminatoires commencent tout de suite après les poules. La fontaine du rez-de-chaussée est fermée.' });
   note('u1', '{0}: pools are out. See when and where you play.', ['Fall Smash 4x4'], '#ev-t1', now - 2 * DAY);
   note('u1', '{0}: {1} is registered and paid.', [t2.name, 'Net Gains'], '#ev-t2', now - 3 * DAY);
@@ -1614,6 +1616,7 @@ function migrate7(o){
 }
 
 /* 8.5: the default for a 1–1 split became 'win to the team with more points'. */
+function migrateQf(){ S.events.forEach(ev => ev.divs.forEach(d => { if (d.rfmt && !d.rfmt.qf) d.rfmt.qf = d.rfmt.early; })); }
 function migrateSplit(){ if (S.splitV2) return; S.events.forEach(ev => ev.divs.forEach(d => { d.split = 'points'; })); S.splitV2 = true; }
 
 /* ============ Lookups ============ */
@@ -1818,7 +1821,7 @@ function poolPass(ev, divs, slots, R, fix){
   return { placed, viol, miss, end, score: miss * 5000 + viol * 1000 + end * 20 + spread * 15 };
 }
 function seedOrder(N){ let a = [0, 1]; while (a.length < N){ const L = a.length * 2, n = []; a.forEach(x => n.push(x, L - 1 - x)); a = n; } return a; }
-function fmtForRound(div, stage, left){ return stage === 'cons' ? div.rfmt.cons : left === 2 ? div.rfmt.f : left === 4 ? div.rfmt.sf : div.rfmt.early; }
+function fmtForRound(div, stage, left){ return stage === 'cons' ? div.rfmt.cons : left === 2 ? div.rfmt.f : left === 4 ? div.rfmt.sf : left === 8 ? (div.rfmt.qf || div.rfmt.early) : div.rfmt.early; }
 const leftOf = label => { const m = /^(R(\d+)|QF|SF|F)/.exec(label || ''); return !m ? 2 : m[1] === 'F' ? 2 : m[1] === 'SF' ? 4 : m[1] === 'QF' ? 8 : +m[2]; };
 function bracketSeeds(div, from, count){
   const P = div.pools.map(p => p.id), out = [];
@@ -2351,7 +2354,7 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
-  migrateAuth(); migrateSplit(); sweepInvites(); syncBrackets();
+  migrateAuth(); migrateQf(); migrateSplit(); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;
@@ -2636,7 +2639,7 @@ function pFormat(ev){
    </section>
    <div class="banner">${esc(shortFmt(key))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
    ${slot !== 'pool' ? `<section class="card stack">${tog('perRound', perRound(d), T('Different format for each round'), T('Otherwise every playoff match uses the format above.'), `data-d="${d.id}"`)}
-     ${perRound(d) ? `<div class="stack" style="gap:10px">${fmtPicker(d, 'early', T('Quarterfinals and earlier'))}${fmtPicker(d, 'sf', T('Semifinals'))}${fmtPicker(d, 'f', T('Final'))}${fmtPicker(d, 'cons', T('Consolation bracket'))}</div>` : ''}</section>` : `
+     ${perRound(d) ? `<div class="stack" style="gap:10px">${fmtPicker(d, 'early', T('Round of 16 and earlier'))}${fmtPicker(d, 'qf', T('Quarterfinals'))}${fmtPicker(d, 'sf', T('Semifinals'))}${fmtPicker(d, 'f', T('Final'))}${fmtPicker(d, 'cons', T('Consolation bracket'))}</div>` : ''}</section>` : `
    <details class="card"><summary class="small" style="cursor:pointer;font-weight:600">${T('More options')}</summary><div class="stack" style="margin-top:12px">
     <div class="field"><label for="df-sp-${d.id}">${T('Split result (1–1)')}</label><select id="df-sp-${d.id}" data-divf="${d.id}:split">${optsOf([['points', T('Win to the team with more points (default)')], ['tie', T('Counts as a tie')]], d.split)}</select></div>
     <span class="label">${T('Tie breakers, in order')}</span>
@@ -2771,7 +2774,7 @@ function refAdvice(ev){
 function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
   if (k === 'tpl') return (S.templates || []).find(t => t.id === id)?.data || null; const e = evById(id); return e ? settingsOf(e) : null; }
 
-const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
+const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && (d.rfmt.qf || d.rfmt.f) === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
 
 /* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
 const POOL_COL = ['#2f6fde','#e0752d','#1a9d5a','#b4419a','#0e98b6','#c9a114','#6b5bd6','#d24a4a','#4f8a2b','#8a6a4a'];
@@ -3216,7 +3219,7 @@ function onClick(e){
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
       const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from), six = d.type === '6x6';
       const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start:'09:00', end:'18:00', courts:4 }], slot:30, online:true, poDay:0, rules:{ ...DEF_RULES },
-        divs:[{ name: T(d.gender) + ' ' + d.type, type: d.type, gender: d.gender, level:'Intermediate', max: d.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: six ? 'b3-25-15' : 'b3-21-15', sf: six ? 'b3-25-15' : 'b3-21-15', f: six ? 'b3-25-15' : 'b3-21-15', cons: six ? 'b3-25-15' : 'b3-21-15' } }] };
+        divs:[{ name: T(d.gender) + ' ' + d.type, type: d.type, gender: d.gender, level:'Intermediate', max: d.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: six ? 'b3-25-15' : 'b3-21-15', qf: six ? 'b3-25-15' : 'b3-21-15', sf: six ? 'b3-25-15' : 'b3-21-15', f: six ? 'b3-25-15' : 'b3-21-15', cons: six ? 'b3-25-15' : 'b3-21-15' } }] };
       const ev = eventFrom(base, { org: myOrgs()[0].id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
       if (d.address){ ev.address = d.address; ev.geo = d.geo; }
       if (ev.poDay >= ev.days) ev.poDay = 0;
@@ -3245,7 +3248,7 @@ function onClick(e){
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
-    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
+    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
@@ -3304,7 +3307,7 @@ function onClick(e){
 }
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
-function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmt.early = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
+function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
