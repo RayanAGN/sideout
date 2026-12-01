@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.5">
+<meta name="sideout-version" content="10.6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1439,7 +1439,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.5', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.6', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1524,7 +1524,7 @@ const OLD_TB = 'wins,setRatio,pointRatio,h2h';
 const ALL_TB = ['pts','wins','setDiff','setRatio','pointDiff','pointRatio','h2h'];
 const TBN = { pts:'Match points (win 2, tie 1, loss 0)', wins:'Matches won (tie = ½)', setRatio:'Set ratio (won ÷ lost)', setDiff:'Set difference', pointRatio:'Point ratio (won ÷ lost)', pointDiff:'Point difference', h2h:'Head to head' };
 const TBS = { pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Name' };
-const LEVELS = ['Open','A','B+','B','C+','C','21U','18U','17U','16U','15U','14U','13U','12U','Competitive','Intermediate','Recreational'];
+const LEVELS = ['Open','A','B+','B','C+','C','D+','D','21U','18U','17U','16U','15U','14U','13U','12U','Competitive','Intermediate','Recreational'];
 const GENDERS = ['Coed','Men','Women','Open'];
 const TYPES = ['6x6','4x4','2x2'];
 const LET = 'ABCDEFGHIJKLMNOP';
