@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.7">
+<meta name="sideout-version" content="9.8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -511,6 +511,23 @@ body.holding .gcell{cursor:copy}
 .tl .tdot{margin-right:5px;vertical-align:1px}
 .rteam .tdot{vertical-align:2px;margin-right:2px}
 .courts{align-items:start}
+
+.auth .abtn{min-height:48px;padding-inline:46px;font-size:15.5px;position:relative;justify-content:center}
+.auth .abtn svg{position:absolute;left:16px}
+.auth .abtn.apple{background:#000;border-color:#000;color:#fff}
+[data-theme="dark"] .auth .abtn.apple{background:#fff;border-color:#fff;color:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .auth .abtn.apple{background:#fff;border-color:#fff;color:#000}}
+.otp{font-size:26px!important;letter-spacing:.45em;text-align:center;padding-left:.45em!important}
+#instbar{position:fixed;z-index:90;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 10px 12px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:ibUp .35s ease-out}
+#instbar img{border-radius:11px;flex:none}
+#instbar .grow{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+#instbar .ix{min-width:32px;color:var(--muted)}
+@keyframes ibUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#instbar{animation:none}}
+.isteps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px;line-height:1.6}
+.ikey{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-weight:600;vertical-align:middle}
+#avatar svg{display:block;margin:auto}
+@media print{#instbar{display:none!important}}
 </style>
 </head>
 <body>
@@ -1261,10 +1278,86 @@ const FR = {
 'Edit previous score':'Modifier le pointage précédent',
 'All matches on this court ({0})':'Tous les matchs du terrain ({0})',
 'Now':'Maintenant',
+  "Guest": "Invité",
+  "Sign in to Sideout": "Connecte-toi à Sideout",
+  "No password, it takes 20 seconds.": "Aucun mot de passe, ça prend 20 secondes.",
+  "You need an account to register your team.": "Il te faut un compte pour inscrire ton équipe.",
+  "You need an account to manage your team.": "Il te faut un compte pour gérer ton équipe.",
+  "You need an account to take the open spot.": "Il te faut un compte pour prendre la place libre.",
+  "You need an account to save your favorite players.": "Il te faut un compte pour garder tes joueurs favoris.",
+  "You need an account to organize tournaments.": "Il te faut un compte pour organiser des tournois.",
+  "You need an account to create a tournament.": "Il te faut un compte pour créer un tournoi.",
+  "You need an account to get your notifications.": "Il te faut un compte pour recevoir tes notifications.",
+  "You need an account to add your matches to your calendar.": "Il te faut un compte pour ajouter tes matchs à ton calendrier.",
+  "You need an account to enter scores.": "Il te faut un compte pour entrer des pointages.",
+  "You need an account to confirm this score.": "Il te faut un compte pour confirmer ce pointage.",
+  "You need an account to dispute this score.": "Il te faut un compte pour contester ce pointage.",
+  "Continue with Google": "Continuer avec Google",
+  "Continue with Apple": "Continuer avec Apple",
+  "Continue with my phone number": "Continuer avec mon numéro de téléphone",
+  "Use my email instead": "Utiliser mon courriel plutôt",
+  "New here? Your account is created automatically.": "Nouveau ? Ton compte est créé automatiquement.",
+  "We never post anything and never share your number.": "On ne publie rien et on ne partage jamais ton numéro.",
+  "Other options": "Autres options",
+  "Your phone number": "Ton numéro de téléphone",
+  "Your email": "Ton courriel",
+  "We text you a 6-digit code.": "On t’envoie un code à 6 chiffres par texto.",
+  "We email you a 6-digit code.": "On t’envoie un code à 6 chiffres par courriel.",
+  "Send me the code": "M’envoyer le code",
+  "Enter the code": "Entre le code",
+  "Sent to {0}.": "Envoyé au {0}.",
+  "Change": "Modifier",
+  "6-digit code": "Code à 6 chiffres",
+  "Demo: any 6 digits work.": "Démo : n’importe quels 6 chiffres fonctionnent.",
+  "Resend the code": "Renvoyer le code",
+  "Last step": "Dernière étape",
+  "Your name, so your teammates and organizers recognize you.": "Ton nom, pour que tes coéquipiers et les organisateurs te reconnaissent.",
+  "Demo: with the real {0} sign-in, your name is filled in for you.": "Démo : avec la vraie connexion {0}, ton nom sera rempli automatiquement.",
+  "First name": "Prénom",
+  "Last name": "Nom",
+  "Create my account": "Créer mon compte",
+  "Welcome, {0}!": "Bienvenue, {0} !",
+  "Enter a 10-digit phone number.": "Entre un numéro à 10 chiffres.",
+  "This email does not look right.": "Ce courriel ne semble pas valide.",
+  "New code sent.": "Nouveau code envoyé.",
+  "The code has 6 digits.": "Le code a 6 chiffres.",
+  "Enter at least your first name.": "Entre au moins ton prénom.",
+  "Sign out of Sideout on this phone?": "Te déconnecter de Sideout sur ce téléphone ?",
+  "Sign out": "Se déconnecter",
+  "Signed out.": "Déconnecté.",
+  "Install the app": "Installer l’application",
+  "Sideout on your home screen, full screen, one tap away.": "Sideout sur ton écran d’accueil, en plein écran, à un toucher.",
+  "Install": "Installer",
+  "Not now": "Pas maintenant",
+  "You can install it any time from your profile.": "Tu peux l’installer quand tu veux depuis ton profil.",
+  "Sideout is installed. Find it on your home screen.": "Sideout est installée. Elle est sur ton écran d’accueil.",
+  "This page is open inside another app. Open it in your browser first: tap ⋮ or ··· then “Open in browser”.": "Cette page est ouverte dans une autre app. Ouvre-la d’abord dans ton navigateur : touche ⋮ ou ··· puis « Ouvrir dans le navigateur ».",
+  "Then come back to this step.": "Puis reviens à cette étape.",
+  "Tap the Share button {0} at the bottom of Safari.": "Touche le bouton Partager {0} en bas de Safari.",
+  "Scroll down and tap {0}.": "Descends et touche {0}.",
+  "Add to Home Screen": "Sur l’écran d’accueil",
+  "Tap {0} at the top right.": "Touche {0} en haut à droite.",
+  "Add": "Ajouter",
+  "Tap the menu {0} at the top right of Chrome.": "Touche le menu {0} en haut à droite de Chrome.",
+  "Tap {0} (or {1}).": "Touche {0} (ou {1}).",
+  "Install app": "Installer l’application",
+  "Add to Home screen": "Ajouter à l’écran d’accueil",
+  "Confirm with {0}.": "Confirme avec {0}.",
+  "Install Sideout": "Installer Sideout",
+  "On iPhone, this works in Safari.": "Sur iPhone, ça fonctionne dans Safari.",
+  "On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.": "Sur un Samsung, dans Samsung Internet : ☰ puis « Ajouter la page à », puis « Écran d’accueil ».",
+  "Got it": "Compris",
+  "App": "Application",
+  "Sideout is installed on this device.": "Sideout est installée sur cet appareil.",
+  "Profile": "Profil",
+  "Register your team, enter scores, save your favorite players and organize tournaments.": "Inscris ton équipe, entre tes pointages, garde tes joueurs favoris et organise des tournois.",
+  "Sign in or create an account": "Se connecter ou créer un compte",
+  "Google, Apple, phone number or email. No password.": "Google, Apple, téléphone ou courriel. Aucun mot de passe.",
+  "Continue with my phone": "Continuer avec mon téléphone",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.7', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.8', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2245,12 +2338,12 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
-  migrateSplit(); sweepInvites(); syncBrackets();
+  migrateAuth(); migrateSplit(); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;
   $('#bell').innerHTML = ic('bell') + (unread ? `<span class="dot num">${unread}</span>` : ''); $('#bell').setAttribute('aria-label', T('Notifications'));
-  $('#avatar').textContent = me().first[0] + (me().last[0] || ''); $('#avatar').setAttribute('aria-label', T('My profile'));
+  if (isGuest()) $('#avatar').innerHTML = ic('player', 20); else $('#avatar').textContent = (me().first[0] || '') + (me().last[0] || ''); $('#avatar').setAttribute('aria-label', T('My profile'));
   $('#subhead').innerHTML = ui.route === 'home' ? `<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="d-q" data-disc="q" value="${esc(ui.disc.q)}" placeholder="${T('Search a tournament, a city…')}" aria-label="${T('Search')}"></div>` : '';
   const v = { home: vHome, organize: vOrganize, me: vMe, ev: vEvent }[ui.route] || vHome;
   const fid = document.activeElement?.id;
@@ -2395,7 +2488,9 @@ function vMe(){
   const desc = { u1: T('Captain, Sand Storm · organizer'), u2: T('Captain, Last Rally'), u3: T('New player, no team yet'), u4: T('Organizer') };
   const orgEvs = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= midnight(Date.now()) - 7 * DAY).sort((a, b) => a.start - b.start);
   return `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button></div>
-   <h1>${esc(me().name)}</h1><span class="muted small" style="margin-top:-10px">${esc(me().email)}</span>
+   ${isGuest() ? `<h1>${T('Profile')}</h1><section class="card stack signin"><h2>${T('Sign in to Sideout')}</h2><span class="muted">${T('Register your team, enter scores, save your favorite players and organize tournaments.')}</span><button class="btn primary" data-act="signIn">${T('Sign in or create an account')}</button><span class="hint">${T('Google, Apple, phone number or email. No password.')}</span></section>`
+   : `<h1>${esc(me().name)}</h1><span class="muted small" style="margin-top:-10px">${esc(me().phone || me().email)}</span>`}
+   ${installCard()}
    <section class="card stack"><label class="switch"><span class="grow"><b>${T('Organizer mode')}</b><span class="hint" style="display:block">${T('Shows the buttons to create and manage tournaments.')}</span></span><input type="checkbox" id="orgmode" data-act="orgMode" ${orgOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label></section>
    ${orgOn() ? `<section class="stack" style="gap:8px"><div class="sec-h"><h2 class="sh">${T('Tournaments I organize')}</h2><button class="btn sm primary" data-act="newEv">${T('Create a tournament')}</button></div>
      ${orgEvs.length ? `<div class="tlist">${orgEvs.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments yet.')}</div>`}
@@ -2404,6 +2499,7 @@ function vMe(){
    <section class="card stack"><h2>${T('Display')}</h2><div class="seg">${[['light', T('Light')], ['dark', T('Night')], ['auto', T('Phone setting')]].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${l}</button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Language')}</h2><div class="seg"><button data-act="lang" data-v="fr" aria-pressed="${LANG === 'fr'}">Français</button><button data-act="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></section>
    <section class="card stack"><h2>${T('Calendar')}</h2><button class="btn" data-act="cal">${T('Add my matches to my calendar')}</button></section>
+   ${isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Demo: switch person')}</h2>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
@@ -2780,6 +2876,132 @@ document.addEventListener('pointerup', e => { if (!dnd.m || dnd.held) return; dn
 document.addEventListener('click', e => { if (dnd.eat && Date.now() - dnd.eat < 400){ dnd.eat = 0; if (!e.target.closest('#holdbar')){ e.stopPropagation(); e.preventDefault(); } } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dnd.m){ dndEnd(); toast(T('Move cancelled')); } });
 
+/* ============ Sign in (lazy: browse freely, sign in only when an action needs an account) ============ */
+const GUEST = 'guest';
+const isGuest = () => S.me === GUEST || !S.users[S.me];
+function migrateAuth(){
+  if (!S.users[GUEST]) S.users[GUEST] = { id: GUEST, first: '', last: '', name: T('Guest'), email: '', level: '', guest: true };
+  if (!S.authV){ S.authV = 1; S.me = GUEST; }
+}
+/* Actions that need an account, with the reason shown in the sign-in sheet. */
+const NEEDS_ACCOUNT = { register:'to register your team', editTeam:'to manage your team', takeSpot:'to take the open spot', fav:'to save your favorite players',
+  orgMode:'to organize tournaments', newEv:'to create a tournament', notes:'to get your notifications', cal:'to add your matches to your calendar',
+  score:'to enter scores', confirm:'to confirm this score', dispute:'to dispute this score' };
+function needAccount(a){
+  if (!isGuest() || !NEEDS_ACCOUNT[a.dataset.act]) return false;
+  if (a.type === 'checkbox') a.checked = !a.checked;
+  ui.authNext = a; ui.auth = { step: 'start', why: NEEDS_ACCOUNT[a.dataset.act] }; authModal(); return true;
+}
+const G_LOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+const A_LOGO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
+const PH_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+function authModal(){
+  const A = ui.auth || (ui.auth = { step:'start' }), back = `<button class="btn ghost sm" data-act="authStep" data-v="start" style="align-self:flex-start">‹ ${T('Other options')}</button>`;
+  let h = '';
+  if (A.step === 'start') h = `${head(T('Sign in to Sideout'))}
+    <p class="muted" style="margin:0">${A.why ? T('You need an account ' + A.why + '.') + ' ' : ''}${T('No password, it takes 20 seconds.')}</p>
+    <div class="stack auth" style="gap:10px">
+     <button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
+     <button class="btn abtn apple" data-act="authGo" data-v="apple">${A_LOGO}<span>${T('Continue with Apple')}</span></button>
+     <button class="btn abtn" data-act="authStep" data-v="phone">${PH_ICO}<span>${T('Continue with my phone')}</span></button>
+     <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>
+    </div>
+    <p class="hint" style="margin:0;text-align:center">${T('New here? Your account is created automatically.')}<br>${T('We never post anything and never share your number.')}</p>`;
+  else if (A.step === 'phone' || A.step === 'email'){ const ph = A.step === 'phone';
+    h = `${head(ph ? T('Your phone number') : T('Your email'))}${back}
+    <div class="field"><label for="au-id">${ph ? T('We text you a 6-digit code.') : T('We email you a 6-digit code.')}</label>
+     ${ph ? `<input id="au-id" type="tel" inputmode="tel" autocomplete="tel" placeholder="514 555-0123" value="${esc(A.id || '')}">` : `<input id="au-id" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.com" value="${esc(A.id || '')}">`}
+     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}</div>
+    <button class="btn primary" data-act="authSend">${T('Send me the code')}</button>`; }
+  else if (A.step === 'code') h = `${head(T('Enter the code'))}
+    <p class="muted" style="margin:0">${T('Sent to {0}.', `<b>${esc(A.id)}</b>`)} <button class="btn ghost sm" data-act="authStep" data-v="${A.kind}" style="padding:0 4px;min-height:0">${T('Change')}</button></p>
+    <div class="field"><label for="au-code">${T('6-digit code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••">
+     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : `<span class="hint">${T('Demo: any 6 digits work.')}</span>`}</div>
+    <button class="btn primary" data-act="authCode">${T('Continue')}</button>
+    <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
+  else if (A.step === 'name') h = `${head(T('Last step'))}
+    <p class="muted" style="margin:0">${T('Your name, so your teammates and organizers recognize you.')}</p>
+    ${A.kind === 'google' || A.kind === 'apple' ? `<span class="hint">${T('Demo: with the real {0} sign-in, your name is filled in for you.', A.kind === 'google' ? 'Google' : 'Apple')}</span>` : ''}
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="field grow"><label for="au-first">${T('First name')}</label><input id="au-first" autocomplete="given-name" autocapitalize="words" value="${esc(A.first || '')}"></div>
+     <div class="field grow"><label for="au-last">${T('Last name')}</label><input id="au-last" autocomplete="family-name" autocapitalize="words" value="${esc(A.last || '')}"></div></div>
+    ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}
+    <button class="btn primary" data-act="authName">${T('Create my account')}</button>`;
+  modal(h);
+  const f = $('#modal #au-code') || (A.step !== 'start' && $('#modal #au-id, #modal #au-first'));
+  if (f && !f.value) f.focus();
+}
+const normPhone = v => { const d = v.replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; };
+const fmtPhone = d => d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)}-${d.slice(6)}` : d;
+function authFinish(uidv){
+  const next = ui.authNext; ui.authNext = null; ui.auth = null; S.me = uidv; close();
+  toast(T('Welcome, {0}!', me().first)); render();
+  if (next && next.type === 'checkbox') next.checked = !next.checked;
+  if (next) setTimeout(() => onClick({ target: next, preventDefault(){}, stopPropagation(){} }), 0);
+}
+function authAct(act, a){
+  const A = ui.auth || (ui.auth = { step:'start' });
+  switch (act){
+    case 'authStep': A.step = a.dataset.v; A.err = ''; if (A.kind !== A.step) A.id = ''; A.kind = A.step === 'start' ? A.kind : A.step; authModal(); return true;
+    case 'authGo': A.kind = a.dataset.v; A.step = 'name'; A.err = ''; authModal(); return true;
+    case 'authSend': { const v = $('#au-id').value.trim();
+      if (A.kind === 'phone'){ const d = normPhone(v); if (d.length !== 10){ A.err = T('Enter a 10-digit phone number.'); A.id = v; authModal(); return true; } A.id = fmtPhone(d); }
+      else { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ A.err = T('This email does not look right.'); A.id = v; authModal(); return true; } A.id = v.toLowerCase(); }
+      A.step = 'code'; A.err = ''; authModal(); return true; }
+    case 'authResend': toast(T('New code sent.')); return true;
+    case 'authCode': { const c = ($('#au-code').value || '').replace(/\D/g, '');
+      if (c.length !== 6){ A.err = T('The code has 6 digits.'); authModal(); return true; }
+      const key = A.kind === 'phone' ? 'phone' : 'email', found = Object.values(S.users).find(u => !u.guest && !u.test && u[key] && (key === 'phone' ? normPhone(u.phone) === normPhone(A.id) : u.email.toLowerCase() === A.id));
+      if (found){ authFinish(found.id); return true; }
+      A.step = 'name'; A.err = ''; authModal(); return true; }
+    case 'authName': { const first = $('#au-first').value.trim(), last = $('#au-last').value.trim(); A.first = first; A.last = last;
+      if (!first){ A.err = T('Enter at least your first name.'); authModal(); return true; }
+      const id = addUser(first, last, {}); const u = S.users[id]; u.name = (first + ' ' + last).trim(); u.via = A.kind;
+      if (A.kind === 'phone'){ u.phone = A.id; u.email = ''; } else if (A.kind === 'email') u.email = A.id;
+      authFinish(id); return true; }
+    case 'signIn': ui.authNext = null; ui.auth = { step:'start' }; authModal(); return true;
+    case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; toast(T('Signed out.')); go('home'); }); return true;
+  }
+  return false;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#modal .sheet') && /^au-/.test(e.target.id)){ e.preventDefault(); const b = $('#modal .btn.primary'); if (b) b.click(); } });
+document.addEventListener('input', e => { if (e.target.id === 'au-code' && e.target.value.replace(/\D/g, '').length === 6) $('#modal [data-act="authCode"]')?.click(); });
+
+/* ============ Install the app (PWA) ============ */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent) || isIOS();
+const inAppBrowser = () => /FBAN|FBAV|Instagram|Messenger|Line\/|GSA\/|; wv\)/.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstallBar(); if (ui.route === 'me') render(); });
+window.addEventListener('appinstalled', () => { installEvt = null; hideInstallBar(); toast(T('Sideout is installed. Find it on your home screen.')); if (ui.route === 'me') render(); });
+function canOfferInstall(){ return !isStandalone() && (installEvt || isMobile()); }
+function showInstallBar(){
+  if (!canOfferInstall() || $('#instbar') || (S.instLater && Date.now() - S.instLater < 14 * DAY) || $('#holdbar')) return;
+  const el = document.createElement('div'); el.id = 'instbar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', T('Install the app'));
+  el.innerHTML = `<img src="icon-192.png" alt="" width="44" height="44" onerror="this.style.visibility='hidden'"><span class="grow"><b>${T('Install the app')}</b><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span></span>
+   <button class="btn primary sm" data-act="install">${T('Install')}</button><button class="btn ghost sm ix" data-act="installLater" aria-label="${T('Not now')}">✕</button>`;
+  document.body.appendChild(el);
+}
+function hideInstallBar(){ $('#instbar')?.remove(); }
+async function doInstall(){
+  hideInstallBar();
+  if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); try { const r = await e.userChoice; if (r.outcome !== 'accepted') toast(T('You can install it any time from your profile.')); } catch(err){} return; }
+  installHelp();
+}
+function installHelp(){
+  const ios = isIOS(), box = `<span class="ikey">`;
+  const steps = inAppBrowser() ? [T('This page is open inside another app. Open it in your browser first: tap ⋮ or ··· then “Open in browser”.'), T('Then come back to this step.')]
+    : ios ? [T('Tap the Share button {0} at the bottom of Safari.', box + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>'), T('Scroll down and tap {0}.', box + T('Add to Home Screen') + '</span>'), T('Tap {0} at the top right.', box + T('Add') + '</span>')]
+    : [T('Tap the menu {0} at the top right of Chrome.', box + '⋮</span>'), T('Tap {0} (or {1}).', box + T('Install app') + '</span>', box + T('Add to Home screen') + '</span>'), T('Confirm with {0}.', box + T('Install') + '</span>')];
+  modal(`${head(T('Install Sideout'))}<ol class="isteps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
+   <p class="hint" style="margin:0">${ios ? T('On iPhone, this works in Safari.') : T('On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.')}</p>
+   <button class="btn primary" data-act="close">${T('Got it')}</button>`);
+}
+function installCard(){
+  if (isStandalone()) return `<section class="card stack"><h2>${T('App')}</h2><span class="muted">✓ ${T('Sideout is installed on this device.')}</span></section>`;
+  return `<section class="card stack"><h2>${T('App')}</h2><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span><button class="btn" data-act="install">${T('Install the app')}</button></section>`;
+}
+
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
   const z = t => { const d = new Date(t); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
@@ -2829,13 +3051,18 @@ function startEv(ev){
 }
 
 /* ============ Events ============ */
-document.addEventListener('click', e => {
+document.addEventListener('click', e => onClick(e));
+function onClick(e){
   const g = e.target.closest('[data-go]');
   if (g && !e.target.closest('[data-act]')){ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, id = a.dataset.id;
   if (act === 'closeScrim' && e.target !== a) return;
   if (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && act !== 'rdiv' && a.type !== 'checkbox')) return;
+  if (authAct(act, a)) return;
+  if (act === 'install'){ doInstall(); return; }
+  if (act === 'installLater'){ S.instLater = Date.now(); save(); hideInstallBar(); toast(T('You can install it any time from your profile.')); return; }
+  if (needAccount(a)) return;
   const m = id ? S.matches.find(x => x.id === id) : null;
   const OEV = () => evById(ui.orgEv), ODIV = () => OEV().divs.find(x => x.id === a.dataset.d);
   switch (act){
@@ -3024,7 +3251,7 @@ document.addEventListener('click', e => {
     case 'tbRm': { const d = ODIV(); d.tb.splice(+a.dataset.i, 1); render(); break; }
     case 'tbAdd': { const d = ODIV(); d.tb.push(a.dataset.v); render(); break; }
   }
-});
+}
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmt.early = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
@@ -3123,7 +3350,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal'
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 
 /* ============ Boot ============ */
-load(); LANG = S.lang || 'fr'; fromHash(); render();
+load(); LANG = S.lang || 'fr'; migrateAuth(); fromHash(); render(); setTimeout(showInstallBar, 1200);
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
