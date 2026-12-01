@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.9">
+<meta name="sideout-version" content="9.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -430,6 +430,31 @@ body.holding .gcell{cursor:copy}
 .stepper input.chg{background:var(--warn-soft)!important;color:var(--ink)}
 .stepper .was{position:absolute;left:0;right:0;top:100%;text-align:center;font-size:11px;color:var(--warn);margin-top:1px}
 .setrow{margin-bottom:6px}
+.lc{background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.lc.late{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.lc.playing{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.lc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 4px}
+.lc-h b{font-family:var(--display);font-size:18px}
+.lc-ph{padding:0 14px;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--muted)}
+.lc-board{margin:8px 14px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lc-row{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14.5px}
+.lc-row + .lc-row{border-top:1px solid var(--line)}
+.lc-row.lead .lc-n{font-weight:700}
+.lc-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-n.tbd{color:var(--muted);font-style:italic}
+.lc-sets{display:flex;gap:4px}
+.lc-sets b{min-width:26px;text-align:center;font-weight:500;color:var(--muted);background:var(--soft);border-radius:6px;padding:2px 4px}
+.lc-sets b.won{color:var(--ink);font-weight:700}
+.lc-sets b:last-child{color:var(--ink);font-weight:700}
+.lc-ref{padding:8px 14px 0;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.lc-act{margin:10px 14px 0}
+.lc-foot{margin-top:12px;border-top:1px solid var(--line);background:var(--soft);padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px}
+.lc-f{display:flex;flex-direction:column;gap:1px}
+.lc-f .lbl{font-size:10.5px}
+.lc-fm{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.lc-fm i{color:var(--muted)}
+.lc-edit{flex:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:2px 0}
+.lc > :last-child:not(.lc-foot){margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -1167,10 +1192,14 @@ const FR = {
 'Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.':'Glissez ⠿ pour déplacer un match (sur téléphone : touchez ⠿, puis la nouvelle case). Déposer sur un match les échange. Touchez un match pour changer son arbitre.',
 'Current score':'Pointage actuel',
 'was {0}':'avant : {0}',
+'Late':'En retard',
+'No more matches on this court today.':'Plus de match sur ce terrain aujourd’hui.',
+'Last result':'Dernier résultat',
+'Edit':'Modifier',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.9', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.0', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1896,23 +1925,32 @@ function bracketHtml(ev, div, stage){
     const line = (k, sc) => { const t = m[k]; return `<div><span class="${t ? (done && rr.winner === t ? 'w' : '') : 'tbd'} ${onTeam(t) ? 'me' : ''}">${side(m, k)}</span><span class="num">${done ? sc : ''}</span></div>`; };
     return `<button class="bm" data-act="match" data-id="${m.id}"><small>${lab(m.label)} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}<br>${T('Ref')}: ${refHtml(m)}</small>${line('home', rr.hw)}${line('away', rr.aw)}</button>`; }).join('')}</div>`).join('')}</div>`;
 }
+/* Live courts: scoreboard cards. Order on every card: court + status, phase · time, the two teams with set scores,
+   referee, main action, then a footer with the next match and the last result (editable by the allowed people). */
+function lcTeam(m, k, sets, lead){ const t = m[k], idx = k === 'home' ? 0 : 1;
+  const name = t ? `${tdot(t)}<span class="lc-n">${esc(tName(t))}</span>` : `<i class="tdot" style="background:var(--line)"></i><span class="lc-n tbd">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
+  return `<div class="lc-row ${lead === idx ? 'lead' : ''}">${name}<span class="lc-sets num">${(sets || []).map((st, si) => `<b class="${st[idx] > st[1 - idx] && si < sets.length - (m.live && !played(m) ? 1 : 0) ? 'won' : ''}">${st[idx]}</b>`).join('')}</span></div>`; }
 function liveHtml(ev){
   const now = Date.now(), today = midnight(now), ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
   const slotLen = (ev.slot || 30) * MIN, shouldBeDone = ms.filter(m => m.start + slotLen <= now && m.home && m.away).length, done = ms.filter(played).length, behind = shouldBeDone - done;
   const courts = [...new Set(ms.map(m => m.court))].sort((a, b) => a.localeCompare(b, undefined, { numeric:true }));
   let h = `<div class="banner ${behind > 1 ? 'warn' : 'good'}"><span class="grow num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? T('{0} behind schedule', behind) : T('on time')}</span></div><div class="courts">`;
-  courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start), cur = cm.find(m => !played(m)); let dot = 'good', status = T('Done'), body = '';
-    if (cur){ const vs = `<span>${side(cur, 'home')} <span class="muted">${T('vs')}</span> ${side(cur, 'away')}</span>`;
-      if (cur.live){ dot = 'warn'; status = T('In play'); body = vs + `<span class="num" style="font-size:20px;font-weight:700">${setsText(cur.live)}</span>`; }
-      else if (cur.start <= now - 5 * MIN && cur.home && cur.away){ dot = 'bad'; status = T('Late start'); body = vs + `<span class="small">${T('Due {0}', fTime(cur.start))}</span>`; }
-      else { dot = 'idle'; status = T('Next at {0}', fTime(cur.start)); body = vs; }
-      const nxt = cm[cm.indexOf(cur) + 1];
-      body = `<span class="small muted">${esc(stageLabel(cur))}</span>` + body;
-      body += `<span class="small muted">${T('Ref')}: ${refHtml(cur)}</span>${nxt ? `<span class="small muted">${T('Next')} ${fTime(nxt.start)}: ${side(nxt, 'home')} ${T('vs')} ${side(nxt, 'away')}</span>` : ''}`;
-      if (canScore(cur)) body += `<button class="btn sm" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>`; }
-    const last = cm.filter(played).slice(-1)[0];
-    if (last && canScore(last) && canEditScore(last)) body += `<button class="btn sm ghost" data-act="score" data-id="${last.id}" style="justify-content:flex-start">${T('Edit score')}: ${esc(tName(last.home))} ${T('vs')} ${esc(tName(last.away))} <span class="num muted">${setsText(last.sets)}</span></button>`;
-    h += `<div class="court ${dot === 'bad' ? 'bad' : ''}"><div class="row between"><b>${esc(cName(c))}</b><span class="row small" style="gap:6px"><span class="sdot ${dot}"></span>${status}</span></div>${body}</div>`; });
+  courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start), cur = cm.find(m => !played(m)), last = cm.filter(played).slice(-1)[0];
+    let pill = ['good', T('Done')], main = '';
+    if (cur){
+      pill = cur.live ? ['live', T('In play')] : (cur.start <= now - 5 * MIN && cur.home && cur.away) ? ['bad', T('Late')] : ['', fTime(cur.start)];
+      const sets = cur.live || [], hw = sets.slice(0, -1).filter(x => x[0] > x[1]).length, aw = sets.slice(0, -1).filter(x => x[1] > x[0]).length;
+      const lead = !sets.length ? -1 : hw !== aw ? (hw > aw ? 0 : 1) : (sets[sets.length - 1][0] === sets[sets.length - 1][1] ? -1 : sets[sets.length - 1][0] > sets[sets.length - 1][1] ? 0 : 1);
+      const ph = cur.stage === 'pool' ? T('Pool {0}', cur.pool) : (cur.stage === 'cons' ? T('Consolation') : T('Playoffs')) + ' · ' + lab(cur.label);
+      main = `<div class="lc-ph">${esc(ph)} · ${fTime(cur.start)}</div>
+        <div class="lc-board">${lcTeam(cur, 'home', sets, lead)}${lcTeam(cur, 'away', sets, lead)}</div>
+        <div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>
+        ${canScore(cur) ? `<button class="btn ${cur.live ? 'primary' : ''} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>` : ''}`;
+    } else main = `<div class="lc-ph">${T('No more matches on this court today.')}</div>`;
+    const nxt = cur ? cm[cm.indexOf(cur) + 1] : null, canEd = last && canScore(last) && canEditScore(last);
+    const foot = [nxt ? `<div class="lc-f"><span class="lbl">${T('Next')} · ${fTime(nxt.start)}</span><span class="lc-fm">${nxt.home ? esc(tName(nxt.home)) : `<i>${esc(slotLabel(nxt.hs))}</i>`} ${T('vs')} ${nxt.away ? esc(tName(nxt.away)) : `<i>${esc(slotLabel(nxt.as))}</i>`}</span></div>` : '',
+      last ? `<div class="lc-f"><span class="lbl">${T('Last result')}</span><span class="lc-fm"><span>${esc(tName(last.home))} ${T('vs')} ${esc(tName(last.away))} · <b class="num">${setsText(last.sets)}</b></span>${canEd ? `<button class="lc-edit" data-act="score" data-id="${last.id}">${T('Edit')}</button>` : ''}</span></div>` : ''].filter(Boolean).join('');
+    h += `<div class="lc ${pill[0] === 'bad' ? 'late' : pill[0] === 'live' ? 'playing' : ''}"><div class="lc-h"><b>${esc(cName(c))}</b><span class="spot ${pill[0]}">${pill[1]}</span></div>${main}${foot ? `<div class="lc-foot">${foot}</div>` : ''}</div>`; });
   return h + `</div>`;
 }
 
