@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.3">
+<meta name="sideout-version" content="11.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1544,10 +1544,18 @@ const FR = {
   "“{0}” is already taken in this tournament. Pick another name.": "« {0} » est déjà pris dans ce tournoi. Choisis un autre nom.",
   "Alphabetical order": "ordre alphabétique",
   "You will also be signed out.": "Tu seras aussi déconnecté.",
+  "Shared between the pools by their size.": "Réparti entre les poules selon leur taille.",
+  "the 1st": "la 1re",
+  "the {0} first": "les {0} premières",
+  "For the next teams": "Pour les équipes suivantes",
+  "Consolation: {0} teams": "Consolation : {0} équipes",
+  "{0} teams to the main bracket": "{0} équipes au tableau principal",
+  "the next one": "la suivante",
+  "the next {0}": "les {0} suivantes",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.3', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.4', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1644,7 +1652,7 @@ function normDiv(d){
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
   d.minGames = d.minGames || 4; d.minMode = d.minMode || 'pool';
-  d.poMode = d.poMode || 'pool'; d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
+  d.poMode = d.poMode || 'pool'; if (!d.poV2 && d.advAll === undefined){ d.advAll = 8; d.consAll = 0; d.poV2 = true; } d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
   return d;
@@ -1793,6 +1801,7 @@ function migrate7(o){
 }
 
 /* 8.5: the default for a 1–1 split became 'win to the team with more points'. */
+function migratePo(){ S.events.forEach(ev => ev.divs.forEach(d => { if (d.poV2) return; d.poV2 = true; if (d.poMode !== 'overall'){ const n = d.pools.length || Math.max(1, Math.round((d.teams.length || d.max) / (d.poolSize || 4))); d.advAll = (d.adv ?? 2) * n; d.consAll = d.cons && d.consAdv > 0 ? d.consAdv * n : 0; } })); }
 function migrateQf(){ S.events.forEach(ev => ev.divs.forEach(d => { if (d.rfmt && !d.rfmt.qf) d.rfmt.qf = d.rfmt.early; })); }
 function migrateSplit(){ if (S.splitV2) return; S.events.forEach(ev => ev.divs.forEach(d => { d.split = 'points'; })); S.splitV2 = true; }
 
@@ -2067,6 +2076,22 @@ function poolPass(ev, divs, slots, R, fix){
 function seedOrder(N){ let a = [0, 1]; while (a.length < N){ const L = a.length * 2, n = []; a.forEach(x => n.push(x, L - 1 - x)); a = n; } return a; }
 function fmtForRound(div, stage, left){ return stage === 'cons' ? div.rfmt.cons : left === 2 ? div.rfmt.f : left === 4 ? div.rfmt.sf : left === 8 ? (div.rfmt.qf || div.rfmt.early) : div.rfmt.early; }
 const leftOf = label => { const m = /^(R(\d+)|QF|SF|F)/.exec(label || ''); return !m ? 2 : m[1] === 'F' ? 2 : m[1] === 'SF' ? 4 : m[1] === 'QF' ? 8 : +m[2]; };
+/* Both playoff modes use a TOTAL number of teams (advAll in the main bracket, consAll in consolation).
+   "Best of each pool": the total is shared between the pools in proportion to their size (largest remainders), so
+   uneven pools send about the same share of their teams. */
+function quotas(d, N, taken){ const P = d.pools, room = P.map((p, i) => Math.max(0, p.teams.length - (taken ? taken[i] : 0))), tot = room.reduce((a, x) => a + x, 0);
+  N = Math.min(Math.max(0, N || 0), tot); if (!tot || !N) return P.map(() => 0);
+  const raw = room.map(r => N * r / tot), q = raw.map(Math.floor); let left = N - q.reduce((a, x) => a + x, 0);
+  P.map((p, i) => i).sort((a, b) => (raw[b] - q[b]) - (raw[a] - q[a]) || room[b] - room[a] || a - b).forEach(i => { if (left > 0 && q[i] < room[i]){ q[i]++; left--; } });
+  return q; }
+function poQuotas(d){ const qm = quotas(d, d.advAll), qc = (d.consAll || 0) > 0 ? quotas(d, d.consAll, qm) : d.pools.map(() => 0); return { qm, qc }; }
+function poSeeds(d, stage){
+  const nT = d.teams.length;
+  if (d.poMode === 'overall'){ const from = stage === 'main' ? 1 : (d.advAll || 0) + 1, n = stage === 'main' ? d.advAll : (d.consAll || 0); return Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i)); }
+  const { qm, qc } = poQuotas(d), base = stage === 'main' ? d.pools.map(() => 0) : qm, q = stage === 'main' ? qm : qc, P = d.pools.map((p, i) => i), out = [], mx = Math.max(0, ...q);
+  for (let r = 1; r <= mx; r++){ const ord2 = (r - 1) % 2 === 0 ? P : P.length === 4 ? [P[1], P[0], P[3], P[2]] : P.length === 2 ? P : P.slice().reverse();
+    ord2.forEach(i => { if (r <= q[i]) out.push(d.pools[i].id + (base[i] + r)); }); }
+  return out; }
 function bracketSeeds(div, from, count){
   const P = div.pools.map(p => p.id), out = [];
   for (let r = from; r < from + count; r++){
@@ -2103,10 +2128,10 @@ function guarantee(d){
   // a rank plays at least one playoff game if it lands in a bracket of 2 teams or more
   let inBr;
   if (ov){ const m = Math.min(nT, d.advAll || 0), c = Math.min(Math.max(0, nT - m), d.consAll || 0); inBr = r => (r <= m && m >= 2) || (r > m && r <= m + c && c >= 2); }
-  else { const a = d.adv || 0, ca = d.cons ? (d.consAdv || 0) : 0, mS = bracketSeeds(d, 1, a).length, cS = ca ? bracketSeeds(d, a + 1, ca).length : 0; inBr = r => (r <= a && mS >= 2) || (r > a && r <= a + ca && cS >= 2); }
+  else { const { qm, qc } = poQuotas(d), mS = qm.reduce((a, x) => a + x, 0), cS = qc.reduce((a, x) => a + x, 0); inBr = (r, pi) => (r <= qm[pi] && mS >= 2) || (r > qm[pi] && r <= qm[pi] + qc[pi] && cS >= 2); }
   let low = Infinity, short = 0, every = true;
   d.pools.forEach(p => { const c = {}; poolMatches(d, p).forEach(([a, b]) => { c[a] = (c[a] || 0) + 1; c[b] = (c[b] || 0) + 1; });
-    const all = ov ? Array.from({length: nT}, (_, i) => i + 1).every(inBr) : Array.from({length: p.teams.length}, (_, i) => i + 1).every(inBr); if (!all) every = false;
+    const pi = d.pools.indexOf(p), all = ov ? Array.from({length: nT}, (_, i) => i + 1).every(r => inBr(r)) : Array.from({length: p.teams.length}, (_, i) => i + 1).every(r => inBr(r, pi)); if (!all) every = false;
     p.teams.forEach(t => { const g = (c[t] || 0) + (all ? 1 : 0); if (g < low) low = g; if (g < (d.minGames || 4)) short++; }); });
   return { low, short, everyoneInPlayoffs: every };
 }
@@ -2153,8 +2178,8 @@ function absentTeam(ev, div, X){
     const slots = br.map(m => ({ t: m.start, c: m.court })).sort((a, b) => a.t - b.t || courtNo(a.c) - courtNo(b.c));
     S.matches = S.matches.filter(m => !br.includes(m));
     const nT = div.teams.length, ov = div.poMode === 'overall', seq = (from, n) => Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
-    const main = mkBracket(ev, div, 'main', ov ? seq(1, div.advAll) : bracketSeeds(div, 1, clamp(div.adv, 0, 8)));
-    const cons = ov ? (div.consAll > 0 ? mkBracket(ev, div, 'cons', seq(div.advAll + 1, div.consAll)) : []) : div.cons && div.consAdv > 0 ? mkBracket(ev, div, 'cons', bracketSeeds(div, div.adv + 1, div.consAdv)) : [];
+    const main = mkBracket(ev, div, 'main', poSeeds(div, 'main'));
+    const cons = (div.consAll || 0) > 0 ? mkBracket(ev, div, 'cons', poSeeds(div, 'cons')) : [];
     const q = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1)), used = new Set(), byId = {};
     for (const m of q){ const after = Math.max(-Infinity, ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => byId[x.slice(2)]?.start ?? Infinity));
       const k = slots.findIndex((x, i) => !used.has(i) && x.t > after); if (k < 0){ bracket = 'none'; break; }
@@ -2192,8 +2217,8 @@ function buildEvent(ev, seedNum){
     const pe = ms.filter(m => m.div === d.id).reduce((x, m) => Math.max(x, m.slot), -1);
     let s0 = pe + 1; if (ev.poDay > 0 && ev.poDay < ev.days){ const f = slots.findIndex(x => x.day === ev.poDay); if (f > s0) s0 = f; }
     const nT = d.teams.length, ov = d.poMode === 'overall', seq = (from, n) => Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
-    const main = mkBracket(ev, d, 'main', ov ? seq(1, d.advAll) : bracketSeeds(d, 1, clamp(d.adv, 0, 8)));
-    const cons = ov ? (d.consAll > 0 ? mkBracket(ev, d, 'cons', seq(d.advAll + 1, d.consAll)) : []) : d.cons && d.consAdv > 0 ? mkBracket(ev, d, 'cons', bracketSeeds(d, d.adv + 1, d.consAdv)) : [];
+    const main = mkBracket(ev, d, 'main', poSeeds(d, 'main'));
+    const cons = (d.consAll || 0) > 0 ? mkBracket(ev, d, 'cons', poSeeds(d, 'cons')) : [];
     const queue = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
     placeBracket(ev, d, queue, slots, occ, s0, rng(base + 17));
     ms.push(...queue);
@@ -2475,8 +2500,8 @@ function liveHtml(ev){
 
 /* ---------- Standings table: shows the ranking order and what separated each team from the one above ---------- */
 const tbLine = div => `<div class="hint">${T('Ranking order')}: ${div.tb.map((k, i) => (i + 1) + '. ' + T(TBN[k])).join(' → ')}${div.split === 'tie' ? ' · ' + T('A 1–1 split is a tie (N).') : ''}</div>`;
-function standTable(st, div){
-  const showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v, q = div.poMode === 'overall' ? 0 : div.adv;
+function standTable(st, div, pool){
+  const pi = pool ? div.pools.indexOf(pool) : -1, showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v, q = div.poMode === 'overall' || pi < 0 ? 0 : (poQuotas(div).qm[pi] || 0);
   return `<div class="scroll"><table class="stand"><colgroup><col class="c-n"><col class="c-t"><col><col><col>${showT ? '<col>' : ''}<col class="c-p"><col class="c-w"><col class="c-w"></colgroup><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th></tr></thead><tbody>
    ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''} ${i < q ? 'q' : ''}" data-act="team" data-t="${r.t}"><td class="num">${i + 1}</td><td class="tn">${tdot(r.t)} ${esc(tName(r.t))}${i && r.mp && r.why && r.why !== div.tb[0] ? `<span class="why">${T('decided by')} ${esc(T(TBS[r.why]))}</span>` : ''}</td><td>${r.mp}</td><td>${r.w}</td><td>${r.l}</td>${showT ? `<td>${r.tie}</td>` : ''}<td><b>${r.mpts}</b></td><td>${sg(r.sw - r.sl)}</td><td>${sg(r.pw - r.pl)}</td></tr>`).join('')}
    </tbody></table></div><span class="hint">${T('MP played · W won · L lost')}${showT ? ' · ' + T('T tied') : ''} · ${T('Pts match points (win 2)')} · ${T('± difference')}</span>${q ? `<span class="hint"><i class="qkey"></i> ${T('Goes to the main bracket')}</span>` : ''}`;
@@ -2697,7 +2722,7 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
-  migrateAuth(); migrateQf(); migrateSplit();
+  migrateAuth(); migratePo(); migrateQf(); migrateSplit();
   S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && isAdmin(ev.org)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
@@ -2850,7 +2875,7 @@ function vEvent(){
     else ev.divs.forEach(div => { h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><button class="btn ghost sm" data-act="tiebreak" data-d="${div.id}">${T('Tie breakers')}</button></div>${tbLine(div)}`;
       if (!div.pools.length) h += `<div class="empty">${T('Not drawn yet.')}</div>`;
       div.pools.forEach(p => { const st = table(S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'), p.teams, div);
-        h += `<div class="stack" style="gap:6px"><h3>${T('Pool {0}', p.id)}${poolDone(ev.id, p.id, div.id) ? ` <span class="chip good">${T('Final standings')}</span>` : ''}</h3>${standTable(st, div)}</div>`; });
+        h += `<div class="stack" style="gap:6px"><h3>${T('Pool {0}', p.id)}${poolDone(ev.id, p.id, div.id) ? ` <span class="chip good">${T('Final standings')}</span>` : ''}</h3>${standTable(st, div, p)}</div>`; });
       h += `</section>`; });
   }
   if (tab === 'playoffs'){
@@ -2955,7 +2980,7 @@ function manageHome(ev){
       `<div class="ph-act"><button class="btn ${has ? '' : 'primary'}" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${has ? T('Rebuild schedule') : T('Generate schedule')}</button>${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`].join(''),
     has && !missing);
   h += phase(3, T('Playoffs'), [
-      orow('playoffs', T('Brackets'), (() => { const one = d => (d.poMode === 'overall' ? T('Top {0} overall', d.advAll) + (d.consAll ? ' · ' + T('consolation') : '') : T('{0} per pool to the main bracket', d.adv) + (d.cons && d.consAdv ? ' · ' + T('consolation') : '')); return !ev.divs.length ? T('None') : ev.divs.length === 1 ? one(ev.divs[0]) : ev.divs.map(d => divShort(ev, d) + ' : ' + one(d)).join(' · '); })(), true),
+      orow('playoffs', T('Brackets'), (() => { const one = d => (d.poMode === 'overall' ? T('Top {0} overall', d.advAll) : T('{0} teams to the main bracket', d.advAll)) + (d.consAll ? ' · ' + T('consolation') : ''); return !ev.divs.length ? T('None') : ev.divs.length === 1 ? one(ev.divs[0]) : ev.divs.map(d => divShort(ev, d) + ' : ' + one(d)).join(' · '); })(), true),
       ...(ev.divs.map(d => [d, champion(ev, d)]).filter(x => x[1]).map(([d, t]) => `<div class="orow" style="cursor:default"><span class="ok on" style="background:#e0a400;border-color:#e0a400">${ic('trophy', 13)}</span><span class="grow"><b>${tl(t)}</b><span class="tm2">${T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span></span></div>`)),
       ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span><button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
@@ -3108,17 +3133,16 @@ const bracketName = n => { let s = 2; while (s < n) s *= 2; const nm = s === 2 ?
 function pPlayoffs(ev){
   let h = pageHead(T('Brackets'));
   ev.divs.forEach(d => { const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'), ov = d.poMode === 'overall', nT = d.teams.length || d.max;
-    const perPool = d.pools.length ? d.pools.length : Math.max(1, Math.round(nT / (d.poolSize || 4))), mainN = ov ? Math.min(d.advAll, nT) : d.adv * perPool;
+    const mainN = Math.min(d.advAll, nT), consN = Math.min(d.consAll || 0, Math.max(0, nT - mainN)), qs = !ov && d.pools.length ? poQuotas(d) : null;
+    const share = (q, next) => d.pools.map((p, i) => q[i] ? `${T('Pool {0}', p.id)} : ${next ? (q[i] === 1 ? T('the next one') : T('the next {0}', q[i])) : q[i] === 1 ? T('the 1st') : T('the {0} first', q[i])}` : '').filter(Boolean).join(' · ');
     h += `<section class="card stack"><h2>${esc(d.name)}</h2>
      <div class="stack" style="gap:8px">
       <button class="rcard ${!ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="pool"><span class="rdot"></span><span class="grow"><b>${T('Best of each pool')}</b><span class="tm2">${T('The top teams of every pool go to the bracket')}</span></span></button>
       <button class="rcard ${ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="overall"><span class="rdot"></span><span class="grow"><b>${T('Overall ranking')}</b><span class="tm2">${T('Every team ranked 1 to {0} across all pools; you take the top ones', nT)}</span></span></button>
      </div>
-     ${ov ? stp('div:' + d.id + ':advAll', d.advAll, T('Teams in the main bracket'), T('Ranking: match points per game, then set difference and point difference per game.'))
-          : stp('div:' + d.id + ':adv', d.adv, T('Teams per pool to the main bracket'))}
-     <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}</span>
-     ${ov ? tog('consTogAll', d.consAll > 0, T('Consolation bracket'), T('For the next teams in the ranking'), `data-d="${d.id}"`) + (d.consAll > 0 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) : '')
-          : tog('consTog', d.cons && d.consAdv > 0, T('Consolation bracket'), T('For the teams that do not make the main bracket'), `data-d="${d.id}"`) + (d.cons && d.consAdv > 0 ? stp('div:' + d.id + ':consAdv', d.consAdv, T('Teams per pool to consolation')) : '')}
+     ${stp('div:' + d.id + ':advAll', d.advAll, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
+     <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
+     ${tog('consTogAll', (d.consAll || 0) > 0, T('Consolation bracket'), T('For the next teams'), `data-d="${d.id}"`) + ((d.consAll || 0) > 0 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      <button class="orow" data-act="fmtPlayoffs" data-d="${d.id}"><span class="grow"><b>${T('Playoff match format')}</b><span class="tm2">${esc(shortFmt(d.rfmt.f))}</span></span>${CHEVR}</button>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
     </section>`; });
@@ -3162,7 +3186,7 @@ function newEvModal(){
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
 function refMissing(ev, cap){
-  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
+  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
   if (key in simCache) return simCache[key];
   const keepM = S.matches, keepR = ev.rules.refCourts, keepE = [ev.schedSig, ev.schedStale, ev.builtAt, ev.report], keepP = ev.divs.map(d => [JSON.stringify(d.pools), d.manual]);
   try { ev.rules.refCourts = cap; buildEvent(ev, 3); return (simCache[key] = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); }
@@ -3661,7 +3685,7 @@ function onClick(e){
         left ? T('End anyway') : T('End the tournament'), () => { ev.finished = true; ev.keepOpen = false; ev._fin = true;
         ev.divs.forEach(d => { const c = champion(ev, d); if (c) notifyTeams(d.teams, '{0}: {1} wins {2}. Thanks for playing!', [ev.name, tName(c), d.name], '#ev-' + ev.id); }); toast(T('Tournament finished')); render(); }); break; }
     case 'reopenEv': { const ev = OEV(); ev.finished = false; ev.keepOpen = true; ev._fin = false; toast(T('Tournament reopened.')); render(); break; }
-    case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.poMode === 'overall' ? d.consAll > 0 : d.cons && d.consAdv > 0; d.poMode = a.dataset.v; const hasCons = d.poMode === 'overall' ? d.consAll > 0 : d.cons && d.consAdv > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); if (S.matches.some(x => x.ev === ev.id)) ev.schedStale = true; render(); break; }
+    case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.consAll > 0; d.poMode = a.dataset.v; const hasCons = d.consAll > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); if (S.matches.some(x => x.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'consTogAll': { const ev = OEV(), d = ODIV(); d.consAll = a.checked ? Math.max(2, Math.min(8, d.teams.length - d.advAll)) : 0; if (S.matches.some(x => x.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'exportTeams': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Division'), T('Team'), T('Player'), 'Email', T('Status'), T('Paid')].map(q).join(',')];
@@ -3958,7 +3982,7 @@ document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 40
 
 function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
-function coverAll(d){ if (!d.pools.length) return; const mx = Math.max(...d.pools.map(p => p.teams.length)); if (d.poMode === 'overall') d.consAll = Math.max(2, d.teams.length - d.advAll); else { d.adv = clamp(d.adv || 2, 1, mx); d.cons = true; d.consAdv = Math.max(1, mx - d.adv); } }
+function coverAll(d){ const n = d.teams.length; if (!n) return; d.advAll = clamp(d.advAll || 8, 2, n); const rest = n - d.advAll; if (rest === 1) d.advAll = n; d.consAll = Math.max(0, n - d.advAll); }
 
 </script>
 </body>
