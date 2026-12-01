@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.2">
+<meta name="sideout-version" content="11.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1547,7 +1547,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.2', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.3', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2325,6 +2325,8 @@ window.addEventListener('storage', e => {
   if (e.key !== KEY || !e.newValue) return;
   try { const n = JSON.parse(e.newValue); if (!n || n.v !== 7) return;
     if (n.appV && verNum(n.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; }
+    // a tab still running an older version wrote its old data: ignore it and put ours back
+    if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
     S = n; LANG = S.lang || 'fr'; if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } catch(err){}
 });
 const ui = { route:'home', id:null, tab:{}, disc:{ q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
@@ -3917,6 +3919,7 @@ async function findAddr(q, id){
       const name = p.name && p.name !== street ? p.name : (street || city);
       return { name, city, line: [name !== street ? street : '', city, p.state].filter(Boolean).join(', '), full: [p.name !== street ? p.name : '', street, city, p.state, p.postcode].filter(Boolean).join(', '), geo: f.geometry?.coordinates }; }); }
   catch(e){ items = []; }
+  items = items.filter((x, i, l) => l.findIndex(y => y.name === x.name && y.line === x.line) === i);
   if (addr.q !== q) return; addr.items = items; const box = $('#sg-' + id); if (!box) return;
   box.innerHTML = items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('');
   box.hidden = !items.length;
