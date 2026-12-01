@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.1">
+<meta name="sideout-version" content="9.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -484,6 +484,30 @@ body.holding .gcell{cursor:copy}
 .gscroll.fit .gmeta{display:none}
 .gscroll.fit .gh{font-size:10px;padding:6px 2px}
 .gscroll.fit .gtime{font-size:11px;padding:6px 2px}
+.mc.ed{cursor:default;border-left:4px solid var(--pc)}
+.mc.ed.noref{border-color:var(--bad);border-left-color:var(--pc)}
+.mc.ed .mc-h,.mc.ed .lc-board{border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0;cursor:pointer;width:100%}
+.mc.ed .lc-board{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mc-f{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.mc-f select{flex:1;min-width:0;min-height:34px;padding:4px 8px;font-size:13px}
+.lc-prev{flex-direction:column;gap:1px;line-height:1.25;padding-block:8px}
+.lc-prev small{font-weight:400;color:var(--muted);font-size:12px}
+.lc-all{margin-top:12px;border-top:1px solid var(--line);background:var(--soft)}
+.lc-all summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:6px}
+.lc-all summary::-webkit-details-marker{display:none}
+.lc-all summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.lc-all[open] summary::before{transform:rotate(45deg)}
+.lc-list{display:flex;flex-direction:column;padding:0 8px 8px}
+.lc-li{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-areas:'t m' '. s';row-gap:1px;gap:8px;align-items:center;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-size:12.5px;color:inherit;text-align:left;padding:7px 6px;cursor:pointer}
+.lc-li:first-child{border-top:0}
+.lc-li.done{color:var(--muted)}
+.lc-li.cur{background:var(--accent-soft);border-radius:8px;font-weight:600}
+.lc-li .lc-t{font-weight:700;grid-area:t}
+.lc-li .lc-mt{grid-area:m;white-space:normal!important}
+.lc-li .lc-s{grid-area:s;color:var(--muted)}
+.lc-li .lc-s:empty{display:none}
+.lc-li .lc-mt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-li .lc-s{font-size:12px}
 </style>
 </head>
 <body>
@@ -1231,10 +1255,13 @@ const FR = {
 'Next courts':'Terrains suivants',
 'All courts':'Tous les terrains',
 'Normal size':'Taille normale',
+'Edit previous score':'Modifier le pointage précédent',
+'All matches on this court ({0})':'Tous les matchs du terrain ({0})',
+'Now':'Maintenant',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.1', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.4', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1896,17 +1923,18 @@ const CITY = { 'Montréal':[45.5017,-73.5673], 'Laval':[45.6066,-73.7124], 'Long
 function km(a, b){ if (!CITY[a] || !CITY[b]) return 0; const [la1, lo1] = CITY[a], [la2, lo2] = CITY[b], r = Math.PI / 180, x = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(x))); }
 const publicEvents = () => S.events.filter(e => e.listed !== false && lastDay(e) >= midnight(Date.now())).sort((a, b) => a.start - b.start);
 /* ---------- Tournament page ---------- */
-const divFilter = ev => `<div class="field" style="max-width:320px"><label for="sd">${T('Division')}</label><select id="sd" data-ui="schedDiv"><option value="">${T('All divisions')}</option>${ev.divs.map(d => `<option value="${d.id}" ${ui.schedDiv === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
+const divFilter = ev => (ui.schedDiv && !ev.divs.some(d => d.id === ui.schedDiv) && (ui.schedDiv = ''), 0) || `<div class="field" style="max-width:320px"><label for="sd">${T('Division')}</label><select id="sd" data-ui="schedDiv"><option value="">${T('All divisions')}</option>${ev.divs.map(d => `<option value="${d.id}" ${ui.schedDiv === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
 function schedHtml(ev, editable, divId){
+  if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   const ms = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId) && (!editable || !ui.onlyNoRef || noRefM(m)))
     .sort((a, b) => a.start - b.start || a.court.localeCompare(b.court, undefined, { numeric:true }));
   if (!ms.length) return `<div class="empty">${ui.onlyNoRef && editable ? T('Every match has a referee.') : T('No matches yet.')}</div>`;
   let h = '', ld = null, lt = null;
   ms.forEach(m => { const dd = midnight(m.start);
-    if (dd !== ld){ ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }
-    if (m.start !== lt){ if (!editable && lt !== null) h += `</div>`; lt = m.start; h += `<div class="sloth num">${fTime(m.start)}</div>` + (editable ? '' : `<div class="mcards">`); }
-    h += editable ? srow(m, editable) : mCard(m); });
-  if (!editable && lt !== null) h += `</div>`;
+    if (dd !== ld){ if (lt !== null) h += `</div>`; ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }
+    if (m.start !== lt){ if (lt !== null) h += `</div>`; lt = m.start; h += `<div class="sloth num">${fTime(m.start)}</div><div class="mcards">`; }
+    h += editable ? mCardEd(m) : mCard(m); });
+  if (lt !== null) h += `</div>`;
   return `<div class="sched">${h}</div>`;
 }
 function srow(m, editable){
@@ -1963,7 +1991,7 @@ function bracketHtml(ev, div, stage){
 /* Live courts: scoreboard cards. Order on every card: court + status, phase · time, the two teams with set scores,
    referee, main action, then a footer with the next match and the last result (editable by the allowed people). */
 function lcTeam(m, k, sets, lead){ const t = m[k], idx = k === 'home' ? 0 : 1;
-  const name = t ? `${tdot(t)}<span class="lc-n">${esc(tName(t))}</span>` : `<i class="tdot" style="background:var(--line)"></i><span class="lc-n tbd">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
+  const name = t ? `${tdot(t)}<span class="lc-n tl" data-act="team" data-t="${t}">${esc(tName(t))}</span>` : `<i class="tdot" style="background:var(--line)"></i><span class="lc-n tbd">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
   return `<div class="lc-row ${lead === idx ? 'lead' : ''}">${name}<span class="lc-sets num">${(sets || []).map((st, si) => `<b class="${st[idx] > st[1 - idx] && si < sets.length - (m.live && !played(m) ? 1 : 0) ? 'won' : ''}">${st[idx]}</b>`).join('')}</span></div>`; }
 function liveHtml(ev){
   const now = Date.now(), today = midnight(now), ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
@@ -1982,9 +2010,10 @@ function liveHtml(ev){
         <div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>
         ${canScore(cur) ? `<button class="btn ${cur.live ? 'primary' : ''} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>` : ''}`;
     } else main = `<div class="lc-ph">${T('No more matches on this court today.')}</div>`;
-    const nxt = cur ? cm[cm.indexOf(cur) + 1] : null, canEd = last && canScore(last) && canEditScore(last);
-    const foot = [nxt ? `<div class="lc-f"><span class="lbl">${T('Next')} · ${fTime(nxt.start)}</span><span class="lc-fm">${nxt.home ? esc(tName(nxt.home)) : `<i>${esc(slotLabel(nxt.hs))}</i>`} ${T('vs')} ${nxt.away ? esc(tName(nxt.away)) : `<i>${esc(slotLabel(nxt.as))}</i>`}</span></div>` : '',
-      last ? `<div class="lc-f"><span class="lbl">${T('Last result')}</span><span class="lc-fm"><span>${esc(tName(last.home))} ${T('vs')} ${esc(tName(last.away))} · <b class="num">${setsText(last.sets)}</b></span>${canEd ? `<button class="lc-edit" data-act="score" data-id="${last.id}">${T('Edit')}</button>` : ''}</span></div>` : ''].filter(Boolean).join('');
+    const canEd = last && canScore(last) && canEditScore(last);
+    if (canEd) main += `<button class="btn lc-act lc-prev" data-act="score" data-id="${last.id}"><span>${T('Edit previous score')}</span><small>${tl(last.home)} ${T('vs')} ${tl(last.away)} · <b class="num">${setsText(last.sets)}</b></small></button>`;
+    const row = m => `<button class="lc-li ${m === cur ? 'cur' : ''} ${played(m) ? 'done' : ''}" data-act="match" data-id="${m.id}"><span class="num lc-t">${fTime(m.start)}</span><span class="lc-mt">${m.home ? tl(m.home) : `<i>${esc(slotLabel(m.hs))}</i>`} ${T('vs')} ${m.away ? tl(m.away) : `<i>${esc(slotLabel(m.as))}</i>`}</span><span class="num lc-s">${played(m) ? setsText(m.sets) : m === cur ? (m.live ? T('LIVE') : T('Now')) : ''}</span></button>`;
+    const foot = cm.length > 1 ? `<details class="lc-all" ${ui.openCourt === c ? 'open' : ''} data-court="${esc(c)}"><summary>${T('All matches on this court ({0})', cm.length)}</summary><div class="lc-list">${cm.map(row).join('')}</div></details>` : '';
     h += `<div class="lc ${pill[0] === 'bad' ? 'late' : pill[0] === 'live' ? 'playing' : ''}"><div class="lc-h"><b>${esc(cName(c))}</b><span class="spot ${pill[0]}">${pill[1]}</span></div>${main}${foot ? `<div class="lc-foot">${foot}</div>` : ''}</div>`; });
   return h + `</div>`;
 }
@@ -2054,7 +2083,17 @@ function mCard(m, head){
   return `<button class="mc ${mine ? 'mine' : ''}" data-act="match" data-id="${m.id}">
     <span class="mc-h">${head || `<b>${esc(cName(m.court))}</b><span class="muted">${esc(stage)}</span>`}${pill}</span>
     <span class="lc-board">${lcTeam(m, 'home', sets, lead)}${lcTeam(m, 'away', sets, lead)}</span>
-    <span class="lc-ref">${ic('whistle', 13)} ${m.ref ? esc(tName(m.ref)) : m.refSpec ? esc(slotLabel(m.refSpec)) : T('No referee')}</span></button>`;
+    <span class="lc-ref">${ic('whistle', 13)} ${refHtml(m)}</span></button>`;
+}
+
+/* Organizer list: same match card, with the referee picker and Move in the bottom row. */
+function mCardEd(m){
+  const r = res(m), done = played(m), sets = done ? m.sets : (m.live || []), lead = done ? (r.winner === m.home ? 0 : r.winner === m.away ? 1 : -1) : -1, dv = divOf(m), ev = evById(m.ev);
+  const stage = m.stage === 'pool' ? (ev.divs.length > 1 ? dv.name.split(/\s+/)[0] + ' · ' : '') + T('Pool {0}', m.pool) : (m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label);
+  return `<div class="mc ed ${noRefM(m) ? 'noref' : ''}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : 'var(--tourney)'}">
+    <button class="mc-h" data-act="match" data-id="${m.id}"><b>${esc(cName(m.court))}</b><span class="muted">${esc(stage)}</span>${done ? `<span class="spot">${T('Finished')}</span>` : ''}</button>
+    <button class="lc-board" data-act="match" data-id="${m.id}">${lcTeam(m, 'home', sets, lead)}${lcTeam(m, 'away', sets, lead)}</button>
+    <div class="mc-f">${ic('whistle', 14)}${refSelect(m)}${done ? '' : `<button class="btn sm" data-act="move" data-id="${m.id}">${T('Move')}</button>`}</div></div>`;
 }
 
 /* ---------- Organize (console) ----------
@@ -2627,8 +2666,9 @@ const TEAM_COL = ['#2f6fde','#e0752d','#1a9d5a','#c2417e','#0e98b6','#c9a114','#
 const poolColor = (d, pid) => POOL_COL[Math.max(0, d.pools.findIndex(p => p.id === pid)) % POOL_COL.length];
 const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
-function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}${esc(tName(t))}</span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
+function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
 function gridHtml(ev, divId){
+  if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)), slots = slotsOf(ev), hlT = ui.hlTeam;
   let h = '';
   // legend: tap a team to highlight its matches everywhere
@@ -2653,7 +2693,7 @@ function gridHtml(ev, divId){
           ${played(m) ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
           <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
           <span class="gmeta">${esc(m.stage === 'pool' ? (ev.divs.length > 1 && !divId ? dv.name.split(/\s+/)[0] + ' · ' : '') + T('Pool {0}', m.pool) : (m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label))}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>` : ''}</span>
-          <span class="gmeta">${ic('whistle', 12)} ${m.ref ? esc(tName(m.ref)) : m.refSpec ? esc(slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
+          <span class="gmeta">${ic('whistle', 12)} ${m.ref ? tl(m.ref) : m.refSpec ? esc(slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
     h += g + `</div></div>`;
   }
   return h;
@@ -3070,6 +3110,7 @@ function setField(t){
     if (f === 'max') inviteNext(ev, d);
   }
 }
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.court !== undefined) ui.openCourt = d.open ? d.dataset.court : (ui.openCourt === d.dataset.court ? null : ui.openCourt); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').innerHTML) close(); if (e.key === 'Enter' && e.target.id === 'rg-email'){ e.preventDefault(); $('[data-act=addEmail]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tl')){ e.preventDefault(); e.target.click(); } });
 window.addEventListener('hashchange', () => { fromHash(); render(); });
