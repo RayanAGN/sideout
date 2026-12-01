@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.8">
+<meta name="sideout-version" content="9.9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1357,7 +1357,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.8', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.9', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2490,7 +2490,6 @@ function vMe(){
   return `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button></div>
    ${isGuest() ? `<h1>${T('Profile')}</h1><section class="card stack signin"><h2>${T('Sign in to Sideout')}</h2><span class="muted">${T('Register your team, enter scores, save your favorite players and organize tournaments.')}</span><button class="btn primary" data-act="signIn">${T('Sign in or create an account')}</button><span class="hint">${T('Google, Apple, phone number or email. No password.')}</span></section>`
    : `<h1>${esc(me().name)}</h1><span class="muted small" style="margin-top:-10px">${esc(me().phone || me().email)}</span>`}
-   ${installCard()}
    <section class="card stack"><label class="switch"><span class="grow"><b>${T('Organizer mode')}</b><span class="hint" style="display:block">${T('Shows the buttons to create and manage tournaments.')}</span></span><input type="checkbox" id="orgmode" data-act="orgMode" ${orgOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label></section>
    ${orgOn() ? `<section class="stack" style="gap:8px"><div class="sec-h"><h2 class="sh">${T('Tournaments I organize')}</h2><button class="btn sm primary" data-act="newEv">${T('Create a tournament')}</button></div>
      ${orgEvs.length ? `<div class="tlist">${orgEvs.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments yet.')}</div>`}
@@ -2501,6 +2500,7 @@ function vMe(){
    <section class="card stack"><h2>${T('Calendar')}</h2><button class="btn" data-act="cal">${T('Add my matches to my calendar')}</button></section>
    ${isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
+   ${installCard()}
    <section class="card stack"><h2>${T('Demo: switch person')}</h2>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
     <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>
