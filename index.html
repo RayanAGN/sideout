@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.4">
+<meta name="sideout-version" content="11.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -563,6 +563,16 @@ body.pdrag{user-select:none;-webkit-user-select:none}
 .seqbox .row select{width:72px!important;flex:none;min-height:34px}
 .seqbox .row{flex-wrap:nowrap}
 #stalebar{position:fixed;left:12px;right:12px;top:12px;z-index:200;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.seqrow{display:grid;grid-template-columns:24px 22px minmax(0,1fr) auto minmax(0,1fr) auto;gap:4px;align-items:center;padding:3px 0;border-top:2px solid transparent}
+.seqrow select{min-height:34px;font-size:13px;padding:2px 4px;width:100%!important}
+.seqrow.lifted{opacity:.4}
+.seqrow.dropbefore{border-top-color:var(--accent)}
+.sgrip{border:0;background:none;color:var(--muted);cursor:grab;font-size:16px;touch-action:none;padding:4px 2px}
+.seedc{white-space:nowrap}
+.tgrip{border:0;background:none;color:var(--muted);cursor:grab;font-size:16px;touch-action:none;padding:4px 4px 4px 0}
+tr.lifted{opacity:.4}
+tr.dropbefore td{box-shadow:inset 0 2px 0 var(--accent)}
+tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
 </style>
 </head>
 <body>
@@ -1552,10 +1562,33 @@ const FR = {
   "{0} teams to the main bracket": "{0} équipes au tableau principal",
   "the next one": "la suivante",
   "the next {0}": "les {0} suivantes",
+  "3rd place": "3e place",
+  "Best {0} of the pools": "Meilleur {0} de poule",
+  "{0} best {1} of the pools": "{0} meilleur {1} de poule",
+  "Match for 3rd place": "Match pour la 3e place",
+  "Between the two semifinal losers.": "Entre les deux perdantes des demi-finales.",
+  "Drag to reorder": "Glisser pour changer l’ordre",
+  "Match added at the end: change its teams in the boxes.": "Match ajouté à la fin : change ses équipes dans les cases.",
+  "Generated automatically. Drag (⠿) to change the order, change any match in its boxes: the schedule follows this order.": "Générée automatiquement. Glisse (⠿) pour changer l’ordre et modifie chaque match dans ses cases : l’horaire suit cet ordre.",
+  "Seed": "Tête de série",
+  "Drag to change the seed": "Glisser pour changer la tête de série",
+  "from {0}": "dès {0}",
+  "Later": "Plus tard",
+  "The order is the seeding (1 = strongest): drag ⠿ to change it. Snake draft and brackets start from this order.": "L’ordre est le seeding (1 = la plus forte) : glisse ⠿ pour le changer. Le serpentin et les tableaux partent de cet ordre.",
+  "Start later": "Commencer plus tard",
+  "The schedule will not give this team a match before this time.": "L’horaire ne donnera aucun match à cette équipe avant cette heure.",
+  "Not before": "Pas avant",
+  "No refereeing before either": "Pas d’arbitrage avant non plus",
+  "Off: the team can still referee before its first match.": "Désactivé : l’équipe peut quand même arbitrer avant son premier match.",
+  "No time limit": "Aucune limite d’heure",
+  "Saved. Regenerate the schedule to apply it.": "Enregistré. Régénère l’horaire pour l’appliquer.",
+  "Saved.": "Enregistré.",
+  "{0} asked not to play before {1}.": "{0} a demandé de ne pas jouer avant {1}.",
+  "{0} is now seed {1}.": "{0} est maintenant tête de série {1}.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.4', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.5', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1830,7 +1863,7 @@ const canScore = m => { const ev = evById(m.ev); if (!m.home || !m.away || !ev?.
 /* End of tournament: every match played, or closed by the organizer. Champions = winners of each main final. */
 const isFinished = ev => !!ev.finished || (ev.started && !ev.keepOpen && S.matches.some(m => m.ev === ev.id) && S.matches.filter(m => m.ev === ev.id).every(played));
 function champion(ev, d){ const ms = S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.stage === 'main'); if (!ms.length) return null;
-  const fin = ms.reduce((a, m) => (m.round > a.round ? m : a), ms[0]); return played(fin) ? res(fin).winner : null; }
+  const fin = ms.filter(m => m.label !== 'B').reduce((a, m) => (m.round > a.round ? m : a), ms.find(m => m.label !== 'B') || ms[0]); return played(fin) ? res(fin).winner : null; }
 const isLiveEv = ev => { const t = midnight(Date.now()); return ev.started && !isFinished(ev) && t >= midnight(ev.start) && t <= lastDay(ev); };
 const spotsLeftDiv = d => Math.max(0, d.max - d.teams.length);
 const spotsLeft = ev => ev.divs.reduce((n, d) => n + spotsLeftDiv(d), 0);
@@ -1872,14 +1905,16 @@ function overallRank(ev, d){
 function poolDone(evId, poolId, divId){ const ms = S.matches.filter(m => m.ev === evId && m.div === divId && m.pool === poolId && m.stage === 'pool'); return ms.length && ms.every(played); }
 function resolveSlot(ev, div, spec){
   if (!spec || !div) return null;
+  if (spec[0] === '@'){ const mm = /^@([mc])(\d+)\.(\d+)$/.exec(spec); if (!mm) return null; const l = tierRank(ev, div, mm[1], +mm[2]); return l ? l[+mm[3] - 1] || null : null; }
   if (spec.startsWith('W:') || spec.startsWith('L:')){ const m = S.matches.find(x => x.id === spec.slice(2)); if (!m || !played(m)) return null; const r = res(m); if (!r.winner) return null; return spec[0] === 'W' ? r.winner : (r.winner === m.home ? m.away : m.home); }
   if (spec[0] === '#'){ const o = overallRank(ev, div); return o ? o[Number(spec.slice(1)) - 1] || null : null; }
   const pool = div.pools.find(p => p.id === spec[0]); if (!pool || !poolDone(ev.id, pool.id, div.id)) return null;
   const st = table(S.matches.filter(m => m.ev === ev.id && m.pool === pool.id && m.div === div.id && m.stage === 'pool'), pool.teams, div); return st[Number(spec.slice(1)) - 1]?.t || null;
 }
-function lab(l){ const m = /^(R\d+?|QF|SF|F)-?(\d*)$/.exec(l || ''); if (!m) return l || '';
+function lab(l){ if (l === 'B') return T('3rd place'); const m = /^(R\d+?|QF|SF|F)-?(\d*)$/.exec(l || ''); if (!m) return l || '';
   const base = m[1] === 'F' ? T('Final') : m[1] === 'SF' ? T('SF') : m[1] === 'QF' ? T('QF') : T('Round of {0}', m[1].slice(1)); return base + (m[2] ? ' ' + m[2] : ''); }
 function slotLabel(spec){ if (!spec) return T('TBD');
+  if (spec[0] === '@'){ const mm = /^@([mc])(\d+)\.(\d+)$/.exec(spec) || []; const r = +mm[2], k = +mm[3]; return k === 1 ? T('Best {0} of the pools', ord(r)) : T('{0} best {1} of the pools', ord(k), ord(r)); }
   if (spec.startsWith('W:') || spec.startsWith('L:')){ const m = S.matches.find(x => x.id === spec.slice(2)); const l = (m?.stage === 'cons' ? T('Consolation') + ' ' : '') + lab(m?.label);
     return spec[0] === 'W' ? T('Winner {0}', l) : T('Loser {0}', l); }
   if (spec[0] === '#') return T('{0} overall', ord(Number(spec.slice(1))));
@@ -1897,7 +1932,7 @@ function syncBrackets(){ if (syncing) return; syncing = true; const refill = new
 function maybeIn(m, depth = 0){ const out = new Set(), ev = evById(m.ev), div = ev && ev.divs.find(d => d.id === m.div); if (!div || depth > 8) return out;
   const add = (t, spec) => { if (t){ out.add(t); return; } if (!spec) return;
     if (/^[WL]:/.test(spec)){ const src = S.matches.find(x => x.id === spec.slice(2)); if (src) maybeIn(src, depth + 1).forEach(x => out.add(x)); return; }
-    if (spec[0] === '#'){ div.teams.forEach(x => out.add(x)); return; }
+    if (spec[0] === '#' || spec[0] === '@'){ div.teams.forEach(x => out.add(x)); return; }
     const p = div.pools.find(q => q.id === spec[0]); (p ? p.teams : div.teams).forEach(x => out.add(x)); };
   add(m.home, m.hs); add(m.away, m.as); return out; }
 /* Short division name that is unique inside the tournament ("Mixte", or the full name when two divisions start alike). */
@@ -2000,17 +2035,19 @@ function improve(placed, slots, rules, cap, R, cur){
   const at = s => placed.filter(x => x.s === s);
   const fits = (m, s, list) => list.length < slots[s].courts && list.every(y => y.h !== m.h && y.h !== m.a && y.a !== m.h && y.a !== m.a) && list.filter(y => y.pk === m.pk).length < cap[m.pk];
   for (let it = 0; it < 4000 && cur > 0; it++){
-    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord) continue;
+    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord || tooEarly(x.h, slots[s2].t) || tooEarly(x.a, slots[s2].t)) continue;
     const there = at(s2), here = at(s1).filter(z => z !== x);
     let y = null;
     if (fits(x, s2, there)) x.s = s2;
-    else { y = there[Math.floor(R() * there.length)]; if (!y || y.ord) continue; const rest = there.filter(z => z !== y);
+    else { y = there[Math.floor(R() * there.length)]; if (!y || y.ord || tooEarly(y.h, slots[s1].t) || tooEarly(y.a, slots[s1].t)) continue; const rest = there.filter(z => z !== y);
       if (!fits(x, s2, rest) || !fits(y, s1, here)) continue; x.s = s2; y.s = s1; }
     const v = violOf(placed, slots, rules);
     if (v <= cur) cur = v; else { x.s = s1; if (y) y.s = s2; }
   }
   return cur;
 }
+/* A team can ask to start later: no match before team.notBefore ('HH:MM'), and no refereeing either if team.lateRefs. */
+const tooEarly = (t, ts, ref) => { const T0 = S.teams[t]; return !!(T0 && T0.notBefore && (!ref || T0.lateRefs) && hm(ts) < T0.notBefore); };
 function poolPass(ev, divs, slots, R, fix){
   const rules = ev.rules, pend = [], cap = {}, ts = {}, teamPool = {};
   divs.forEach(d => d.pools.forEach(p => { const pk = d.id + '/' + p.id; cap[pk] = Math.max(1, Math.floor(p.teams.length / 3));
@@ -2025,6 +2062,7 @@ function poolPass(ev, divs, slots, R, fix){
       let best = null, bs = -Infinity;
       for (const x of pend){ if (playing.has(x.h) || playing.has(x.a) || (pu[x.pk] || 0) >= cap[x.pk]) continue;
         if (x.ord && pend.some(y => y.pk === x.pk && y.si < x.si)) continue;
+        if (tooEarly(x.h, sl.t) || tooEarly(x.a, sl.t)) continue;
         let sc = R() * 6;
         for (const t of [x.h, x.a]){ const st = ts[t]; if (st.prun >= rules.maxPlay) sc -= 1000; if (st.act && st.brun >= rules.maxBreak) sc += 200; sc += st.brun * 8 + st.rem * 4; }
         if (sc > bs){ bs = sc; best = x; } }
@@ -2049,7 +2087,7 @@ function poolPass(ev, divs, slots, R, fix){
     const list = bySlot[s], playing = new Set(list.flatMap(x => [x.h, x.a])), use = {};
     list.sort(() => R() - .5).forEach(x => {
       let best = null, bs = -Infinity;
-      const consider = (t, base) => { if (playing.has(t)) return; const u = use[t] || 0; if (u >= maxUse) return;
+      const consider = (t, base) => { if (playing.has(t) || tooEarly(t, slots[s].t, true)) return; const u = use[t] || 0; if (u >= maxUse) return;
         const pa = playSet[t] || new Set(), prevSame = s > 0 && slots[s - 1].day === slots[s].day, nextSame = slots[s + 1] && slots[s + 1].day === slots[s].day;
         const idlePrev = !prevSame || !pa.has(s - 1), idleNext = !nextSame || !pa.has(s + 1);
         let sc = base + R() * 3 - (refN[t] || 0) * 12 - u * 8;
@@ -2088,10 +2126,15 @@ function poQuotas(d){ const qm = quotas(d, d.advAll), qc = (d.consAll || 0) > 0 
 function poSeeds(d, stage){
   const nT = d.teams.length;
   if (d.poMode === 'overall'){ const from = stage === 'main' ? 1 : (d.advAll || 0) + 1, n = stage === 'main' ? d.advAll : (d.consAll || 0); return Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i)); }
-  const { qm, qc } = poQuotas(d), base = stage === 'main' ? d.pools.map(() => 0) : qm, q = stage === 'main' ? qm : qc, P = d.pools.map((p, i) => i), out = [], mx = Math.max(0, ...q);
-  for (let r = 1; r <= mx; r++){ const ord2 = (r - 1) % 2 === 0 ? P : P.length === 4 ? [P[1], P[0], P[3], P[2]] : P.length === 2 ? P : P.slice().reverse();
-    ord2.forEach(i => { if (r <= q[i]) out.push(d.pools[i].id + (base[i] + r)); }); }
+  // teams of the same pool rank are compared with each other (results per game) to decide who is seed 1, 2, 3…
+  const { qm, qc } = poQuotas(d), q = stage === 'main' ? qm : qc, out = [], mx = Math.max(0, ...q), tag = stage === 'main' ? 'm' : 'c';
+  for (let r = 1; r <= mx; r++){ const n = q.filter(x => x >= r).length; for (let k = 1; k <= n; k++) out.push('@' + tag + r + '.' + k); }
   return out; }
+function tierRank(ev, div, tag, r){ const { qm, qc } = poQuotas(div), q = tag === 'm' ? qm : qc, base = tag === 'm' ? div.pools.map(() => 0) : qm;
+  const pools = div.pools.map((p, i) => [p, i]).filter(([, i]) => q[i] >= r); if (!pools.length || !pools.every(([p]) => poolDone(ev.id, p.id, div.id))) return null;
+  const avg = (x, v) => x.mp ? v / x.mp : 0;
+  const rows = pools.map(([p, i]) => { const st = table(S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'), p.teams, div); return Object.assign({}, st[base[i] + r - 1], { pi: i }); }).filter(x => x.t);
+  return rows.sort((a, b) => avg(b, b.mpts) - avg(a, a.mpts) || avg(b, b.sw - b.sl) - avg(a, a.sw - a.sl) || avg(b, b.pw - b.pl) - avg(a, a.pw - a.pl) || a.pi - b.pi).map(x => x.t); }
 function bracketSeeds(div, from, count){
   const P = div.pools.map(p => p.id), out = [];
   for (let r = from; r < from + count; r++){
@@ -2109,7 +2152,10 @@ function mkBracket(ev, div, stage, seeds){
     const real = pairs.filter(p => p[1]).length; let idx = 0;
     const base = left === 2 ? 'F' : left === 4 ? 'SF' : left === 8 ? 'QF' : 'R' + left;
     const specs = pairs.map(([x, y]) => { if (!y) return x; const m = mkMatch({ ev: ev.id, div: div.id, stage, round, label: base + (real > 1 ? (base[0] === 'R' ? '-' : '') + (++idx) : ''), hs: x, as: y, fmt: fmtForRound(div, stage, left) }); out.push(m); return 'W:' + m.id; });
-    if (specs.length === 1) break;
+    if (specs.length === 1){ // optional match for 3rd place between the two semifinal losers
+      const fin = out[out.length - 1]; if (stage === 'main' && div.third && fin && fin.label === 'F' && /^W:/.test(fin.hs || '') && /^W:/.test(fin.as || ''))
+        out.push(mkMatch({ ev: ev.id, div: div.id, stage, round, label: 'B', hs: 'L:' + fin.hs.slice(2), as: 'L:' + fin.as.slice(2), fmt: fmtForRound(div, stage, 2) }));
+      break; }
     pairs = []; for (let i = 0; i < specs.length; i += 2) pairs.push([specs[i], specs[i + 1]]);
     left /= 2; round++;
   }
@@ -2236,6 +2282,7 @@ function placeBracket(ev, div, queue, slots, occ, s0, R){
   const tok = new Map();
   if (div.poMode === 'overall') div.teams.forEach((_, i) => tok.set('#' + (i + 1), { from: s0, last: -9, refs: 0 }));
   else div.pools.forEach(p => p.teams.forEach((_, i) => tok.set(p.id + (i + 1), { from: s0, last: -9, refs: 0 })));
+  queue.forEach(m => [m.hs, m.as].forEach(sp => { if (sp && sp[0] === '@' && !tok.has(sp)) tok.set(sp, { from: s0, last: -9, refs: 0 }); }));
   const pend = queue.slice(), waited = {};
   for (let s = s0; pend.length && s < slots.length; s++){
     const busy = new Set(), refUse = {}, cap = refCap(ev);
@@ -2268,7 +2315,7 @@ function fillMissingRefs(ev){
     const busyT = new Set([...same.flatMap(x => [x.home, x.away]).filter(Boolean), ...div.teams.filter(t => refsNow(t) >= cap)]), busyS = new Set(same.flatMap(x => [x.hs, x.as]).filter(Boolean));
     [m.home, m.away].forEach(t => t && busyT.add(t));
     const pool = div.pools.find(p => p.id === m.pool);
-    const cands = [...(pool ? pool.teams : []), ...div.teams].filter(t => !busyT.has(t));
+    const cands = [...(pool ? pool.teams : []), ...div.teams].filter(t => !busyT.has(t) && !tooEarly(t, m.start, true));
     if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length; m.ref = cands.sort((a, b) => cnt(a) - cnt(b))[0]; n++; return; }
     if (m.stage !== 'pool'){ const prior = ms.filter(x => x.div === m.div && x.stage !== 'pool' && x.start < m.start).map(x => 'L:' + x.id).filter(sp => !busyS.has(sp) && sp !== m.hs && sp !== m.as);
       if (prior.length){ m.refSpec = prior[prior.length - 1]; n++; } }
@@ -2317,6 +2364,7 @@ function sweepInvites(){
 
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
+function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.perRound = true; d.rfmtAuto = true; }
 const DIV_KEYS = ['minGames','minMode','name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
 function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, poDay: ev.poDay, rules: ev.rules,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
@@ -2605,8 +2653,8 @@ function teamsHtml(ev){
        <button class="btn primary" data-act="genTest" data-d="${d.id}" ${d.teams.length >= d.max ? 'disabled' : ''}>${T('Generate')}</button>
        ${tests ? `<button class="btn danger" data-act="rmTest" data-d="${d.id}">${T('Remove {0} test teams', tests)}</button>` : ''}
       </div><span class="hint">${d.teams.length >= d.max ? T('This division is full ({0}/{0}). Add spots to generate more test teams.', d.max) : T('Fills the division up to its capacity ({0} spots left). Test teams are marked “Test” and can be removed at any time.', d.max - d.teams.length)}</span></div>
-     ${d.teams.length ? `<div class="scroll"><table><thead><tr><th style="text-align:left">${T('Team')}</th><th>${T('Players')}</th><th>${T('Paid')}</th><th style="text-align:left">${T('Note')}</th><th></th></tr></thead><tbody>
-     ${d.teams.map(t => `<tr><td class="tn">${tl(t)}${team(t).test ? ` <span class="chip">${T('Test')}</span>` : ''}</td><td>${team(t).players.length}${team(t).players.length < d.min ? ` <span class="chip warn">${T('min {0}', d.min)}</span>` : ''}</td><td>${d.price ? `<button class="chip ${team(t).paid ? 'good' : 'bad'}" style="border:0;cursor:pointer" data-act="paid" data-t="${t}">${team(t).paid ? T('paid') : T('unpaid')}</button>` : `<span class="chip">${T('Free')}</span>`}</td><td style="text-align:left;min-width:140px"><input type="text" data-note="${t}" value="${esc(team(t).note)}" placeholder="${T('Note')}" aria-label="${T('Payment note')}" style="min-height:32px;padding:4px 8px"></td><td style="white-space:nowrap"><button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button> <button class="btn sm danger" data-act="withdraw" data-t="${t}" data-d="${d.id}">${T('Remove')}</button></td></tr>`).join('')}
+     ${d.teams.length ? `<span class="hint">${T('The order is the seeding (1 = strongest): drag ⠿ to change it. Snake draft and brackets start from this order.')}</span><div class="scroll"><table class="seedt" data-seedt="${d.id}"><thead><tr><th title="${T('Seed')}">#</th><th style="text-align:left">${T('Team')}</th><th>${T('Players')}</th><th>${T('Paid')}</th><th style="text-align:left">${T('Note')}</th><th></th></tr></thead><tbody>
+     ${d.teams.map((t, si) => `<tr data-t="${t}"><td class="seedc"><button class="tgrip" data-tgrip="${d.id}:${t}" aria-label="${T('Drag to change the seed')}" title="${T('Drag to change the seed')}">⠿</button><b class="num">${si + 1}</b></td><td class="tn">${tl(t)}${team(t).notBefore ? ` <span class="chip warn">${T('from {0}', team(t).notBefore.replace(':', ' h '))}</span>` : ''}${team(t).test ? ` <span class="chip">${T('Test')}</span>` : ''}</td><td>${team(t).players.length}${team(t).players.length < d.min ? ` <span class="chip warn">${T('min {0}', d.min)}</span>` : ''}</td><td>${d.price ? `<button class="chip ${team(t).paid ? 'good' : 'bad'}" style="border:0;cursor:pointer" data-act="paid" data-t="${t}">${team(t).paid ? T('paid') : T('unpaid')}</button>` : `<span class="chip">${T('Free')}</span>`}</td><td style="text-align:left;min-width:140px"><input type="text" data-note="${t}" value="${esc(team(t).note)}" placeholder="${T('Note')}" aria-label="${T('Payment note')}" style="min-height:32px;padding:4px 8px"></td><td style="white-space:nowrap"><button class="btn sm" data-act="lateT" data-t="${t}">${T('Later')}</button> <button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button> <button class="btn sm danger" data-act="withdraw" data-t="${t}" data-d="${d.id}">${T('Remove')}</button></td></tr>`).join('')}
      </tbody></table></div>` : `<div class="empty">${T('No teams yet.')}</div>`}
      <h3>${T('Waiting list')} <span class="muted small num">${d.wait.length}</span></h3>
      ${d.wait.length ? d.wait.map((t, i) => { const inv = (d.invites || []).find(v => v.t === t); return `<div class="row between"><span><span class="num muted">${i + 1}.</span> ${tl(t)}${inv ? ` <span class="chip acc">${T('invited until {0}', fDate(inv.until) + ' ' + fTime(inv.until))}</span>` : ''}</span><span class="row">${!inv && d.teams.length < d.max ? `<button class="btn sm" data-act="inviteW" data-t="${t}" data-d="${d.id}">${T('Invite')}</button>` : ''}<button class="btn sm" data-act="promote" data-t="${t}" data-d="${d.id}">${T('Add now')}</button></span></div>`; }).join('')
@@ -2697,6 +2745,7 @@ function moveIssues(m, t, c){ const ev = evById(m.ev), out = [];
   const busy = S.matches.find(x => x.id !== m.id && x.ev === m.ev && x.start === t && [x.home, x.away, x.ref].some(z => z && [m.home, m.away, m.ref].includes(z)));
   if (clash) out.push(T('{0} already has {1} vs {2} at {3}.', esc(cName(c)), esc(clash.home ? tName(clash.home) : slotLabel(clash.hs)), esc(clash.away ? tName(clash.away) : slotLabel(clash.as)), fTime(clash.start)));
   if (t && t !== m.start) out.push(...newIssues(ev, [[m, t, c]]).map(esc));
+  [m.home, m.away].forEach(x => { if (x && t && tooEarly(x, t)) out.push(esc(T('{0} asked not to play before {1}.', tName(x), team(x).notBefore.replace(':', ' h ')))); });
   if (!courtOpen(ev, t, c)) out.push(T('{0} is closed at {1}.', esc(cName(c)), fTime(t)));
   if (busy) out.push(T('A team is already playing or refereeing at {0}.', fTime(busy.start)));
   if (m.stage === 'pool'){ const first = S.matches.filter(x => x.ev === m.ev && x.div === m.div && x.stage !== 'pool').reduce((a, x) => Math.min(a, x.start), Infinity);
@@ -2722,7 +2771,8 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
-  migrateAuth(); migratePo(); migrateQf(); migrateSplit();
+  migrateAuth(); migratePo(); migrateQf();
+  S.events.forEach(ev => ev.divs.forEach(d => { if (!d.rfmtAuto) return; const pts = (F(d.fmt).to || [21])[0], want = 'b3-' + pts + '-15'; if (d.rfmt.f !== want || d.rfmt.early !== 'f1-25'){ defaultRfmt(d); applyFormats(ev, d); } })); migrateSplit();
   S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && isAdmin(ev.org)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
@@ -3085,10 +3135,13 @@ function pPools(ev){
      ${d.pools.length ? `<div class="pools">${d.pools.map((p, pi) => { const sp = poolSpec(d, p), ms = poolMatches(d, p), pos = t => p.teams.indexOf(t) + 1, cnt = {}; ms.forEach(([a, b]) => { cnt[a] = (cnt[a] || 0) + 1; cnt[b] = (cnt[b] || 0) + 1; }); const g = [...new Set(p.teams.map(t => cnt[t] || 0))].sort((a, b) => a - b);
        return `<div class="pool" data-pool="${p.id}" data-div="${d.id}"><div class="row between"><span class="chip acc">${T('Pool {0}', p.id)}${sp.cross ? ' · ' + T('Cross pool') : ''}</span><span class="muted small">${T('{0} teams', p.teams.length)} · ${g.length === 1 ? (g[0] === 1 ? T('1 game each') : T('{0} games each', g[0])) : T('{0} games each', g.join('–'))}</span></div>
        ${p.teams.map(t => `<div class="pteam"><button class="pgrip" data-pgrip="${t}" data-div="${d.id}" aria-label="${T('Move to another pool')}" title="${T('Move to another pool')}">⠿</button><span class="num muted">${pos(t)}</span><span class="grow">${tl(t)}</span>${sp.cross ? `<span class="chip">${halves(p.teams)[0].includes(t) ? '1' : '2'}</span>` : ''}</div>`).join('')}
-       <details class="seqbox"><summary>${T('Match sequence ({0})', ms.length)}${sp.seq ? ' · ' + T('custom') : ''}</summary>
-        <div class="seqlist">${ms.map(([a, b], k) => `<div class="seqrow"><span class="num muted">${k + 1}</span><span class="grow"><b class="num">${pos(a)}</b> ${T('vs')} <b class="num">${pos(b)}</b> <span class="hint">${esc(tName(a))} · ${esc(tName(b))}</span></span><button class="btn ghost sm" data-act="seqMove" data-d="${d.id}" data-i="${pi}" data-k="${k}" data-v="-1" ${k ? '' : 'disabled'} aria-label="${T('Move up')}">↑</button><button class="btn ghost sm" data-act="seqMove" data-d="${d.id}" data-i="${pi}" data-k="${k}" data-v="1" ${k < ms.length - 1 ? '' : 'disabled'} aria-label="${T('Move down')}">↓</button><button class="btn ghost sm" data-act="seqRm" data-d="${d.id}" data-i="${pi}" data-k="${k}" aria-label="${T('Remove')}">✕</button></div>`).join('')}</div>
-        <div class="row" style="gap:6px;align-items:center"><select id="sq-a-${d.id}-${pi}" aria-label="${T('Team')}">${p.teams.map((t, k) => `<option value="${k + 1}">${k + 1}</option>`).join('')}</select><span class="muted">${T('vs')}</span><select id="sq-b-${d.id}-${pi}" aria-label="${T('Team')}">${p.teams.map((t, k) => `<option value="${k + 1}" ${k === 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select><button class="btn sm" data-act="seqAdd" data-d="${d.id}" data-i="${pi}">+ ${T('Add a match')}</button></div>
-        ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Change the order, remove or add matches: the schedule follows this order.')}</span>`}
+       <details class="seqbox" data-seqbox="${d.id}:${pi}" ${(ui.seqOpen || {})[d.id + ':' + pi] ? 'open' : ''}><summary>${T('Match sequence ({0})', ms.length)}${sp.seq ? ' · ' + T('custom') : ''}</summary>
+        <div class="seqlist" data-seqlist="${d.id}:${pi}">${ms.map(([a, b], k) => `<div class="seqrow" data-k="${k}"><button class="sgrip" data-sgrip="${d.id}:${pi}:${k}" aria-label="${T('Drag to reorder')}" title="${T('Drag to reorder')}">⠿</button><span class="num muted sk">${k + 1}</span>
+          <select data-seqf="${d.id}:${pi}:${k}:0" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(a) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select><span class="muted">${T('vs')}</span>
+          <select data-seqf="${d.id}:${pi}:${k}:1" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(b) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select>
+          <button class="btn ghost sm" data-act="seqRm" data-d="${d.id}" data-i="${pi}" data-k="${k}" aria-label="${T('Remove')}">✕</button></div>`).join('')}</div>
+        <button class="btn sm" data-act="seqAdd" data-d="${d.id}" data-i="${pi}">+ ${T('Add a match')}</button>
+        ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Drag (⠿) to change the order, change any match in its boxes: the schedule follows this order.')}</span>`}
        </details></div>`; }).join('')}</div>
        <button class="btn sm" data-act="redraw" data-d="${d.id}">${T('Draw again')}</button>` : ''}
     </section>`; });
@@ -3143,6 +3196,7 @@ function pPlayoffs(ev){
      ${stp('div:' + d.id + ':advAll', d.advAll, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', (d.consAll || 0) > 0, T('Consolation bracket'), T('For the next teams'), `data-d="${d.id}"`) + ((d.consAll || 0) > 0 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
+     ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
      <button class="orow" data-act="fmtPlayoffs" data-d="${d.id}"><span class="grow"><b>${T('Playoff match format')}</b><span class="tm2">${esc(shortFmt(d.rfmt.f))}</span></span>${CHEVR}</button>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
     </section>`; });
@@ -3316,6 +3370,7 @@ function dndDrop(cell){
   const { errs, other } = placeErrors(m, ts, court);
   if (errs.length){ toast(errs[0]); dndHold(errs[0]); return; }
   const soft = newIssues(evById(m.ev), other ? [[m, ts, court], [other, m.start, m.court]] : [[m, ts, court]]);
+  [[m, ts], [other, m.start]].forEach(([x, tt]) => x && [x.home, x.away].forEach(t => { if (t && tooEarly(t, tt)) soft.push(T('{0} asked not to play before {1}.', tName(t), team(t).notBefore.replace(':', ' h '))); }));
   dndEnd();
   if (soft.length){ ask(`<b>${soft.length === 1 ? T('This move creates 1 rule break:') : T('This move creates {0} rule breaks:', soft.length)}</b><br>${soft.map(x => '• ' + esc(x)).join('<br>')}`,
     T('Move anyway'), () => { applyPlace(m, ts, court, other); toast(ui.undo.msg); render(); }, false, T('Cancel')); return; }
@@ -3673,6 +3728,7 @@ function onClick(e){
       const ev = eventFrom(base, { org: myOrgs()[0].id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
       if (d.address){ ev.address = d.address; ev.geo = d.geo; }
       if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
+      if (!src) ev.divs.forEach(defaultRfmt);
       S.events.push(ev); ui.orgEv = ev.id; ui.op = 'home'; close(); toast(T('Tournament created')); go('organize'); break; }
     case 'useTpl': { ui.nev = null; newEvModal(); ui.nev.from = 'tpl:' + a.dataset.v; const tp = srcOf(ui.nev.from); Object.assign(ui.nev, { city: tp.city || ui.nev.city, venue: tp.venue || '', days: tp.days || 1 }); newEvModal(); break; }
     case 'rmTpl': { const t = S.templates.find(x => x.id === a.dataset.v); ask(T('Delete the template {0}?', esc(t.name)), T('Delete'), () => { S.templates = S.templates.filter(x => x !== t); toast(T('Template deleted')); render(); }, true); break; }
@@ -3701,7 +3757,16 @@ function onClick(e){
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
     case 'byCourtTog': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day]; c.byCourt = a.checked ? Array.from({length: c.courts}, () => ({ start: c.start, end: c.end })) : undefined; if (!a.checked) delete c.byCourt; syncDays(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
-    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
+    case 'lateT': { const t = a.dataset.t, T0 = team(t);
+      modal(`${head(T('Start later'))}<p style="margin:0"><b>${esc(T0.name)}</b> · ${T('The schedule will not give this team a match before this time.')}</p>
+       <div class="field"><label for="late-t">${T('Not before')}</label><input type="time" id="late-t" value="${T0.notBefore || '11:00'}"></div>
+       <label class="switch srow2"><span class="grow"><b>${T('No refereeing before either')}</b><span class="hint" style="display:block">${T('Off: the team can still referee before its first match.')}</span></span><input type="checkbox" id="late-r" ${T0.lateRefs ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
+       <button class="btn primary" data-act="lateSave" data-t="${t}">${T('Save')}</button>${T0.notBefore ? `<button class="btn ghost" data-act="lateClear" data-t="${t}">${T('No time limit')}</button>` : ''}`); break; }
+    case 'lateSave': case 'lateClear': { const t = a.dataset.t, T0 = team(t), ev = evById(T0.ev);
+      if (act === 'lateClear'){ T0.notBefore = ''; T0.lateRefs = false; } else { const v = $('#late-t').value; if (!/^\d{2}:\d{2}$/.test(v)) break; T0.notBefore = v; T0.lateRefs = $('#late-r').checked; }
+      close(); if (S.matches.some(m => m.ev === ev.id)){ ev.schedStale = true; toast(T('Saved. Regenerate the schedule to apply it.')); } else toast(T('Saved.')); render(); break; }
+    case 'thirdTog': { const ev = OEV(), d = ODIV(); d.third = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
+    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; d.rfmtAuto = false; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
@@ -3722,15 +3787,13 @@ function onClick(e){
     case 'allPlayoffs': { const ev = OEV(), d = ODIV(), mx = Math.max(...d.pools.map(p => p.teams.length));
       void mx; coverAll(d);
       if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('Every team now goes to the playoffs (main bracket or consolation).')); render(); break; }
-    case 'seqMove': case 'seqRm': case 'seqAdd': case 'seqReset': { const ev = OEV(), d = ODIV(), i = +a.dataset.i, p = d.pools[i], P = ensurePlan(d); if (!p || !P[i]) break;
+    case 'seqMove': case 'seqRm': case 'seqAdd': case 'seqReset': { const ev = OEV(), d = ODIV(), i = +a.dataset.i, p = d.pools[i], P = ensurePlan(d); if (!p || !P[i]) break; (ui.seqOpen = ui.seqOpen || {})[d.id + ':' + i] = true;
       if (act === 'seqReset') P[i].seq = null;
       else { const pos = t => p.teams.indexOf(t) + 1, L = P[i].seq && P[i].seq.length ? P[i].seq.slice() : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]), k = +a.dataset.k;
         if (act === 'seqMove'){ const j = k + Number(a.dataset.v); if (j >= 0 && j < L.length) [L[k], L[j]] = [L[j], L[k]]; }
         if (act === 'seqRm') L.splice(k, 1);
-        if (act === 'seqAdd'){ const x = +$('#sq-a-' + d.id + '-' + i).value, y = +$('#sq-b-' + d.id + '-' + i).value;
-          if (x === y){ toast(T('Pick two different teams.')); break; }
-          if (L.some(([u, v]) => (u === x && v === y) || (u === y && v === x))) toast(T('These two teams already play each other in this pool.'));
-          L.push([x, y]); }
+        if (act === 'seqAdd'){ const n = p.teams.length; let pr = null; for (let x = 1; x <= n && !pr; x++) for (let y = x + 1; y <= n && !pr; y++) if (!L.some(([u, v]) => (u === x && v === y) || (u === y && v === x))) pr = [x, y];
+          L.push(pr || [1, 2]); toast(T('Match added at the end: change its teams in the boxes.')); }
         P[i].seq = L; }
       if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'pdCancel': pdEnd(); break;
@@ -3808,7 +3871,7 @@ function onClick(e){
 }
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
-function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
+function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
@@ -3844,6 +3907,10 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.seqf){ const [did, i, k, side] = t.dataset.seqf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), p = d.pools[+i], P = ensurePlan(d); if (!p || !P[+i]) return;
+    const pos = x => p.teams.indexOf(x) + 1, L = P[+i].seq && P[+i].seq.length ? P[+i].seq.map(x => x.slice()) : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]);
+    L[+k][+side] = +t.value; if (L[+k][0] === L[+k][1]) toast(T('Pick two different teams.')); else if (L.some(([u, v], j) => j !== +k && ((u === L[+k][0] && v === L[+k][1]) || (u === L[+k][1] && v === L[+k][0])))) toast(T('These two teams already play each other in this pool.'));
+    P[+i].seq = L; (ui.seqOpen = ui.seqOpen || {})[did + ':' + i] = true; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planf){ const [did, i] = t.dataset.planf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].games = +t.value || 0; P[+i].seq = null; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
@@ -3864,11 +3931,11 @@ document.addEventListener('change', e => {
     toast(!m.ref ? T('Referee removed. This match is flagged.') : maybeIn(m).has(m.ref) ? T('{0} may play this match. If it does, another referee is chosen automatically.', tName(m.ref)) : clash ? T('{0} also plays or refs at this time.', tName(m.ref)) : T('Referee: {0}', tName(m.ref)));
     if ($('#modal').innerHTML) matchModal(m.id); render(); return; }
   if (t.dataset.fmt){ const [did, slot] = t.dataset.fmt.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did);
-    if (t.value === 'custom'){ ui.custom[t.dataset.fmt] = true; } else { ui.custom[t.dataset.fmt] = false; slot === 'pool' ? d.fmt = t.value : d.rfmt[slot] = t.value; applyFormats(ev, d); }
+    if (t.value === 'custom'){ ui.custom[t.dataset.fmt] = true; } else { ui.custom[t.dataset.fmt] = false; slot === 'pool' ? d.fmt = t.value : (d.rfmt[slot] = t.value, d.rfmtAuto = false); applyFormats(ev, d); }
     render(); return; }
   if (t.dataset.fmtc){ const [did, slot, part] = t.dataset.fmtc.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did), f = F(slot === 'pool' ? d.fmt : d.rfmt[slot]);
     const v = { kind: f.kind, n: f.n, to: f.pts, last: f.last }; v[part] = part === 'kind' ? t.value : +t.value; if (part === 'to' && f.last === f.pts) v.last = v.to;
-    const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : d.rfmt[slot] = k; ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
+    const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : (d.rfmt[slot] = k, d.rfmtAuto = false); ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
   if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
 });
 /* A text/number field commits on blur; if that blur came from tapping a button, re-render after the tap so the tap is not lost. */
@@ -3983,6 +4050,36 @@ document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 40
 function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
 function coverAll(d){ const n = d.teams.length; if (!n) return; d.advAll = clamp(d.advAll || 8, 2, n); const rest = n - d.advAll; if (rest === 1) d.advAll = n; d.consAll = Math.max(0, n - d.advAll); }
+
+/* Remember which sequence lists are open, so editing never closes them. */
+document.addEventListener('toggle', e => { const b = e.target; if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; }, true);
+/* Drag a match (⠿) up or down its sequence. */
+const sq = { key:null, k:-1, row:null, y0:0, over:-1 };
+document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-sgrip]'); if (!g) return; e.preventDefault();
+  const [did, i, k] = g.dataset.sgrip.split(':'); Object.assign(sq, { key: did + ':' + i, k: +k, row: g.closest('.seqrow'), y0: e.clientY, over: +k }); sq.row.classList.add('lifted'); document.body.classList.add('pdrag'); try { g.releasePointerCapture?.(e.pointerId); } catch(_){} }, { passive:false });
+document.addEventListener('pointermove', e => { if (!sq.key) return; const list = document.querySelector(`[data-seqlist="${sq.key}"]`); if (!list) return;
+  const rows = [...list.querySelectorAll('.seqrow')]; let over = rows.length - 1; for (let j = 0; j < rows.length; j++){ const r = rows[j].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2){ over = j; break; } }
+  rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over && over !== sq.k)); sq.over = over;
+  if (e.clientY < 90) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12); });
+document.addEventListener('pointerup', () => { if (!sq.key) return; const { key, k, over } = sq; document.querySelectorAll('.seqrow').forEach(r => r.classList.remove('lifted', 'dropbefore')); document.body.classList.remove('pdrag'); sq.key = null;
+  if (over === k || over < 0) return; const [did, i] = key.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), p = d.pools[+i], P = ensurePlan(d);
+  const pos = x => p.teams.indexOf(x) + 1, L = P[+i].seq && P[+i].seq.length ? P[+i].seq.map(x => x.slice()) : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]);
+  const [it] = L.splice(k, 1); L.splice(over > k ? over - 1 : over, 0, it); P[+i].seq = L; (ui.seqOpen = ui.seqOpen || {})[key] = true; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); });
+
+/* Seeding: drag a team (⠿) up or down the team list; the snake draft and the brackets follow this order. */
+const sd = { did:null, t:null, over:-1 };
+document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-tgrip]'); if (!g) return; e.preventDefault(); const [did, t] = g.dataset.tgrip.split(':');
+  Object.assign(sd, { did, t, over: -1 }); g.closest('tr').classList.add('lifted'); document.body.classList.add('pdrag'); try { g.releasePointerCapture?.(e.pointerId); } catch(_){} }, { passive:false });
+document.addEventListener('pointermove', e => { if (!sd.did) return; const tb = document.querySelector(`[data-seedt="${sd.did}"] tbody`); if (!tb) return;
+  const rows = [...tb.querySelectorAll('tr')]; let over = rows.length; for (let j = 0; j < rows.length; j++){ const r = rows[j].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2){ over = j; break; } }
+  rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over)); tb.classList.toggle('dropend', over === rows.length); sd.over = over;
+  if (e.clientY < 90) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12); });
+document.addEventListener('pointerup', () => { if (!sd.did) return; const { did, t, over } = sd; sd.did = null; document.body.classList.remove('pdrag');
+  document.querySelectorAll('tr.lifted, tr.dropbefore').forEach(r => r.classList.remove('lifted', 'dropbefore')); document.querySelectorAll('tbody.dropend').forEach(x => x.classList.remove('dropend'));
+  const ev = OEV0(), d = ev && ev.divs.find(x => x.id === did); if (!d || over < 0) return; const k = d.teams.indexOf(t); if (k < 0 || over === k || over === k + 1) return;
+  d.teams.splice(k, 1); d.teams.splice(over > k ? over - 1 : over, 0, t);
+  if (!d.manual && d.drawMode !== 'random') makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+  toast(T('{0} is now seed {1}.', tName(t), d.teams.indexOf(t) + 1)); render(); });
 
 </script>
 </body>
