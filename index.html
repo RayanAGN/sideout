@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.9">
+<meta name="sideout-version" content="11.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1513,10 +1513,24 @@ const FR = {
   "These two teams already play each other in this pool.": "Ces deux équipes se rencontrent déjà dans cette poule.",
   "Move up": "Monter",
   "Move down": "Descendre",
+  "Games guaranteed per team": "Matchs garantis par équipe",
+  "Every team plays at least this many games.": "Chaque équipe joue au moins ce nombre de matchs.",
+  "{0} pool games": "{0} en poule",
+  "{0} pool + 1 playoff": "{0} en poule + 1 éliminatoire",
+  "Every team goes to the playoffs (main bracket or consolation), so everyone plays at least one more game.": "Toutes les équipes vont aux éliminatoires (tableau principal ou consolation) : tout le monde joue au moins un match de plus.",
+  "All {0} games are in the pools; only the best teams go on to the playoffs.": "Les {0} matchs sont en poule ; seules les meilleures équipes passent aux éliminatoires.",
+  "{0} teams would play only {1} games.": "{0} équipes ne joueraient que {1} matchs.",
+  "Put every team in the playoffs": "Mettre toutes les équipes aux éliminatoires",
+  "Every team plays at least {0} games.": "Chaque équipe joue au moins {0} matchs.",
+  "Ideas for {0} games in pools:": "Idées pour {0} matchs en poule :",
+  "No simple combination gives exactly {0} games: build the pools by hand below.": "Aucune combinaison simple ne donne exactement {0} matchs : construis les poules à la main plus bas.",
+  "crossed": "croisée",
+  "crossed (pl)": "croisées",
+  "Every team now goes to the playoffs (main bracket or consolation).": "Toutes les équipes vont maintenant aux éliminatoires (principal ou consolation).",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.9', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.0', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1612,6 +1626,7 @@ function normDiv(d){
   d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4'); d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
+  d.minGames = d.minGames || 4; d.minMode = d.minMode || 'pool';
   d.poMode = d.poMode || 'pool'; d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
@@ -2046,6 +2061,19 @@ function mkBracket(ev, div, stage, seeds){
    2. a team of the same pool that already played that day (present, and it gets one extra game);
    3. the team that was refereeing at that time (it was planned to be there);
    otherwise the match is cancelled. Referees are then refilled, and an unplayed bracket is redrawn in the same time slots. */
+function guarantee(d){
+  if (!d.pools.length) return null;
+  const nT = d.teams.length, ov = d.poMode === 'overall';
+  // a rank plays at least one playoff game if it lands in a bracket of 2 teams or more
+  let inBr;
+  if (ov){ const m = Math.min(nT, d.advAll || 0), c = Math.min(Math.max(0, nT - m), d.consAll || 0); inBr = r => (r <= m && m >= 2) || (r > m && r <= m + c && c >= 2); }
+  else { const a = d.adv || 0, ca = d.cons ? (d.consAdv || 0) : 0, mS = bracketSeeds(d, 1, a).length, cS = ca ? bracketSeeds(d, a + 1, ca).length : 0; inBr = r => (r <= a && mS >= 2) || (r > a && r <= a + ca && cS >= 2); }
+  let low = Infinity, short = 0, every = true;
+  d.pools.forEach(p => { const c = {}; poolMatches(d, p).forEach(([a, b]) => { c[a] = (c[a] || 0) + 1; c[b] = (c[b] || 0) + 1; });
+    const all = ov ? Array.from({length: nT}, (_, i) => i + 1).every(inBr) : Array.from({length: p.teams.length}, (_, i) => i + 1).every(inBr); if (!all) every = false;
+    p.teams.forEach(t => { const g = (c[t] || 0) + (all ? 1 : 0); if (g < low) low = g; if (g < (d.minGames || 4)) short++; }); });
+  return { low, short, everyoneInPlayoffs: every };
+}
 function syncPlan(d){ if (!d.plan) return; d.plan.length = d.pools.length; d.pools.forEach((p, i) => { d.plan[i] = d.plan[i] || { size: 0, cross: false, games: 0 }; d.plan[i].size = p.teams.length; }); }
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
@@ -2227,7 +2255,7 @@ function sweepInvites(){
 
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
-const DIV_KEYS = ['name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
+const DIV_KEYS = ['minGames','minMode','name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
 function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, poDay: ev.poDay, rules: ev.rules,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
@@ -2939,13 +2967,16 @@ function pFormat(ev){
    </div></details>`}`;
   return h;
 }
-/* Pool combinations that add up to n teams (one size, or two sizes 1–2 apart), most common first. */
-function planIdeas(n){ const out = [];
-  for (let s = 4; s <= 10; s++) if (n % s === 0 && n / s >= 1 && n / s <= 8) out.push([[n / s, s]]);
-  for (let s1 = 4; s1 <= 9; s1++) for (let s2 = s1 + 1; s2 <= Math.min(10, s1 + 2); s2++) for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); }
-  const score = c => c.length * 10 + Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - 5.5);
+/* Pool combinations that add up to n teams, where every team plays exactly G pool games:
+   a pool of G+1 (everyone plays everyone), a cross pool of 2G (each half plays the other), or a bigger pool with G games. */
+function specFor(s, G){ if (s - 1 < G) return null; if (s - 1 === G || (s % 2 && G % 2 && s - 1 === G + 1)) return { size: s, cross: false, games: 0 }; if (s % 2 && G % 2) return null; /* odd pool × odd games: one team would play fewer */ if (s === 2 * G) return { size: s, cross: true, games: 0 }; return { size: s, cross: false, games: G }; }
+function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
+  for (let s = 4; s <= 10; s++) if (ok(s) && n % s === 0 && n / s <= 8) out.push([[n / s, s]]);
+  for (let s1 = 4; s1 <= 9; s1++) for (let s2 = s1 + 1; s2 <= Math.min(10, s1 + 2); s2++){ if (!ok(s1) || !ok(s2)) continue; for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); } }
+  const exact = s => specFor(s, G) && (specFor(s, G).games === 0) ? 0 : 1;
+  const score = c => c.length * 10 + c.reduce((x, [k, s]) => x + exact(s) * 3, 0) + Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
   return out.sort((a, b) => score(a) - score(b)).slice(0, 6); }
-const ideaText = c => c.map(([k, s]) => k === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', k, s)).join(' + ');
+const ideaText = (c, G) => { const gs = [...new Set(c.map(([, s]) => { const sp = specFor(s, G); return sp.games || (sp.cross ? s / 2 : s - 1); }))].sort((a, b) => a - b); return c.map(([k, s]) => { const sp = specFor(s, G); return (k === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', k, s)) + (sp.cross ? ' ' + (k === 1 ? T('crossed') : T('crossed (pl)')) : ''); }).join(' + ') + ' · ' + T('{0} games', gs.join('–')); };
 function pPools(ev){
   let h = pageHead(T('Pools'), T('Choose the pool formats that add up to your teams. Each pool has its own type and number of games. Drag a team (⠿) to move it.'));
   ev.divs.forEach(d => {
@@ -2954,9 +2985,15 @@ function pPools(ev){
     const tot = plan.reduce((a, x) => a + (+x.size || 0), 0), cur = plan.map(x => x.size).join(',');
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
     if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
-    const ideas = planIdeas(n);
-    h += `<span class="lbl">${T('Pool format')}</span>
-     ${ideas.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${ideas.map(c => { const sizes = c.flatMap(([k, s]) => Array(k).fill(s)); return `<button class="btn sm ${sizes.join(',') === cur ? 'primary' : ''}" data-act="planSet" data-d="${d.id}" data-v="${sizes.join(',')}">${ideaText(c)}</button>`; }).join('')}</div>` : ''}
+    const MG = d.minGames || 4, G = d.minMode === 'po' ? Math.max(1, MG - 1) : MG, ideas = planIdeas(n, G), gu = guarantee(d);
+    const curKey = plan.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(',');
+    h += `<div class="card stack" style="background:var(--soft)"><div class="srow2"><span class="grow"><b>${T('Games guaranteed per team')}</b><span class="hint" style="display:block">${T('Every team plays at least this many games.')}</span></span><div class="stp"><button data-act="minG" data-d="${d.id}" data-v="-1">−</button><span class="num pval">${MG}</span><button data-act="minG" data-d="${d.id}" data-v="1">+</button></div></div>
+      <div class="seg"><button data-act="minMode" data-d="${d.id}" data-v="pool" aria-pressed="${d.minMode !== 'po'}">${T('{0} pool games', MG)}</button><button data-act="minMode" data-d="${d.id}" data-v="po" aria-pressed="${d.minMode === 'po'}">${T('{0} pool + 1 playoff', MG - 1)}</button></div>
+      <span class="hint">${d.minMode === 'po' ? T('Every team goes to the playoffs (main bracket or consolation), so everyone plays at least one more game.') : T('All {0} games are in the pools; only the best teams go on to the playoffs.', MG)}</span>
+      ${gu ? (gu.short ? `<div class="banner warn"><span class="grow">${T('{0} teams would play only {1} games.', gu.short, gu.low)}</span>${d.minMode === 'po' && !gu.everyoneInPlayoffs ? `<button class="btn sm" data-act="allPlayoffs" data-d="${d.id}">${T('Put every team in the playoffs')}</button>` : ''}</div>` : `<div class="banner good"><span class="grow">✓ ${T('Every team plays at least {0} games.', gu.low)}</span></div>`) : ''}
+    </div>
+    <span class="lbl">${T('Pool format')}</span>
+     ${ideas.length ? `<span class="hint">${T('Ideas for {0} games in pools:', G)}</span><div class="row" style="gap:6px;flex-wrap:wrap">${ideas.map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(','); return `<button class="btn sm ${key === curKey ? 'primary' : ''}" data-act="planSet" data-d="${d.id}" data-v="${key}">${ideaText(c, G)}</button>`; }).join('')}</div>` : `<span class="hint">${T('No simple combination gives exactly {0} games: build the pools by hand below.', G)}</span>`}
      <div class="plist">${plan.map((x, i) => { const sz = +x.size || 0, other = x.cross ? halves(Array(sz).fill(0))[1].length : sz - 1, maxG = Math.max(1, other);
        return `<div class="prow"><span class="chip acc">${T('Pool {0}', LET[i])}</span>
         <div class="stp"><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="-1" aria-label="${T('One team fewer')}">−</button><span class="num pval">${sz}</span><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="1" aria-label="${T('One team more')}">+</button></div>
@@ -3594,13 +3631,18 @@ function onClick(e){
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
     case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i;
-      if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => ({ size: +x, cross: false, games: 0 }));
+      if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => { const [sz, g] = x.split(':'); return { size: parseInt(sz, 10), cross: /x/.test(sz), games: +g || 0 }; });
       if (act === 'planSize') P[i].size = clamp((+P[i].size || 0) + Number(a.dataset.v), 2, 16);
       if (act === 'planType'){ P[i].cross = a.dataset.v === '1'; P[i].games = 0; P[i].seq = null; }
       if (act === 'planRm') P.splice(i, 1);
       if (act === 'planAdd') P.push({ size: Math.max(2, d.teams.length - P.reduce((x, y) => x + (+y.size || 0), 0)) || 4, cross: false, games: 0 });
       if (act !== 'planType') d.plan.forEach(x => x.seq = null);
-      if (planOk(d)) makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
+      if (planOk(d)) makePools(d); if (d.minMode === 'po') coverAll(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
+    case 'minG': { const ev = OEV(), d = ODIV(); d.minGames = clamp((d.minGames || 4) + Number(a.dataset.v), 2, 10); render(); break; }
+    case 'minMode': { const ev = OEV(), d = ODIV(); d.minMode = a.dataset.v; if (d.minMode === 'po'){ coverAll(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; } render(); break; }
+    case 'allPlayoffs': { const ev = OEV(), d = ODIV(), mx = Math.max(...d.pools.map(p => p.teams.length));
+      void mx; coverAll(d);
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('Every team now goes to the playoffs (main bracket or consolation).')); render(); break; }
     case 'seqMove': case 'seqRm': case 'seqAdd': case 'seqReset': { const ev = OEV(), d = ODIV(), i = +a.dataset.i, p = d.pools[i], P = ensurePlan(d); if (!p || !P[i]) break;
       if (act === 'seqReset') P[i].seq = null;
       else { const pos = t => p.teams.indexOf(t) + 1, L = P[i].seq && P[i].seq.length ? P[i].seq.slice() : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]), k = +a.dataset.k;
@@ -3858,6 +3900,8 @@ document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
 document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
 function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
+
+function coverAll(d){ if (!d.pools.length) return; const mx = Math.max(...d.pools.map(p => p.teams.length)); if (d.poMode === 'overall') d.consAll = Math.max(2, d.teams.length - d.advAll); else { d.adv = clamp(d.adv || 2, 1, mx); d.cons = true; d.consAdv = Math.max(1, mx - d.adv); } }
 
 </script>
 </body>
