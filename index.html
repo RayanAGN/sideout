@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.5">
+<meta name="sideout-version" content="9.6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -402,7 +402,7 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gh{position:sticky;top:0;z-index:2;background:var(--soft);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);text-align:center}
 .gsticky{position:sticky;left:0;z-index:3;background:var(--soft)}
 .gh.gsticky{z-index:4}
-.gtime{font-size:13px;font-weight:700;padding:8px 6px;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
+.gtime{font-size:13px;font-weight:700;padding:8px 4px;white-space:nowrap;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
 .gcell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:84px;transition:background .1s}
 .gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
 .gcell.over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-3px}
@@ -1264,7 +1264,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.5', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.6', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2368,7 +2368,7 @@ function vEvent(){
   h += `<nav class="utabs" aria-label="${T('Sections')}">${tabs.map(([k, l]) => `<button data-act="evtab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`;
   const notYet = `<div class="card empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
   if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${esc(tName(t))}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
-  if (tab === 'schedule') h += see ? `<section class="card stack">${ev.divs.length > 1 ? divFilter(ev) : ''}${schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
+  if (tab === 'schedule') h += see ? `<section class="card stack"><div class="sec-h"><span></span><div class="seg" style="flex:none"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${ev.divs.length > 1 ? divFilter(ev) : ''}${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += notYet;
     else ev.divs.forEach(div => { h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><button class="btn ghost sm" data-act="tiebreak" data-d="${div.id}">${T('Tie breakers')}</button></div>${tbLine(div)}`;
@@ -2671,18 +2671,20 @@ const poolColor = (d, pid) => POOL_COL[Math.max(0, d.pools.findIndex(p => p.id =
 const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
 function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
-function gridHtml(ev, divId){
+function gridHtml(ev, divId, ro){
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
-  const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)), slots = slotsOf(ev), hlT = ui.hlTeam;
+  const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)), slots = slotsOf(ev);
+  const mineT = ev.divs.flatMap(d => d.teams).find(onTeam), hlT = ui.hlTeam === undefined || (ui.hlTeam && team(ui.hlTeam)?.ev !== ev.id) ? (ro ? mineT : null) : ui.hlTeam;
   let h = '';
   // legend: tap a team to highlight its matches everywhere
   const divs = ev.divs.filter(d => (!divId || d.id === divId) && d.teams.length);
   h += `<div class="glegend">${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}</button>`).join('')}</div>`).join('')}
     ${hlT && team(hlT) ? `<span class="hint">${T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))} <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${T('Tap a team to highlight its matches.')}</span>`}</div>`;
-  if (ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
+  if (!ro && ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++){
     const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
-    const times = [...new Set([...slots.filter(s => s.day === d && !s.over).map(s => s.t), ...dm.map(m => m.start)])].sort((a, b) => a - b);
+    const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN * 2;
+    const times = (ro ? [...new Set(dm.map(m => m.start))] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start)])]).sort((a, b) => a - b);
     if (!times.length) continue;
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
     const fit = !!ui.gridFit;
@@ -2694,7 +2696,7 @@ function gridHtml(ev, divId){
         const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
         const cls = ['gc', noRefM(m) ? 'noref' : '', played(m) ? 'done' : '', hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''].join(' ');
         g += `<div class="gcell" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : 'var(--tourney)'}">
-          ${played(m) ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
+          ${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
           <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
           <span class="gmeta">${esc(m.stage === 'pool' ? (ev.divs.length > 1 && !divId ? dv.name.split(/\s+/)[0] + ' · ' : '') + T('Pool {0}', m.pool) : (m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label))}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>` : ''}</span>
           <span class="gmeta">${ic('whistle', 12)} ${m.ref ? tl(m.ref) : m.refSpec ? esc(slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
@@ -2968,6 +2970,7 @@ document.addEventListener('click', e => {
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
     case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
+    case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
