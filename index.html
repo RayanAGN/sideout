@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.1">
+<meta name="sideout-version" content="8.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -380,6 +380,14 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .stpin{width:56px!important;flex:none;min-height:0!important;height:36px;border:0!important;background:transparent!important;text-align:center;font-weight:700;font-size:16px;padding:0!important}
 @media print{.top,.evtop,.utabs,.btn,#toast,.fchips,#subhead{display:none!important}body,html{background:#fff!important;color:#000}.card,.tlist,.dcard{border-color:#bbb;box-shadow:none}main{padding:0}}
 .appver{text-align:center;font-size:13px;color:var(--muted);margin:4px 0 0}
+.stpbox{display:inline-flex;align-items:baseline;gap:2px}
+.stpbox .unit{font-size:13px;color:var(--muted);margin-left:-8px;margin-right:6px}
+.stpin{border-radius:8px!important}
+.stpin:focus{background:var(--surface)!important;box-shadow:0 0 0 2px var(--accent)}
+.field{position:relative}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
+.sg{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:10px 12px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.sg:first-child{border-top:0} .sg:hover{background:var(--soft)} .sg span{font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1082,10 +1090,12 @@ const FR = {
 '{0}: {1} wins {2}. Thanks for playing!':'{0} : {1} remporte {2}. Merci d’avoir joué!',
 '1 division copied: {1}':'1 division copiée : {1}',
 'Version':'Version',
+'Venue name or address':'Nom du lieu ou adresse',
+'Address saved':'Adresse enregistrée',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.1', APP_DATE = '2026-12-01';
+const APP_VERSION = '8.3', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1178,7 +1188,7 @@ function normDiv(d){
   d.fmt = LEGACY[d.fmt] || d.fmt || 'f2-21';
   const b = LEGACY[d.bfmt] || d.bfmt || d.fmt; if (!d.rfmt) d.rfmt = { early:b, sf:b, f:b, cons:b }; delete d.bfmt;
   ['early','sf','f','cons'].forEach(k => d.rfmt[k] = LEGACY[d.rfmt[k]] || d.rfmt[k] || b);
-  d.min = d.min ?? 6; d.type = d.type || (d.min <= 2 ? '2x2' : d.min >= 6 ? '6x6' : '4x4');
+  d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4'); d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'tie';
   d.poMode = d.poMode || 'pool'; d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
@@ -1186,7 +1196,7 @@ function normDiv(d){
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
   return d;
 }
-const newDiv = (ev, o) => normDiv(Object.assign({ id: ev.id + 'd' + uid(), name: T('Division {0}', ev.divs.length + 1), level:'Intermediate', gender:'Coed', type:'6x6', fmt:'b3-25-15', max:16, price:0, min:6 }, o || {}));
+const newDiv = (ev, o) => normDiv(Object.assign({ id: ev.id + 'd' + uid(), name: T('Division {0}', ev.divs.length + 1), level:'Intermediate', gender:'Coed', type:'6x6', fmt:'b3-25-15', max:16, price:0, min:1 }, o || {}));
 function dayCfg(ev, d){ return (ev.dayCfg || [])[d] || (ev.dayCfg || [])[ev.dayCfg.length - 1] || { start:'09:00', end:'18:00', courts:4 }; }
 const dayTs = (ev, d) => midnight(ev.date + d * DAY + 6 * HOUR);
 function syncDays(ev){ ev.days = clamp(+ev.days || 1, 1, 7); ev.dayCfg = ev.dayCfg || [];
@@ -1907,7 +1917,7 @@ function teamsHtml(ev){
      <div class="card stack" style="background:var(--soft)"><b>${T('Fictitious teams for testing')}</b>
       <div class="row" style="align-items:flex-end">
        <div class="field" style="width:110px"><label for="gt-n-${d.id}">${T('Teams')}</label>${numIn('gt-n-' + d.id, '', Math.max(0, d.max - d.teams.length), 1, 64)}</div>
-       <div class="field" style="width:110px"><label for="gt-p-${d.id}">${T('Players each')}</label>${numIn('gt-p-' + d.id, '', d.min, 1, 15)}</div>
+       <div class="field" style="width:110px"><label for="gt-p-${d.id}">${T('Players each')}</label>${numIn('gt-p-' + d.id, '', Math.max(d.min, +d.type[0] || 6), 1, 15)}</div>
        <button class="btn primary" data-act="genTest" data-d="${d.id}" ${d.teams.length >= d.max ? 'disabled' : ''}>${T('Generate')}</button>
        ${tests ? `<button class="btn danger" data-act="rmTest" data-d="${d.id}">${T('Remove {0} test teams', tests)}</button>` : ''}
       </div><span class="hint">${d.teams.length >= d.max ? T('This division is full ({0}/{0}). Add spots to generate more test teams.', d.max) : T('Fills the division up to its capacity ({0} spots left). Test teams are marked “Test” and can be removed at any time.', d.max - d.teams.length)}</span></div>
@@ -2136,7 +2146,7 @@ function vEvent(){
     <span class="eyebrow tourney">${fRange(ev.start, lastDay(ev))} · ${fTime(ev.start)}${live ? ` · <span class="live">${T('LIVE')}</span>` : ''}</span>
     <h1>${esc(ev.name)}</h1>
    </div>
-   ${tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue + ', ' + ev.city)}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a><span class="sub">${esc(ev.city)}</span>`], [T('Organizer'), esc(orgName(ev.org))], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]])}`;
+   ${tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a><span class="sub">${esc(ev.city)}</span>`], [T('Organizer'), esc(orgName(ev.org))], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]])}`;
   const champs = ev.divs.map(d => [d, champion(ev, d)]).filter(x => x[1]);
   if (champs.length) h += `<div class="champ">${ic('trophy', 26)}<div class="stack" style="gap:6px">${champs.map(([d, t]) => `<div><span class="lbl">${T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span><br><b>${tl(t)}</b></div>`).join('')}</div></div>`;
   if (ev.regOpen && !inAny) h += `<button class="btn primary big" data-act="register" data-ev="${ev.id}">${allFull ? T('Join the waiting list') : T('Register a team')}</button>${allFull ? `<span class="hint" style="text-align:center">${T('Full. When a spot opens, the next team is invited automatically.')}</span>` : ''}`;
@@ -2192,7 +2202,7 @@ function vMe(){
    →  Phase 3 · Playoffs (brackets, start, scores, announcements). Every row opens one simple screen. */
 const CHEVR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-const stp = (key, v, label, hint) => `<div class="srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div></div>`;
+const stp = (key, v, label, hint, unit) => `<div class="srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<span class="stpbox"><input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">${unit ? `<span class="unit">${unit}</span>` : ''}</span>` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div></div>`;
 const tog = (act, on, label, hint, extra = '') => `<label class="switch srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><input type="checkbox" data-act="${act}" ${extra} ${on ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>`;
 const orow = (page, title, sub, done) => `<button class="orow" data-act="opage" data-v="${page}"><span class="ok ${done ? 'on' : ''}">${done ? CHECK : ''}</span><span class="grow"><b>${title}</b><span class="tm2">${sub}</span></span>${CHEVR}</button>`;
 function evState(ev){ const today = midnight(Date.now());
@@ -2261,7 +2271,7 @@ function pInfo(ev){
     <div class="grid2">
      <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" value="${dIn(ev.start)}"></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label><input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
-     <div class="field"><label for="ef-venue">${T('Venue')}</label><input type="text" id="ef-venue" data-evf="venue" value="${esc(ev.venue)}" placeholder="${T('Gym or beach')}"></div>
+     <div class="field"><label for="ef-venue">${T('Venue')}</label><input type="text" id="ef-venue" data-evf="venue" data-addr="ev" autocomplete="off" value="${esc(ev.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ef-venue" hidden></div>${ev.address ? `<span class="hint">${esc(ev.address)}</span>` : ''}</div>
      <div class="field"><label for="ef-city">${T('City')}</label><select id="ef-city" data-evf="city">${optsOf(Object.keys(CITY).map(c => [c, c]), ev.city)}</select></div>
     </div>
     ${stp('ev:days', ev.days, T('Number of days'))}
@@ -2279,7 +2289,7 @@ function pDivs(ev){
     <div class="seg">${LEVELS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="level" data-v="${x}" aria-pressed="${d.level === x}">${T(x)}</button>`).join('')}</div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
     ${stp('div:' + d.id + ':min', d.min, T('Minimum players per team'), T('Never blocks your tests: lower it any time.'))}
-    ${stp('div:' + d.id + ':price', d.price + ' $', T('Fee per team'), T('0 = free'))}
+    ${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}
    </section>`).join('') + `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`;
 }
 /* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
@@ -2333,7 +2343,7 @@ function pSchedule(ev){
   const R = ev.rules;
   let h = pageHead(T('Schedule and referees'));
   h += `<section class="card stack"><span class="sh">${T('Days, courts and times')}</span>
-    ${stp('ev:slot', ev.slot + ' min', T('Time per match'))}
+    ${stp('ev:slot', ev.slot, T('Time per match'), '', 'min')}
     ${ev.dayCfg.map((c, i) => `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">${fDate(dayTs(ev, i))}</div></div>
       <div class="field"><label for="dc-s-${i}">${T('Start')}</label><input type="time" id="dc-s-${i}" data-dayf="${i}:start" value="${c.start}"></div>
       <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>
@@ -2408,8 +2418,8 @@ function newEvModal(){
    <div class="field"><label for="ne-name">${T('Tournament name')}</label><input type="text" id="ne-name" value="${esc(d.name)}" placeholder="${T('Winter Classic')}"></div>
    <div class="grid2"><div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div>
    <div class="field"><label for="ne-city">${T('City')}</label><select id="ne-city">${optsOf(Object.keys(CITY).map(c => [c, c]), d.city)}</select></div></div>
-   <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" value="${esc(d.venue)}" placeholder="${T('Gym or beach')}"></div>
-   <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><b class="num">${d.days}</b><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>
+   <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" data-addr="ne" autocomplete="off" value="${esc(d.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ne-venue" hidden></div>${d.address ? `<span class="hint">${esc(d.address)}</span>` : ''}</div>
+   <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-days" value="${d.days}" aria-label="${T('Number of days')}"><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>
    ${src ? `<div class="banner">${T(src.divs.length === 1 ? '1 division copied: {1}' : '{0} divisions copied: {1}', src.divs.length, src.divs.map(x => esc(x.name)).join(', '))}</div>` : `
    <span class="label">${T('Format')}</span><div class="seg">${TYPES.map(x => `<button data-act="neSet" data-f="type" data-v="${x}" aria-pressed="${d.type === x}">${x}</button>`).join('')}</div>
    <span class="label">${T('Category')}</span><div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="neSet" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
@@ -2586,7 +2596,7 @@ document.addEventListener('click', e => {
     case 'by2': ODIV().srules.by2 = a.checked; render(); break;
     case 'capTog': { const d = ODIV(), f = F(d.fmt); d.srules.cap = a.checked ? Math.max(f.pts + 5, 30) : 0; render(); break; }
     case 'consTog': { const ev = OEV(), d = ODIV(); d.cons = a.checked; if (a.checked && !d.consAdv) d.consAdv = 2; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
-    case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v; if (f === 'type'){ d.min = d.type === '2x2' ? 2 : d.type === '4x4' ? 4 : 6; } render(); break; }
+    case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v;  render(); break; }
     case 'fkind': { const ev = OEV(), d = ODIV(), slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f), k = a.dataset.v, last = f.last !== f.pts ? f.last : 15;
       const key = k === 'f1' ? fkey('f', 1, f.pts) : k === 'f2' ? fkey('f', 2, f.pts) : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
       setSlotFmt(d, slot, key); applyFormats(ev, d); render(); break; }
@@ -2597,8 +2607,9 @@ document.addEventListener('click', e => {
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
       const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from), six = d.type === '6x6';
       const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start:'09:00', end:'18:00', courts:4 }], slot:30, online:true, poDay:0, rules:{ ...DEF_RULES },
-        divs:[{ name: T(d.gender) + ' ' + d.type, type: d.type, gender: d.gender, level:'Intermediate', max: d.max, price:0, min: d.type === '2x2' ? 2 : d.type === '4x4' ? 4 : 6, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: six ? 'b3-25-15' : 'b3-21-15', sf: six ? 'b3-25-15' : 'b3-21-15', f: six ? 'b3-25-15' : 'b3-21-15', cons: six ? 'b3-25-15' : 'b3-21-15' } }] };
+        divs:[{ name: T(d.gender) + ' ' + d.type, type: d.type, gender: d.gender, level:'Intermediate', max: d.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: six ? 'b3-25-15' : 'b3-21-15', sf: six ? 'b3-25-15' : 'b3-21-15', f: six ? 'b3-25-15' : 'b3-21-15', cons: six ? 'b3-25-15' : 'b3-21-15' } }] };
       const ev = eventFrom(base, { org: myOrgs()[0].id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
+      if (d.address){ ev.address = d.address; ev.geo = d.geo; }
       if (ev.poDay >= ev.days) ev.poDay = 0;
       S.events.push(ev); ui.orgEv = ev.id; ui.op = 'home'; close(); toast(T('Tournament created')); go('organize'); break; }
     case 'useTpl': { ui.nev = null; newEvModal(); ui.nev.from = 'tpl:' + a.dataset.v; const tp = srcOf(ui.nev.from); Object.assign(ui.nev, { city: tp.city || ui.nev.city, venue: tp.venue || '', days: tp.days || 1 }); newEvModal(); break; }
@@ -2624,6 +2635,7 @@ document.addEventListener('click', e => {
     case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = !ui.openDiv[a.dataset.d]; render(); break;
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
+    case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
@@ -2673,12 +2685,12 @@ document.addEventListener('click', e => {
   }
 });
 const OEV0 = () => evById(ui.orgEv);
-function readNe(){ const d = ui.nev; if (!d) return; const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
+function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmt.early = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
-function stepField(k, dv){
+function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
-  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * 5, 10, 120); structural(); return; }
+  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); structural(); return; }
   if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
   if (p[0] === 'rules'){ const f = p[1]; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
@@ -2687,7 +2699,7 @@ function stepField(k, dv){
     if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); structural(); }
     if (f === 'consAll'){ d.consAll = clamp(d.consAll + dv, 1, Math.max(1, (d.teams.length || d.max) - d.advAll)); structural(); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
-    if (f === 'price') d.price = clamp(d.price + dv * 5, 0, 9999);
+    if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
     if (f === 'poolCount'){ const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4))); d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2))); makePools(d); structural(); }
     if (f === 'adv'){ d.adv = clamp(d.adv + dv, 0, 8); structural(); }
     if (f === 'consAdv'){ d.consAdv = clamp(d.consAdv + dv, 1, 8); structural(); }
@@ -2711,7 +2723,7 @@ document.addEventListener('change', e => {
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did); d.pools.forEach(p => p.teams = p.teams.filter(x => x !== tid)); d.pools.find(p => p.id === t.value).teams.push(tid); d.manual = true;
     if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('{0} moved to pool {1}', tName(tid), t.value)); render(); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
-  if (t.dataset.stpk){ const dv = (parseInt(t.value, 10) || 0) - (parseInt(t.defaultValue, 10) || 0); t.defaultValue = t.value; if (dv) stepField(t.dataset.stpk, dv); clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); return; }
+  if (t.dataset.stpk){ const dv = (parseInt(t.value, 10) || 0) - (parseInt(t.defaultValue, 10) || 0); t.defaultValue = t.value; if (dv) stepField(t.dataset.stpk, dv, true); clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); return; }
   if (t.id === 'ne-from'){ readNe(); const d = ui.nev; d.from = t.value; const src = srcOf(d.from); if (src){ d.city = src.city || d.city; d.venue = src.venue || ''; d.days = src.days || 1; if (t.value.startsWith('ev:')) d.name = src.name; } newEvModal(); return; }
   if (t.id === 'mv-t' || t.id === 'mv-c'){ moveWarn(); return; }
   if (t.id === 'd-q') return;
@@ -2777,6 +2789,38 @@ function doForfeit(mm, lose){ const f = F(mm.fmt), winSide = lose === mm.home ? 
   mm.sets = Array.from({length:n}, (_, i) => winSide === 'home' ? [f.to[i], 0] : [0, f.to[i]]); mm.status = 'confirmed'; mm.live = null; mm.forfeit = lose;
   mm.log.push({ at: Date.now(), who: S.me, k:'reported a forfeit by {0}', a:[tName(lose)] });
   notifyTeams([mm.home, mm.away].filter(x => x !== lose), '{0} forfeited your match. You win by default.', [tName(lose)], '#home'); close(); toast(T('Forfeit recorded.')); render(); }
+
+/* ============ Address suggestions (OpenStreetMap / Photon, free, no key) ============ */
+const addr = { t:null, q:'', items:[] };
+/* Tapping a number selects it, so what you type replaces it (also on phones, where the tap can undo a select made on focus). */
+const selNum = e => { const t = e.target; if (t.classList?.contains('stpin')){ t.select(); setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); } };
+document.addEventListener('focusin', selNum); document.addEventListener('pointerup', e => { if (e.target.classList?.contains('stpin') && !e.target.dataset.sel){ e.target.dataset.sel = 1; selNum(e); } });
+document.addEventListener('focusout', e => { if (e.target.dataset?.sel) delete e.target.dataset.sel; });
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.addr) return;
+  if (t.dataset.addr === 'ne' && ui.nev){ ui.nev.venue = t.value; ui.nev.address = ''; ui.nev.geo = null; }
+  if (t.dataset.addr === 'ev'){ const ev = evById(ui.orgEv); if (ev){ ev.address = ''; ev.geo = null; } }
+  clearTimeout(addr.t); const q = t.value.trim(), box = $('#sg-' + t.id);
+  if (q.length < 3){ if (box) box.hidden = true; return; }
+  addr.t = setTimeout(() => findAddr(q, t.id), 300);
+});
+async function findAddr(q, id){
+  addr.q = q; let items = [];
+  try { const r = await fetch('https://photon.komoot.io/api/?limit=5&lang=fr&lat=45.5&lon=-73.6&q=' + encodeURIComponent(q)); const j = await r.json();
+    items = (j.features || []).filter(f => !f.properties.countrycode || ['CA','US'].includes(f.properties.countrycode)).map(f => { const p = f.properties;
+      const street = [p.housenumber, p.street].filter(Boolean).join(' '), city = p.city || p.town || p.village || p.locality || p.county || '';
+      const name = p.name && p.name !== street ? p.name : (street || city);
+      return { name, city, line: [name !== street ? street : '', city, p.state].filter(Boolean).join(', '), full: [p.name !== street ? p.name : '', street, city, p.state, p.postcode].filter(Boolean).join(', '), geo: f.geometry?.coordinates }; }); }
+  catch(e){ items = []; }
+  if (addr.q !== q) return; addr.items = items; const box = $('#sg-' + id); if (!box) return;
+  box.innerHTML = items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('');
+  box.hidden = !items.length;
+}
+function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city = Object.keys(CITY).find(c => c.localeCompare(x.city, 'fr', { sensitivity:'base' }) === 0);
+  if (id === 'ne-venue'){ readNe(); Object.assign(ui.nev, { venue: x.name, address: x.full, geo: x.geo }); if (city) ui.nev.city = city; newEvModal(); }
+  else { const ev = evById(ui.orgEv); ev.venue = x.name; ev.address = x.full; ev.geo = x.geo; if (city) ev.city = city; render(); }
+  toast(T('Address saved'));
+}
 
 </script>
 </body>
