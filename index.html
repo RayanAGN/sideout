@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.5">
+<meta name="sideout-version" content="8.6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -380,8 +380,11 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .stpin{width:56px!important;flex:none;min-height:0!important;height:36px;border:0!important;background:transparent!important;text-align:center;font-weight:700;font-size:16px;padding:0!important}
 @media print{.top,.evtop,.utabs,.btn,#toast,.fchips,#subhead{display:none!important}body,html{background:#fff!important;color:#000}.card,.tlist,.dcard{border-color:#bbb;box-shadow:none}main{padding:0}}
 .appver{text-align:center;font-size:13px;color:var(--muted);margin:4px 0 0}
-.stpbox{display:inline-flex;align-items:baseline;gap:2px}
-.stpbox .unit{font-size:13px;color:var(--muted);margin-left:-8px;margin-right:6px}
+.stpbox{display:inline-flex;align-items:center;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;height:32px;margin:0 2px}
+.stpbox:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.stpbox .unit{font-size:13px;color:var(--muted);padding-right:10px;white-space:nowrap}
+.stp .stpbox .stpin{border:0!important;box-shadow:none!important;margin:0;width:44px!important;height:30px!important;background:transparent!important}
+.stpbox:not(:has(.unit)) .stpin{width:56px!important}
 .stpin{border-radius:8px!important;background:var(--surface)!important;border:1px solid var(--line)!important;height:32px!important;cursor:text}
 .stp .stpin{margin:0 2px}
 .stpin:focus{background:var(--surface)!important;box-shadow:0 0 0 2px var(--accent)}
@@ -1099,10 +1102,14 @@ const FR = {
 'Different format for each round':'Format différent selon la ronde',
 'Otherwise every playoff match uses the format above.':'Sinon, tous les matchs éliminatoires utilisent le format ci-dessus.',
 'Quarterfinals and earlier':'Quarts de finale et avant',
+'Display':'Affichage',
+'Light':'Clair',
+'Night':'Nuit',
+'Phone setting':'Selon le téléphone',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.5', APP_DATE = '2026-12-01';
+const APP_VERSION = '8.6', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2042,6 +2049,7 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 
 function render(){
   LANG = S.lang || 'fr'; document.documentElement.lang = LANG;
+  if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
   migrateSplit(); sweepInvites(); syncBrackets();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
@@ -2198,6 +2206,7 @@ function vMe(){
      ${orgEvs.length ? `<div class="tlist">${orgEvs.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments yet.')}</div>`}
      <button class="btn ghost sm" style="align-self:center" data-act="orgList">${T('All my tournaments, drafts and past')} ›</button></section>` : ''}
    ${(S.favs[S.me] || []).length ? `<section class="stack" style="gap:8px"><h2 class="sh">${T('Favorite players')}</h2><div class="tlist">${(S.favs[S.me] || []).filter(x => S.users[x]).map(x => `<button class="orow" data-act="player" data-u="${x}"><span class="pav sm">${esc((S.users[x].first[0] || '') + (S.users[x].last[0] || ''))}</span><span class="grow"><b>${esc(S.users[x].name)}</b><span class="tm2">${esc(T(S.users[x].level || 'Intermediate'))}</span></span><span style="color:#e0a400">★</span></button>`).join('')}</div></section>` : ''}
+   <section class="card stack"><h2>${T('Display')}</h2><div class="seg">${[['light', T('Light')], ['dark', T('Night')], ['auto', T('Phone setting')]].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${l}</button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Language')}</h2><div class="seg"><button data-act="lang" data-v="fr" aria-pressed="${LANG === 'fr'}">Français</button><button data-act="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></section>
    <section class="card stack"><h2>${T('Calendar')}</h2><button class="btn" data-act="cal">${T('Add my matches to my calendar')}</button></section>
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
@@ -2650,6 +2659,7 @@ document.addEventListener('click', e => {
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
     case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
+    case 'theme': S.theme = a.dataset.v; render(); break;
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
