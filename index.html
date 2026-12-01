@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.4">
+<meta name="sideout-version" content="10.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -540,6 +540,8 @@ body.holding .gcell{cursor:copy}
 @media (max-width:480px){.daycfg .cwsum{grid-column:1/-1}}
 .gcell.closed{background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--line) 70%,transparent) 7px 8px);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)}
 .spot.ff{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.radin{display:inline-flex;align-items:center;gap:6px}
+.radin input{width:84px;text-align:center;font-weight:600}
 </style>
 </head>
 <body>
@@ -1417,10 +1419,27 @@ const FR = {
   "T tied": "N nuls",
   "Pts match points (win 2)": "Pts points de match (victoire 2)",
   "± difference": "± différentiel",
+  "Distance": "Distance",
+  "≤ {0} km": "≤ {0} km",
+  "Any distance": "Toutes distances",
+  "Around": "Autour de",
+  "Choose where you are to see the tournaments near you.": "Choisis où tu es pour voir les tournois près de toi.",
+  "Use my location": "Utiliser ma position",
+  "Or a city or postal code": "Ou une ville ou un code postal",
+  "e.g. Sherbrooke or J4B 1A1": "ex. Sherbrooke ou J4B 1A1",
+  "Radius": "Rayon",
+  "Custom radius": "Rayon personnalisé",
+  "No distance limit": "Sans limite de distance",
+  "Done": "Terminé",
+  "Location is not available on this device.": "La localisation n’est pas disponible sur cet appareil.",
+  "Finding your location…": "Recherche de ta position…",
+  "My location": "Ma position",
+  "Location refused. Type a city or postal code instead.": "Position refusée. Tape plutôt une ville ou un code postal.",
+  "Tournaments within {0} km of {1}": "Tournois à moins de {0} km de {1}",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.4', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.5', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1505,7 +1524,7 @@ const OLD_TB = 'wins,setRatio,pointRatio,h2h';
 const ALL_TB = ['pts','wins','setDiff','setRatio','pointDiff','pointRatio','h2h'];
 const TBN = { pts:'Match points (win 2, tie 1, loss 0)', wins:'Matches won (tie = ½)', setRatio:'Set ratio (won ÷ lost)', setDiff:'Set difference', pointRatio:'Point ratio (won ÷ lost)', pointDiff:'Point difference', h2h:'Head to head' };
 const TBS = { pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Name' };
-const LEVELS = ['Recreational','Intermediate','Competitive','Open'];
+const LEVELS = ['Open','A','B+','B','C+','C','21U','18U','17U','16U','15U','14U','13U','12U','Competitive','Intermediate','Recreational'];
 const GENDERS = ['Coed','Men','Women','Open'];
 const TYPES = ['6x6','4x4','2x2'];
 const LET = 'ABCDEFGHIJKLMNOP';
@@ -2467,7 +2486,7 @@ function tRow(e, mine){
   const types = [...new Set(e.divs.map(x => x.type))].join(' · '), lv = [...new Set(e.divs.map(x => T(x.level)))].join(', ');
   return `<button class="trow" data-go="ev" data-id="${e.id}">
    ${dateBlock(e.start, live ? 'is-live' : '')}
-   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${esc(e.city)} · ${types} · ${esc(lv)}${e.days > 1 ? ' · ' + T('{0} days', e.days) : ''}</span></span>
+   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${esc(e.city)}${S.loc && evKm(e) ? ' (' + evKm(e) + ' km)' : ''} · ${types} · ${esc(lv)}${e.days > 1 ? ' · ' + T('{0} days', e.days) : ''}</span></span>
    ${st[1] ? `<span class="spot ${st[0]}">${st[1]}</span>` : '<span></span>'}</button>`;
 }
 
@@ -2491,7 +2510,7 @@ function vHome(){
   // all upcoming tournaments
   const pub = publicEvents().filter(e => !mine.includes(e));
   const list = pub.filter(e => {
-    if (D.city && e.city !== D.city) return false;
+    if (S.loc && (S.radius ?? 250) > 0){ const k = evKm(e); if (k != null && k > (S.radius ?? 250)) return false; }
     if (D.days !== 'any' && e.date > today + Number(D.days) * DAY) return false;
     if (D.q && !(e.name + ' ' + e.city + ' ' + e.venue + ' ' + orgName(e.org)).toLowerCase().includes(D.q.toLowerCase())) return false;
     if (D.level && !e.divs.some(d => d.level === D.level)) return false;
@@ -2501,10 +2520,10 @@ function vHome(){
     return true; });
   const cities = [...new Set(publicEvents().map(e => e.city))].sort((a, b) => a.localeCompare(b));
   const chip = (key, label, opts) => `<label class="fchip ${D[key] && D[key] !== 'any' ? 'on' : ''}"><select data-disc="${key}" aria-label="${label}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(D[key]) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const filtered = D.city || D.days !== 'any' || D.level || D.type || D.gender || D.spots || D.q;
+  const filtered = D.days !== 'any' || D.level || D.type || D.gender || D.spots || D.q;
   h += `<section class="stack" style="gap:8px"><h2 class="sh">${T('Upcoming tournaments')}</h2>
    <div class="fchips">
-    ${chip('city', T('City'), [['', T('City')], ...cities.map(c => [c, c])])}
+    <button class="fchip ${S.loc && (S.radius ?? 250) > 0 ? 'on' : ''}" data-act="distance">${S.loc ? ((S.radius ?? 250) > 0 ? T('≤ {0} km', S.radius ?? 250) : T('Any distance')) : T('Distance')}</button>
     ${chip('days', T('Date'), [['any', T('Date')], ['30', T('Next 30 days')], ['90', T('Next 3 months')], ['180', T('Next 6 months')]])}
     ${chip('level', T('Level'), [['', T('Level')], ...LEVELS.map(l => [l, T(l)])])}
     ${chip('type', T('Format'), [['', T('Format')], ...TYPES.map(l => [l, l])])}
@@ -2518,6 +2537,28 @@ function vHome(){
     if (filtered) h += `<button class="btn ghost sm" style="align-self:center" data-act="clearDisc">${T('Clear filters')}</button>`; }
   return h + `</section>`;
 }
+/* Distance filter: the player's position (GPS or a searched city / postal code) and a radius they choose (250 km by default). */
+const evPos = e => e.geo && e.geo.length === 2 ? [e.geo[1], e.geo[0]] : CITY[e.city] || null;
+function evKm(e){ const p = evPos(e); if (!p || !S.loc) return null; const r = Math.PI / 180, [la1, lo1] = [S.loc.lat, S.loc.lon], [la2, lo2] = p;
+  const x = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return Math.round(6371 * 2 * Math.asin(Math.sqrt(x))); }
+function distModal(){ const R = S.radius ?? 250, pre = [25, 50, 100, 250, 500];
+  modal(`${head(T('Distance'))}
+   <div class="stack" style="gap:8px"><span class="lbl">${T('Around')}</span>
+    ${S.loc ? `<div class="banner good"><span class="grow"><b>${esc(S.loc.name)}</b></span></div>` : `<span class="hint">${T('Choose where you are to see the tournaments near you.')}</span>`}
+    <button class="btn" data-act="myLoc">📍 ${T('Use my location')}</button>
+    <div class="field"><label for="loc-q">${T('Or a city or postal code')}</label><input type="text" id="loc-q" data-addr="loc" autocomplete="off" placeholder="${T('e.g. Sherbrooke or J4B 1A1')}"><div class="sugg" id="sg-loc-q" hidden></div></div></div>
+   <div class="stack" style="gap:8px"><span class="lbl">${T('Radius')}</span>
+    <div class="seg">${pre.map(k => `<button data-act="radius" data-v="${k}" aria-pressed="${R === k}">${k} km</button>`).join('')}</div>
+    <div class="srow2"><span class="grow"><b>${T('Custom radius')}</b></span><span class="radin"><input class="num" type="text" inputmode="numeric" id="rad-in" value="${R > 0 ? R : ''}" aria-label="${T('Custom radius')}"><span class="muted">km</span></span></div>
+    <button class="btn ghost sm" data-act="radius" data-v="0" style="align-self:flex-start">${T('No distance limit')}</button></div>
+   <button class="btn primary" data-act="close">${T('Done')}</button>`); }
+function myLoc(){
+  if (!navigator.geolocation){ toast(T('Location is not available on this device.')); return; }
+  toast(T('Finding your location…'));
+  navigator.geolocation.getCurrentPosition(async pos => { const lat = pos.coords.latitude, lon = pos.coords.longitude; let name = T('My location');
+      try { const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=fr`); const j = await r.json(), p = j.features?.[0]?.properties; if (p) name = p.city || p.town || p.village || p.county || name; } catch(e){}
+      setLoc({ name, lat, lon, gps: true }); },
+    () => toast(T('Location refused. Type a city or postal code instead.')), { timeout: 10000, maximumAge: 600000 }); }
 function nextStrip(m){
   const ev = evById(m.ev), role = myRole(m), started = Date.now() >= m.start;
   return `<section class="nextc">
@@ -2684,7 +2725,6 @@ function pInfo(ev){
      <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" value="${dIn(ev.start)}"></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label><input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
      <div class="field"><label for="ef-venue">${T('Venue')}</label><input type="text" id="ef-venue" data-evf="venue" data-addr="ev" autocomplete="off" value="${esc(ev.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ef-venue" hidden></div>${ev.address ? `<span class="hint">${esc(ev.address)}</span>` : ''}</div>
-     <div class="field"><label for="ef-city">${T('City')}</label><select id="ef-city" data-evf="city">${optsOf(Object.keys(CITY).map(c => [c, c]), ev.city)}</select></div>
     </div>
     ${stp('ev:days', ev.days, T('Number of days'))}
     <div class="field"><label for="ef-pay">${T('Payment')}</label><select id="ef-pay" data-evf="online"><option value="1" ${ev.online ? 'selected' : ''}>${T('Online (your PayPal)')}</option><option value="0" ${!ev.online ? 'selected' : ''}>${T('At the door (Interac, cash)')}</option></select></div>
@@ -2698,7 +2738,7 @@ function pDivs(ev){
     <div class="sec-h"><input type="text" class="tinput" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}" aria-label="${T('Name')}">${d.teams.length || d.wait.length ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
     <span class="lbl">${T('Format')}</span><div class="seg">${TYPES.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="type" data-v="${x}" aria-pressed="${d.type === x}">${x}</button>`).join('')}</div>
     <span class="lbl">${T('Gender')}</span><div class="seg">${GENDERS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
-    <span class="lbl">${T('Level')}</span><div class="seg">${LEVELS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="level" data-v="${x}" aria-pressed="${d.level === x}">${T(x)}</button>`).join('')}</div>
+    <div class="field"><label for="df-lv-${d.id}">${T('Level')}</label><select id="df-lv-${d.id}" data-divf="${d.id}:level">${optsOf(LEVELS.map(x => [x, T(x)]), d.level)}</select></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
     ${stp('div:' + d.id + ':min', d.min, T('Minimum players per team'), T('Never blocks your tests: lower it any time.'))}
     ${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}
@@ -2831,8 +2871,7 @@ function newEvModal(){
      ${past.length ? `<optgroup label="${T('Copy a tournament')}">${past.map(e => `<option value="ev:${e.id}" ${d.from === 'ev:' + e.id ? 'selected' : ''}>${esc(e.name)} · ${fDate(e.start)}</option>`).join('')}</optgroup>` : ''}</select>
      ${src ? `<span class="hint">${T('Copies the divisions, formats, rules, courts and times. Teams and schedule are not copied.')}</span>` : ''}</div>` : ''}
    <div class="field"><label for="ne-name">${T('Tournament name')}</label><input type="text" id="ne-name" value="${esc(d.name)}" placeholder="${T('Winter Classic')}"></div>
-   <div class="grid2"><div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div>
-   <div class="field"><label for="ne-city">${T('City')}</label><select id="ne-city">${optsOf(Object.keys(CITY).map(c => [c, c]), d.city)}</select></div></div>
+   <div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div>
    <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" data-addr="ne" autocomplete="off" value="${esc(d.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ne-venue" hidden></div>${d.address ? `<span class="hint">${esc(d.address)}</span>` : ''}</div>
    <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-days" value="${d.days}" aria-label="${T('Number of days')}"><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>
    ${src ? `<div class="banner">${T(src.divs.length === 1 ? '1 division copied: {1}' : '{0} divisions copied: {1}', src.divs.length, src.divs.map(x => esc(x.name)).join(', '))}</div>` : `
@@ -3370,6 +3409,9 @@ function onClick(e){
     case 'gridFit': ui.gridFit = a.dataset.v === '1'; render(); break;
     case 'gscroll': { const sc = $('#gs-' + a.dataset.d), col = sc?.querySelector('.gh:not(.gsticky)'); if (sc) sc.scrollBy({ left: (+a.dataset.v) * ((col?.offsetWidth || 160) + 1), behavior:'smooth' }); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
+    case 'distance': distModal(); break;
+    case 'radius': S.radius = +a.dataset.v; distModal(); render(); break;
+    case 'myLoc': myLoc(); break;
     case 'clearDisc': Object.assign(ui.disc, { q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
     case 'toggleReg': { const ev = OEV(); ev.regOpen = !ev.regOpen; if (!ev.regOpen) ev.regEnd = Math.min(ev.regEnd, Date.now()); else { ev.regEnd = Math.max(ev.regEnd, Date.now() + 7 * DAY); ev.divs.forEach(d => inviteNext(ev, d)); } render(); break; }
@@ -3460,6 +3502,7 @@ document.addEventListener('change', e => {
     if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('{0} moved to pool {1}', tName(tid), t.value)); render(); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
   if (t.dataset.stpk){ const dv = (parseInt(t.value, 10) || 0) - (parseInt(t.defaultValue, 10) || 0); t.defaultValue = t.value; if (dv) stepField(t.dataset.stpk, dv, true); clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); return; }
+  if (t.id === 'rad-in'){ const v = parseInt(t.value, 10); if (v > 0){ S.radius = clamp(v, 1, 5000); setTimeout(() => { render(); if ($('#rad-in')) distModal(); }, 0); } return; }
   if (t.id === 'ne-from'){ readNe(); const d = ui.nev; d.from = t.value; const src = srcOf(d.from); if (src){ d.city = src.city || d.city; d.venue = src.venue || ''; d.days = src.days || 1; if (t.value.startsWith('ev:')) d.name = src.name + ' ' + T('(copy)'); else if (src.name && !d.name) d.name = src.name; } newEvModal(); return; }
   if (t.id === 'mv-t' || t.id === 'mv-c'){ moveWarn(); return; }
   if (t.id === 'd-q') return;
@@ -3558,10 +3601,12 @@ async function findAddr(q, id){
   box.hidden = !items.length;
 }
 function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city = Object.keys(CITY).find(c => c.localeCompare(x.city, 'fr', { sensitivity:'base' }) === 0);
-  if (id === 'ne-venue'){ readNe(); Object.assign(ui.nev, { venue: x.name, address: x.full, geo: x.geo }); if (city) ui.nev.city = city; newEvModal(); }
-  else { const ev = evById(ui.orgEv); ev.venue = x.name; ev.address = x.full; ev.geo = x.geo; if (city) ev.city = city; render(); }
+  if (id === 'loc-q'){ if (x.geo) setLoc({ name: x.city || x.name, lat: x.geo[1], lon: x.geo[0] }); return; }
+  if (id === 'ne-venue'){ readNe(); Object.assign(ui.nev, { venue: x.name, address: x.full, geo: x.geo }); if (city || x.city) ui.nev.city = city || x.city; newEvModal(); }
+  else { const ev = evById(ui.orgEv); ev.venue = x.name; ev.address = x.full; ev.geo = x.geo; if (city || x.city) ev.city = city || x.city; render(); }
   toast(T('Address saved'));
 }
+function setLoc(l){ S.loc = l; close(); toast(T('Tournaments within {0} km of {1}', S.radius ?? 250, l.name)); render(); }
 
 </script>
 </body>
