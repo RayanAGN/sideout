@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.6">
+<meta name="sideout-version" content="9.7">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1264,7 +1264,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.6', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.7', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2067,7 +2067,7 @@ function divCard(ev, d){
   const count = left <= 0 ? `<span class="spot bad">${d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full')}</span>` : `<span class="spot ${left <= 2 ? 'warn' : ''} num">${d.teams.length} / ${d.max}</span>`;
   const same = d.fmt === d.rfmt.f;
   let h = `<section class="dcard ${open ? 'open' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" aria-expanded="${open}">
-    <span class="grow"><b class="dname">${esc(d.name)}</b>${mine.length && !open ? `<span class="chip acc" style="align-self:flex-start">${T('Your team')}: ${esc(tName(mine[0]))}</span>` : ''}</span>
+    <span class="grow"><b class="dname">${esc(d.name)}</b>${mine.length && !open ? `<span class="chip acc" style="align-self:flex-start">${T('Your team')}: ${tl(mine[0])}</span>` : ''}</span>
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
     h += `<div class="dbody">
@@ -2162,11 +2162,11 @@ function matchModal(id){
   syncBrackets(); const m = S.matches.find(x => x.id === id); if (!m) return; const ev = evById(m.ev), r = res(m);
   const hn = m.home ? tName(m.home) : slotLabel(m.hs), an = m.away ? tName(m.away) : slotLabel(m.as);
   const roster = t => t ? team(t).players.map(pl).join('') : '';
-  modal(`${head(esc(hn) + ' ' + T('vs') + ' ' + esc(an))}
+  modal(`${head(side(m, 'home') + ' ' + T('vs') + ' ' + side(m, 'away'))}
    <span class="kind tourney">${esc(ev.name)} · ${esc(stageLabel(m))}</span>
    ${tiles([[T('When'), fDay(m.start) + ' ' + fTime(m.start)], [T('Court'), esc(cName(m.court))], [T('Referee'), refHtml(m)], [T('Format'), shortFmt(m.fmt)]])}
    ${orgView(ev) ? `<div class="field"><label>${T('Referee team')}</label>${refSelect(m)}</div>` : ''}
-   ${played(m) ? `<div class="card" style="background:var(--soft)"><div class="row between"><b>${esc(hn)}</b><b class="num" style="font-size:22px">${r.hw}</b></div><div class="row between"><b>${esc(an)}</b><b class="num" style="font-size:22px">${r.aw}</b></div><div class="muted small num">${setsText(m.sets)} · ${m.status === 'confirmed' ? T('Confirmed') : T('Awaiting confirmation')}${r.winner && r.hw === r.aw ? ' · ' + T('{0} wins on points ({1}–{2})', esc(tName(r.winner)), r.hp, r.ap) : r.tie ? ' · ' + T('Tie') : ''}</div></div>` : ''}
+   ${played(m) ? `<div class="card" style="background:var(--soft)"><div class="row between"><b>${side(m, 'home')}</b><b class="num" style="font-size:22px">${r.hw}</b></div><div class="row between"><b>${side(m, 'away')}</b><b class="num" style="font-size:22px">${r.aw}</b></div><div class="muted small num">${setsText(m.sets)} · ${m.status === 'confirmed' ? T('Confirmed') : T('Awaiting confirmation')}${r.winner && r.hw === r.aw ? ' · ' + T('{0} wins on points ({1}–{2})', esc(tName(r.winner)), r.hp, r.ap) : r.tie ? ' · ' + T('Tie') : ''}</div></div>` : ''}
    ${m.live && !played(m) ? `<div class="banner warn"><span class="live">${T('LIVE')}</span><span class="num"><b>${setsText(m.live)}</b></span></div>` : ''}
    ${m.disputed ? `<div class="banner bad">${T('Disputed')}: ${esc(m.disputed)}</div>` : ''}
    <div class="row">
@@ -2185,7 +2185,7 @@ function drawScore(){
   const prev = m.sets || [], who = [...m.log].reverse().find(l => l.k && /^entered|^changed/.test(l.k));
   modal(`${head(played(m) ? T('Edit score') : T('Enter score'))}<span class="muted small">${esc(shortFmt(m.fmt))}</span>
    ${prev.length ? `<div class="banner"><span class="grow"><span class="lbl">${T('Current score')}</span><br><b class="num">${setsText(prev)}</b>${who ? ` · ${esc(S.users[who.who]?.name || '')}, ${fDay(who.at)} ${fTime(who.at)}` : ''}</span></div>` : ''}
-   <div class="setrow"><span></span><b style="text-align:center">${esc(tName(m.home))}</b><b style="text-align:center">${esc(tName(m.away))}</b></div>
+   <div class="setrow"><span></span><b style="text-align:center">${tdot(m.home)} ${esc(tName(m.home))}</b><b style="text-align:center">${tdot(m.away)} ${esc(tName(m.away))}</b></div>
    ${d.sets.map((s, i) => `<div class="setrow"><div><b>${T('Set {0}', i + 1)}</b><div class="row" style="gap:3px;margin-top:3px"><button class="btn sm" style="padding:2px 6px;min-height:24px;font-size:11px" data-act="quick" data-i="${i}" data-side="0">${toFor(i)}·</button><button class="btn sm" style="padding:2px 6px;min-height:24px;font-size:11px" data-act="quick" data-i="${i}" data-side="1">·${toFor(i)}</button></div></div>
      ${[0, 1].map(k => `<div class="stepper"><button data-act="step" data-i="${i}" data-k="${k}" data-v="-1" aria-label="−">−</button><input type="number" inputmode="numeric" id="s${i}${k}" data-set="${i}" data-k="${k}" value="${s[k]}" class="${prev[i] && String(prev[i][k]) !== String(s[k]) ? 'chg' : ''}" aria-label="${T('Set {0}', i + 1)} ${esc(tName(k ? m.away : m.home))}"><button data-act="step" data-i="${i}" data-k="${k}" data-v="1" aria-label="+">+</button>${prev[i] && String(prev[i][k]) !== String(s[k]) ? `<span class="was num">${T('was {0}', prev[i][k])}</span>` : ''}</div>`).join('')}</div>`).join('')}
    ${f.fixed && f.n % 2 === 0 && m.stage === 'pool' ? `<span class="hint">${divOf(m)?.split === 'tie' ? T('A split counts as a tie for both teams.') : T('If the sets are split, the team with more total points gets the win.')}</span>` : ''}
@@ -2289,9 +2289,9 @@ function vHome(){
   let h = '';
   // things that need the player now
   const all = myMatches(), strip = [];
-  all.filter(m => m.status === 'scheduled' && m.start + 50 * MIN < now && m.start > now - 2 * DAY && m.home && m.away).forEach(m => strip.push(`<div class="banner warn"><span class="grow"><b>${T('Score needed:')}</b> ${esc(tName(m.home))} ${T('vs')} ${esc(tName(m.away))}</span><button class="btn sm primary" data-act="score" data-id="${m.id}">${T('Enter score')}</button></div>`));
-  S.matches.filter(confirmer).forEach(m => strip.push(`<div class="banner"><span class="grow"><b>${T('Confirm score:')}</b> ${esc(tName(m.home))} ${setsText(m.sets)} ${esc(tName(m.away))}</span><button class="btn sm primary" data-act="confirm" data-id="${m.id}">${T('Confirm')}</button><button class="btn sm" data-act="dispute" data-id="${m.id}">${T('Dispute')}</button></div>`));
-  invitesForMe().forEach(({ ev, div, t, inv }) => strip.push(`<div class="banner good"><span class="grow"><b>${T('A spot opened')}</b> · ${esc(ev.name)} · ${esc(tName(t))}. ${T('Answer by {0}.', fDate(inv.until))}</span><button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${div.id}" data-t="${t}">${T('Take the spot')}</button></div>`));
+  all.filter(m => m.status === 'scheduled' && m.start + 50 * MIN < now && m.start > now - 2 * DAY && m.home && m.away).forEach(m => strip.push(`<div class="banner warn"><span class="grow"><b>${T('Score needed:')}</b> ${tl(m.home)} ${T('vs')} ${tl(m.away)}</span><button class="btn sm primary" data-act="score" data-id="${m.id}">${T('Enter score')}</button></div>`));
+  S.matches.filter(confirmer).forEach(m => strip.push(`<div class="banner"><span class="grow"><b>${T('Confirm score:')}</b> ${tl(m.home)} ${setsText(m.sets)} ${tl(m.away)}</span><button class="btn sm primary" data-act="confirm" data-id="${m.id}">${T('Confirm')}</button><button class="btn sm" data-act="dispute" data-id="${m.id}">${T('Dispute')}</button></div>`));
+  invitesForMe().forEach(({ ev, div, t, inv }) => strip.push(`<div class="banner good"><span class="grow"><b>${T('A spot opened')}</b> · ${esc(ev.name)} · ${tl(t)}. ${T('Answer by {0}.', fDate(inv.until))}</span><button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${div.id}" data-t="${t}">${T('Take the spot')}</button></div>`));
   if (strip.length) h += `<div class="stack" style="gap:8px">${strip.join('')}</div>`;
   const next = all.find(m => !played(m) && m.start + 60 * MIN > now && m.start < now + 24 * HOUR);
   if (next) h += nextStrip(next);
@@ -2336,8 +2336,8 @@ function nextStrip(m){
    <button class="nx-top" data-act="match" data-id="${m.id}">
     <span class="row between"><span class="eyebrow">${role === 'ref' ? T('Next: referee duty') : T('Next match')} · ${esc(ev.name)}</span>${m.live ? `<span class="live">${T('LIVE')}</span>` : `<span class="small" style="opacity:.8">${until(m.start)}</span>`}</span>
     <span class="nx-when">${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}</span>
-    <span class="nx-vs"><b>${m.home ? tdot(m.home) + ' ' : ''}${esc(m.home ? tName(m.home) : slotLabel(m.hs))}</b><span>${m.live ? setsText(m.live) : T('vs')}</span><b>${m.away ? tdot(m.away) + ' ' : ''}${esc(m.away ? tName(m.away) : slotLabel(m.as))}</b></span>
-    <span class="small" style="opacity:.85">${T('Referee')}: ${esc(refText(m))}</span>
+    <span class="nx-vs"><b>${side(m, 'home')}</b><span>${m.live ? setsText(m.live) : T('vs')}</span><b>${side(m, 'away')}</b></span>
+    <span class="small" style="opacity:.85">${T('Referee')}: ${refHtml(m)}</span>
    </button>
    ${started && canScore(m) && !played(m) ? `<button class="btn primary nx-btn" data-act="score" data-id="${m.id}">${T('Enter score')}</button>` : ''}
   </section>`;
@@ -2367,7 +2367,7 @@ function vEvent(){
   if (ann) h += `<div class="banner ann"><span class="label">${T('Announcement')} · ${fDay(ann.at)} ${fTime(ann.at)}</span><span>${esc(ann.text)}</span></div>`;
   h += `<nav class="utabs" aria-label="${T('Sections')}">${tabs.map(([k, l]) => `<button data-act="evtab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`;
   const notYet = `<div class="card empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
-  if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${esc(tName(t))}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
+  if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
   if (tab === 'schedule') h += see ? `<section class="card stack"><div class="sec-h"><span></span><div class="seg" style="flex:none"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${ev.divs.length > 1 ? divFilter(ev) : ''}${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += notYet;
@@ -2471,7 +2471,7 @@ function manageHome(ev){
     has && !missing);
   h += phase(3, T('Playoffs'), [
       orow('playoffs', T('Brackets'), (() => { const d = ev.divs[0]; return !d ? T('None') : (d.poMode === 'overall' ? T('Top {0} overall', d.advAll) + (d.consAll ? ' · ' + T('consolation') : '') : T('{0} per pool to the main bracket', d.adv) + (d.cons && d.consAdv ? ' · ' + T('consolation') : '')); })(), true),
-      ...(ev.divs.map(d => [d, champion(ev, d)]).filter(x => x[1]).map(([d, t]) => `<div class="orow" style="cursor:default"><span class="ok on" style="background:#e0a400;border-color:#e0a400">${ic('trophy', 13)}</span><span class="grow"><b>${esc(tName(t))}</b><span class="tm2">${T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span></span></div>`)),
+      ...(ev.divs.map(d => [d, champion(ev, d)]).filter(x => x[1]).map(([d, t]) => `<div class="orow" style="cursor:default"><span class="ok on" style="background:#e0a400;border-color:#e0a400">${ic('trophy', 13)}</span><span class="grow"><b>${tl(t)}</b><span class="tm2">${T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span></span></div>`)),
       ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span>${ev.finished ? `<button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ''}` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
