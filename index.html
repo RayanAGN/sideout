@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.1">
+<meta name="sideout-version" content="11.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -562,6 +562,7 @@ body.pdrag{user-select:none;-webkit-user-select:none}
 .small.good{color:var(--good)} .small.bad{color:var(--bad)}
 .seqbox .row select{width:72px!important;flex:none;min-height:34px}
 .seqbox .row{flex-wrap:nowrap}
+#stalebar{position:fixed;left:12px;right:12px;top:12px;z-index:200;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -1530,10 +1531,23 @@ const FR = {
   "4 games in pools (the best teams go on to the playoffs)": "4 matchs en poule (les meilleures équipes passent aux éliminatoires)",
   "3 games in pools + at least 1 playoff game (every team goes to the playoffs)": "3 matchs en poule + au moins 1 éliminatoire (toutes les équipes passent)",
   "at least {0} games per team": "au moins {0} matchs par équipe",
+  "A newer version of Sideout is open in another tab.": "Une version plus récente de Sideout est ouverte dans un autre onglet.",
+  "Reload": "Recharger",
+  "plays this match": "joue ce match",
+  "may play this match": "pourrait jouer ce match",
+  "{0} plays this match: pick another team.": "{0} joue ce match : choisis une autre équipe.",
+  "{0} may play this match. If it does, another referee is chosen automatically.": "{0} pourrait jouer ce match. Si c’est le cas, un autre arbitre sera choisi automatiquement.",
+  "{0} plays this match: another referee was chosen": "{0} joue ce match : un autre arbitre a été choisi",
+  "Its {0} played matches stay in the history but no longer count in the standings.": "Ses {0} matchs joués restent dans l’historique mais ne comptent plus au classement.",
+  "Its {0} referee duties go to other teams.": "Ses {0} arbitrages sont donnés à d’autres équipes.",
+  "{0} wins by forfeit.": "{0} gagne par forfait.",
+  "“{0}” is already taken in this tournament. Pick another name.": "« {0} » est déjà pris dans ce tournoi. Choisis un autre nom.",
+  "Alphabetical order": "ordre alphabétique",
+  "You will also be signed out.": "Tu seras aussi déconnecté.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.1', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.2', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1617,7 +1631,7 @@ const DEF_TB = ['pts','setDiff','pointDiff','h2h'];
 const OLD_TB = 'wins,setRatio,pointRatio,h2h';
 const ALL_TB = ['pts','wins','setDiff','setRatio','pointDiff','pointRatio','h2h'];
 const TBN = { pts:'Match points (win 2, tie 1, loss 0)', wins:'Matches won (tie = ½)', setRatio:'Set ratio (won ÷ lost)', setDiff:'Set difference', pointRatio:'Point ratio (won ÷ lost)', pointDiff:'Point difference', h2h:'Head to head' };
-const TBS = { pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Name' };
+const TBS = { pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Alphabetical order' };
 const LEVELS = ['Open','A','B+','B','C+','C','D+','D','21U','18U','17U','16U','15U','14U','13U','12U','Competitive','Intermediate','Recreational'];
 const GENDERS = ['Coed','Men','Women','Open'];
 const TYPES = ['6x6','4x4','2x2'];
@@ -1826,8 +1840,14 @@ function table(matches, teamIds, div){
   const ratio = (a, b) => b === 0 ? (a > 0 ? 99 : 0) : a / b;
   const h2h = (x, y) => { const m = matches.find(m => played(m) && ((m.home === x && m.away === y) || (m.home === y && m.away === x))); if (!m) return 0; const w = res(m).winner; return w === x ? -1 : w === y ? 1 : 0; };
   const C = { pts:(a, b) => (b.w * 2 + b.tie) - (a.w * 2 + a.tie), wins:(a, b) => (b.w + b.tie / 2) - (a.w + a.tie / 2), setRatio:(a, b) => ratio(b.sw, b.sl) - ratio(a.sw, a.sl), setDiff:(a, b) => (b.sw - b.sl) - (a.sw - a.sl),
-    pointRatio:(a, b) => ratio(b.pw, b.pl) - ratio(a.pw, a.pl), pointDiff:(a, b) => (b.pw - b.pl) - (a.pw - a.pl), h2h:(a, b) => h2h(a.t, b.t) };
+    pointRatio:(a, b) => ratio(b.pw, b.pl) - ratio(a.pw, a.pl), pointDiff:(a, b) => (b.pw - b.pl) - (a.pw - a.pl), h2h:(a, b) => (hs[b.t] || 0) - (hs[a.t] || 0) };
   const tb = div?.tb || DEF_TB;
+  // head to head = a mini-standings among the teams still tied on the criteria before it (a 3-way circle decides nothing)
+  const V = { pts: r => r.w * 2 + r.tie, wins: r => r.w + r.tie / 2, setRatio: r => ratio(r.sw, r.sl), setDiff: r => r.sw - r.sl, pointRatio: r => ratio(r.pw, r.pl), pointDiff: r => r.pw - r.pl };
+  const hi = tb.indexOf('h2h'), hs = {};
+  if (hi >= 0){ const key = r => tb.slice(0, hi).map(k => V[k] ? V[k](r) : 0).join('|'), grp = {};
+    Object.values(row).forEach(r => (grp[key(r)] = grp[key(r)] || []).push(r.t));
+    Object.values(grp).forEach(g => { if (g.length < 2) return; g.forEach(t => { hs[t] = g.filter(o => o !== t).reduce((a, o) => a + (h2h(t, o) < 0 ? 1 : 0), 0); }); }); }
   const out = Object.values(row).sort((a, b) => { for (const k of tb){ const v = C[k] ? C[k](a, b) : 0; if (v) return v; } return tName(a.t).localeCompare(tName(b.t)); });
   // why: the criterion that put each team below the one above it (shown in standings)
   out.forEach((r, i) => { r.mpts = r.w * 2 + r.tie; if (!i) return; const up = out[i - 1]; r.why = tb.find(k => C[k] && C[k](up, r) < 0) || 'name'; });
@@ -1855,9 +1875,22 @@ function slotLabel(spec){ if (!spec) return T('TBD');
     return spec[0] === 'W' ? T('Winner {0}', l) : T('Loser {0}', l); }
   if (spec[0] === '#') return T('{0} overall', ord(Number(spec.slice(1))));
   return T('Pool {0}', spec[0]) + ' · ' + ord(Number(spec.slice(1))); }
-function syncBrackets(){ S.matches.forEach(m => { if (!(m.hs || m.as || m.refSpec)) return; const ev = evById(m.ev); if (!ev) return; const div = ev.divs.find(d => d.id === m.div);
-  if (m.status === 'scheduled'){ if (m.hs) m.home = resolveSlot(ev, div, m.hs); if (m.as) m.away = resolveSlot(ev, div, m.as); }
-  if (m.refSpec) m.ref = resolveSlot(ev, div, m.refSpec); }); }
+let syncing = false;
+function syncBrackets(){ if (syncing) return; syncing = true; const refill = new Set();
+  try { S.matches.forEach(m => { if (!(m.hs || m.as || m.refSpec)) return; const ev = evById(m.ev); if (!ev) return; const div = ev.divs.find(d => d.id === m.div);
+    if (m.status === 'scheduled'){ if (m.hs) m.home = resolveSlot(ev, div, m.hs); if (m.as) m.away = resolveSlot(ev, div, m.as); }
+    if (m.refSpec) m.ref = resolveSlot(ev, div, m.refSpec);
+    // a referee who turns out to play this match is replaced automatically
+    if (m.ref && !played(m) && (m.ref === m.home || m.ref === m.away)){ m.log.push({ at: Date.now(), who: null, k:'{0} plays this match: another referee was chosen', a:[tName(m.ref)] }); m.ref = null; m.refSpec = null; m.refManual = false; refill.add(ev); } });
+  } finally { syncing = false; }
+  refill.forEach(ev => fillMissingRefs(ev)); }
+/* Teams that are, or could still become, one of the two sides of a match (bracket seats not decided yet). */
+function maybeIn(m, depth = 0){ const out = new Set(), ev = evById(m.ev), div = ev && ev.divs.find(d => d.id === m.div); if (!div || depth > 8) return out;
+  const add = (t, spec) => { if (t){ out.add(t); return; } if (!spec) return;
+    if (/^[WL]:/.test(spec)){ const src = S.matches.find(x => x.id === spec.slice(2)); if (src) maybeIn(src, depth + 1).forEach(x => out.add(x)); return; }
+    if (spec[0] === '#'){ div.teams.forEach(x => out.add(x)); return; }
+    const p = div.pools.find(q => q.id === spec[0]); (p ? p.teams : div.teams).forEach(x => out.add(x)); };
+  add(m.home, m.hs); add(m.away, m.as); return out; }
 /* Short division name that is unique inside the tournament ("Mixte", or the full name when two divisions start alike). */
 function divShort(ev, d){ const w = x => (x.name || '').split(/\s+/)[0]; return ev.divs.filter(x => w(x) === w(d)).length > 1 ? d.name : w(d); }
 /* One label for a match everywhere: [division ·] Pool A | QF 1 | Consolation · Final. withDiv: when the tournament has several divisions. */
@@ -2106,7 +2139,8 @@ function absentTeam(ev, div, X){
     gone.add(m.id); changes.push({ m, cancel: true, lost: O });
   }
   S.matches = S.matches.filter(m => !gone.has(m.id));
-  all().forEach(m => { if (m.ref === X && !played(m)) m.ref = null; });
+  all().forEach(m => { if (m.ref === X && !played(m)){ m.ref = null; m.refSpec = null; } });
+  all().filter(m => m.stage !== 'pool' && !played(m) && (m.home === X || m.away === X) && m.home && m.away).forEach(m => { doForfeit(m, X); changes.push({ m, forfeit: true }); });
   // the team leaves the division (its played results no longer count in the standings)
   div.teams = div.teams.filter(t => t !== X); if (pool) pool.teams = pool.teams.filter(t => t !== X);
   if (pool && div.plan){ const pi = div.pools.indexOf(pool); if (div.plan[pi]) div.plan[pi].seq = null; }
@@ -2278,7 +2312,21 @@ function load(){
   } catch(e){ console.warn('Migration failed, starting fresh', e); }
   seed();
 }
-const save = () => store.set(KEY, JSON.stringify(S));
+/* Several tabs share one save. Each save is stamped with the app version; a tab never overwrites a save made by a newer
+   version (it asks to reload instead), and every tab picks up the other tabs' changes right away. */
+const verNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(1000, i), 0);
+let staleTab = false;
+function save(){ if (staleTab) return;
+  try { const cur = JSON.parse(store.get(KEY) || 'null'); if (cur && cur.appV && verNum(cur.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; } } catch(e){}
+  S.appV = APP_VERSION; S.savedAt = Date.now(); store.set(KEY, JSON.stringify(S)); }
+function staleBanner(){ if ($('#stalebar')) return; const el = document.createElement('div'); el.id = 'stalebar';
+  el.innerHTML = `<span class="grow">${T('A newer version of Sideout is open in another tab.')}</span><button class="btn sm primary" onclick="location.reload()">${T('Reload')}</button>`; document.body.appendChild(el); }
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const n = JSON.parse(e.newValue); if (!n || n.v !== 7) return;
+    if (n.appV && verNum(n.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; }
+    S = n; LANG = S.lang || 'fr'; if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } catch(err){}
+});
 const ui = { route:'home', id:null, tab:{}, disc:{ q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
 const isOrgUser = () => myOrgs().length > 0;
 
@@ -2354,7 +2402,8 @@ function refSelect(m){
   const d = divOf(m), busy = busyAt(m), auto = m.refSpec && !m.refManual;
   const opts = [`<option value="">${T('— No referee —')}</option>`];
   if (m.refSpec) opts.push(`<option value="spec" ${auto ? 'selected' : ''}>${esc(slotLabel(m.refSpec))}${m.ref ? ' = ' + esc(tName(m.ref)) : ''} (${T('auto')})</option>`);
-  [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''}>${esc(tName(t))}${busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
+  const maybe = maybeIn(m), sure = new Set([m.home, m.away].filter(Boolean));
+  [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''} ${sure.has(t) ? 'disabled' : ''}>${esc(tName(t))}${sure.has(t) ? ' · ' + T('plays this match') : maybe.has(t) ? ' · ' + T('may play this match') : busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
   return `<select data-ref="${m.id}" aria-label="${T('Referee')}" ${noRefM(m) ? 'style="border-color:var(--bad)"' : ''}>${opts.join('')}</select>`;
 }
 function teamSub(t){
@@ -2381,7 +2430,7 @@ function teamModal(t){
   modal(`${head(esc(T0.name) + (T0.test ? ` <span class="chip">${T('Test')}</span>` : ''))}${teamSub(t)}
    <div class="roster"><div class="rrow"><span class="lbl" style="align-self:start">${T('Players')}</span><div class="rplayers">${T0.players.map(pl).join('')}</div></div></div>
    <div class="list">${teamSched(t)}</div>
-   ${isAdmin(evById(T0.ev)?.org) && S.matches.some(m => m.stage === 'pool' && (m.home === t || m.away === t) && !played(m)) ? `<button class="btn danger" data-act="withdraw" data-t="${t}">${T('This team is absent')}</button>` : ''}
+   ${isAdmin(evById(T0.ev)?.org) && !isFinished(evById(T0.ev)) && S.matches.some(m => m.ev === T0.ev && [m.home, m.away, m.ref].includes(t)) ? `<button class="btn danger" data-act="withdraw" data-t="${t}">${T('This team is absent')}</button>` : ''}
    ${canSeeSched(evById(T0.ev)) && S.matches.some(m => m.home === t || m.away === t || m.ref === t) ? `<button class="btn" data-act="teamCal" data-t="${t}">${ic('dl', 18)}${T('Download this team’s calendar (.ics)')}</button>` : ''}`);
 }
 function bracketHtml(ev, div, stage){
@@ -3542,7 +3591,9 @@ function onClick(e){
       if (!ui.reg.players.includes(u.id)) ui.reg.players.push(u.id); registerModal(ui.reg.ev, ui.reg.edit); break; }
     case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.slice(0, 3).join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
     case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = $('#rg-name').value.trim();
-      const err = !R.name ? T('Give your team a name, or tap “Use names”.') : (R.players.length < div.min && !admin) ? T('{0} needs at least {1} players. Add {2} more by email.', div.name, div.min, div.min - R.players.length) : null;
+      const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+      const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && norm(tName(x)) === norm(R.name));
+      const err = !R.name ? T('Give your team a name, or tap “Use names”.') : taken ? T('“{0}” is already taken in this tournament. Pick another name.', R.name) : (R.players.length < div.min && !admin) ? T('{0} needs at least {1} players. Add {2} more by email.', div.name, div.min, div.min - R.players.length) : null;
       if (err){ const el = $('#regErr'); el.textContent = err; el.hidden = false; break; }
       if (R.edit){ const t = team(R.edit); t.name = R.name; t.players = R.players.slice(); t.captain = t.players.includes(t.captain) ? t.captain : t.players[0]; close(); toast(T('Roster saved.')); render(); break; }
       const full = div.teams.length >= div.max;
@@ -3560,7 +3611,7 @@ function onClick(e){
       div.wait = div.wait.filter(x => x !== t); div.invites = div.invites.filter(v => v.t !== t); div.teams.push(t); toast(T('{0} is in {1}.', tName(t), div.name)); render(); break; }
     case 'as': S.me = a.dataset.v; if (!isOrgUser()) S.mode = 'player'; toast(T('Now viewing as {0}', me().name)); go('home'); break;
     case 'skin': S.skin = a.dataset.v; render(); break;
-    case 'reset': ask(T('Reset all demo data on this device?'), T('Reset'), () => { const l = S.lang; seed(); S.lang = l; ui.tab = {}; ui.orgEv = null; toast(T('Demo data reset.')); go('home'); }, true); break;
+    case 'reset': ask(T('Reset all demo data on this device?') + ' ' + T('You will also be signed out.'), T('Reset'), () => { const l = S.lang; seed(); S.lang = l; ui.tab = {}; ui.orgEv = null; toast(T('Demo data reset.')); go('home'); }, true); break;
     // organizer
     case 'openConsole': ui.op = 'home'; ui.orgEv = a.dataset.ev; ui.backTo = ui.route === 'ev' ? ui.id : null; close(); go('organize'); break;
     case 'backFromConsole': if (ui.backTo && evById(ui.backTo)) go('ev', ui.backTo); else { ui.orgEv = null; go('organize'); } break;
@@ -3686,8 +3737,8 @@ function onClick(e){
     case 'max': { const ev = OEV(), d = ODIV(), lo = Math.max(2, d.teams.length); if (d.max + Number(a.dataset.v) < lo){ toast(T('{0} teams are already registered.', d.teams.length)); break; } d.max = d.max + Number(a.dataset.v); if (+a.dataset.v > 0) inviteNext(ev, d); render(); break; }
     case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; render(); break; }
     case 'withdraw': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div);
-      if (S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage === 'pool' && (m.home === t || m.away === t) && !played(m))){
-        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>
+      if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))){
+        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => { const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length, rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length; return pl || rf ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${T('Its {0} referee duties go to other teams.', rf)}</li>` : ''}</ul>` : ''; })()}
          <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">${T('Remove and adjust the schedule')}</button>
          ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
          <button class="btn ghost" data-act="close">${T('Cancel')}</button>`); break; }
@@ -3695,11 +3746,11 @@ function onClick(e){
     case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(T('Removed')); render(); break; }
     case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
       const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
-      r.changes.filter(c => !c.cancel).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
+      r.changes.filter(c => !c.cancel && !c.forfeit).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
       r.changes.filter(c => c.lost).forEach(c => notifyTeams([c.lost], 'Schedule modified: your match at {0} is cancelled ({1} is absent).', [`${fDay(c.m.start)} ${fTime(c.m.start)}`, name], '#ev-' + ev.id));
       modal(`${head(T('{0} removed', esc(name)))}
        <p style="margin:0">${T('Every other team keeps its times.')}</p>
-       ${r.changes.length ? `<div class="stack" style="gap:6px">${r.changes.map(c => `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${c.cancel ? (c.moved ? T('Match removed: {0} now plays earlier (see above).', tl(c.moved)) : T('Match cancelled: {0} plays one game fewer.', tl(c.lost)) + (() => { const nx = S.matches.filter(m => m.ev === ev.id && !played(m) && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start > c.m.start).sort((x, y) => x.start - y.start)[0]; return nx && !S.matches.some(m => m.ev === ev.id && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start < c.m.start) ? ' ' + T('Its first match is now at {0}.', fTime(nx.start)) : ''; })()) : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`}</span></div>`).join('')}</div>` : `<span class="hint">${T('No match to change.')}</span>`}
+       ${r.changes.length ? `<div class="stack" style="gap:6px">${r.changes.map(c => `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${c.forfeit ? T('{0} wins by forfeit.', tl(c.m.home === t ? c.m.away : c.m.home)) : c.cancel ? (c.moved ? T('Match removed: {0} now plays earlier (see above).', tl(c.moved)) : T('Match cancelled: {0} plays one game fewer.', tl(c.lost)) + (() => { const nx = S.matches.filter(m => m.ev === ev.id && !played(m) && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start > c.m.start).sort((x, y) => x.start - y.start)[0]; return nx && !S.matches.some(m => m.ev === ev.id && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start < c.m.start) ? ' ' + T('Its first match is now at {0}.', fTime(nx.start)) : ''; })()) : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`}</span></div>`).join('')}</div>` : `<span class="hint">${T('No match to change.')}</span>`}
        ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn in the same time slots.')}</span>` : r.bracket === 'stale' ? `<span class="hint" style="color:var(--warn)">${T('The brackets could not be redrawn in the same slots: regenerate the schedule.')}</span>` : ''}
        <span class="hint">${T('The teams concerned were notified.')}</span>
        <button class="btn primary" data-act="close">${T('OK')}</button>`); render(); break; }
@@ -3779,11 +3830,12 @@ document.addEventListener('change', e => {
   if (t.dataset.ui){ ui[t.dataset.ui] = t.type === 'checkbox' ? t.checked : t.value; render(); return; }
   if (t.dataset.ref){ const m = S.matches.find(x => x.id === t.dataset.ref); if (!m) return;
     if (t.value === 'spec'){ m.refManual = false; syncBrackets(); }
-    else { m.ref = t.value || null; m.refSpec = null; m.refManual = true; }
+    else { if (t.value && (t.value === m.home || t.value === m.away)){ toast(T('{0} plays this match: pick another team.', tName(t.value))); t.value = m.ref || ''; return; }
+      m.ref = t.value || null; m.refSpec = null; m.refManual = true; }
     m.log.push({ at: Date.now(), who: S.me, k:'set the referee to {0}', a:[refText(m)] });
     const clash = m.ref && busyAt(m).has(m.ref);
     if (evById(m.ev).started && m.ref) notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs), tName(m.away) || slotLabel(m.as), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + m.ev);
-    toast(!m.ref ? T('Referee removed. This match is flagged.') : clash ? T('{0} also plays or refs at this time.', tName(m.ref)) : T('Referee: {0}', tName(m.ref)));
+    toast(!m.ref ? T('Referee removed. This match is flagged.') : maybeIn(m).has(m.ref) ? T('{0} may play this match. If it does, another referee is chosen automatically.', tName(m.ref)) : clash ? T('{0} also plays or refs at this time.', tName(m.ref)) : T('Referee: {0}', tName(m.ref)));
     if ($('#modal').innerHTML) matchModal(m.id); render(); return; }
   if (t.dataset.fmt){ const [did, slot] = t.dataset.fmt.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did);
     if (t.value === 'custom'){ ui.custom[t.dataset.fmt] = true; } else { ui.custom[t.dataset.fmt] = false; slot === 'pool' ? d.fmt = t.value : d.rfmt[slot] = t.value; applyFormats(ev, d); }
