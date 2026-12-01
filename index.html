@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="9.4">
+<meta name="sideout-version" content="9.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -508,6 +508,9 @@ body.holding .gcell{cursor:copy}
 .lc-li .lc-s:empty{display:none}
 .lc-li .lc-mt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lc-li .lc-s{font-size:12px}
+.tl .tdot{margin-right:5px;vertical-align:1px}
+.rteam .tdot{vertical-align:2px;margin-right:2px}
+.courts{align-items:start}
 </style>
 </head>
 <body>
@@ -1261,7 +1264,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '9.4', APP_DATE = '2026-12-01';
+const APP_VERSION = '9.5', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1897,7 +1900,7 @@ const ic = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" f
 
 function go(route, id){ ui.route = route; ui.id = id || null; const h = route === 'ev' ? 'ev-' + id : route; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); render(); window.scrollTo(0, 0); }
 /* Team names are links to the team's schedule everywhere. */
-const tl = (id, cls = '') => id && S.teams[id] ? `<span class="tl ${cls}" data-act="team" data-t="${id}">${esc(tName(id))}</span>` : `<span class="${cls}">${esc(tName(id))}</span>`;
+const tl = (id, cls = '') => id && S.teams[id] ? `<span class="tl ${cls}" data-act="team" data-t="${id}">${tdot(id)}${esc(tName(id))}</span>` : `<span class="${cls}">${esc(tName(id))}</span>`;
 const side = (m, k, cls = '') => m[k] ? tl(m[k], cls) : `<span class="muted ${cls}">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
 const refHtml = m => m.ref ? tl(m.ref) : m.refSpec ? `<span class="muted">${esc(slotLabel(m.refSpec))}</span>` : `<span class="chip bad">${T('No referee')}</span>`;
 const refText = m => m.ref ? tName(m.ref) : m.refSpec ? slotLabel(m.refSpec) : T('No referee');
@@ -2008,10 +2011,12 @@ function liveHtml(ev){
       main = `<div class="lc-ph">${esc(ph)} · ${fTime(cur.start)}</div>
         <div class="lc-board">${lcTeam(cur, 'home', sets, lead)}${lcTeam(cur, 'away', sets, lead)}</div>
         <div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>
-        ${canScore(cur) ? `<button class="btn ${cur.live ? 'primary' : ''} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>` : ''}`;
+        `;
     } else main = `<div class="lc-ph">${T('No more matches on this court today.')}</div>`;
-    const canEd = last && canScore(last) && canEditScore(last);
-    if (canEd) main += `<button class="btn lc-act lc-prev" data-act="score" data-id="${last.id}"><span>${T('Edit previous score')}</span><small>${tl(last.home)} ${T('vs')} ${tl(last.away)} · <b class="num">${setsText(last.sets)}</b></small></button>`;
+    // one action per card: score the current match once it is due, otherwise fix the previous one
+    const due = cur && canScore(cur), canEd = last && canScore(last) && canEditScore(last);
+    main += due ? `<button class="btn ${cur.live ? 'primary' : ''} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>`
+      : canEd ? `<button class="btn lc-act" data-act="score" data-id="${last.id}">${T('Edit score')}</button>` : '';
     const row = m => `<button class="lc-li ${m === cur ? 'cur' : ''} ${played(m) ? 'done' : ''}" data-act="match" data-id="${m.id}"><span class="num lc-t">${fTime(m.start)}</span><span class="lc-mt">${m.home ? tl(m.home) : `<i>${esc(slotLabel(m.hs))}</i>`} ${T('vs')} ${m.away ? tl(m.away) : `<i>${esc(slotLabel(m.as))}</i>`}</span><span class="num lc-s">${played(m) ? setsText(m.sets) : m === cur ? (m.live ? T('LIVE') : T('Now')) : ''}</span></button>`;
     const foot = cm.length > 1 ? `<details class="lc-all" ${ui.openCourt === c ? 'open' : ''} data-court="${esc(c)}"><summary>${T('All matches on this court ({0})', cm.length)}</summary><div class="lc-list">${cm.map(row).join('')}</div></details>` : '';
     h += `<div class="lc ${pill[0] === 'bad' ? 'late' : pill[0] === 'live' ? 'playing' : ''}"><div class="lc-h"><b>${esc(cName(c))}</b><span class="spot ${pill[0]}">${pill[1]}</span></div>${main}${foot ? `<div class="lc-foot">${foot}</div>` : ''}</div>`; });
@@ -2045,7 +2050,7 @@ const rosterRows = (ids, ev, d) => ids.map((t, i) => { const T0 = team(t), mine 
   if (mine){ const w = d.wait.indexOf(t), inv = (d.invites || []).find(v => v.t === t), cap = T0.captain === S.me;
     st = `<span class="rst ${w >= 0 || !T0.paid ? 'warn' : ''}">${inv ? T('spot offered until {0}', fDate(inv.until)) : w >= 0 ? T('waiting list #{0}', w + 1) : T0.paid ? T('Your team') : T('Your team') + ' · ' + T('unpaid')}</span>`
       + ((inv && cap) || (w < 0 && !T0.paid && ev.online && d.price) || (ev.regOpen && !ev.started) ? `<span class="row" style="gap:6px">${inv && cap ? `<button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${d.id}" data-t="${t}">${T('Take the spot')}</button>` : ''}${w < 0 && !T0.paid && ev.online && d.price ? `<button class="btn sm primary" data-act="paypal" data-t="${t}">${T('Pay {0} $', d.price)}</button>` : ''}${ev.regOpen && !ev.started ? `<button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button>` : ''}</span>` : ''); }
-  return `<div class="rrow ${mine ? 'mine' : ''}"><div class="rleft"><button class="rteam" data-act="team" data-t="${t}">${i + 1}. ${esc(T0.name)}</button>${st}</div><div class="rplayers">${T0.players.map(pl).join('')}</div></div>`; }).join('');
+  return `<div class="rrow ${mine ? 'mine' : ''}"><div class="rleft"><button class="rteam" data-act="team" data-t="${t}">${tdot(t)} ${i + 1}. ${esc(T0.name)}</button>${st}</div><div class="rplayers">${T0.players.map(pl).join('')}</div></div>`; }).join('');
 const isFav = u => (S.favs[S.me] || []).includes(u);
 function playerModal(u){
   const x = S.users[u]; if (!x) return;
@@ -2331,7 +2336,7 @@ function nextStrip(m){
    <button class="nx-top" data-act="match" data-id="${m.id}">
     <span class="row between"><span class="eyebrow">${role === 'ref' ? T('Next: referee duty') : T('Next match')} · ${esc(ev.name)}</span>${m.live ? `<span class="live">${T('LIVE')}</span>` : `<span class="small" style="opacity:.8">${until(m.start)}</span>`}</span>
     <span class="nx-when">${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}</span>
-    <span class="nx-vs"><b>${esc(m.home ? tName(m.home) : slotLabel(m.hs))}</b><span>${m.live ? setsText(m.live) : T('vs')}</span><b>${esc(m.away ? tName(m.away) : slotLabel(m.as))}</b></span>
+    <span class="nx-vs"><b>${m.home ? tdot(m.home) + ' ' : ''}${esc(m.home ? tName(m.home) : slotLabel(m.hs))}</b><span>${m.live ? setsText(m.live) : T('vs')}</span><b>${m.away ? tdot(m.away) + ' ' : ''}${esc(m.away ? tName(m.away) : slotLabel(m.as))}</b></span>
     <span class="small" style="opacity:.85">${T('Referee')}: ${esc(refText(m))}</span>
    </button>
    ${started && canScore(m) && !played(m) ? `<button class="btn primary nx-btn" data-act="score" data-id="${m.id}">${T('Enter score')}</button>` : ''}
@@ -2606,9 +2611,8 @@ function pPlayoffs(ev){
 function pScores(ev){
   const all = S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start), disp = all.filter(m => m.disputed);
   let h = pageHead(T('Scores'), T('Tap a match to enter, correct or forfeit its score.'));
-  if (disp.length) h += `<section class="card stack"><span class="lbl">${T('Disputed')}</span><div class="list">${disp.map(m => mRow(m, false)).join('')}</div></section>`;
-  let ld = null, body = ''; all.forEach(m => { const dd = midnight(m.start); if (dd !== ld){ ld = dd; body += `<div class="dayh">${fDay(m.start)}</div>`; } body += mRow(m, false); });
-  return h + `<section class="card"><div class="list">${body || `<div class="empty">${T('No matches yet.')}</div>`}</div></section>`;
+  if (disp.length) h += `<section class="card stack"><span class="lbl">${T('Disputed')}</span><div class="mcards">${disp.map(m => mCard(m)).join('')}</div></section>`;
+  return h + `<section class="card stack">${all.length ? schedHtml(ev, false, '') : `<div class="empty">${T('No matches yet.')}</div>`}</section>`;
 }
 
 function pAnnounce(ev){
