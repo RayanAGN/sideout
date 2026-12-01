@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.3">
+<meta name="sideout-version" content="10.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1420,7 +1420,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.3', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.4', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1782,8 +1782,11 @@ function poolPairs(teams, k){
 /* Advanced: each court can have its own hours on a given day (gyms often open courts at different times). */
 const courtNo = name => +(/\d+/.exec(name || '') || [1])[0];
 function courtWin(ev, d, i){ const c = dayCfg(ev, d), w = c.byCourt && c.byCourt[i]; return { start: (w && w.start) || c.start, end: (w && w.end) || c.end }; }
-function courtOpen(ev, t, courtName){ const d = dayIndex(ev, t); if (d < 0 || d >= ev.days) return true; const c = dayCfg(ev, d); if (!c.byCourt) return true;
-  const i = courtNo(courtName) - 1; if (i >= c.courts) return false; const w = courtWin(ev, d, i), day = dayTs(ev, d);
+function courtOpen(ev, t, courtName){ let d = dayIndex(ev, t); if (d < 0) return true;
+  const late = d >= ev.days; if (late) d = ev.days - 1; const c = dayCfg(ev, d); if (!c.byCourt) return true;
+  const i = courtNo(courtName) - 1; if (i >= c.courts) return false;
+  if (late || t >= at(dayTs(ev, d), c.end)){ const ends = c.byCourt.slice(0, c.courts).map(w => w.end).sort(); return courtWin(ev, d, i).end === ends[ends.length - 1]; }   // after hours: only the courts that close last
+  const w = courtWin(ev, d, i), day = dayTs(ev, d);
   return at(day, w.start) <= t && t + (ev.slot || 30) * MIN <= at(day, w.end); }
 function fitDayToCourts(c){ if (!c.byCourt) return; c.byCourt.length = Math.max(1, c.courts);
   for (let i = 0; i < c.byCourt.length; i++) c.byCourt[i] = c.byCourt[i] || { start: c.start, end: c.end };
@@ -1796,7 +1799,9 @@ function slotsOf(ev){
     while (t + len <= end){ const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
       if (av.length) out.push({ day: d, t, courts: av.length, avail: av, over: false }); t += len; } }
   const d = ev.days - 1, c = dayCfg(ev, d); let t = out.length ? out[out.length - 1].t + len : at(dayTs(ev, d), c.start);
-  const allC = Array.from({length: Math.max(1, c.courts)}, (_, i) => i);
+  // after hours (schedule does not fit): only the courts that stay open the latest keep going, never a court that already closed
+  const nC = Math.max(1, c.courts), endOf = i => courtWin(ev, d, i).end, lastEnd = Array.from({length: nC}, (_, i) => endOf(i)).sort().slice(-1)[0];
+  const allC = Array.from({length: nC}, (_, i) => i).filter(i => !c.byCourt || endOf(i) === lastEnd);
   while (out.length < 400){ out.push({ day: d, t, courts: allC.length, avail: allC, over: true }); t += len; }
   return out;
 }
