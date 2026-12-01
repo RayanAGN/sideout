@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.1">
+<meta name="sideout-version" content="10.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -533,6 +533,12 @@ body.holding .gcell{cursor:copy}
 .mehead{display:flex;align-items:center;gap:14px}
 .mehead h1{margin:0}
 .mepic{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.cwlist{display:flex;flex-direction:column;gap:8px;padding:4px 0 6px}
+.cwrow{display:grid;grid-template-columns:76px minmax(0,1fr) 14px minmax(0,1fr);gap:8px;align-items:center}
+.cwrow b{font-weight:600;font-size:14px}
+.cwsum span{display:flex;align-items:center;min-height:40px;font-weight:600}
+@media (max-width:480px){.daycfg .cwsum{grid-column:1/-1}}
+.gcell.closed{background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--line) 70%,transparent) 7px 8px);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1369,10 +1375,18 @@ const FR = {
   "Google account": "Compte Google",
   "Round of 16 and earlier": "Huitièmes de finale et avant",
   "Quarterfinals": "Quarts de finale",
+  "Different hours for each court": "Heures différentes par terrain",
+  "Each court is only used during its own hours.": "Chaque terrain est utilisé seulement pendant ses heures.",
+  "Advanced. For gyms where courts open or close at different times.": "Avancé. Pour les gymnases où les terrains ouvrent ou ferment à des heures différentes.",
+  "to": "à",
+  "Hours": "Heures",
+  "The end must be after the start.": "La fin doit être après le début.",
+  "Closed": "Fermé",
+  "{0} is closed at {1}.": "Le {0} est fermé à {1}.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.1', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.2', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1478,7 +1492,7 @@ function dayCfg(ev, d){ return (ev.dayCfg || [])[d] || (ev.dayCfg || [])[ev.dayC
 const dayTs = (ev, d) => midnight(ev.date + d * DAY + 6 * HOUR);
 function syncDays(ev){ ev.days = clamp(+ev.days || 1, 1, 7); ev.dayCfg = ev.dayCfg || [];
   while (ev.dayCfg.length < ev.days) ev.dayCfg.push(Object.assign({}, ev.dayCfg[ev.dayCfg.length - 1] || { start:'09:00', end:'18:00', courts:4 }));
-  ev.dayCfg.length = ev.days; ev.start = at(ev.date, ev.dayCfg[0].start);
+  ev.dayCfg.length = ev.days; ev.dayCfg.forEach(fitDayToCourts); ev.start = at(ev.date, ev.dayCfg[0].start);
   const n = Math.max(...ev.dayCfg.map(c => c.courts)); ev.courts = Array.from({length:n}, (_, i) => 'Court ' + (i + 1)); }
 const lastDay = ev => dayTs(ev, ev.days - 1);
 const dayIndex = (ev, t) => Math.round((midnight(t) - midnight(ev.date)) / DAY);
@@ -1724,12 +1738,25 @@ function poolPairs(teams, k){
   for (let r = 0; r < Math.min(k, m - 1); r++){ for (let i = 0; i < m / 2; i++){ const a = t[i], b = t[m - 1 - i]; if (a && b) out.push([a, b]); } t.splice(1, 0, t.pop()); }
   return out;
 }
+/* Advanced: each court can have its own hours on a given day (gyms often open courts at different times). */
+const courtNo = name => +(/\d+/.exec(name || '') || [1])[0];
+function courtWin(ev, d, i){ const c = dayCfg(ev, d), w = c.byCourt && c.byCourt[i]; return { start: (w && w.start) || c.start, end: (w && w.end) || c.end }; }
+function courtOpen(ev, t, courtName){ const d = dayIndex(ev, t); if (d < 0 || d >= ev.days) return true; const c = dayCfg(ev, d); if (!c.byCourt) return true;
+  const i = courtNo(courtName) - 1; if (i >= c.courts) return false; const w = courtWin(ev, d, i), day = dayTs(ev, d);
+  return at(day, w.start) <= t && t + (ev.slot || 30) * MIN <= at(day, w.end); }
+function fitDayToCourts(c){ if (!c.byCourt) return; c.byCourt.length = Math.max(1, c.courts);
+  for (let i = 0; i < c.byCourt.length; i++) c.byCourt[i] = c.byCourt[i] || { start: c.start, end: c.end };
+  c.start = c.byCourt.map(w => w.start).sort()[0]; c.end = c.byCourt.map(w => w.end).sort().slice(-1)[0]; }
 function slotsOf(ev){
   const out = [], len = (ev.slot || 30) * MIN;
-  for (let d = 0; d < ev.days; d++){ const c = dayCfg(ev, d), day = dayTs(ev, d); let t = at(day, c.start); const end = at(day, c.end);
-    while (t + len <= end){ out.push({ day: d, t, courts: Math.max(1, c.courts), over: false }); t += len; } }
+  for (let d = 0; d < ev.days; d++){ const c = dayCfg(ev, d), day = dayTs(ev, d), n = Math.max(1, c.courts), all = Array.from({length: n}, (_, i) => i);
+    const W = all.map(i => { const w = courtWin(ev, d, i); return [at(day, w.start), at(day, w.end)]; });
+    let t = Math.min(...W.map(w => w[0])); const end = Math.max(...W.map(w => w[1]));
+    while (t + len <= end){ const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
+      if (av.length) out.push({ day: d, t, courts: av.length, avail: av, over: false }); t += len; } }
   const d = ev.days - 1, c = dayCfg(ev, d); let t = out.length ? out[out.length - 1].t + len : at(dayTs(ev, d), c.start);
-  while (out.length < 400){ out.push({ day: d, t, courts: Math.max(1, c.courts), over: true }); t += len; }
+  const allC = Array.from({length: Math.max(1, c.courts)}, (_, i) => i);
+  while (out.length < 400){ out.push({ day: d, t, courts: allC.length, avail: allC, over: true }); t += len; }
   return out;
 }
 /* A break is a slot where the team neither plays nor referees (refAt: team -> Set of slots it refs; omitted = plays only). */
@@ -1864,7 +1891,7 @@ function buildEvent(ev, seedNum){
   Object.keys(byS).map(Number).forEach(s => { const C = slots[s].courts;
     byS[s].forEach(x => { let c = poolIdx[x.pk] % C; if (occ[s].has(c)){ c = 0; while (occ[s].has(c) && c < C) c++; } occ[s].add(c);
       const d = divs.find(v => v.id === x.div);
-      ms.push(mkMatch({ ev: ev.id, div: x.div, pool: x.pool, stage:'pool', home: x.h, away: x.a, ref: x.ref, court: 'Court ' + (c + 1), start: slots[s].t, slot: s, fmt: d.fmt })); }); });
+      ms.push(mkMatch({ ev: ev.id, div: x.div, pool: x.pool, stage:'pool', home: x.h, away: x.a, ref: x.ref, court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1), start: slots[s].t, slot: s, fmt: d.fmt })); }); });
   // round numbers inside each pool (display order)
   const rc = {}; ms.sort((a, b) => a.start - b.start).forEach(m => { const k = m.div + m.pool; rc[k] = (rc[k] || 0) + 1; m.round = rc[k]; });
   // playoffs
@@ -1879,7 +1906,7 @@ function buildEvent(ev, seedNum){
     ms.push(...queue);
   });
   // the main final goes on Court 1
-  ms.filter(m => m.stage === 'main' && m.label === 'F').forEach(f => { const other = ms.find(x => x !== f && x.start === f.start && x.court === 'Court 1'); if (other) other.court = f.court; f.court = 'Court 1'; });
+  ms.filter(m => m.stage === 'main' && m.label === 'F' && courtOpen(ev, m.start, 'Court 1')).forEach(f => { const other = ms.find(x => x !== f && x.start === f.start && x.court === 'Court 1'); if (other) other.court = f.court; f.court = 'Court 1'; });
   S.matches.push(...ms);
   ev.schedSig = sig(ev); ev.schedStale = false; ev.builtAt = Date.now();
   ev.report = { viol: best ? best.viol : 0, over: ms.some(m => slots[m.slot]?.over) };
@@ -1902,7 +1929,7 @@ function placeBracket(ev, div, queue, slots, occ, s0, R){
         if (sc > bs){ bs = sc; ref = k; } });
       if (!ref && waited[m.id] < 3) continue;
       let c = 0; while (occ[s].has(c)) c++; occ[s].add(c);
-      m.start = slots[s].t; m.slot = s; m.court = 'Court ' + (c + 1); m.refSpec = ref;
+      m.start = slots[s].t; m.slot = s; m.court = 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1); m.refSpec = ref;
       busy.add(m.hs); busy.add(m.as); if (ref){ refUse[ref] = (refUse[ref] || 0) + 1; const v = tok.get(ref); v.last = s; v.refs++; }
       tok.delete(m.hs); tok.delete(m.as); tok.set('W:' + m.id, { from: s + 1, last: s, refs: 0 }); tok.set('L:' + m.id, { from: s + 1, last: s, refs: 0 });
       pend.splice(pend.indexOf(m), 1);
@@ -2330,6 +2357,7 @@ function moveIssues(m, t, c){ const ev = evById(m.ev), out = [];
   const clash = S.matches.find(x => x.id !== m.id && x.ev === m.ev && x.court === c && Math.abs(x.start - t) < (ev.slot || 30) * MIN);
   const busy = S.matches.find(x => x.id !== m.id && x.ev === m.ev && x.start === t && [x.home, x.away, x.ref].some(z => z && [m.home, m.away, m.ref].includes(z)));
   if (clash) out.push(T('{0} already has {1} vs {2} at {3}.', esc(cName(c)), esc(clash.home ? tName(clash.home) : slotLabel(clash.hs)), esc(clash.away ? tName(clash.away) : slotLabel(clash.as)), fTime(clash.start)));
+  if (!courtOpen(ev, t, c)) out.push(T('{0} is closed at {1}.', esc(cName(c)), fTime(t)));
   if (busy) out.push(T('A team is already playing or refereeing at {0}.', fTime(busy.start)));
   if (m.stage === 'pool'){ const first = S.matches.filter(x => x.ev === m.ev && x.div === m.div && x.stage !== 'pool').reduce((a, x) => Math.min(a, x.start), Infinity);
     if (t >= first) out.push(T('The playoffs of this division start at {0}: the bracket would wait for this match.', fTime(first))); }
@@ -2672,9 +2700,11 @@ function pSchedule(ev){
   h += `<section class="card stack"><span class="sh">${T('Days, courts and times')}</span>
     ${stp('ev:slot', ev.slot, T('Time per match'), '', 'min')}
     ${ev.dayCfg.map((c, i) => `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">${fDate(dayTs(ev, i))}</div></div>
-      <div class="field"><label for="dc-s-${i}">${T('Start')}</label><input type="time" id="dc-s-${i}" data-dayf="${i}:start" value="${c.start}"></div>
-      <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>
-      <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="day:${i}:courts" value="${c.courts}" aria-label="${T('Courts')}"><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>`).join('')}
+      ${c.byCourt ? `<div class="field cwsum"><label>${T('Hours')}</label><span class="num">${fTime(at(dayTs(ev, i), c.start))} – ${fTime(at(dayTs(ev, i), c.end))}</span></div>` : `<div class="field"><label for="dc-s-${i}">${T('Start')}</label><input type="time" id="dc-s-${i}" data-dayf="${i}:start" value="${c.start}"></div>
+      <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>`}
+      <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="day:${i}:courts" value="${c.courts}" aria-label="${T('Courts')}"><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>
+      ${tog('byCourtTog', !!c.byCourt, T('Different hours for each court'), c.byCourt ? T('Each court is only used during its own hours.') : T('Advanced. For gyms where courts open or close at different times.'), `data-day="${i}"`)}
+      ${c.byCourt ? `<div class="cwlist">${c.byCourt.map((w, k) => `<div class="cwrow"><b>${esc(cName('Court ' + (k + 1)))}</b><input type="time" id="cw-${i}-${k}-s" data-cwf="${i}:${k}:start" value="${w.start}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="cw-${i}-${k}-e" data-cwf="${i}:${k}:end" value="${w.end}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('End')}"></div>`).join('')}</div>` : ''}`).join('')}
     ${ev.days > 1 ? `<div class="field"><label for="ef-po">${T('Playoffs start')}</label><select id="ef-po" data-evf="poDay">${optsOf([[0, T('Right after pool play')], ...Array.from({length: ev.days - 1}, (_, i) => [i + 1, T('Morning of day {0}', i + 2)])], ev.poDay)}</select></div>` : ''}
    </section>
    <section class="card stack"><span class="sh">${T('Fair schedule')}</span>
@@ -2804,7 +2834,7 @@ function gridHtml(ev, divId, ro){
     for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
     times.forEach(t => { g += `<div class="gtime gsticky num">${fTime(t)}</div>`;
       for (let c = 1; c <= C; c++){ const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`;
-        if (!m){ g += `<div class="gcell empty" data-cell="${key}"></div>`; continue; }
+        if (!m){ g += courtOpen(ev, t, 'Court ' + c) ? `<div class="gcell empty" data-cell="${key}"></div>` : `<div class="gcell empty closed" data-cell="${key}">${ro ? '' : T('Closed')}</div>`; continue; }
         const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
         const cls = ['gc', noRefM(m) ? 'noref' : '', played(m) ? 'done' : '', hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''].join(' ');
         g += `<div class="gcell" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : 'var(--tourney)'}">
@@ -2823,6 +2853,7 @@ function placeErrors(m, t, court){
   const plan = new Map([[m.id, t]]); if (other) plan.set(other.id, m.start);
   const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, errs = [];
   if (played(m)) errs.push(T('This match is already played.'));
+  if (!courtOpen(ev, t, court)) errs.push(T('{0} is closed at {1}.', cName(court), fTime(t)));
   if (other && played(other)) errs.push(T('{0} vs {1} is already played there; pick another cell.', tName(other.home), tName(other.away)));
   const ids = x => [x.home, x.away].filter(Boolean).concat([x.hs, x.as].filter(Boolean));
   [m, other].filter(Boolean).forEach(x => { const tt = when(x);
@@ -3248,6 +3279,7 @@ function onClick(e){
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
+    case 'byCourtTog': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day]; c.byCourt = a.checked ? Array.from({length: c.courts}, () => ({ start: c.start, end: c.end })) : undefined; if (!a.checked) delete c.byCourt; syncDays(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
@@ -3365,7 +3397,7 @@ document.addEventListener('change', e => {
   if (t.dataset.fmtc){ const [did, slot, part] = t.dataset.fmtc.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did), f = F(slot === 'pool' ? d.fmt : d.rfmt[slot]);
     const v = { kind: f.kind, n: f.n, to: f.pts, last: f.last }; v[part] = part === 'kind' ? t.value : +t.value; if (part === 'to' && f.last === f.pts) v.last = v.to;
     const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : d.rfmt[slot] = k; ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
-  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
+  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
 });
 /* A text/number field commits on blur; if that blur came from tapping a button, re-render after the tap so the tap is not lost. */
 const ptr = { down:false, pending:false };
@@ -3384,6 +3416,9 @@ function setField(t){
     if (f === 'regEnd' && v){ const [y, mo, d] = v.split('-').map(Number); ev.regEnd = new Date(y, mo - 1, d, 23, 59).getTime(); }
     if (f === 'online') ev.online = v === '1';
     if (f === 'listed') ev.listed = t.checked;
+  } else if (t.dataset.cwf){ const [i, k, f] = t.dataset.cwf.split(':'), c = ev.dayCfg[+i]; if (!c || !c.byCourt || !c.byCourt[+k] || !/^\d{1,2}:\d{2}$/.test(t.value)) return;
+    const w = c.byCourt[+k], old = w[f]; w[f] = t.value; if (w.start >= w.end){ w[f] = old; t.value = old; toast(T('The end must be after the start.')); return; }
+    syncDays(ev); structural();
   } else if (t.dataset.dayf){ const [i, f] = t.dataset.dayf.split(':'), c = ev.dayCfg[+i]; if (!c) return;
     if (f === 'courts') c.courts = clamp(+t.value || 1, 1, 20); else if (/^\d{1,2}:\d{2}$/.test(t.value)) c[f] = t.value;
     syncDays(ev); structural();
