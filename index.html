@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="10.8">
+<meta name="sideout-version" content="10.9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -547,6 +547,21 @@ body.holding .gcell{cursor:copy}
 .pteam.lifted{opacity:.35}
 .pghost{position:fixed;left:0;top:0;z-index:120;pointer-events:none;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:4px 8px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 body.pdrag{user-select:none;-webkit-user-select:none}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px}
+.prow .stp{display:inline-flex;align-items:center;gap:4px}
+.prow .stp button{min-width:34px;min-height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.prow .pval{min-width:24px;text-align:center;font-weight:700}
+.prow .seg{flex:none}
+.prow select{min-height:36px;flex:1;min-width:150px}
+.seqbox summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
+.seqlist{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.seqrow{display:flex;align-items:center;gap:4px;font-size:13px}
+.seqrow .btn{min-height:28px;padding:2px 6px}
+.seqrow .hint{display:block;font-size:11.5px}
+.small.good{color:var(--good)} .small.bad{color:var(--bad)}
+.seqbox .row select{width:72px!important;flex:none;min-height:34px}
+.seqbox .row{flex-wrap:nowrap}
 </style>
 </head>
 <body>
@@ -1473,10 +1488,35 @@ const FR = {
   "{0} replaces {1} (absent)": "{0} remplace {1} (absente)",
   "This team is absent": "Cette équipe est absente",
   "Its first match is now at {0}.": "Son premier match est maintenant à {0}.",
+  "Choose the pool formats that add up to your teams. Each pool has its own type and number of games. Drag a team (⠿) to move it.": "Choisis les formats de poules qui donnent ton nombre d’équipes. Chaque poule a son type et son nombre de matchs. Glisse une équipe (⠿) pour la déplacer.",
+  "Pool format": "Format des poules",
+  "One team fewer": "Une équipe de moins",
+  "One team more": "Une équipe de plus",
+  "Normal": "Normale",
+  "Cross pool": "Croisée",
+  "Games per team": "Matchs par équipe",
+  "All of the other half ({0} games)": "Toute l’autre moitié ({0} matchs)",
+  "Everyone ({0} games)": "Tout le monde ({0} matchs)",
+  "Remove this pool": "Retirer cette poule",
+  "Add a pool": "Ajouter une poule",
+  "{0} / {1} teams": "{0} / {1} équipes",
+  "{0} / {1} teams · {2} without a pool": "{0} / {1} équipes · {2} sans poule",
+  "{0} / {1} teams · {2} spots too many": "{0} / {1} équipes · {2} places de trop",
+  "1 game each": "1 match chacune",
+  "{0} games each": "{0} matchs chacune",
+  "Match sequence ({0})": "Séquence de matchs ({0})",
+  "custom": "modifiée",
+  "Add a match": "Ajouter un match",
+  "Back to the automatic sequence": "Revenir à la séquence automatique",
+  "Generated automatically. Change the order, remove or add matches: the schedule follows this order.": "Générée automatiquement. Change l’ordre, retire ou ajoute des matchs : l’horaire suit cet ordre.",
+  "Pick two different teams.": "Choisis deux équipes différentes.",
+  "These two teams already play each other in this pool.": "Ces deux équipes se rencontrent déjà dans cette poule.",
+  "Move up": "Monter",
+  "Move down": "Descendre",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '10.8', APP_DATE = '2026-12-01';
+const APP_VERSION = '10.9', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1819,16 +1859,34 @@ const stageLabel = m => { const ev = evById(m.ev), d = ev && ev.divs.length > 1 
 function mkMatch(o){ return Object.assign({ id: 'm' + uid(), sets: [], status: 'scheduled', log: [], live: null, ref: null, refSpec: null }, o); }
 function makePools(div){
   const teams = div.teams.slice(), n = teams.length; if (n < 2){ div.pools = []; return; }
-  let P = div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));   // pools come from the chosen pool size
-  P = clamp(P, 1, Math.floor(n / 2));
+  const plan = planOk(div) ? div.plan : null;
+  let P = plan ? plan.length : div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));   // pools come from the plan, else the pool size
+  if (!plan) P = clamp(P, 1, Math.floor(n / 2));
   div.pools = Array.from({length:P}, (_, i) => ({ id: LET[i], teams: [] }));
   if (div.drawMode === 'random'){ const R = rng(Date.now() % 1e9); for (let i = teams.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [teams[i], teams[j]] = [teams[j], teams[i]]; } }
   div.manual = false;
+  if (plan){ const capOf = k => +plan[k].size; let i = 0, r = 0;   // snake order, skipping full pools
+    while (i < teams.length){ const order = Array.from({length: P}, (_, k) => r % 2 ? P - 1 - k : k); let put = false;
+      for (const k of order){ if (i >= teams.length) break; if (div.pools[k].teams.length < capOf(k)){ div.pools[k].teams.push(teams[i++]); put = true; } } r++; if (!put) break; }
+    return; }
   teams.forEach((t, i) => { const r = Math.floor(i / P), k = r % 2 ? P - 1 - (i % P) : i % P; div.pools[k].teams.push(t); });
 }
 /* Pools are kept as drawn (or as moved by hand) while they still hold exactly the division's teams. */
-const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length) && d.pools.flatMap(p => p.teams).sort().join() === d.teams.slice().sort().join();
+const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length) && d.pools.flatMap(p => p.teams).sort().join() === d.teams.slice().sort().join()
+  && (!planOk(d) || (d.pools.length === d.plan.length && d.pools.every((p, i) => p.teams.length === +d.plan[i].size)));
 /* All pairs (round robin), or only the first k rounds so each team plays k games. */
+/* Pool plan: d.plan = [{ size, cross, games, seq }] one entry per pool (A, B, C…). cross: the two halves of the pool play each other
+   (seeds 1·4·5·8 against 2·3·6·7). games: 0 = everyone (or the whole other half). seq: a custom order of matches, by seed number in the pool. */
+const planOk = d => !!(d.plan && d.plan.length && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === d.teams.length);
+function poolSpec(d, p){ const sp = (d.plan || [])[d.pools.indexOf(p)] || {}; return { cross: !!sp.cross, games: sp.games ?? d.gamesPer ?? 0, seq: sp.seq || null }; }
+function halves(teams){ const A = [], B = []; teams.forEach((t, i) => (i % 4 === 0 || i % 4 === 3 ? A : B).push(t)); return [A, B]; }
+function crossPairs(teams, k){ const [A, B] = halves(teams), b = B.length, out = []; if (!A.length || !b) return out; const R = !k || k >= b ? b : k;
+  for (let r = 0; r < R; r++) for (let i = 0; i < A.length; i++) out.push([A[i], B[(i + r) % b]]);
+  return out.filter((x, i, l) => l.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i); }
+function autoPairs(d, p){ const s = poolSpec(d, p); return s.cross ? crossPairs(p.teams, s.games) : poolPairs(p.teams, s.games); }
+function poolMatches(d, p){ const s = poolSpec(d, p);
+  if (s.seq && s.seq.length){ const l = s.seq.map(([x, y]) => [p.teams[x - 1], p.teams[y - 1]]).filter(([a, b]) => a && b && a !== b); if (l.length) return l; }
+  return autoPairs(d, p); }
 function poolPairs(teams, k){
   const n = teams.length; if (!k || k >= n - 1) { const out = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([teams[i], teams[j]]); return out; }
   const out = [];
@@ -1882,11 +1940,11 @@ function improve(placed, slots, rules, cap, R, cur){
   const at = s => placed.filter(x => x.s === s);
   const fits = (m, s, list) => list.length < slots[s].courts && list.every(y => y.h !== m.h && y.h !== m.a && y.a !== m.h && y.a !== m.a) && list.filter(y => y.pk === m.pk).length < cap[m.pk];
   for (let it = 0; it < 4000 && cur > 0; it++){
-    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1) continue;
+    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord) continue;
     const there = at(s2), here = at(s1).filter(z => z !== x);
     let y = null;
     if (fits(x, s2, there)) x.s = s2;
-    else { y = there[Math.floor(R() * there.length)]; if (!y) continue; const rest = there.filter(z => z !== y);
+    else { y = there[Math.floor(R() * there.length)]; if (!y || y.ord) continue; const rest = there.filter(z => z !== y);
       if (!fits(x, s2, rest) || !fits(y, s1, here)) continue; x.s = s2; y.s = s1; }
     const v = violOf(placed, slots, rules);
     if (v <= cur) cur = v; else { x.s = s1; if (y) y.s = s2; }
@@ -1896,8 +1954,8 @@ function improve(placed, slots, rules, cap, R, cur){
 function poolPass(ev, divs, slots, R, fix){
   const rules = ev.rules, pend = [], cap = {}, ts = {}, teamPool = {};
   divs.forEach(d => d.pools.forEach(p => { const pk = d.id + '/' + p.id; cap[pk] = Math.max(1, Math.floor(p.teams.length / 3));
-    const gp = poolPairs(p.teams, d.gamesPer); p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
-    poolPairs(p.teams, d.gamesPer).forEach(([h, a]) => pend.push({ h, a, pool: p.id, div: d.id, pk })); }));
+    const gp = poolMatches(d, p), ord = !!poolSpec(d, p).seq; p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
+    gp.forEach(([h, a], si) => pend.push({ h, a, pool: p.id, div: d.id, pk, si, ord })); }));
   const placed = []; let s = 0;
   while (pend.length && s < slots.length){
     const sl = slots[s];
@@ -1906,6 +1964,7 @@ function poolPass(ev, divs, slots, R, fix){
     while (used < sl.courts){
       let best = null, bs = -Infinity;
       for (const x of pend){ if (playing.has(x.h) || playing.has(x.a) || (pu[x.pk] || 0) >= cap[x.pk]) continue;
+        if (x.ord && pend.some(y => y.pk === x.pk && y.si < x.si)) continue;
         let sc = R() * 6;
         for (const t of [x.h, x.a]){ const st = ts[t]; if (st.prun >= rules.maxPlay) sc -= 1000; if (st.act && st.brun >= rules.maxBreak) sc += 200; sc += st.brun * 8 + st.rem * 4; }
         if (sc > bs){ bs = sc; best = x; } }
@@ -1987,6 +2046,7 @@ function mkBracket(ev, div, stage, seeds){
    2. a team of the same pool that already played that day (present, and it gets one extra game);
    3. the team that was refereeing at that time (it was planned to be there);
    otherwise the match is cancelled. Referees are then refilled, and an unplayed bracket is redrawn in the same time slots. */
+function syncPlan(d){ if (!d.plan) return; d.plan.length = d.pools.length; d.pools.forEach((p, i) => { d.plan[i] = d.plan[i] || { size: 0, cross: false, games: 0 }; d.plan[i].size = p.teams.length; }); }
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
   const pool = div.pools.find(p => p.teams.includes(X)), mates = pool ? pool.teams.filter(t => t !== X) : [];
@@ -2018,7 +2078,9 @@ function absentTeam(ev, div, X){
   all().forEach(m => { if (m.ref === X && !played(m)) m.ref = null; });
   // the team leaves the division (its played results no longer count in the standings)
   div.teams = div.teams.filter(t => t !== X); if (pool) pool.teams = pool.teams.filter(t => t !== X);
-  if (pool && !pool.teams.length) div.pools = div.pools.filter(p => p !== pool);
+  if (pool && div.plan){ const pi = div.pools.indexOf(pool); if (div.plan[pi]) div.plan[pi].seq = null; }
+  if (pool && !pool.teams.length){ const pi = div.pools.indexOf(pool); div.pools = div.pools.filter(p => p !== pool); if (div.plan) div.plan.splice(pi, 1); }
+  syncPlan(div);
   // brackets: redrawn in the same slots if none of their matches is played yet
   const br = all().filter(m => m.div === div.id && m.stage !== 'pool');
   let bracket = 'kept';
@@ -2165,7 +2227,7 @@ function sweepInvites(){
 
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
-const DIV_KEYS = ['name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
+const DIV_KEYS = ['name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
 function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, poDay: ev.poDay, rules: ev.rules,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
@@ -2877,26 +2939,44 @@ function pFormat(ev){
    </div></details>`}`;
   return h;
 }
+/* Pool combinations that add up to n teams (one size, or two sizes 1–2 apart), most common first. */
+function planIdeas(n){ const out = [];
+  for (let s = 4; s <= 10; s++) if (n % s === 0 && n / s >= 1 && n / s <= 8) out.push([[n / s, s]]);
+  for (let s1 = 4; s1 <= 9; s1++) for (let s2 = s1 + 1; s2 <= Math.min(10, s1 + 2); s2++) for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); }
+  const score = c => c.length * 10 + Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - 5.5);
+  return out.sort((a, b) => score(a) - score(b)).slice(0, 6); }
+const ideaText = c => c.map(([k, s]) => k === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', k, s)).join(' + ');
 function pPools(ev){
-  let h = pageHead(T('Pools'), T('Choose how many teams per pool and how many games each team plays. Drag a team (⠿) to move it to another pool.'));
+  let h = pageHead(T('Pools'), T('Choose the pool formats that add up to your teams. Each pool has its own type and number of games. Drag a team (⠿) to move it.'));
   ev.divs.forEach(d => {
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
-    const sizes = d.pools.map(p => p.teams.length), size = d.poolCount > 0 && sizes.length ? Math.max(...sizes) : (d.poolSize || 4);
-    const groups = {}; sizes.forEach(s => groups[s] = (groups[s] || 0) + 1);
-    const summary = sizes.length ? T('{0} teams', d.teams.length) + ' → ' + Object.keys(groups).sort((a, b) => b - a).map(s => groups[s] === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', groups[s], s)).join(' + ') : '';
-    const maxG = Math.max(1, ...sizes.map(s => s - 1)), k = d.gamesPer || 0;
-    const warn = k ? d.pools.flatMap(p => { const n = p.teams.length; return k > n - 1 ? [T('Pool {0} ({1} teams): {2} games at most, everyone plays everyone.', p.id, n, n - 1)] : (n % 2 && k % 2 && k < n - 1) ? [T('Pool {0} ({1} teams): with an odd pool and an odd number of games, one team plays {2} games.', p.id, n, k - 1)] : []; }) : [];
-    h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', d.teams.length)}</span></div>
-     ${stp('div:' + d.id + ':poolSize', size, T('Teams per pool'), summary)}
+    const n = d.teams.length, plan = d.plan && d.plan.length ? d.plan : d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 }));
+    const tot = plan.reduce((a, x) => a + (+x.size || 0), 0), cur = plan.map(x => x.size).join(',');
+    h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
+    if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
+    const ideas = planIdeas(n);
+    h += `<span class="lbl">${T('Pool format')}</span>
+     ${ideas.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${ideas.map(c => { const sizes = c.flatMap(([k, s]) => Array(k).fill(s)); return `<button class="btn sm ${sizes.join(',') === cur ? 'primary' : ''}" data-act="planSet" data-d="${d.id}" data-v="${sizes.join(',')}">${ideaText(c)}</button>`; }).join('')}</div>` : ''}
+     <div class="plist">${plan.map((x, i) => { const sz = +x.size || 0, other = x.cross ? halves(Array(sz).fill(0))[1].length : sz - 1, maxG = Math.max(1, other);
+       return `<div class="prow"><span class="chip acc">${T('Pool {0}', LET[i])}</span>
+        <div class="stp"><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="-1" aria-label="${T('One team fewer')}">−</button><span class="num pval">${sz}</span><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="1" aria-label="${T('One team more')}">+</button></div>
+        <div class="seg"><button data-act="planType" data-d="${d.id}" data-i="${i}" data-v="0" aria-pressed="${!x.cross}">${T('Normal')}</button><button data-act="planType" data-d="${d.id}" data-i="${i}" data-v="1" aria-pressed="${!!x.cross}">${T('Cross pool')}</button></div>
+        <select data-planf="${d.id}:${i}" aria-label="${T('Games per team')}">${optsOf([[0, x.cross ? T('All of the other half ({0} games)', maxG) : T('Everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, k) => [k + 1, k === 0 ? T('1 game') : T('{0} games', k + 1)])], x.games && x.games < maxG ? x.games : 0)}</select>
+        ${plan.length > 1 ? `<button class="btn ghost sm" data-act="planRm" data-d="${d.id}" data-i="${i}" aria-label="${T('Remove this pool')}">✕</button>` : ''}</div>`; }).join('')}</div>
+     <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
      <div class="stack" style="gap:8px">
       <button class="rcard ${d.drawMode !== 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="snake"><span class="rdot"></span><span class="grow"><b>${T('Snake draft')}</b><span class="tm2">${T('Zig-zag by registration order (1→A, 2→B, 3→B, 4→A…) so every pool gets equal strength')}</span></span></button>
       <button class="rcard ${d.drawMode === 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="random"><span class="rdot"></span><span class="grow"><b>${T('Random draw')}</b><span class="tm2">${T('Teams are placed in pools at random')}</span></span></button>
      </div>
-     <div class="field"><label for="gp-${d.id}">${T('Games per team in its pool')}</label><select id="gp-${d.id}" data-divf="${d.id}:gamesPer">${optsOf([[0, T('Everyone plays everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, i) => i + 1).map(n => [n, (n === 1 ? T('1 game') : T('{0} games', n)) + ' · ' + T('against {0} of the {1} others', n, maxG)])], k && k < maxG ? k : 0)}</select>
-      ${warn.length ? `<span class="hint" style="color:var(--warn)">${warn.map(esc).join('<br>')}</span>` : ''}</div>
-     ${d.pools.length ? `<div class="pools">${d.pools.map(p => `<div class="pool" data-pool="${p.id}" data-div="${d.id}"><div class="row between"><span class="chip acc">${T('Pool {0}', p.id)}</span><span class="muted small">${T('{0} teams', p.teams.length)}</span></div>
-       ${p.teams.map((t, i) => `<div class="pteam"><button class="pgrip" data-pgrip="${t}" data-div="${d.id}" aria-label="${T('Move to another pool')}" title="${T('Move to another pool')}">⠿</button><span class="num muted">${d.teams.indexOf(t) + 1}</span><span class="grow">${tl(t)}</span></div>`).join('')}</div>`).join('')}</div>
-       <button class="btn sm" data-act="redraw" data-d="${d.id}">${T('Draw again')}</button>` : `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div>`}
+     ${d.pools.length ? `<div class="pools">${d.pools.map((p, pi) => { const sp = poolSpec(d, p), ms = poolMatches(d, p), pos = t => p.teams.indexOf(t) + 1, cnt = {}; ms.forEach(([a, b]) => { cnt[a] = (cnt[a] || 0) + 1; cnt[b] = (cnt[b] || 0) + 1; }); const g = [...new Set(p.teams.map(t => cnt[t] || 0))].sort((a, b) => a - b);
+       return `<div class="pool" data-pool="${p.id}" data-div="${d.id}"><div class="row between"><span class="chip acc">${T('Pool {0}', p.id)}${sp.cross ? ' · ' + T('Cross pool') : ''}</span><span class="muted small">${T('{0} teams', p.teams.length)} · ${g.length === 1 ? (g[0] === 1 ? T('1 game each') : T('{0} games each', g[0])) : T('{0} games each', g.join('–'))}</span></div>
+       ${p.teams.map(t => `<div class="pteam"><button class="pgrip" data-pgrip="${t}" data-div="${d.id}" aria-label="${T('Move to another pool')}" title="${T('Move to another pool')}">⠿</button><span class="num muted">${pos(t)}</span><span class="grow">${tl(t)}</span>${sp.cross ? `<span class="chip">${halves(p.teams)[0].includes(t) ? '1' : '2'}</span>` : ''}</div>`).join('')}
+       <details class="seqbox"><summary>${T('Match sequence ({0})', ms.length)}${sp.seq ? ' · ' + T('custom') : ''}</summary>
+        <div class="seqlist">${ms.map(([a, b], k) => `<div class="seqrow"><span class="num muted">${k + 1}</span><span class="grow"><b class="num">${pos(a)}</b> ${T('vs')} <b class="num">${pos(b)}</b> <span class="hint">${esc(tName(a))} · ${esc(tName(b))}</span></span><button class="btn ghost sm" data-act="seqMove" data-d="${d.id}" data-i="${pi}" data-k="${k}" data-v="-1" ${k ? '' : 'disabled'} aria-label="${T('Move up')}">↑</button><button class="btn ghost sm" data-act="seqMove" data-d="${d.id}" data-i="${pi}" data-k="${k}" data-v="1" ${k < ms.length - 1 ? '' : 'disabled'} aria-label="${T('Move down')}">↓</button><button class="btn ghost sm" data-act="seqRm" data-d="${d.id}" data-i="${pi}" data-k="${k}" aria-label="${T('Remove')}">✕</button></div>`).join('')}</div>
+        <div class="row" style="gap:6px;align-items:center"><select id="sq-a-${d.id}-${pi}" aria-label="${T('Team')}">${p.teams.map((t, k) => `<option value="${k + 1}">${k + 1}</option>`).join('')}</select><span class="muted">${T('vs')}</span><select id="sq-b-${d.id}-${pi}" aria-label="${T('Team')}">${p.teams.map((t, k) => `<option value="${k + 1}" ${k === 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select><button class="btn sm" data-act="seqAdd" data-d="${d.id}" data-i="${pi}">+ ${T('Add a match')}</button></div>
+        ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Change the order, remove or add matches: the schedule follows this order.')}</span>`}
+       </details></div>`; }).join('')}</div>
+       <button class="btn sm" data-act="redraw" data-d="${d.id}">${T('Draw again')}</button>` : ''}
     </section>`; });
   return h;
 }
@@ -3513,6 +3593,25 @@ function onClick(e){
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
+    case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i;
+      if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => ({ size: +x, cross: false, games: 0 }));
+      if (act === 'planSize') P[i].size = clamp((+P[i].size || 0) + Number(a.dataset.v), 2, 16);
+      if (act === 'planType'){ P[i].cross = a.dataset.v === '1'; P[i].games = 0; P[i].seq = null; }
+      if (act === 'planRm') P.splice(i, 1);
+      if (act === 'planAdd') P.push({ size: Math.max(2, d.teams.length - P.reduce((x, y) => x + (+y.size || 0), 0)) || 4, cross: false, games: 0 });
+      if (act !== 'planType') d.plan.forEach(x => x.seq = null);
+      if (planOk(d)) makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
+    case 'seqMove': case 'seqRm': case 'seqAdd': case 'seqReset': { const ev = OEV(), d = ODIV(), i = +a.dataset.i, p = d.pools[i], P = ensurePlan(d); if (!p || !P[i]) break;
+      if (act === 'seqReset') P[i].seq = null;
+      else { const pos = t => p.teams.indexOf(t) + 1, L = P[i].seq && P[i].seq.length ? P[i].seq.slice() : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]), k = +a.dataset.k;
+        if (act === 'seqMove'){ const j = k + Number(a.dataset.v); if (j >= 0 && j < L.length) [L[k], L[j]] = [L[j], L[k]]; }
+        if (act === 'seqRm') L.splice(k, 1);
+        if (act === 'seqAdd'){ const x = +$('#sq-a-' + d.id + '-' + i).value, y = +$('#sq-b-' + d.id + '-' + i).value;
+          if (x === y){ toast(T('Pick two different teams.')); break; }
+          if (L.some(([u, v]) => (u === x && v === y) || (u === y && v === x))) toast(T('These two teams already play each other in this pool.'));
+          L.push([x, y]); }
+        P[i].seq = L; }
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'pdCancel': pdEnd(); break;
     case 'gridFit': ui.gridFit = a.dataset.v === '1'; render(); break;
     case 'gscroll': { const sc = $('#gs-' + a.dataset.d), col = sc?.querySelector('.gh:not(.gsticky)'); if (sc) sc.scrollBy({ left: (+a.dataset.v) * ((col?.offsetWidth || 160) + 1), behavior:'smooth' }); break; }
@@ -3624,6 +3723,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.planf){ const [did, i] = t.dataset.planf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].games = +t.value || 0; P[+i].seq = null; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
   if (t.dataset.stpk){ const dv = (parseInt(t.value, 10) || 0) - (parseInt(t.defaultValue, 10) || 0); t.defaultValue = t.value; if (dv) stepField(t.dataset.stpk, dv, true); clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); return; }
@@ -3734,7 +3834,7 @@ function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city =
 function setLoc(l){ S.loc = l; close(); toast(T('Tournaments within {0} km of {1}', S.radius ?? 250, l.name)); render(); }
 
 function movePoolTeam(did, tid, pid){ const ev = OEV0(), d = ev && ev.divs.find(x => x.id === did); if (!d) return; const to = d.pools.find(p => p.id === pid); if (!to || to.teams.includes(tid)) return;
-  d.pools.forEach(p => p.teams = p.teams.filter(x => x !== tid)); to.teams.push(tid); d.manual = true;
+  d.pools.forEach(p => p.teams = p.teams.filter(x => x !== tid)); to.teams.push(tid); d.manual = true; syncPlan(d);
   if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('{0} moved to pool {1}', tName(tid), pid)); render(); }
 /* Pools: drag a team (⠿) onto another pool. A tap on ⠿ picks it up; then tap the pool. */
 const pd = { t:null, d:null, ghost:null, held:false, moved:false, x0:0, y0:0, over:null };
@@ -3756,6 +3856,8 @@ document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
     bar.innerHTML = `<div class="hb-row"><span class="grow"><b>${esc(tName(pd.t))}</b><br><span class="small">${T('Tap the pool where you want to put it.')}</span></span><button class="btn sm" data-act="pdCancel">${T('Cancel')}</button></div>`; document.body.appendChild(bar); return; }
   pdDrop(pdOver(e.clientX, e.clientY)); });
 document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+
+function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
 </script>
 </body>
