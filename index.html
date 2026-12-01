@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="8.3">
+<meta name="sideout-version" content="8.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -382,7 +382,8 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .appver{text-align:center;font-size:13px;color:var(--muted);margin:4px 0 0}
 .stpbox{display:inline-flex;align-items:baseline;gap:2px}
 .stpbox .unit{font-size:13px;color:var(--muted);margin-left:-8px;margin-right:6px}
-.stpin{border-radius:8px!important}
+.stpin{border-radius:8px!important;background:var(--surface)!important;border:1px solid var(--line)!important;height:32px!important;cursor:text}
+.stp .stpin{margin:0 2px}
 .stpin:focus{background:var(--surface)!important;box-shadow:0 0 0 2px var(--accent)}
 .field{position:relative}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
@@ -1092,10 +1093,11 @@ const FR = {
 'Version':'Version',
 'Venue name or address':'Nom du lieu ou adresse',
 'Address saved':'Adresse enregistrée',
+'Automatic for {0} teams':'Automatique pour {0} équipes',
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '8.3', APP_DATE = '2026-12-01';
+const APP_VERSION = '8.4', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1913,7 +1915,7 @@ function teamsHtml(ev){
   let h = '';
   ev.divs.forEach(d => { const paid = d.teams.filter(t => team(t).paid).length, tests = d.teams.concat(d.wait).filter(t => team(t).test).length;
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${d.teams.length}/${d.max} · ${T('{0} paid', paid)}</span></div>
-     <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ${d.max <= Math.max(2, d.teams.length) ? 'disabled' : ''}>−</button><b class="num">${d.max}</b><button class="btn sm" data-act="max" data-d="${d.id}" data-v="1" aria-label="${T('One more spot')}">+</button></div>
+     <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ${d.max <= Math.max(2, d.teams.length) ? 'disabled' : ''}>−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="div:${d.id}:max" value="${d.max}" aria-label="${T('Spots')}"><button class="btn sm" data-act="max" data-d="${d.id}" data-v="1" aria-label="${T('One more spot')}">+</button></div>
      <div class="card stack" style="background:var(--soft)"><b>${T('Fictitious teams for testing')}</b>
       <div class="row" style="align-items:flex-end">
        <div class="field" style="width:110px"><label for="gt-n-${d.id}">${T('Teams')}</label>${numIn('gt-n-' + d.id, '', Math.max(0, d.max - d.teams.length), 1, 64)}</div>
@@ -2327,7 +2329,7 @@ function pPools(ev){
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
     const autoP = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4)));
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', d.teams.length)}</span></div>
-     ${stp('div:' + d.id + ':poolCount', d.poolCount || T('Auto ({0})', autoP), T('Number of pools'))}
+     ${stp('div:' + d.id + ':poolCount', d.poolCount || autoP, T('Number of pools'), d.poolCount ? '' : T('Automatic for {0} teams', d.teams.length))}
      <div class="stack" style="gap:8px">
       <button class="rcard ${d.drawMode !== 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="snake"><span class="rdot"></span><span class="grow"><b>${T('Snake draft')}</b><span class="tm2">${T('Zig-zag by registration order (1→A, 2→B, 3→B, 4→A…) so every pool gets equal strength')}</span></span></button>
       <button class="rcard ${d.drawMode === 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="random"><span class="rdot"></span><span class="grow"><b>${T('Random draw')}</b><span class="tm2">${T('Teams are placed in pools at random')}</span></span></button>
@@ -2347,7 +2349,7 @@ function pSchedule(ev){
     ${ev.dayCfg.map((c, i) => `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">${fDate(dayTs(ev, i))}</div></div>
       <div class="field"><label for="dc-s-${i}">${T('Start')}</label><input type="time" id="dc-s-${i}" data-dayf="${i}:start" value="${c.start}"></div>
       <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>
-      <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><b class="num">${c.courts}</b><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>`).join('')}
+      <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="day:${i}:courts" value="${c.courts}" aria-label="${T('Courts')}"><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>`).join('')}
     ${ev.days > 1 ? `<div class="field"><label for="ef-po">${T('Playoffs start')}</label><select id="ef-po" data-evf="poDay">${optsOf([[0, T('Right after pool play')], ...Array.from({length: ev.days - 1}, (_, i) => [i + 1, T('Morning of day {0}', i + 2)])], ev.poDay)}</select></div>` : ''}
    </section>
    <section class="card stack"><span class="sh">${T('Fair schedule')}</span>
