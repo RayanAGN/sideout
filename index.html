@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.0">
+<meta name="sideout-version" content="14.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1831,10 +1831,14 @@ const FR = {
   "Too many attempts. Wait a minute, then try again.": "Trop d’essais. Attends une minute, puis réessaie.",
   "This code is not valid or has expired. Ask for a new one.": "Ce code n’est pas valide ou a expiré. Demande un nouveau code.",
   "Something went wrong. Try again.": "Une erreur est survenue. Réessaie.",
+  "Coming soon in real mode: ask the organizer to give you the spot.": "Bientôt en mode réel : demande à l’organisateur de te donner la place.",
+  "This team name is already taken in this tournament.": "Ce nom d’équipe est déjà pris dans ce tournoi.",
+  "You are already on a team in this tournament.": "Tu fais déjà partie d’une équipe dans ce tournoi.",
+  "Registration is closed for this tournament.": "Les inscriptions sont fermées pour ce tournoi.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.0', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.1', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3159,7 +3163,7 @@ function playerResults(q){
   if (!isMail && /[a-zà-ÿ]/i.test(q)) h += `<span class="lbl rg-lbl">${T('Not in the list?')}</span><button class="pr guest" data-act="addGuest"><span class="grow">${T('Create the guest {0}', `<b>${esc(q.trim())}</b>`)}<span class="hint" style="display:block">${T('No email needed. The organizer sees it as a guest.')}</span></span><span class="btn sm">+ ${T('Guest')}</span></button>`;
   return h || `<span class="hint">${T('No player found.')}</span>`;
 }
-document.addEventListener('input', e => { if (e.target.id !== 'rg-q') return; ui.rgAll = false; const box = $('#rg-res'); if (box) box.innerHTML = playerResults(e.target.value); });
+document.addEventListener('input', e => { if (e.target.id !== 'rg-q') return; ui.rgAll = false; searchProfiles(e.target.value); const box = $('#rg-res'); if (box) box.innerHTML = playerResults(e.target.value); });
 
 /* ============ v7 interface: one app, the tournament list is the first page ============ */
 const MOF = { en:['January','February','March','April','May','June','July','August','September','October','November','December'], fr:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'] };
@@ -4097,20 +4101,25 @@ async function cloudPull(){
 function mergeRow(r){
   const C = cloud(), local = C.ver[r.id];
   if (local && local >= r.version) return;
-  if (C.dirty && C.dirty[r.id]) return; /* our own change is on its way; a real conflict is handled when it lands */
-  const d = r.data || {}; if (!d.ev) return;
+  let d = r.data || {}; if (!d.ev) return;
+  /* changes made here and not sent yet (or on their way) are kept: rebase them on top of the newer server version */
+  const mine = S.events.find(x => x.id === r.id), pend = mine && isAdmin(mine.org) && C.hash[r.id] ? canon(packEvent(mine)) : null, rebase = pend && pend !== C.hash[r.id];
+  if (rebase) d = merge3(JSON.parse(C.hash[r.id]), JSON.parse(pend), d);
   const i = S.events.findIndex(x => x.id === r.id); if (i >= 0) S.events[i] = d.ev; else S.events.push(d.ev);
   S.matches = S.matches.filter(m => m.ev !== r.id).concat(d.matches || []);
   Object.assign(S.teams, d.teams || {});
   Object.entries(d.users || {}).forEach(([id, u]) => { if (!S.users[id] || id !== S.me) S.users[id] = Object.assign({}, S.users[id] || {}, u); });
   S.ann = S.ann.filter(x => x.ev !== r.id).concat(d.ann || []);
   if (!S.orgs.find(o => o.id === r.org_id)) S.orgs.push({ id: r.org_id, name: '', admins: [] });
-  C.ver[r.id] = r.version; C.hash[r.id] = JSON.stringify(packEvent(d.ev));
+  C.ver[r.id] = r.version; C.hash[r.id] = canon(rebase ? r.data : packEvent(d.ev));
+  if (rebase) cloudQueue();
 }
 function dropEvent(id){ S.events = S.events.filter(e => e.id !== id); S.matches = S.matches.filter(m => m.ev !== id); S.ann = S.ann.filter(a => a.ev !== id); delete cloud().ver[id]; delete cloud().hash[id]; }
 
 /* ---- write ---- */
 const orgSig = o => JSON.stringify([o.name, o.email || '']);
+/* key-order independent JSON (the database stores objects with its own key order) */
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, key) => (o[key] = v[key], o), {}) : v);
 function packEvent(ev){
   const tids = [...new Set(ev.divs.flatMap(d => d.teams.concat(d.wait || [])))], teams = {}, users = {};
   tids.forEach(t => { if (S.teams[t]) teams[t] = S.teams[t]; });
@@ -4127,17 +4136,22 @@ async function cloudPush(){
     C.orgHash[o.id] = orgSig(o);
   }
   for (const ev of S.events.filter(e => isAdmin(e.org))){
-    const body = packEvent(ev), h = JSON.stringify(body); if (C.hash[ev.id] === h) continue;
+    const body = packEvent(ev), h = canon(body); if (C.hash[ev.id] === h) continue;
     C.dirty[ev.id] = true;
     let r;
     if (!C.ver[ev.id]) r = await sbc.from('events').insert({ id: ev.id, org_id: ev.org, listed: ev.listed !== false, data: body }).select('version').maybeSingle();
     else r = await sbc.from('events').update({ data: body, listed: ev.listed !== false }).eq('id', ev.id).eq('version', C.ver[ev.id]).select('version').maybeSingle();
     if (r.error && r.error.code === '23505'){ r = { data: null }; } /* created meanwhile on another phone */
     if (r.error){ console.warn('event', r.error); C.dirty[ev.id] = false; toast(T('Could not save to the Sideout server. Your changes are kept on this phone.')); return; }
-    if (!r.data){ /* someone saved a newer version first: show theirs */
-      C.dirty[ev.id] = false; delete C.hash[ev.id]; const f = await sbc.from('events').select('id,org_id,listed,data,version').eq('id', ev.id).maybeSingle();
-      if (f.data){ C.ver[ev.id] = 0; mergeRow(f.data); applyRemote(); toast(T('This tournament was changed on another device. The latest version is shown; redo your last change if needed.')); }
-      return; }
+    if (!r.data){ /* someone saved first (another phone, or a player's registration or score): combine both changes, then save again */
+      const f = await sbc.from('events').select('id,org_id,listed,data,version').eq('id', ev.id).maybeSingle();
+      if (!f.data){ C.dirty[ev.id] = false; return; }
+      const base = C.hash[ev.id] ? JSON.parse(C.hash[ev.id]) : f.data.data, merged = merge3(base, body, f.data.data), mh = canon(merged);
+      const r2 = await sbc.from('events').update({ data: merged, listed: merged.ev.listed !== false }).eq('id', ev.id).eq('version', f.data.version).select('version').maybeSingle();
+      C.dirty[ev.id] = false; C.ver[ev.id] = 0;
+      if (r2.data){ mergeRow({ id: ev.id, org_id: ev.org, listed: merged.ev.listed !== false, data: merged, version: r2.data.version }); C.hash[ev.id] = mh; applyRemote(); }
+      else { mergeRow(f.data); applyRemote(); toast(T('This tournament was changed on another device. The latest version is shown; redo your last change if needed.')); }
+      continue; }
     C.ver[ev.id] = r.data.version; C.hash[ev.id] = h; C.dirty[ev.id] = false;
   }
   save0();
@@ -4153,21 +4167,84 @@ async function liveVerify(email, code){
   const c = await loadSb(); const { data, error } = await c.auth.verifyOtp({ email, token: code, type: 'email' });
   if (error) throw error; return data.user;
 }
-async function liveSignedIn(user){ const named = await cloudUser(user); await cloudPull(); save0(); return named; }
+async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); save0(); return named; }
 async function liveSignOut(){ try { await sbc?.auth.signOut(); } catch(e){} }
 
 /* Actions that write into someone else's tournament wait for step 2 in real mode (registrations and scores by players). */
-const LIVE_LATER = ['register', 'takeSpot', 'score', 'confirm', 'dispute', 'editTeam'];
+const LIVE_LATER = ['takeSpot'];
 function liveBlocked(a){
   if (!LIVE || !LIVE_LATER.includes(a.dataset.act)) return false;
   const id = a.dataset.id || a.dataset.ev, m = S.matches.find(x => x.id === id), ev = m ? evById(m.ev) : evById(id) || (a.dataset.t && S.events.find(e => e.divs.some(d => d.teams.concat(d.wait).includes(a.dataset.t))));
   if (ev && isAdmin(ev.org)) return false;
-  toast(T('Coming soon in real mode: for now, the organizer enters registrations and scores.')); return true;
+  toast(T('Coming soon in real mode: ask the organizer to give you the spot.')); return true;
 }
 function dataCard(){
   return `<section class="card stack"><h2>${T('Data')}</h2>
    <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button></div>
    <span class="hint">${LIVE ? T('Real tournaments, shared between every phone. Sign in with your email to organize.') : T('Fictional tournaments to try the app. Nothing is shared.')}</span></section>`;
+}
+
+/* ---- players write through server functions (they never write the whole tournament) ---- */
+const isUuid = x => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(x || '');
+const MATCH_ACTS = ['submitScore', 'confirm', 'doDispute', 'forfeit'], MATCH_KEYS = ['sets', 'status', 'postedAt', 'postedBy', 'postedTeam', 'live', 'disputed', 'log', 'forfeit'];
+const clone = x => JSON.parse(JSON.stringify(x));
+/* Called before a click is handled: remember the state, let the app apply the change locally, then send it. */
+function liveHook(act, a){
+  if (!LIVE || !sbc || isGuest()) return;
+  if (MATCH_ACTS.includes(act)){ const mid = a.dataset.id || ui.draft?.id, m = S.matches.find(x => x.id === mid); if (!m || isAdmin(evById(m.ev)?.org)) return;
+    const snap = clone(m); setTimeout(() => liveMatchSend(mid, snap), 0); }
+  if (act === 'submitReg' && ui.reg){ const R = ui.reg, ev = evById(R.ev); if (!ev || isAdmin(ev.org)) return;
+    const before = new Set(Object.keys(S.teams)), editSnap = R.edit ? clone(S.teams[R.edit]) : null; setTimeout(() => liveRegSend(R, ev, before, editSnap), 0); }
+}
+function rpcErr(err){ const m = String(err?.message || '');
+  return /taken/.test(m) ? T('This team name is already taken in this tournament.') : /already/.test(m) ? T('You are already on a team in this tournament.') : /closed/.test(m) ? T('Registration is closed for this tournament.')
+    : /not your|confirm|status|forfeit|posted/.test(m) ? T('Only the two teams, the referee team or the organizer can enter this score.') : liveErr(err); }
+async function liveMatchSend(mid, snap){
+  const m = S.matches.find(x => x.id === mid); if (!m) return; const patch = {};
+  MATCH_KEYS.forEach(k => { if (JSON.stringify(m[k] ?? null) !== JSON.stringify(snap[k] ?? null)) patch[k] = m[k] ?? null; });
+  if (!Object.keys(patch).length) return;
+  const { error } = await sbc.rpc('match_update', { p_event: m.ev, p_match: mid, p_patch: patch });
+  if (error){ Object.keys(snap).forEach(k => { m[k] = snap[k]; }); MATCH_KEYS.forEach(k => { if (!(k in snap)) delete m[k]; }); save0(); render(); toast(rpcErr(error)); }
+}
+let liveT = null;
+function liveScorePush(m){ clearTimeout(liveT); liveT = setTimeout(() => sbc.rpc('match_update', { p_event: m.ev, p_match: m.id, p_patch: { live: m.live } }).then(r => { if (r.error) console.warn('live', r.error); }), 400); }
+function regPayload(players){ const users = {}, invites = [];
+  players.filter(p => p !== S.me).forEach(p => { const u = S.users[p] || {}; users[p] = { first: u.first || '', last: u.last || '', name: u.name || '', guest: !isUuid(p) && !u.email ? true : undefined, invite: !isUuid(p) ? true : undefined };
+    if (!isUuid(p) && u.email) invites.push({ id: p, email: u.email }); });
+  return { users, invites }; }
+async function liveRegSend(R, ev, before, editSnap){
+  if (editSnap){ const t = S.teams[editSnap.id], { users, invites } = regPayload(t.players);
+    const { error } = await sbc.rpc('edit_roster', { p_event: ev.id, p_team: t.id, p_name: t.name, p_players: t.players, p_users: users, p_invites: invites });
+    if (error){ S.teams[editSnap.id] = editSnap; save0(); render(); toast(rpcErr(error)); } return; }
+  const tid = Object.keys(S.teams).find(k => !before.has(k)); if (!tid) return; const t = S.teams[tid], { users, invites } = regPayload(t.players);
+  const { error } = await sbc.rpc('register_team', { p_event: ev.id, p_div: t.div, p_team: { id: t.id, name: t.name, players: t.players }, p_users: users, p_invites: invites });
+  if (error){ ev.divs.forEach(d => { d.teams = d.teams.filter(x => x !== tid); d.wait = d.wait.filter(x => x !== tid); }); delete S.teams[tid]; save0(); render(); toast(rpcErr(error)); }
+}
+/* Player search: other people with a Sideout account (names only). */
+let profT = null;
+function searchProfiles(q){ if (!LIVE || !sbc || isGuest()) return; clearTimeout(profT); const n = q.trim().replace(/[%,()]/g, ''); if (n.length < 2) return;
+  profT = setTimeout(async () => { const { data } = await sbc.from('profiles').select('id,first,last,name').ilike('name', '%' + n + '%').limit(12);
+    (data || []).forEach(p => { if (!S.users[p.id]) S.users[p.id] = { id: p.id, first: p.first, last: p.last, name: p.name, email: '', level: '', gender: '' }; });
+    const box = $('#rg-res'), inp = $('#rg-q'); if (box && inp && inp.value.trim().replace(/[%,()]/g, '') === n) box.innerHTML = playerResults(inp.value); }, 250); }
+
+/* Three-way merge of a tournament: keep every change made since the common base on either side.
+   Objects merge key by key, lists of things with an id (divisions, matches) merge item by item, lists of names (team ids)
+   merge as sets. When both sides changed the same value, the server's version wins. */
+function merge3(b, l, r){
+  const same = (x, y) => canon(x) === canon(y);
+  if (same(l, b)) return r; if (same(r, b)) return l; if (same(l, r)) return r;
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (isObj(l) && isObj(r)){ const bo = isObj(b) ? b : {}, out = {};
+    new Set([...Object.keys(l), ...Object.keys(r), ...Object.keys(bo)]).forEach(k => { const v = merge3(bo[k], l[k], r[k]); if (v !== undefined) out[k] = v; }); return out; }
+  if (Array.isArray(l) && Array.isArray(r)){ const ba = Array.isArray(b) ? b : [];
+    if ([...l, ...r].every(x => x && typeof x === 'object' && x.id != null)){
+      const byId = a => new Map(a.map(x => [x.id, x])), B = byId(ba), L = byId(l), R = byId(r), out = [];
+      r.forEach(x => { if (B.has(x.id) && !L.has(x.id)) return; out.push(L.has(x.id) ? merge3(B.get(x.id), L.get(x.id), x) : x); });
+      l.forEach(x => { if (!R.has(x.id) && !B.has(x.id)) out.push(x); }); return out; }
+    if ([...l, ...r].every(x => typeof x === 'string' || typeof x === 'number')){
+      const gone = new Set(ba.filter(x => !l.includes(x))), out = r.filter(x => !gone.has(x)); l.forEach(x => { if (!ba.includes(x) && !out.includes(x)) out.push(x); }); return out; }
+  }
+  return r;
 }
 
 /* ============ Calendar (.ics) ============ */
@@ -4236,6 +4313,7 @@ function onClick(e){
   if (act === 'install'){ doInstall(); return; }
   if (act === 'installLater'){ S.instLater = Date.now(); save(); hideInstallBar(); toast(T('You can install it any time from your profile.')); return; }
   if (needAccount(a)) return;
+  liveHook(act, a);
   const m = id ? S.matches.find(x => x.id === id) : null;
   const OEV = () => evById(ui.orgEv), ODIV = () => OEV().divs.find(x => x.id === a.dataset.d);
   switch (act){
@@ -4538,7 +4616,7 @@ function stepField(k, dv, exact){
 }
 /* While a match is being played, the score typed in the sheet is the live score everyone sees. */
 function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m) || m.start > Date.now()) return;
-  const sets = ui.draft.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]) || 0, Number(s[1]) || 0]); if (!sets.length) return; m.live = sets; save(); }
+  const sets = ui.draft.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]) || 0, Number(s[1]) || 0]); if (!sets.length) return; m.live = sets; save(); if (LIVE && sbc && !isGuest() && !isAdmin(evById(m.ev)?.org)) liveScorePush(m); }
 function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0, 1].forEach(k => { const el = $('#s' + i + k); if (el) s[k] = el.value === '' ? '' : Number(el.value); })); }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
