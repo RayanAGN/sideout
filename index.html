@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.1">
+<meta name="sideout-version" content="14.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1835,10 +1835,25 @@ const FR = {
   "This team name is already taken in this tournament.": "Ce nom d’équipe est déjà pris dans ce tournoi.",
   "You are already on a team in this tournament.": "Tu fais déjà partie d’une équipe dans ce tournoi.",
   "Registration is closed for this tournament.": "Les inscriptions sont fermées pour ce tournoi.",
+  "Your match starts at {0} · {1}: {2} vs {3}.": "Ton match commence à {0} · {1} : {2} c. {3}.",
+  "You referee at {0} · {1}: {2} vs {3}.": "Tu arbitres à {0} · {1} : {2} c. {3}.",
+  "On iPhone, install Sideout on your home screen first, then turn notifications on.": "Sur iPhone, installe d’abord Sideout sur ton écran d’accueil, puis active les notifications.",
+  "This browser cannot receive notifications.": "Ce navigateur ne peut pas recevoir de notifications.",
+  "Notifications are blocked. Allow them in your phone settings for this site.": "Les notifications sont bloquées. Autorise-les pour ce site dans les réglages de ton téléphone.",
+  "Notifications are on for this phone.": "Les notifications sont activées sur ce téléphone.",
+  "Notifications are off for this phone.": "Les notifications sont désactivées sur ce téléphone.",
+  "Could not turn notifications on. Try again.": "Impossible d’activer les notifications. Réessaie.",
+  "Notifications on this phone": "Notifications sur ce téléphone",
+  "When the pools are out, 15 minutes before your matches and when you referee.": "Quand les poules sont publiées, 15 minutes avant tes matchs et quand tu arbitres.",
+  "On": "Activées",
+  "Turn off": "Désactiver",
+  "Turn on notifications": "Activer les notifications",
+  "On iPhone, install Sideout on your home screen first.": "Sur iPhone, installe d’abord Sideout sur ton écran d’accueil.",
+  "Get a notification when the schedule is out, 15 minutes before your matches and when you referee?": "Recevoir une notification quand l’horaire sort, 15 minutes avant tes matchs et quand tu arbitres ?",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.2', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1977,8 +1992,8 @@ function fakeSets(R, fk, sa, sb){ const f = F(fk), pa = .5 + (sa - sb) * .45, se
     sets.push(homeWins ? [w, l] : [l, w]); homeWins ? h++ : a++;
     if (f.bestOf && Math.max(h, a) === Math.ceil(f.bestOf / 2)) break; }
   return sets; }
-function note(to, k, a, go, atTs, mid){ S.notes.unshift({ id: uid(), to, k, a: a || [], go: go || '', at: atTs || Date.now(), read: false, mid: mid || null }); }
-const readMatchNotes = m => S.notes.forEach(n => { if (n.mid === m.id) n.read = true; });
+function note(to, k, a, go, atTs, mid){ if (typeof LIVE !== 'undefined' && LIVE){ cloudNote(to, k, a, go, mid); return; } S.notes.unshift({ id: uid(), to, k, a: a || [], go: go || '', at: atTs || Date.now(), read: false, mid: mid || null }); }
+const readMatchNotes = m => { S.notes.forEach(n => { if (n.mid === m.id) n.read = true; }); if (typeof LIVE !== 'undefined' && LIVE) cloudReadMatch(m.id); };
 const noteText = n => n.k ? (FR[n.k] ? T(n.k, ...(n.a || [])) : legacyText(T(n.k, ...(n.a || [])))) : legacyText(n.text || '');
 /* Notifications saved as plain English text by older versions: find the sentence pattern and show it translated. */
 let LEGACY_RX = null;
@@ -3146,7 +3161,7 @@ function calModal(){ const n = myMatches().length;
    <button class="btn" data-act="copyIcs">${T('Copy calendar text')}</button>`); }
 function notesModal(){ const ns = S.notes.filter(n => n.to === S.me || n.to === '*');
   modal(`${head(T('Notifications'))}<div class="list">${ns.map(n => `<button class="mrow" style="grid-template-columns:10px 1fr;${n.read ? '' : 'font-weight:600'}" data-act="openNote" data-id="${n.id}"><span class="sdot ${n.read ? 'idle' : 'bad'}" style="width:8px;height:8px"></span><div class="teams"><span style="white-space:normal">${esc(noteText(n))}</span><span class="ct">${fDay(n.at)} ${fTime(n.at)}</span></div></button>`).join('') || `<div class="empty">${T('Nothing new.')}</div>`}</div>`);
-  ns.forEach(n => n.read = true); save(); }
+  ns.forEach(n => n.read = true); save(); if (LIVE) cloudReadAll(); }
 function tbModal(divId){ const ev = evById(ui.id) || evById(ui.orgEv), d = ev?.divs.find(x => x.id === divId), tb = d?.tb || DEF_TB;
   modal(`${head(T('How ties are broken'))}${d ? `<span class="muted small">${esc(d.name)}</span>` : ''}<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${tb.map(k => `<li><b>${T(TBN[k])}</b></li>`).join('')}<li>${T('Coin toss')}</li></ol>`); }
 
@@ -3385,6 +3400,7 @@ function vMe(){
    ${isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    ${installCard()}
+   ${pushCard()}
    ${dataCard()}
    ${LIVE ? '' : `<section class="card stack"><h2>${T('Demo: switch person')}</h2><span class="hint">${T('To present the app, pick who you are. Each person can register one team per tournament.')}</span>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
@@ -4060,6 +4076,7 @@ async function cloudStart(){
   await cloudPull(); cloudReady = true; render();
   c.channel('events-live').on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, p => {
     if (p.eventType === 'DELETE'){ if (p.old?.id) dropEvent(p.old.id); } else if (p.new?.data) mergeRow(p.new); applyRemote(); }).subscribe();
+  listenNotes();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudPull().then(applyRemote); });
   setInterval(() => { if (!document.hidden) cloudPull().then(applyRemote); }, 60000);
 }
@@ -4091,6 +4108,7 @@ async function cloudPull(){
     (o.data || []).forEach(r => { let org = S.orgs.find(x => x.id === r.id); if (!org){ org = { id: r.id, admins: [] }; S.orgs.push(org); }
       Object.assign(org, { name: r.name, email: r.email || '' }); org.admins = mine.has(r.id) ? [...new Set([...(org.admins || []).filter(x => x === S.me), S.me])] : (org.admins || []).filter(x => x !== S.me);
       cloud().orgHash[r.id] = orgSig(org); });
+    if (!isGuest()) await pullNotes();
     const seen = new Set((e.data || []).map(r => r.id));
     (e.data || []).forEach(mergeRow);
     /* a tournament that vanished from the list was deleted or unpublished elsewhere; our own ones are only removed by a real delete */
@@ -4167,8 +4185,8 @@ async function liveVerify(email, code){
   const c = await loadSb(); const { data, error } = await c.auth.verifyOtp({ email, token: code, type: 'email' });
   if (error) throw error; return data.user;
 }
-async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); save0(); return named; }
-async function liveSignOut(){ try { await sbc?.auth.signOut(); } catch(e){} }
+async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); listenNotes(); save0(); return named; }
+async function liveSignOut(){ try { if (notesCh){ sbc.removeChannel(notesCh); notesCh = null; } S.notes = []; await sbc?.auth.signOut(); } catch(e){} }
 
 /* Actions that write into someone else's tournament wait for step 2 in real mode (registrations and scores by players). */
 const LIVE_LATER = ['takeSpot'];
@@ -4218,7 +4236,8 @@ async function liveRegSend(R, ev, before, editSnap){
     if (error){ S.teams[editSnap.id] = editSnap; save0(); render(); toast(rpcErr(error)); } return; }
   const tid = Object.keys(S.teams).find(k => !before.has(k)); if (!tid) return; const t = S.teams[tid], { users, invites } = regPayload(t.players);
   const { error } = await sbc.rpc('register_team', { p_event: ev.id, p_div: t.div, p_team: { id: t.id, name: t.name, players: t.players }, p_users: users, p_invites: invites });
-  if (error){ ev.divs.forEach(d => { d.teams = d.teams.filter(x => x !== tid); d.wait = d.wait.filter(x => x !== tid); }); delete S.teams[tid]; save0(); render(); toast(rpcErr(error)); }
+  if (error){ ev.divs.forEach(d => { d.teams = d.teams.filter(x => x !== tid); d.wait = d.wait.filter(x => x !== tid); }); delete S.teams[tid]; save0(); render(); toast(rpcErr(error)); return; }
+  setTimeout(offerPush, 1200);
 }
 /* Player search: other people with a Sideout account (names only). */
 let profT = null;
@@ -4246,6 +4265,58 @@ function merge3(b, l, r){
   }
   return r;
 }
+
+/* ---- notifications: in the app (bell) and on the phone (push) ---- */
+const noteRow = r => ({ id: 'n' + r.id, sid: r.id, to: S.me, k: r.k, a: r.a || [], go: r.go || '', at: Date.parse(r.created_at), read: r.read, mid: r.mid || null });
+async function pullNotes(){ const { data } = await sbc.from('notifications').select('id,k,a,go,mid,read,created_at').order('created_at', { ascending: false }).limit(60); if (data) S.notes = data.map(noteRow); }
+let notesCh = null;
+function listenNotes(){ if (notesCh || isGuest()) return;
+  notesCh = sbc.channel('notes-' + S.me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me }, p => {
+    if (!S.notes.some(n => n.sid === p.new.id)){ S.notes.unshift(noteRow(p.new)); applyRemote(); } }).subscribe(); }
+function cloudReadAll(){ if (sbc && !isGuest()) sbc.from('notifications').update({ read: true }).eq('user_id', S.me).eq('read', false).then(() => {}); }
+function cloudReadMatch(mid){ if (sbc && !isGuest()) sbc.from('notifications').update({ read: true }).eq('user_id', S.me).eq('mid', mid).then(() => {}); }
+/* Notes for other people are grouped (same message to many people = one call) and sent through the server. */
+let noteQ = [], noteT = null;
+function cloudNote(to, k, a, go, mid){
+  if (!sbc || isGuest() || !isUuid(to)) return;
+  const m = mid && S.matches.find(x => x.id === mid), ev = (go || '').startsWith('#ev-') ? go.slice(4) : m ? m.ev : (ui.orgEv || ui.id);
+  if (!ev) return;
+  noteQ.push({ to, k, a: a || [], go: go || '', mid: mid || null, ev }); clearTimeout(noteT); noteT = setTimeout(flushNotes, 300); }
+function flushNotes(){ const groups = {};
+  noteQ.forEach(n => { const key = JSON.stringify([n.ev, n.k, n.a, n.go, n.mid]); (groups[key] = groups[key] || { ...n, to: [] }).to.push(n.to); }); noteQ = [];
+  Object.values(groups).forEach(g => sbc.functions.invoke('notify', { body: { op: 'send', event: g.ev, to: [...new Set(g.to)], k: g.k, a: g.a, go: g.go, mid: g.mid, text: T(g.k, ...g.a) } }).then(r => { if (r.error) console.warn('notify', r.error); })); }
+
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushState = () => !pushOk() ? (isIOS() && !isStandalone() ? 'install' : 'unsupported') : Notification.permission === 'denied' ? 'denied' : (S.pushOn || {})[S.me] && Notification.permission === 'granted' ? 'on' : 'off';
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function enablePush(){
+  const st = pushState(); if (st === 'install'){ installHelp(); toast(T('On iPhone, install Sideout on your home screen first, then turn notifications on.')); return; }
+  if (st === 'unsupported'){ toast(T('This browser cannot receive notifications.')); return; }
+  try {
+    if (await Notification.requestPermission() !== 'granted'){ toast(T('Notifications are blocked. Allow them in your phone settings for this site.')); render(); return; }
+    const { data, error } = await sbc.functions.invoke('notify', { body: { op: 'vapid' } }); if (error || !data?.key) throw error || new Error('key');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.key) });
+    const { error: e2 } = await sbc.from('push_subs').upsert({ endpoint: sub.endpoint, user_id: S.me, sub: sub.toJSON() }); if (e2) throw e2;
+    (S.pushOn = S.pushOn || {})[S.me] = true; save0(); toast(T('Notifications are on for this phone.')); render();
+  } catch(err){ console.warn('push', err); toast(T('Could not turn notifications on. Try again.')); }
+}
+async function disablePush(){
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub){ await sbc.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch(e){}
+  if (S.pushOn) delete S.pushOn[S.me]; save0(); toast(T('Notifications are off for this phone.')); render();
+}
+function pushCard(){
+  if (!LIVE || isGuest()) return ''; const st = pushState();
+  return `<section class="card stack"><h2>${T('Notifications on this phone')}</h2>
+   <span class="hint">${T('When the pools are out, 15 minutes before your matches and when you referee.')}</span>
+   ${st === 'on' ? `<span class="muted">✓ ${T('On')}</span><button class="btn ghost sm" data-act="pushOff">${T('Turn off')}</button>`
+     : st === 'denied' ? `<span class="hint">${T('Notifications are blocked. Allow them in your phone settings for this site.')}</span>`
+     : st === 'unsupported' ? `<span class="hint">${T('This browser cannot receive notifications.')}</span>`
+     : `<button class="btn primary" data-act="pushOn">${T('Turn on notifications')}</button>${st === 'install' ? `<span class="hint">${T('On iPhone, install Sideout on your home screen first.')}</span>` : ''}`}</section>`;
+}
+/* After registering a team, offer notifications once. */
+function offerPush(){ if (!LIVE || isGuest() || pushState() !== 'off' || (S.pushAsked || {})[S.me]) return; (S.pushAsked = S.pushAsked || {})[S.me] = true; save0();
+  ask(T('Get a notification when the schedule is out, 15 minutes before your matches and when you referee?'), T('Turn on notifications'), () => enablePush()); }
 
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
@@ -4473,6 +4544,8 @@ function onClick(e){
       if (act === 'lateClear'){ T0.notBefore = ''; T0.lateRefs = false; } else { const v = $('#late-t').value; if (!/^\d{2}:\d{2}$/.test(v)) break; T0.notBefore = v; T0.lateRefs = $('#late-r').checked; }
       close(); if (S.matches.some(m => m.ev === ev.id)){ ev.schedStale = true; toast(T('Saved. Regenerate the schedule to apply it.')); } else toast(T('Saved.')); render(); break; }
     case 'org': orgModal(a.dataset.o); break;
+    case 'pushOn': enablePush(); break;
+    case 'pushOff': disablePush(); break;
     case 'dataMode': if ((a.dataset.v === 'live') !== LIVE) setLive(a.dataset.v === 'live'); break;
     case 'rgMore': { ui.rgAll = true; const box = $('#rg-res'); if (box) box.innerHTML = playerResults($('#rg-q')?.value || ''); break; }
     case 'orgPick': ui.orgQ = ''; orgPicker(); break;
