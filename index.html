@@ -9,14 +9,18 @@ window.LIVE_HOSTS = [];
   document.title = live ? 'Sideout' : 'Sideout tests';
   var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = live ? 'Sideout' : 'Sideout tests'; document.head.appendChild(m);
   var l = document.createElement('link'); l.rel = 'manifest'; l.href = live ? '/manifest.webmanifest' : '/manifest-test.webmanifest'; document.head.appendChild(l);
+  var a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = live ? '/icon-apple-180.png' : '/icon-test-apple-180.png'; document.head.appendChild(a);
   if (!live) document.documentElement.classList.add('testsite'); })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.4">
+<meta name="sideout-version" content="14.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<meta property="og:title" content="Sideout">
+<meta property="og:description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
+<meta property="og:image" content="/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600;700&display=swap">
@@ -1867,7 +1871,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.4', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.5', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -4032,7 +4036,7 @@ function canOfferInstall(){ return !isStandalone() && (installEvt || isMobile())
 function showInstallBar(){
   if (!canOfferInstall() || $('#instbar') || (S.instLater && Date.now() - S.instLater < 14 * DAY) || $('#holdbar')) return;
   const el = document.createElement('div'); el.id = 'instbar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', T('Install the app'));
-  el.innerHTML = `<img src="icon-192.png" alt="" width="44" height="44" onerror="this.style.visibility='hidden'"><span class="grow"><b>${T('Install the app')}</b><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span></span>
+  el.innerHTML = `<img src="${window.LIVE_SITE ? "icon-192.png" : "icon-test-192.png"}" alt="" width="44" height="44" onerror="this.style.visibility='hidden'"><span class="grow"><b>${T('Install the app')}</b><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span></span>
    <button class="btn primary sm" data-act="install">${T('Install')}</button><button class="btn ghost sm ix" data-act="installLater" aria-label="${T('Not now')}">✕</button>`;
   document.body.appendChild(el);
 }

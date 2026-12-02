@@ -1,5 +1,5 @@
-const CACHE = 'sideout-pwa-v9';
-const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/manifest-test.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'sideout-pwa-v10';
+const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/manifest-test.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-test-192.png', '/favicon-48.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
 });
