@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.5">
+<meta name="sideout-version" content="11.6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -573,6 +573,7 @@ body.pdrag{user-select:none;-webkit-user-select:none}
 tr.lifted{opacity:.4}
 tr.dropbefore td{box-shadow:inset 0 2px 0 var(--accent)}
 tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
+.fmtt{font-weight:700;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1588,7 +1589,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.5', APP_DATE = '2026-12-01';
+const APP_VERSION = '11.6', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2988,7 +2989,7 @@ function evState(ev){ const today = midnight(Date.now());
   return ev.regOpen ? ['good', T('Open')] : ['warn', T('Closed')]; }
 function orgRow(e){ const d = new Date(e.start), st = evState(e), n = e.divs.reduce((s, x) => s + x.teams.length, 0), max = e.divs.reduce((s, x) => s + x.max, 0);
   return `<button class="trow" data-act="openConsole" data-ev="${e.id}"><span class="dt"><span class="wd">${WDS[LANG][d.getDay()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="m">${MO[LANG][d.getMonth()].replace('.', '')}</span></span>
-   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${esc(e.city || '—')} · ${T('{0}/{1} teams', n, max)}</span></span><span class="spot ${st[0]}">${st[1]}</span></button>`; }
+   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${esc(e.city || '—')}${e.divs.length ? ' · <b class="fmtt">' + esc([...new Set(e.divs.map(x => x.type))].join(' · ')) + '</b>' : ''} · ${T('{0}/{1} teams', n, max)}</span></span><span class="spot ${st[0]}">${st[1]}</span></button>`; }
 
 function vOrganize(){
   if (!orgOn()) return `<div class="evtop"><button class="back" data-go="me" aria-label="${T('Back')}">${CHEV}</button></div><div class="card empty">${T('Turn on organizer mode in your profile to create and manage tournaments.')}</div>`;
