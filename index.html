@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="13.3">
+<meta name="sideout-version" content="13.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -260,6 +260,7 @@ main{padding-block:16px 48px;gap:16px}
 .spot.good{background:var(--good-soft);color:var(--good)} .spot.warn{background:var(--warn-soft);color:var(--warn)} .spot.bad{background:var(--bad-soft);color:var(--bad)} .spot.acc{background:var(--accent-soft);color:var(--accent)}
 .spot.live{background:var(--bad);color:#fff}
 .fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+@media (min-width:700px){.fchips{flex-wrap:wrap;overflow:visible}}
 .fchips::-webkit-scrollbar{display:none}
 .fchip{position:relative;flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;height:36px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;padding:0 14px}
 .fchip select{appearance:none;-webkit-appearance:none;border:0;background:none;min-height:0;height:100%;padding:0 18px 0 0;font:inherit;color:inherit;cursor:pointer;width:auto;field-sizing:content;max-width:170px}
@@ -325,7 +326,7 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .rcard.on{border-color:var(--accent);background:var(--accent-soft)}
 .rdot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--surface)}
 .rcard.on .rdot{border:6px solid var(--accent)}
-.pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
 .pool{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .pteam{display:flex;align-items:center;gap:8px;font-size:14px}
 .pteam select{width:56px;min-height:32px;padding:2px 6px}
@@ -663,6 +664,13 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .schedbar .seg:only-child{flex:1}
 .schedbar .seg:only-child button{flex:1}
 .herepill{display:inline-block;font:600 11px/1 var(--body,inherit);text-transform:uppercase;letter-spacing:.04em;background:var(--chip,#e8eef7);color:var(--accent);padding:4px 6px;border-radius:6px;vertical-align:middle;margin-right:4px}
+.rg-lbl{display:block;margin:8px 0 2px}
+.rg-more{align-self:flex-start;margin:4px 0}
+.seedt td.tn{white-space:normal;max-width:none;min-width:150px;overflow:visible}
+.setrow{grid-template-columns:84px 1fr 1fr}
+.setrow > div:first-child > b{white-space:nowrap}
+.orgstart{align-self:center;margin-top:6px}
+.btn.curplan{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 </style>
 </head>
 <body>
@@ -1719,7 +1727,7 @@ const FR = {
   "Players’ last names": "Noms de famille des joueurs",
   "This tournament uses the players’ last names.": "Ce tournoi utilise les noms de famille des joueurs.",
   "The loser referees the next match": "Le perdant arbitre le match suivant",
-  "Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.": "Règle : l’équipe qui perd un match éliminatoire arbitre le match indiqué sur sa fiche de match. Les équipes exemptées (bye) arbitrent à la première ronde.",
+  "Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.": "Règle : l’équipe qui perd un match éliminatoire arbitre le match indiqué sur sa fiche de match. Les équipes exemptées (bye : passent directement à la ronde suivante) arbitrent à la première ronde.",
   "Add a player": "Ajouter un joueur",
   "Name or email": "Nom ou courriel",
   "Search a player by name, add an email, or create a guest without an email.": "Cherche un joueur par son nom, ajoute un courriel, ou crée un invité sans courriel.",
@@ -1782,10 +1790,30 @@ const FR = {
   "No upcoming tournament yet.": "Aucun tournoi à venir pour l'instant.",
   "Find a tournament": "Trouver un tournoi",
   "This tournament": "Ce tournoi",
+  "Pools and standings appear here when the organizer starts the tournament.": "Les poules et le classement s’affichent ici quand l’organisateur démarre le tournoi.",
+  "The playoff bracket appears here when the organizer starts the tournament.": "Le tableau des éliminatoires s’affiche ici quand l’organisateur démarre le tournoi.",
+  "1 court running late": "1 terrain en retard",
+  "{0} courts running late": "{0} terrains en retard",
+  "Its referee duty goes to another team.": "Son arbitrage est donné à une autre équipe.",
+  "Sideout players": "Joueurs sur Sideout",
+  "Show 1 more player": "Voir 1 autre joueur",
+  "Show {0} more players": "Voir {0} autres joueurs",
+  "Not in the list?": "Pas dans la liste ?",
+  "Unbalanced pools: pool {0} has {1} teams, pool {2} has {3}. Teams will not play the same number of matches.": "Poules déséquilibrées : la poule {0} a {1} équipes, la poule {2} en a {3}. Les équipes ne joueront pas le même nombre de matchs.",
+  "Absences and late arrivals": "Absences et retards",
+  "1 team arrives later": "1 équipe arrive plus tard",
+  "{0} teams arrive later": "{0} équipes arrivent plus tard",
+  "A team arrives late or will not come": "Une équipe arrive en retard ou ne viendra pas",
+  "Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.": "Retard : l’équipe joue et arbitre seulement après l’heure choisie. Absente : l’équipe est retirée et l’horaire est ajusté avec le moins de changements possible.",
+  "Arrives later": "Arrive plus tard",
+  "Absent": "Absente",
+  "Each point you add with + or − is shown live right away. When the match is over, tap “Finish the match”.": "Chaque point ajouté avec + ou − s’affiche en direct tout de suite. Quand le match est fini, touche « Terminer le match ».",
+  "Finish the match": "Terminer le match",
+  "You organize tournaments? Create one": "Tu organises des tournois ? Crée le tien",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '13.3', APP_DATE = '2026-12-02';
+const APP_VERSION = '13.4', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2814,7 +2842,8 @@ function liveHtml(ev){
   const now = Date.now(), today = midnight(now), ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
   const slotLen = (ev.slot || 30) * MIN, shouldBeDone = ms.filter(m => m.start + slotLen <= now && m.home && m.away).length, done = ms.filter(played).length, behind = shouldBeDone - done;
   const courts = [...new Set(ms.map(m => m.court))].sort((a, b) => a.localeCompare(b, undefined, { numeric:true }));
-  let h = `<div class="banner ${behind > 1 ? 'warn' : 'good'}"><span class="grow num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? T('{0} behind schedule', behind) : T('on time')}</span></div><div class="courts">`;
+  const lateN = courts.filter(c => { const cur = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start).find(m => !played(m)); return cur && !cur.live && cur.start <= now - 5 * MIN && cur.home && cur.away; }).length;
+  let h = `<div class="banner ${behind > 1 || lateN ? 'warn' : 'good'}"><span class="grow num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? T('{0} behind schedule', behind) : lateN ? (lateN === 1 ? T('1 court running late') : T('{0} courts running late', lateN)) : T('on time')}</span></div><div class="courts">`;
   courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start), cur = cm.find(m => !played(m)), last = cm.filter(played).slice(-1)[0];
     let pill = ['good', T('Done')], main = '';
     if (cur){
@@ -3042,7 +3071,8 @@ function drawScore(){
      ${[0, 1].map(k => `<div class="stepper"><button data-act="step" data-i="${i}" data-k="${k}" data-v="-1" aria-label="−">−</button><input type="number" inputmode="numeric" id="s${i}${k}" data-set="${i}" data-k="${k}" value="${s[k]}" class="${prev[i] && String(prev[i][k]) !== String(s[k]) ? 'chg' : ''}" aria-label="${T('Set {0}', i + 1)} ${esc(tName(k ? m.away : m.home))}"><button data-act="step" data-i="${i}" data-k="${k}" data-v="1" aria-label="+">+</button>${prev[i] && String(prev[i][k]) !== String(s[k]) ? `<span class="was num">${T('was {0}', prev[i][k])}</span>` : ''}</div>`).join('')}</div>`).join('')}
    ${f.fixed && f.n % 2 === 0 && m.stage === 'pool' ? `<span class="hint">${divOf(m)?.split === 'tie' ? T('A split counts as a tie for both teams.') : T('If the sets are split, the team with more total points gets the win.')}</span>` : ''}
    <div id="scoreErr" class="banner bad" hidden></div>
-   <button class="btn primary" data-act="submitScore">${T('Submit score')}</button>
+   ${m.start <= Date.now() && !played(m) ? `<span class="hint">${T('Each point you add with + or − is shown live right away. When the match is over, tap “Finish the match”.')}</span>` : ''}
+   <button class="btn primary" data-act="submitScore">${m.start <= Date.now() && !played(m) ? T('Finish the match') : T('Submit score')}</button>
    ${played(m) ? '' : isAdmin(evById(m.ev).org) ? `<div class="row" style="gap:6px">${['home', 'away'].map(k => `<button class="btn sm ghost danger" data-act="forfeitT" data-t="${m[k]}">${T('Forfeit by {0}', esc(tName(m[k])))}</button>`).join('')}</div>` : (onTeam(m.home) || onTeam(m.away)) ? `<button class="btn ghost danger" data-act="forfeit">${T('Forfeit')}</button>` : ''}`);
 }
 function registerModal(evId, editT){
@@ -3055,7 +3085,7 @@ function registerModal(evId, editT){
    <div class="field"><label>${T('Players · {0} of {1} min', R.players.length, div.min)}</label><div class="row" style="gap:6px">${R.players.map(p => `<span class="chip acc">${esc(S.users[p].name)}${S.users[p].invite ? ' · ' + T('guest') : ''}${p !== S.me || admin ? ` <button data-act="rmP" data-v="${p}" style="border:0;background:none;cursor:pointer;color:inherit" aria-label="${T('Remove')}">×</button>` : ''}</span>`).join('')}</div></div>
    ${favs.filter(f => !R.players.includes(f.id)).length ? `<div class="field"><label>${T('Favorite players')}</label><div class="row" style="gap:6px">${favs.filter(f => !R.players.includes(f.id)).map(f => `<button class="btn sm" data-act="addFav" data-v="${f.id}">★ ${esc(f.name)}</button>`).join('')}</div></div>` : ''}
    <div class="field"><label for="rg-q">${T('Add a player')}</label><input type="search" id="rg-q" autocomplete="off" placeholder="${T('Name or email')}"><div class="pres" id="rg-res"></div><span class="hint">${T('Search a player by name, add an email, or create a guest without an email.')}</span></div>
-   ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
+   ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(p => S.users[p]?.last).filter(Boolean).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
    <div id="regErr" class="banner bad" hidden></div>
    <button class="btn primary" data-act="submitReg">${editT ? T('Save') : full ? T('Join the waiting list') : !div.price ? T('Register') : ev.online ? T('Register · pay {0} $ by PayPal', div.price) : T('Register · {0} $ to the organizer', div.price)}</button>`);
 }
@@ -3099,13 +3129,14 @@ function playerResults(q){
   const R = ui.reg; if (!R) return ''; const n = normTxt(q); if (n.length < 2) return '';
   const words = n.split(/\s+/), isMail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.trim());
   const found = Object.values(S.users).filter(u => !u.guest && !R.players.includes(u.id) && words.every(w => normTxt(u.name).includes(w) || normTxt(u.email).startsWith(w)))
-    .sort((a, b) => (isFav(b.id) - isFav(a.id)) || a.name.localeCompare(b.name)).slice(0, 6);
-  let h = found.map(u => `<button class="pr" data-act="addFav" data-v="${u.id}"><span class="grow"><b>${isFav(u.id) ? '★ ' : ''}${esc(u.name)}</b>${u.invite ? `<span class="hint"> · ${T('guest')}</span>` : ''}</span><span class="btn sm">${T('Add')}</span></button>`).join('');
+    .sort((a, b) => (isFav(b.id) - isFav(a.id)) || a.name.localeCompare(b.name));
+  const shown = found.slice(0, ui.rgAll ? 60 : 6), more = found.length - shown.length;
+  let h = (shown.length ? `<span class="lbl rg-lbl">${T('Sideout players')}</span>` : '') + shown.map(u => `<button class="pr" data-act="addFav" data-v="${u.id}"><span class="grow"><b>${isFav(u.id) ? '★ ' : ''}${esc(u.name)}</b>${u.invite ? `<span class="hint"> · ${T('guest')}</span>` : ''}</span><span class="btn sm">${T('Add')}</span></button>`).join('') + (more > 0 ? `<button class="btn ghost sm rg-more" data-act="rgMore">${more === 1 ? T('Show 1 more player') : T('Show {0} more players', more)}</button>` : '');
   if (isMail && !found.some(u => (u.email || '').toLowerCase() === q.trim().toLowerCase())) h += `<button class="pr" data-act="addEmail"><span class="grow">${T('Add {0}', `<b>${esc(q.trim())}</b>`)}</span><span class="btn sm">${T('Add')}</span></button>`;
-  if (!isMail && /[a-zà-ÿ]/i.test(q)) h += `<button class="pr guest" data-act="addGuest"><span class="grow">${T('Create the guest {0}', `<b>${esc(q.trim())}</b>`)}<span class="hint" style="display:block">${T('No email needed. The organizer sees it as a guest.')}</span></span><span class="btn sm">+ ${T('Guest')}</span></button>`;
+  if (!isMail && /[a-zà-ÿ]/i.test(q)) h += `<span class="lbl rg-lbl">${T('Not in the list?')}</span><button class="pr guest" data-act="addGuest"><span class="grow">${T('Create the guest {0}', `<b>${esc(q.trim())}</b>`)}<span class="hint" style="display:block">${T('No email needed. The organizer sees it as a guest.')}</span></span><span class="btn sm">+ ${T('Guest')}</span></button>`;
   return h || `<span class="hint">${T('No player found.')}</span>`;
 }
-document.addEventListener('input', e => { if (e.target.id !== 'rg-q') return; const box = $('#rg-res'); if (box) box.innerHTML = playerResults(e.target.value); });
+document.addEventListener('input', e => { if (e.target.id !== 'rg-q') return; ui.rgAll = false; const box = $('#rg-res'); if (box) box.innerHTML = playerResults(e.target.value); });
 
 /* ============ v7 interface: one app, the tournament list is the first page ============ */
 const MOF = { en:['January','February','March','April','May','June','July','August','September','October','November','December'], fr:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'] };
@@ -3213,6 +3244,7 @@ function vHome(){
       if (k !== lm){ if (rows) h += `<div class="tlist">${rows}</div>`; rows = ''; lm = k; const d = new Date(e.start); h += `<div class="mh">${MOF[LANG][d.getMonth()]} ${d.getFullYear()}</div>`; }
       rows += tRow(e, false); }); h += `<div class="tlist">${rows}</div>`;
     if (filtered) h += `<button class="btn ghost sm" style="align-self:center" data-act="clearDisc">${T('Clear filters')}</button>`; }
+  if (!orgOn()) h += `<button class="btn ghost sm orgstart" data-act="orgStart">${T('You organize tournaments? Create one')} ›</button>`;
   return h + `</div></section>`;
 }
 /* Distance filter: the player's position (GPS or a searched city / postal code) and a radius they choose (250 km by default). */
@@ -3266,7 +3298,7 @@ function vEvent(){
     <span class="eyebrow tourney">${fRange(ev.start, lastDay(ev))} · ${fTime(ev.start)}${live ? ` · <span class="live">${T('LIVE')}</span>` : ''}</span>
     <h1>${esc(ev.name)}</h1>
    </div>
-   ${tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a><span class="sub">${esc(ev.city)}</span>`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]])}`;
+   ${tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a>${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? `<span class="sub">${esc(ev.city)}</span>` : ''}`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]])}`;
   const favs = favIn(ev);
   if (favs.length) h += `<section class="card stack" style="gap:8px"><span class="lbl">★ ${T('Your favorites in this tournament')} (${favs.length})</span><div class="favsum">${favs.map(u => { const t = ev.divs.flatMap(x => x.teams).find(x => team(x).players.includes(u)); return `<span>${pl(u)} <span class="muted small">· ${tl(t)}</span></span>`; }).join('')}</div></section>`;
   const champs = ev.divs.map(d => [d, champion(ev, d)]).filter(x => x[1]);
@@ -3280,7 +3312,7 @@ function vEvent(){
   if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
   if (tab === 'schedule') h += see ? `<section class="card stack"><div class="schedbar">${ev.divs.length > 1 ? divSelect(ev) : ''}<div class="seg"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
   if (tab === 'standings'){
-    if (!see) h += notYet;
+    if (!see) h += `<div class="card empty">${T('Pools and standings appear here when the organizer starts the tournament.')}</div>`;
     else ev.divs.forEach(div => { h += `<section class="card stack"><h2>${esc(div.name)}</h2>`;
       if (!div.pools.length) h += `<div class="empty">${T('Not drawn yet.')}</div>`;
       div.pools.forEach(p => { const st = table(S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'), p.teams, div);
@@ -3289,7 +3321,7 @@ function vEvent(){
   }
   if (tab === 'playoffs'){
     if (see) h += `<div class="banner"><span class="grow small">${T('Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.')}</span></div>`;
-    if (!see) h += notYet;
+    if (!see) h += `<div class="card empty">${T('The playoff bracket appears here when the organizer starts the tournament.')}</div>`;
     else ev.divs.forEach(div => { const has = S.matches.some(m => m.ev === ev.id && m.div === div.id && m.stage !== 'pool');
       h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><div class="seg" style="flex:none"><button data-act="bracket" data-d="${div.id}" data-v="main" aria-pressed="${bk(div) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${div.id}" data-v="cons" aria-pressed="${bk(div) === 'cons'}">${T('Consolation')}</button></div></div>
        ${has ? bracketHtml(ev, div, bk(div)) : `<div class="empty">${T('Not drawn yet.')}</div>`}</section>`; });
@@ -3363,7 +3395,7 @@ function vOrganize(){
   const ev = evById(ui.orgEv);
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   const page = ui.op || 'home';
-  if (page !== 'home') return `<div class="evtop"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, divs: pDivs, teams: e => pageHead(T('Teams and waiting list')) + teamsHtml(e), format: pFormat, pools: pPools, schedule: pSchedule, playoffs: pPlayoffs, scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev);
+  if (page !== 'home') return `<div class="evtop"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, divs: pDivs, teams: e => pageHead(T('Teams and waiting list')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: pPools, schedule: pSchedule, playoffs: pPlayoffs, scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev);
   return manageHome(ev);
 }
 function orgListHtml(){
@@ -3382,13 +3414,14 @@ function manageHome(ev){
   const d0 = ev.divs[0], pools = ev.divs.map(d => d.pools.length).reduce((a, b) => a + b, 0);
   const phase = (n, title, body, done) => `<section class="phase ${done ? 'done' : ''}"><div class="ph-h"><span class="ph-n">${done ? CHECK : n}</span><span><span class="eyebrow">${T('Phase {0}', n)}</span><b>${title}</b></span></div><div class="ph-b">${body}</div></section>`;
   let h = `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button><button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button></div>
-   <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>${esc(ev.name)}</h1><span class="muted small">${fRange(ev.start, lastDay(ev))} · ${esc(ev.venue || T('No venue yet'))}${ev.city ? ', ' + esc(ev.city) : ''}</span></div>`;
+   <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>${esc(ev.name)}</h1><span class="muted small">${fRange(ev.start, lastDay(ev))} · ${esc(ev.venue || T('No venue yet'))}${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? ', ' + esc(ev.city) : ''}</span></div>`;
   if (missing) h += `<div class="banner bad"><span class="grow">${missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)}</span><button class="btn sm primary" data-act="fillRefs">${T('Auto-assign')}</button></div>`;
   if (has && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span><button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button></div>`;
   h += phase(1, T('Registration'), [
       orow('info', T('Info and dates'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
       orow('divs', T('Divisions'), ev.divs.length === 1 ? esc(ev.divs[0].name) : ev.divs.length ? T('{0} divisions', ev.divs.length) : T('None'), ev.divs.length > 0),
       orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : ''), total >= 2),
+      ...(total ? [orow('absent', T('Absences and late arrivals'), (() => { const late = ev.divs.flatMap(d => d.teams).filter(t => team(t).notBefore).length; return late ? (late === 1 ? T('1 team arrives later') : T('{0} teams arrive later', late)) : T('A team arrives late or will not come'); })(), false)] : []),
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && total >= 2);
   h += phase(2, T('Pools and schedule'), [
@@ -3491,9 +3524,10 @@ function pPools(ev){
     const tot = plan.reduce((a, x) => a + (+x.size || 0), 0), cur = plan.map(x => x.size).join(',');
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
     if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
-    const gu = guarantee(d), curKey = plan.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(',');
-    const chips = (G, mode) => planIdeas(n, G).slice(0, 3).map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(',');
-      return `<button class="btn sm ${key === curKey && (d.minMode || 'pool') === mode ? 'primary' : ''}" data-act="planSet" data-d="${d.id}" data-mode="${mode}" data-v="${key}">${ideaText(c, G)}</button>`; }).join('');
+    const pk = x => x.size + (x.cross ? 'x' : '') + ':' + (x.games && x.games !== (x.cross ? x.size / 2 : x.size - 1) ? x.games : 0); /* a full round robin counts as 0 either way */
+    const gu = guarantee(d), curKey = plan.map(pk).join(',');
+    const chips = (G, mode) => planIdeas(n, G).slice(0, 3).map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(','), on = specs.map(pk).join(',') === curKey;
+      return `<button class="btn sm ${on ? ((d.minMode || 'pool') === mode ? 'primary' : 'curplan') : ''}" aria-pressed="${on}" data-act="planSet" data-d="${d.id}" data-mode="${mode}" data-v="${key}">${ideaText(c, G)}</button>`; }).join('');
     const c4 = chips(4, 'pool'), c3 = chips(3, 'po');
     h += `<details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':pool'] ? 'open' : ''} data-fmtbox="${d.id}:pool"><summary><span class="lbl">${T('Match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>
      <span class="lbl">${T('Pool format')}</span>
@@ -3508,6 +3542,8 @@ function pPools(ev){
         <select data-planf="${d.id}:${i}" aria-label="${T('Games per team')}" ${x.swiss ? 'hidden' : ''}>${optsOf([[0, x.cross ? T('All of the other half ({0} games)', maxG) : T('Everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, k) => [k + 1, k === 0 ? T('1 game') : T('{0} games', k + 1)])], x.games && x.games < maxG ? x.games : 0)}</select>
         ${plan.length > 1 ? `<button class="btn ghost sm" data-act="planRm" data-d="${d.id}" data-i="${i}" aria-label="${T('Remove this pool')}">✕</button>` : ''}</div>`; }).join('')}</div>
      <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) + (gu && isFinite(gu.low) ? ' · ' + T('at least {0} games per team', gu.low) : '') : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
+     ${(() => { const ps = d.pools.filter(p => p.teams.length); if (ps.length < 2) return ''; const big = ps.reduce((x, p) => p.teams.length > x.teams.length ? p : x), small = ps.reduce((x, p) => p.teams.length < x.teams.length ? p : x);
+       return big.teams.length - small.teams.length >= 2 ? `<div class="banner warn"><span class="grow small">${T('Unbalanced pools: pool {0} has {1} teams, pool {2} has {3}. Teams will not play the same number of matches.', big.id, big.teams.length, small.id, small.teams.length)}</span></div>` : ''; })()}
      <div class="stack" style="gap:8px">
       <button class="rcard ${d.drawMode !== 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="snake"><span class="rdot"></span><span class="grow"><b>${T('Snake draft')}</b><span class="tm2">${T('Zig-zag by registration order (1→A, 2→B, 3→B, 4→A…) so every pool gets equal strength')}</span></span></button>
       <button class="rcard ${d.drawMode === 'random' ? 'on' : ''}" data-act="draw" data-d="${d.id}" data-v="random"><span class="rdot"></span><span class="grow"><b>${T('Random draw')}</b><span class="tm2">${T('Teams are placed in pools at random')}</span></span></button>
@@ -3654,6 +3690,10 @@ function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
 
 const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && (d.rfmt.qf || d.rfmt.f) === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
 
+/* Morning-of page: every team with the two actions an organizer needs when someone is late or missing. */
+function absentHtml(ev){ const sched = S.matches.some(m => m.ev === ev.id);
+  return `<span class="hint">${T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')}</span>` + ev.divs.map(d => `<section class="card stack"><h2>${esc(d.name)}</h2><div class="list">${d.teams.map(t => `<div class="row between abrow"><span class="grow">${tl(t)}${team(t).notBefore ? ` <span class="chip warn">${T('from {0}', team(t).notBefore.replace(':', ' h '))}</span>` : ''}</span><span class="row" style="gap:6px"><button class="btn sm" data-act="lateT" data-t="${t}">${T('Arrives later')}</button>${sched && !isFinished(ev) && S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t)) ? `<button class="btn sm danger" data-act="withdraw" data-t="${t}">${T('Absent')}</button>` : ''}</span></div>`).join('') || `<span class="hint">${T('No teams yet.')}</span>`}</div></section>`).join(''); }
+
 /* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
 const POOL_COL = ['#2f6fde','#e0752d','#1a9d5a','#b4419a','#0e98b6','#c9a114','#6b5bd6','#d24a4a','#4f8a2b','#8a6a4a'];
 const TEAM_COL = ['#2f6fde','#e0752d','#1a9d5a','#c2417e','#0e98b6','#c9a114','#7b5bd6','#d24a4a','#4f8a2b','#8c6a48','#e05fb0','#3aa39a','#9a9a2a','#5a7fa8','#d48a1e','#6c6c80'];
@@ -3797,7 +3837,7 @@ function migrateAuth(){
 }
 /* Actions that need an account, with the reason shown in the sign-in sheet. */
 const NEEDS_ACCOUNT = { register:'to register your team', editTeam:'to manage your team', takeSpot:'to take the open spot', fav:'to save your favorite players',
-  orgMode:'to organize tournaments', newEv:'to create a tournament', notes:'to get your notifications', cal:'to add your matches to your calendar',
+  orgMode:'to organize tournaments', newEv:'to create a tournament', orgStart:'to create a tournament', notes:'to get your notifications', cal:'to add your matches to your calendar',
   score:'to enter scores', confirm:'to confirm this score', dispute:'to dispute this score' };
 function needAccount(a){
   if (!isGuest() || !NEEDS_ACCOUNT[a.dataset.act]) return false;
@@ -4075,7 +4115,7 @@ function onClick(e){
       const parts = q.split(' '), first = cap(parts[0]), last = parts.slice(1).map(cap).join(' '), id = 'u' + uid();
       S.users[id] = { id, first, last, name: (first + ' ' + last).trim(), email: '', gender: '', level: 'Intermediate', invite: true, by: S.me };
       ui.reg.players.push(id); registerModal(ui.reg.ev, ui.reg.edit); toast(T('{0} added as a guest.', S.users[id].name)); break; }
-    case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.slice(0, 3).join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
+    case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
     case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = ev.teamNames === 'surnames' ? R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') : $('#rg-name').value.trim();
       const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
       const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && norm(tName(x)) === norm(R.name));
@@ -4175,6 +4215,7 @@ function onClick(e){
       if (act === 'lateClear'){ T0.notBefore = ''; T0.lateRefs = false; } else { const v = $('#late-t').value; if (!/^\d{2}:\d{2}$/.test(v)) break; T0.notBefore = v; T0.lateRefs = $('#late-r').checked; }
       close(); if (S.matches.some(m => m.ev === ev.id)){ ev.schedStale = true; toast(T('Saved. Regenerate the schedule to apply it.')); } else toast(T('Saved.')); render(); break; }
     case 'org': orgModal(a.dataset.o); break;
+    case 'rgMore': { ui.rgAll = true; const box = $('#rg-res'); if (box) box.innerHTML = playerResults($('#rg-q')?.value || ''); break; }
     case 'orgPick': ui.orgQ = ''; orgPicker(); break;
     case 'orgSet': ui.disc.org = a.dataset.o || ''; close(); render(); break;
     case 'tbExplain': tbExplain(a.dataset.ev, a.dataset.d, a.dataset.p); break;
@@ -4242,7 +4283,7 @@ function onClick(e){
     case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; render(); break; }
     case 'withdraw': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div);
       if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))){
-        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => { const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length, rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length; return pl || rf ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${T('Its {0} referee duties go to other teams.', rf)}</li>` : ''}</ul>` : ''; })()}
+        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => { const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length, rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length; return pl || rf ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${(rf === 1 ? T('Its referee duty goes to another team.') : T('Its {0} referee duties go to other teams.', rf))}</li>` : ''}</ul>` : ''; })()}
          <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">${T('Remove and adjust the schedule')}</button>
          ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
          <button class="btn ghost" data-act="close">${T('Cancel')}</button>`); break; }
@@ -4271,6 +4312,7 @@ function onClick(e){
     case 'announce': { const txt = $('#ann').value.trim(); if (!txt) break; const ev = OEV(); S.ann.push({ ev: ev.id, at: Date.now(), text: txt });
       notifyTeams(ev.divs.flatMap(d => d.teams), '{0}: {1}', [ev.name, txt], '#ev-' + ev.id); toast(T('Sent to every player.')); render(); break; }
     case 'newEv': ui.nev = null; newEvModal(); break;
+    case 'orgStart': S.orgMode = S.orgMode || {}; S.orgMode[S.me] = true; save(); ui.nev = null; newEvModal(); break;
     case 'addDiv': { const ev = OEV(), d0 = ev.divs[0], base = d0 ? JSON.parse(JSON.stringify(d0)) : {};
       ['id','name','teams','wait','invites','pools','poolCount','poolSize'].forEach(k => { base[k] = undefined; });
       ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); render(); break; }
@@ -4403,6 +4445,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal'
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 
 /* ============ Boot ============ */
+try { history.scrollRestoration = 'manual'; } catch(e){}
 load(); LANG = S.lang || 'fr'; migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); render(); setTimeout(showInstallBar, 1200);
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
