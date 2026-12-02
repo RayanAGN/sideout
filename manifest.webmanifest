@@ -1,7 +1,7 @@
 {
-  "name": "Sideout \u2014 Volleyball Tournaments",
+  "name": "Sideout",
   "short_name": "Sideout",
-  "description": "Volleyball tournaments and leagues: schedules, scores, standings and subs.",
+  "description": "Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -26,5 +26,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "/"
 }

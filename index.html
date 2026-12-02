@@ -2,13 +2,20 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Sideout</title>
+<title>Sideout tests</title>
+<script>/* The real version lives on its own domain; every other address is the test version ("Sideout tests"). */
+window.LIVE_HOSTS = [];
+(function(){ var live = window.LIVE_HOSTS.indexOf(location.hostname) >= 0; window.LIVE_SITE = live;
+  document.title = live ? 'Sideout' : 'Sideout tests';
+  var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = live ? 'Sideout' : 'Sideout tests'; document.head.appendChild(m);
+  var l = document.createElement('link'); l.rel = 'manifest'; l.href = live ? '/manifest.webmanifest' : '/manifest-test.webmanifest'; document.head.appendChild(l);
+  if (!live) document.documentElement.classList.add('testsite'); })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.3">
+<meta name="sideout-version" content="14.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -677,11 +684,13 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .lc-n{white-space:normal;overflow:visible}
 .gbtn{display:flex;justify-content:center;min-height:44px;align-items:center}
 .envtag{display:inline-block;font:700 11px/1 var(--body,inherit);letter-spacing:.05em;text-transform:uppercase;background:#f6c343;color:#3a2a00;border-radius:6px;padding:4px 6px;margin-left:6px;vertical-align:middle}
+.wmtest{display:none;font-family:var(--body,inherit);font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;background:#f6c343;color:#3a2a00;border-radius:6px;padding:3px 6px;margin-left:8px;align-self:center;text-transform:uppercase}
+.testsite .wmtest{display:inline-block}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <button class="wm" data-go="home" aria-label="Sideout"><span class="s">Side</span><span class="o">out</span></button>
+  <button class="wm" data-go="home" aria-label="Sideout"><span class="s">Side</span><span class="o">out</span><span class="wmtest">tests</span></button>
   <span class="grow"></span>
   <button class="iconbtn" data-act="notes" id="bell"></button>
   <button class="avatar" data-go="me" id="avatar"></button>
@@ -1858,7 +1867,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.3', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.4', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -4060,7 +4069,7 @@ function liveErr(err){ const m = String(err?.message || err || ''), st = err?.st
    can read published tournaments; only the organization's admins can write them (row level security on the server).
    Writes carry the version they started from, so a phone never overwrites a newer version saved by another phone. */
 /* Two servers: the live site (its own domain) uses the main project; every other address (the test site, local copies) uses the test project. */
-const LIVE_HOSTS = [];
+const LIVE_HOSTS = window.LIVE_HOSTS || []; /* set at the top of the page */
 const SB_ENVS = { live: { url: 'https://cbquqoezkiofbvlheudd.supabase.co', key: 'sb_publishable_fQLD_QZa65sAo0d_EdVXxw_M07w8DKY' },
   test: { url: 'https://mzdjfpcjynizpdoozyiu.supabase.co', key: 'sb_publishable_95ZEtYGZV1uNnflAeoUKyw_B1_-qrtM' } };
 const SB_ENV = LIVE_HOSTS.includes(location.hostname) ? 'live' : 'test', SB_URL = SB_ENVS[SB_ENV].url, SB_KEY = SB_ENVS[SB_ENV].key;
