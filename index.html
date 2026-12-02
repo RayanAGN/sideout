@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.1">
+<meta name="sideout-version" content="12.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1708,7 +1708,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.1', APP_DATE = '2026-12-01';
+const APP_VERSION = '12.2', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2155,14 +2155,21 @@ function halves(teams){ const A = [], B = []; teams.forEach((t, i) => (i % 4 ===
 function crossPairs(teams, k){ const [A, B] = halves(teams), b = B.length, out = []; if (!A.length || !b) return out; const R = !k || k >= b ? b : k;
   for (let r = 0; r < R; r++) for (let i = 0; i < A.length; i++) out.push([A[i], B[(i + r) % b]]);
   return out.filter((x, i, l) => l.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i); }
-/* Default orders for full round robins (big match last): pools of 4 and 5 follow Chris / MyTeamClick; other sizes put seeds 1 vs 2 last. */
-const SEQ_DEF = { 4: [[1,4],[1,3],[2,4],[1,2],[3,4],[2,3]], 5: [[2,5],[1,4],[3,5],[2,4],[1,3],[4,5],[2,3],[1,5],[3,4],[1,2]] };
+/* Default order of a full round robin: the match that decides who qualifies is played last.
+   Qualifiers q of the pool (from the main bracket share): q = 1 (or overall ranking) -> 1 vs 2 last, like USA Volleyball / MyTeamClick;
+   q >= 2 -> 1 vs 2 second to last and the bubble match q vs q+1 last (Chris: 2 vs 3 last in a pool of 4).
+   Pools of 4 and 5 (one court) use fixed orders; bigger pools keep the scheduler free and only lock the last two matches. */
+const SEQ_DEF = { 4: { 1: [[1,3],[2,4],[1,4],[2,3],[3,4],[1,2]], 2: [[1,4],[1,3],[2,4],[1,2],[3,4],[2,3]] },
+  5: { 1: [[2,5],[1,4],[3,5],[2,4],[1,3],[4,5],[2,3],[1,5],[3,4],[1,2]], 2: [[2,5],[1,4],[3,5],[2,4],[1,3],[4,5],[1,5],[3,4],[1,2],[2,3]] } };
+function poolQ(d, p){ if (d.poMode === 'overall' || !d.pools.length) return 1; const q = (poQuotas(d).qm || [])[d.pools.indexOf(p)] || 1; return Math.max(1, Math.min(q, p.teams.length - 1)); }
 function autoPairs(d, p){ const s = poolSpec(d, p), n = p.teams.length;
   if (s.cross) return crossPairs(p.teams, s.games);
-  const full = !s.games || s.games >= n - 1;
-  if (full && SEQ_DEF[n]){ const l = SEQ_DEF[n].map(([a, b]) => [p.teams[a - 1], p.teams[b - 1]]); l.ord = true; return l; }
-  const l = poolPairs(p.teams, s.games), k = l.findIndex(([a, b]) => (a === p.teams[0] && b === p.teams[1]) || (a === p.teams[1] && b === p.teams[0]));
-  if (k >= 0){ const [x] = l.splice(k, 1); l.push(x); l.lastBig = true; } return l; }
+  const full = !s.games || s.games >= n - 1, q = poolQ(d, p);
+  if (full && SEQ_DEF[n]){ const l = SEQ_DEF[n][q >= 2 ? 2 : 1].map(([a, b]) => [p.teams[a - 1], p.teams[b - 1]]); l.ord = true; return l; }
+  const l = poolPairs(p.teams, s.games), find = (x, y) => l.findIndex(([a, b]) => (a === p.teams[x - 1] && b === p.teams[y - 1]) || (a === p.teams[y - 1] && b === p.teams[x - 1]));
+  const tail = q >= 2 && n > q ? [[1, 2], [q, q + 1]] : [[1, 2]], moved = [];
+  tail.forEach(([x, y]) => { const k = find(x, y); if (k >= 0) moved.push(l.splice(k, 1)[0]); });
+  l.push(...moved); l.tail = moved.length; return l; }
 function poolMatches(d, p){ if (isSwiss(d, p)){ const l = swissFirst(p.teams); l.swiss = true; return l; } const s = poolSpec(d, p);
   if (s.seq && s.seq.length){ const l = s.seq.map(([x, y]) => [p.teams[x - 1], p.teams[y - 1]]).filter(([a, b]) => a && b && a !== b); if (l.length) return l; }
   return autoPairs(d, p); }
@@ -2219,7 +2226,7 @@ function improve(placed, slots, rules, cap, R, cur){
   const maxS = placed.reduce((m, x) => Math.max(m, x.s), 0) + 1;
   const at = s => placed.filter(x => x.s === s);
   const fits = (m, s, list) => list.length < slots[s].courts && list.every(y => y.h !== m.h && y.h !== m.a && y.a !== m.h && y.a !== m.a) && list.filter(y => y.pk === m.pk).length < cap[m.pk];
-  const lastS = {}; placed.forEach(z => { if (z.last) lastS[z.pk] = z.s; });
+  const lastS = {}; placed.forEach(z => { if (z.last) lastS[z.pk] = Math.min(lastS[z.pk] ?? Infinity, z.s); });
   for (let it = 0; it < 4000 && cur > 0; it++){
     const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord || x.last || (lastS[x.pk] !== undefined && s2 >= lastS[x.pk]) || tooEarly(x.h, slots[s2].t) || tooEarly(x.a, slots[s2].t)) continue;
     const there = at(s2), here = at(s1).filter(z => z !== x);
@@ -2237,8 +2244,8 @@ const tooEarly = (t, ts, ref) => { const T0 = S.teams[t]; return !!(T0 && T0.not
 function poolPass(ev, divs, slots, R, fix){
   const rules = ev.rules, pend = [], cap = {}, ts = {}, teamPool = {};
   divs.forEach(d => d.pools.forEach(p => { if (isSwiss(d, p)) return; const pk = d.id + '/' + p.id; cap[pk] = Math.max(1, Math.floor(p.teams.length / 3));
-    const gp = poolMatches(d, p), ord = poolOrd(d, p, gp), big = !!gp.lastBig; p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
-    gp.forEach(([h, a], si) => pend.push({ h, a, pool: p.id, div: d.id, pk, si, ord, last: big && si === gp.length - 1 })); }));
+    const gp = poolMatches(d, p), ord = poolOrd(d, p, gp), nt = gp.tail || 0; p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
+    gp.forEach(([h, a], si) => { const tl = nt ? si - (gp.length - nt) + 1 : 0; pend.push({ h, a, pool: p.id, div: d.id, pk, si, ord, tail: tl > 0 ? tl : 0, last: tl > 0 }); }); }));
   const placed = []; let s = 0;
   while (pend.length && s < slots.length){
     const sl = slots[s];
@@ -2248,7 +2255,7 @@ function poolPass(ev, divs, slots, R, fix){
       let best = null, bs = -Infinity;
       for (const x of pend){ if (playing.has(x.h) || playing.has(x.a) || (pu[x.pk] || 0) >= cap[x.pk]) continue;
         if (x.ord && pend.some(y => y.pk === x.pk && y.si < x.si)) continue;
-        if (x.last && pend.some(y => y !== x && y.pk === x.pk)) continue;
+        if (x.tail && pend.some(y => y !== x && y.pk === x.pk && (y.tail || 0) < x.tail)) continue;
         if (tooEarly(x.h, sl.t) || tooEarly(x.a, sl.t)) continue;
         let sc = R() * 6;
         for (const t of [x.h, x.a]){ const st = ts[t]; if (st.prun >= rules.maxPlay) sc -= 1000; if (st.act && st.brun >= rules.maxBreak) sc += 200; sc += st.brun * 8 + st.rem * 4; }
