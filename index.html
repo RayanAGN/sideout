@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="13.2">
+<meta name="sideout-version" content="13.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -563,7 +563,10 @@ body.pdrag{user-select:none;-webkit-user-select:none}
 .small.good{color:var(--good)} .small.bad{color:var(--bad)}
 .seqbox .row select{width:72px!important;flex:none;min-height:34px}
 .seqbox .row{flex-wrap:nowrap}
-#stalebar{position:fixed;left:12px;right:12px;top:12px;z-index:200;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+#stalebar{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(8,15,28,.55);backdrop-filter:blur(2px)}
+.stalecard{background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.stalecard b{font-family:var(--display);font-size:20px}
+.stalecard span{color:var(--muted)}
 .seqrow{display:grid;grid-template-columns:24px 22px minmax(0,1fr) auto minmax(0,1fr) auto;gap:4px;align-items:center;padding:3px 0;border-top:2px solid transparent}
 .seqrow select{min-height:34px;font-size:13px;padding:2px 4px;width:100%!important}
 .seqrow.lifted{opacity:.4}
@@ -659,6 +662,7 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .schedbar .seg{flex:none}
 .schedbar .seg:only-child{flex:1}
 .schedbar .seg:only-child button{flex:1}
+.herepill{display:inline-block;font:600 11px/1 var(--body,inherit);text-transform:uppercase;letter-spacing:.04em;background:var(--chip,#e8eef7);color:var(--accent);padding:4px 6px;border-radius:6px;vertical-align:middle;margin-right:4px}
 </style>
 </head>
 <body>
@@ -1773,10 +1777,15 @@ const FR = {
   "Close": "Fermer",
   "{0}: pools are out. {1} plays in Pool {2} on Court {3}.": "{0} : les poules sont publiées. {1} joue dans la poule {2}, terrain {3}.",
   "Continue": "Continuer",
+  "Sideout was updated in another tab": "Sideout a été mis à jour dans un autre onglet",
+  "Reload this page to continue. Changes made here could not be saved.": "Recharge cette page pour continuer. Les changements faits ici ne pourraient pas être enregistrés.",
+  "No upcoming tournament yet.": "Aucun tournoi à venir pour l'instant.",
+  "Find a tournament": "Trouver un tournoi",
+  "This tournament": "Ce tournoi",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '13.2', APP_DATE = '2026-12-02';
+const APP_VERSION = '13.3', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2666,19 +2675,23 @@ function load(){
 /* Several tabs share one save. Each save is stamped with the app version; a tab never overwrites a save made by a newer
    version (it asks to reload instead), and every tab picks up the other tabs' changes right away. */
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(1000, i), 0);
-let staleTab = false;
-function save(){ if (staleTab) return;
-  try { const cur = JSON.parse(store.get(KEY) || 'null'); if (cur && cur.appV && verNum(cur.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; } } catch(e){}
+let staleTab = false, simRunning = false, applyingRemote = false;
+/* A tab running an older version must not let anyone change anything (its changes could not be saved): it is locked behind a "Reload" screen. */
+function checkStale(){ if (staleTab) return true;
+  try { const cur = JSON.parse(store.get(KEY) || 'null'); if (cur && cur.appV && verNum(cur.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); } } catch(e){}
+  return staleTab; }
+function save(){ if (simRunning || applyingRemote || checkStale()) return; /* showing another tab's data must not write it back (two tabs would bounce saves forever) */
   S.appV = APP_VERSION; S.savedAt = Date.now(); store.set(KEY, JSON.stringify(S)); }
-function staleBanner(){ if ($('#stalebar')) return; const el = document.createElement('div'); el.id = 'stalebar';
-  el.innerHTML = `<span class="grow">${T('A newer version of Sideout is open in another tab.')}</span><button class="btn sm primary" onclick="location.reload()">${T('Reload')}</button>`; document.body.appendChild(el); }
+function staleBanner(){ if ($('#stalebar')) return; const el = document.createElement('div'); el.id = 'stalebar'; el.setAttribute('role', 'alertdialog');
+  el.innerHTML = `<div class="stalecard"><b>${T('Sideout was updated in another tab')}</b><span>${T('Reload this page to continue. Changes made here could not be saved.')}</span><button class="btn primary" onclick="location.reload()">${T('Reload')}</button></div>`; document.body.appendChild(el); }
+['focus', 'visibilitychange'].forEach(t => window.addEventListener(t, () => { if (!document.hidden) checkStale(); }));
 window.addEventListener('storage', e => {
   if (e.key !== KEY || !e.newValue) return;
   try { const n = JSON.parse(e.newValue); if (!n || n.v !== 7) return;
     if (n.appV && verNum(n.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; }
     // a tab still running an older version wrote its old data: ignore it and put ours back
     if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
-    S = n; LANG = S.lang || 'fr'; if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } catch(err){}
+    S = n; LANG = S.lang || 'fr'; applyingRemote = true; try { if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
 });
 const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
 const isOrgUser = () => myOrgs().length > 0;
@@ -2925,7 +2938,7 @@ function orgModal(id){ const o = S.orgs.find(x => x.id === id); if (!o) return;
   const mail = o.email || S.users[o.admins?.[0]]?.email || '', up = publicEvents().filter(e => e.org === id), past = S.events.filter(e => e.org === id && isFinished(e)).length;
   modal(`${head(esc(o.name))}<span class="muted small">${up.length === 1 ? T('1 upcoming tournament') : T('{0} upcoming tournaments', up.length)}${past ? ' · ' + (past === 1 ? T('1 past') : T('{0} past', past)) : ''}</span>
    ${mail ? `<a class="btn primary" href="mailto:${esc(mail)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>${esc(mail)}</a>` : `<span class="hint">${T('No contact email yet.')}</span>`}
-   ${up.length ? `<span class="lbl">${T('Upcoming tournaments')}</span><div class="tlist">${up.map(e => tRow(e, false)).join('')}</div>` : ''}`); }
+   ${up.length ? `<span class="lbl">${T('Upcoming tournaments')}</span><div class="tlist">${up.map(e => ui.route === 'ev' && e.id === ui.id ? tRow(e, false).replace('<span class="tn2">', `<span class="tn2"><span class="herepill">${T('This tournament')}</span> `) : tRow(e, false)).join('')}</div>` : ''}`); }
 
 /* All organizers, searchable: pick one to filter the tournaments, or open its sheet (contact email). */
 function orgList(q){ const n = normTxt(q || ''), up = o => publicEvents().filter(e => e.org === o.id).length;
@@ -2984,14 +2997,14 @@ function teamsHtml(ev){
    Redrawing an open sheet (after + / −, a choice, adding a player) keeps the scroll position and only keeps focus in a field the person was typing in. */
 const finePointer = () => { try { return matchMedia('(pointer: fine)').matches; } catch(e){ return false; } };
 function modal(html){
-  const box = $('#modal'), wasOpen = !!box.innerHTML, sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
+  const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen) ui.modalAt = Date.now(); const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
   const typing = wasOpen && ae && box.contains(ae) && ae.id && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
   box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sheet = box.querySelector('.sheet');
   if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
-const close = () => { if (ui.draft && $('#s00')){ readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; };
+const close = () => { const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
 function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
 function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
@@ -3305,6 +3318,7 @@ function vMe(){
    ${orgOn() ? `<section class="stack" style="gap:8px"><div class="sec-h"><h2 class="sh">${T('Tournaments I organize')}</h2><button class="btn sm primary" data-act="newEv">${T('Create a tournament')}</button></div>
      ${orgEvs.length ? `<div class="tlist">${orgEvs.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments yet.')}</div>`}
      <button class="btn ghost sm" style="align-self:center" data-act="orgList">${T('All my tournaments, drafts and past')} ›</button></section>` : ''}
+   ${isGuest() ? '' : myProfileLists()}
    ${(S.favs[S.me] || []).length ? `<section class="stack" style="gap:8px"><h2 class="sh">${T('Favorite players')}</h2><div class="tlist">${(S.favs[S.me] || []).filter(x => S.users[x]).map(x => `<button class="orow" data-act="player" data-u="${x}"><span class="pav sm">${esc((S.users[x].first[0] || '') + (S.users[x].last[0] || ''))}</span><span class="grow"><b>${esc(S.users[x].name)}</b><span class="tm2">${esc(T(S.users[x].level || 'Intermediate'))}</span></span><span style="color:#e0a400">★</span></button>`).join('')}</div></section>` : ''}
    <section class="card stack"><h2>${T('Display')}</h2><div class="seg">${[['light', T('Light')], ['dark', T('Night')], ['auto', T('Phone setting')]].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${l}</button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Language')}</h2><div class="seg"><button data-act="lang" data-v="fr" aria-pressed="${LANG === 'fr'}">Français</button><button data-act="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></section>
@@ -3317,6 +3331,13 @@ function vMe(){
     <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>
    <p class="appver">Sideout · ${T('Version')} <b class="num">${APP_VERSION}</b> · ${fDate(new Date(APP_DATE + 'T12:00').getTime())}</p>`;
 }
+
+/* Signed-in profile: the player's upcoming tournaments and teams (same data as the home page). */
+function myProfileLists(){ const today = midnight(Date.now());
+  const evs = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
+  const teams = evs.flatMap(e => e.divs.flatMap(d => d.teams.concat(d.wait).filter(onTeam).map(t => ({ e, d, t, wait: d.wait.includes(t) }))));
+  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${evs.length ? `<div class="tlist">${evs.map(e => tRow(e, true)).join('')}</div>` : `<div class="card empty">${T('No upcoming tournament yet.')} <button class="btn sm" data-go="home">${T('Find a tournament')}</button></div>`}</section>
+   ${teams.length ? `<section class="stack" style="gap:8px"><h2 class="sh">${T('My teams')}</h2><div class="tlist">${teams.map(({ e, d, t, wait }) => `<button class="orow" data-go="ev" data-id="${e.id}" data-tabto="myteam">${tdot(t)}<span class="grow"><b>${esc(tName(t))}</b><span class="tm2">${esc(e.name)} · ${esc(d.name)}${wait ? ' · ' + T('Waiting list') : ''}</span></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>` : ''}`; }
 
 /* ============ Organizer: create in one short form, then manage in 3 phases ============
    Phase 1 · Registration (info, divisions, teams)  →  Phase 2 · Pools & schedule (format, pools, schedule & referees)
@@ -3614,9 +3635,10 @@ const simCache = {};
 function refMissing(ev, cap){
   const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
   if (key in simCache) return simCache[key];
-  const keepM = S.matches, keepR = ev.rules.refCourts, keepE = [ev.schedSig, ev.schedStale, ev.builtAt, ev.report], keepP = ev.divs.map(d => [JSON.stringify(d.pools), d.manual]);
+  /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */
+  const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev); simRunning = true;
   try { ev.rules.refCourts = cap; buildEvent(ev, 3); return (simCache[key] = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); }
-  finally { S.matches = keepM; ev.rules.refCourts = keepR; [ev.schedSig, ev.schedStale, ev.builtAt, ev.report] = keepE; ev.divs.forEach((d, i) => { d.pools = JSON.parse(keepP[i][0]); d.manual = keepP[i][1]; }); }
+  finally { S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); simRunning = false; }
 }
 function refAdvice(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
@@ -3982,6 +4004,7 @@ function startEv(ev){
 /* ============ Events ============ */
 document.addEventListener('click', e => onClick(e));
 function onClick(e){
+  if (!e.target.closest('#stalebar') && checkStale()){ e.preventDefault(); e.stopPropagation(); return; }
   const g = e.target.closest('[data-go]');
   const a0 = e.target.closest('[data-act]');
   if (g && !(a0 && g.contains(a0))){ /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
@@ -3996,7 +4019,8 @@ function onClick(e){
   const m = id ? S.matches.find(x => x.id === id) : null;
   const OEV = () => evById(ui.orgEv), ODIV = () => OEV().divs.find(x => x.id === a.dataset.d);
   switch (act){
-    case 'close': case 'closeScrim': close(); break;
+    case 'close': close(); break;
+    case 'closeScrim': if (Date.now() - (ui.modalAt || 0) < 450) break; /* the 2nd tap of a double tap must not close the sheet it just opened */ close(); break;
     case 'okAsk': { const f = ui.onOk; ui.onOk = null; close(); if (f) f(); break; }
     case 'mode': S.mode = a.dataset.v; close(); go(S.mode === 'org' ? 'organize' : 'home'); toast(S.mode === 'org' ? T('Organizer view') : T('Player view')); break;
     case 'lang': S.lang = a.dataset.v || (LANG === 'fr' ? 'en' : 'fr'); LANG = S.lang; render(); break;
@@ -4006,7 +4030,7 @@ function onClick(e){
     case 'score': if (!canScore(m)){ toast(T('Only the two teams, the referee team or the organizer can enter this score.')); break; } scoreModal(id); break;
     case 'quick': { const i = +a.dataset.i, sd = +a.dataset.side, f = F(S.matches.find(x => x.id === ui.draft.id).fmt), to = f.to[Math.min(i, f.to.length - 1)];
       readDraft(); const s = ui.draft.sets[i]; s[sd] = to; const o = Number(s[1 - sd]); if (s[1 - sd] === '' || o > to - 2) s[1 - sd] = to - 2 - (o > to - 2 || s[1 - sd] === '' ? 5 : 0); drawScore(); if (finePointer()){ $('#s' + i + (1 - sd))?.focus(); $('#s' + i + (1 - sd))?.select(); } break; }
-    case 'step': { readDraft(); const s = ui.draft.sets[+a.dataset.i], k = +a.dataset.k; s[k] = Math.max(0, (Number(s[k]) || 0) + Number(a.dataset.v)); drawScore(); break; }
+    case 'step': { readDraft(); const s = ui.draft.sets[+a.dataset.i], k = +a.dataset.k; s[k] = Math.max(0, (Number(s[k]) || 0) + Number(a.dataset.v)); drawScore(); pushLive(); break; }
     case 'submitScore': { readDraft(); const d = ui.draft, mm = S.matches.find(x => x.id === d.id);
       const sets = d.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]), Number(s[1])]);
       if (!canScore(mm)){ close(); toast(T('Only the two teams, the referee team or the organizer can enter this score.')); break; }
@@ -4287,6 +4311,9 @@ function stepField(k, dv, exact){
     if (d.srules.cap && d.srules.cap <= pts) d.srules.cap = pts + 5; return; }
   if (p[0] === 'cap'){ const f = F(d.fmt); d.srules.cap = clamp(d.srules.cap + dv, f.pts + 1, 60); }
 }
+/* While a match is being played, the score typed in the sheet is the live score everyone sees. */
+function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m) || m.start > Date.now()) return;
+  const sets = ui.draft.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]) || 0, Number(s[1]) || 0]); if (!sets.length) return; m.live = sets; save(); }
 function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0, 1].forEach(k => { const el = $('#s' + i + k); if (el) s[k] = el.value === '' ? '' : Number(el.value); })); }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
@@ -4376,7 +4403,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal'
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 
 /* ============ Boot ============ */
-load(); LANG = S.lang || 'fr'; migrateAuth(); fromHash(); render(); setTimeout(showInstallBar, 1200);
+load(); LANG = S.lang || 'fr'; migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); render(); setTimeout(showInstallBar, 1200);
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
