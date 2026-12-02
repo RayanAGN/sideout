@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.8">
+<meta name="sideout-version" content="12.9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1768,7 +1768,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.8', APP_DATE = '2026-12-02';
+const APP_VERSION = '12.9', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3965,7 +3965,8 @@ function startEv(ev){
 document.addEventListener('click', e => onClick(e));
 function onClick(e){
   const g = e.target.closest('[data-go]');
-  if (g && !e.target.closest('[data-act]')){ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
+  const a0 = e.target.closest('[data-act]');
+  if (g && !(a0 && g.contains(a0))){ /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, id = a.dataset.id;
   if (act === 'closeScrim' && e.target !== a) return;
