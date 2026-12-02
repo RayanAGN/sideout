@@ -1,4 +1,4 @@
-const CACHE = 'sideout-pwa-v6';
+const CACHE = 'sideout-pwa-v7';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
@@ -11,6 +11,8 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
+  /* only the app's own files: live data (Supabase) and other sites always go to the network */
+  if (url.origin !== self.location.origin) return;
   var isPage = e.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
   if (isPage) {
     e.respondWith(fetch(e.request).then(function (res) {

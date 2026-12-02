@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="13.5">
+<meta name="sideout-version" content="14.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1817,10 +1817,24 @@ const FR = {
   "planned at {0}": "prévu à {0}",
   "Delete this announcement? It disappears from the tournament page and from players’ notifications.": "Supprimer cette annonce ? Elle disparaît de la page du tournoi et des notifications des joueurs.",
   "Announcement deleted.": "Annonce supprimée.",
+  "Could not reach the Sideout server. Check your connection.": "Impossible de joindre le serveur Sideout. Vérifie ta connexion.",
+  "Could not save to the Sideout server. Your changes are kept on this phone.": "Impossible d’enregistrer sur le serveur Sideout. Tes changements sont gardés sur ce téléphone.",
+  "This tournament was changed on another device. The latest version is shown; redo your last change if needed.": "Ce tournoi a été modifié sur un autre appareil. La version la plus récente est affichée ; refais ton dernier changement au besoin.",
+  "Coming soon in real mode: for now, the organizer enters registrations and scores.": "Bientôt en mode réel : pour l’instant, l’organisateur entre les inscriptions et les pointages.",
+  "Data": "Données",
+  "Demo": "Démo",
+  "Real data (beta)": "Données réelles (bêta)",
+  "Real tournaments, shared between every phone. Sign in with your email to organize.": "De vrais tournois, partagés entre tous les téléphones. Connecte-toi avec ton courriel pour organiser.",
+  "Fictional tournaments to try the app. Nothing is shared.": "Des tournois fictifs pour essayer l’app. Rien n’est partagé.",
+  "Continue with my email": "Continuer avec mon courriel",
+  "Check your inbox (and junk mail). The code expires in 1 hour.": "Regarde ta boîte de réception (et les courriels indésirables). Le code expire dans 1 heure.",
+  "Too many attempts. Wait a minute, then try again.": "Trop d’essais. Attends une minute, puis réessaie.",
+  "This code is not valid or has expired. Ask for a new one.": "Ce code n’est pas valide ou a expiré. Demande un nouveau code.",
+  "Something went wrong. Try again.": "Une erreur est survenue. Réessaie.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '13.5', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.0', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2697,10 +2711,12 @@ function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
   syncDays(ev); return ev; }
 
 /* ============ State ============ */
-const KEY = 'sideout-claude-v7', KEY6 = 'sideout-claude-v6', KEY5 = 'sideout-claude-v5';
+const LIVE = (() => { try { return localStorage.getItem('sideout-mode') === 'live'; } catch(e){ return false; } })();
+const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7', KEY6 = 'sideout-claude-v6', KEY5 = 'sideout-claude-v5';
 function load(){
   const get = k => { try { return JSON.parse(store.get(k) || 'null'); } catch(e){ return null; } };
   const s7 = get(KEY); if (s7 && s7.v === 7){ S = s7; return; }
+  if (LIVE){ S = emptyLive(); return; }
   try {
     const s6 = get(KEY6); if (s6 && s6.v === 6 && Array.isArray(s6.events)){ migrate7(s6); return; }
     const s5 = get(KEY5); if (s5 && s5.v === 5 && Array.isArray(s5.events)){ migrate(s5); migrate7(S); S.events.filter(e => e.started).forEach(fillMissingRefs); return; }
@@ -2716,7 +2732,7 @@ function checkStale(){ if (staleTab) return true;
   try { const cur = JSON.parse(store.get(KEY) || 'null'); if (cur && cur.appV && verNum(cur.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); } } catch(e){}
   return staleTab; }
 function save(){ if (simRunning || applyingRemote || checkStale()) return; /* showing another tab's data must not write it back (two tabs would bounce saves forever) */
-  S.appV = APP_VERSION; S.savedAt = Date.now(); store.set(KEY, JSON.stringify(S)); }
+  S.appV = APP_VERSION; S.savedAt = Date.now(); store.set(KEY, JSON.stringify(S)); if (LIVE) cloudQueue(); }
 function staleBanner(){ if ($('#stalebar')) return; const el = document.createElement('div'); el.id = 'stalebar'; el.setAttribute('role', 'alertdialog');
   el.innerHTML = `<div class="stalecard"><b>${T('Sideout was updated in another tab')}</b><span>${T('Reload this page to continue. Changes made here could not be saved.')}</span><button class="btn primary" onclick="location.reload()">${T('Reload')}</button></div>`; document.body.appendChild(el); }
 ['focus', 'visibilitychange'].forEach(t => window.addEventListener(t, () => { if (!document.hidden) checkStale(); }));
@@ -3365,9 +3381,10 @@ function vMe(){
    ${isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    ${installCard()}
-   <section class="card stack"><h2>${T('Demo: switch person')}</h2><span class="hint">${T('To present the app, pick who you are. Each person can register one team per tournament.')}</span>
+   ${dataCard()}
+   ${LIVE ? '' : `<section class="card stack"><h2>${T('Demo: switch person')}</h2><span class="hint">${T('To present the app, pick who you are. Each person can register one team per tournament.')}</span>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
-    <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>
+    <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>`}
    <p class="appver">Sideout · ${T('Version')} <b class="num">${APP_VERSION}</b> · ${fDate(new Date(APP_DATE + 'T12:00').getTime())}</p>`;
 }
 
@@ -3864,10 +3881,10 @@ function authModal(){
   if (A.step === 'start') h = `${head(T('Sign in to Sideout'))}
     <p class="muted" style="margin:0">${A.why ? T('You need an account ' + A.why + '.') + ' ' : ''}${T('No password, it takes 20 seconds.')}</p>
     <div class="stack auth" style="gap:10px">
-     <button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
+     ${LIVE ? `<button class="btn abtn primary" data-act="authStep" data-v="email">${T('Continue with my email')}</button>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
      <button class="btn abtn apple" data-act="authGo" data-v="apple">${A_LOGO}<span>${T('Continue with Apple')}</span></button>
      <button class="btn abtn" data-act="authStep" data-v="phone">${PH_ICO}<span>${T('Continue with my phone')}</span></button>
-     <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>
+     <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>`}
     </div>
     <p class="hint" style="margin:0;text-align:center">${T('New here? Your account is created automatically.')}<br>${T('We never post anything and never share your number.')}</p>`;
   else if (A.step === 'phone' || A.step === 'email'){ const ph = A.step === 'phone';
@@ -3879,7 +3896,7 @@ function authModal(){
   else if (A.step === 'code') h = `${head(T('Enter the code'))}
     <p class="muted" style="margin:0">${T('Sent to {0}.', `<b>${esc(A.id)}</b>`)} <button class="btn ghost sm" data-act="authStep" data-v="${A.kind}" style="padding:0 4px;min-height:0">${T('Change')}</button></p>
     <div class="field"><label for="au-code">${T('6-digit code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••">
-     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : `<span class="hint">${T('Demo: any 6 digits work.')}</span>`}</div>
+     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : (LIVE ? `<span class="hint">${T('Check your inbox (and junk mail). The code expires in 1 hour.')}</span>` : `<span class="hint">${T('Demo: any 6 digits work.')}</span>`)}</div>
     <button class="btn primary" data-act="authCode">${T('Continue')}</button>
     <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
   else if (A.step === 'name') h = `${head(T('Last step'))}
@@ -3909,20 +3926,23 @@ function authAct(act, a){
     case 'authSend': { const v = $('#au-id').value.trim();
       if (A.kind === 'phone'){ const d = normPhone(v); if (d.length !== 10){ A.err = T('Enter a 10-digit phone number.'); A.id = v; authModal(); return true; } A.id = fmtPhone(d); }
       else { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ A.err = T('This email does not look right.'); A.id = v; authModal(); return true; } A.id = v.toLowerCase(); }
+      if (LIVE){ a.disabled = true; liveSend(A.id).then(() => { A.step = 'code'; A.err = ''; authModal(); }).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
       A.step = 'code'; A.err = ''; authModal(); return true; }
-    case 'authResend': toast(T('New code sent.')); return true;
+    case 'authResend': if (LIVE){ liveSend(A.id).then(() => toast(T('New code sent.'))).catch(err => toast(liveErr(err))); return true; } toast(T('New code sent.')); return true;
     case 'authCode': { const c = ($('#au-code').value || '').replace(/\D/g, '');
       if (c.length !== 6){ A.err = T('The code has 6 digits.'); authModal(); return true; }
+      if (LIVE){ a.disabled = true; liveVerify(A.id, c).then(liveSignedIn).then(named => { if (named) authFinish(S.me); else { A.step = 'name'; A.err = ''; authModal(); } }).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
       const key = A.kind === 'phone' ? 'phone' : 'email', found = Object.values(S.users).find(u => !u.guest && !u.test && u[key] && (key === 'phone' ? normPhone(u.phone) === normPhone(A.id) : u.email.toLowerCase() === A.id));
       if (found){ authFinish(found.id); return true; }
       A.step = 'name'; A.err = ''; authModal(); return true; }
     case 'authName': { const first = $('#au-first').value.trim(), last = $('#au-last').value.trim(); A.first = first; A.last = last;
       if (!first){ A.err = T('Enter at least your first name.'); authModal(); return true; }
+      if (LIVE){ a.disabled = true; saveProfile(first, last).then(() => authFinish(S.me)).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
       const id = addUser(first, last, {}); const u = S.users[id]; u.name = (first + ' ' + last).trim(); u.via = A.kind;
       if (A.kind === 'phone'){ u.phone = A.id; u.email = ''; } else if (A.kind === 'email') u.email = A.id;
       authFinish(id); return true; }
     case 'signIn': ui.authNext = null; ui.auth = { step:'start' }; authModal(); return true;
-    case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { const tok = ui.gTok; ui.gTok = null; if (tok && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(tok, () => {}); } catch(e){} S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; toast(T('Signed out.')); go('home'); }); return true;
+    case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { const tok = ui.gTok; ui.gTok = null; if (tok && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(tok, () => {}); } catch(e){} S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; if (LIVE) liveSignOut(); toast(T('Signed out.')); go('home'); }); return true;
   }
   return false;
 }
@@ -4001,6 +4021,155 @@ function installCard(){
   return `<section class="card stack"><h2>${T('App')}</h2><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span><button class="btn" data-act="install">${T('Install the app')}</button></section>`;
 }
 
+/* Supabase error messages, in plain words. */
+function liveErr(err){ const m = String(err?.message || err || ''), st = err?.status;
+  if (st === 429 || /rate|too many|security purposes/i.test(m)) return T('Too many attempts. Wait a minute, then try again.');
+  if (/expired|invalid|token/i.test(m)) return T('This code is not valid or has expired. Ask for a new one.');
+  if (/fetch|network|Failed/i.test(m)) return T('Could not reach the Sideout server. Check your connection.');
+  return T('Something went wrong. Try again.'); }
+
+/* ============ Real data (Supabase) ============
+   Two separate modes on a device: the demo (fictional data, the default) and real data (beta), shared through Supabase.
+   In real mode each tournament is one document (settings, divisions, teams, schedule, scores, announcements). Everyone
+   can read published tournaments; only the organization's admins can write them (row level security on the server).
+   Writes carry the version they started from, so a phone never overwrites a newer version saved by another phone. */
+const SB_URL = 'https://cbquqoezkiofbvlheudd.supabase.co', SB_KEY = 'sb_publishable_fQLD_QZa65sAo0d_EdVXxw_M07w8DKY';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
+let sbP = null, sbc = null, cloudReady = false, pushT = null, pulling = false;
+const cloud = () => (S.cloud = S.cloud || { ver: {}, hash: {}, orgHash: {} });
+function loadSb(){
+  if (sbc) return Promise.resolve(sbc);
+  return sbP || (sbP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = SB_LIB; s.async = true;
+    s.onload = () => { try { sbc = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sideout-auth' }, global: { fetch: (u, o) => fetch(u, Object.assign({}, o, { cache: 'no-store' })) } }); res(sbc); } catch(e){ rej(e); } };
+    s.onerror = () => { sbP = null; s.remove(); rej(new Error('lib')); }; document.head.appendChild(s); }));
+}
+function emptyLive(){ return { v:7, live:true, templates:[], me:'guest', mode:'player', lang: S?.lang || 'fr', users:{}, teams:{}, events:[], matches:[], notes:[], ann:[], favs:{}, orgs:[], authV:1 }; }
+function setLive(on){ try { localStorage.setItem('sideout-mode', on ? 'live' : 'demo'); } catch(e){} location.reload(); }
+
+/* ---- start: session, data, live updates ---- */
+async function cloudStart(){
+  if (!LIVE) return;
+  let c; try { c = await loadSb(); } catch(e){ toast(T('Could not reach the Sideout server. Check your connection.')); return; }
+  const { data } = await c.auth.getSession();
+  if (data?.session) await cloudUser(data.session.user); else if (!isGuest()) { S.me = GUEST; }
+  c.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_OUT' && !isGuest()){ S.me = GUEST; save(); render(); } });
+  await cloudPull(); cloudReady = true; render();
+  c.channel('events-live').on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, p => {
+    if (p.eventType === 'DELETE'){ if (p.old?.id) dropEvent(p.old.id); } else if (p.new?.data) mergeRow(p.new); applyRemote(); }).subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudPull().then(applyRemote); });
+  setInterval(() => { if (!document.hidden) cloudPull().then(applyRemote); }, 60000);
+}
+function applyRemote(){ applyingRemote = true; try { save0(); if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } finally { applyingRemote = false; } }
+/* save without pushing (used when the data just came from the server) */
+function save0(){ S.appV = APP_VERSION; S.savedAt = Date.now(); store.set(KEY, JSON.stringify(S)); }
+
+async function cloudUser(u){
+  const c = sbc; let p = null;
+  try { const r = await c.from('profiles').select('id,name,first,last').eq('id', u.id).maybeSingle(); p = r.data; } catch(e){}
+  const cur = S.users[u.id] || {};
+  S.users[u.id] = Object.assign({ id: u.id, first: '', last: '', name: '', level: '', gender: '' }, cur, { email: u.email || cur.email || '', via: 'email' },
+    p ? { first: p.first, last: p.last, name: p.name || (p.first + ' ' + p.last).trim() } : {});
+  S.me = u.id; return !!(p && p.first);
+}
+async function saveProfile(first, last){
+  const name = (first + ' ' + last).trim(), u = S.users[S.me]; Object.assign(u, { first, last, name });
+  const { error } = await sbc.from('profiles').upsert({ id: S.me, first, last, name, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+/* ---- read ---- */
+async function cloudPull(){
+  if (!sbc || pulling) return; pulling = true;
+  try {
+    const [o, a, e] = await Promise.all([ sbc.from('orgs').select('id,name,email,owner'), isGuest() ? { data: [] } : sbc.from('org_admins').select('org_id,user_id').eq('user_id', S.me), sbc.from('events').select('id,org_id,listed,data,version') ]);
+    if (o.error || e.error) throw (o.error || e.error);
+    const mine = new Set((a.data || []).map(x => x.org_id));
+    (o.data || []).forEach(r => { let org = S.orgs.find(x => x.id === r.id); if (!org){ org = { id: r.id, admins: [] }; S.orgs.push(org); }
+      Object.assign(org, { name: r.name, email: r.email || '' }); org.admins = mine.has(r.id) ? [...new Set([...(org.admins || []).filter(x => x === S.me), S.me])] : (org.admins || []).filter(x => x !== S.me);
+      cloud().orgHash[r.id] = orgSig(org); });
+    const seen = new Set((e.data || []).map(r => r.id));
+    (e.data || []).forEach(mergeRow);
+    /* a tournament that vanished from the list was deleted or unpublished elsewhere; our own ones are only removed by a real delete */
+    S.events.filter(ev => cloud().ver[ev.id] && !seen.has(ev.id) && !isAdmin(ev.org)).map(ev => ev.id).forEach(dropEvent);
+  } catch(err){ console.warn('pull', err); }
+  finally { pulling = false; }
+}
+function mergeRow(r){
+  const C = cloud(), local = C.ver[r.id];
+  if (local && local >= r.version) return;
+  if (C.dirty && C.dirty[r.id]) return; /* our own change is on its way; a real conflict is handled when it lands */
+  const d = r.data || {}; if (!d.ev) return;
+  const i = S.events.findIndex(x => x.id === r.id); if (i >= 0) S.events[i] = d.ev; else S.events.push(d.ev);
+  S.matches = S.matches.filter(m => m.ev !== r.id).concat(d.matches || []);
+  Object.assign(S.teams, d.teams || {});
+  Object.entries(d.users || {}).forEach(([id, u]) => { if (!S.users[id] || id !== S.me) S.users[id] = Object.assign({}, S.users[id] || {}, u); });
+  S.ann = S.ann.filter(x => x.ev !== r.id).concat(d.ann || []);
+  if (!S.orgs.find(o => o.id === r.org_id)) S.orgs.push({ id: r.org_id, name: '', admins: [] });
+  C.ver[r.id] = r.version; C.hash[r.id] = JSON.stringify(packEvent(d.ev));
+}
+function dropEvent(id){ S.events = S.events.filter(e => e.id !== id); S.matches = S.matches.filter(m => m.ev !== id); S.ann = S.ann.filter(a => a.ev !== id); delete cloud().ver[id]; delete cloud().hash[id]; }
+
+/* ---- write ---- */
+const orgSig = o => JSON.stringify([o.name, o.email || '']);
+function packEvent(ev){
+  const tids = [...new Set(ev.divs.flatMap(d => d.teams.concat(d.wait || [])))], teams = {}, users = {};
+  tids.forEach(t => { if (S.teams[t]) teams[t] = S.teams[t]; });
+  Object.values(teams).forEach(t => (t.players || []).forEach(p => { const u = S.users[p]; if (u) users[p] = { id: p, first: u.first || '', last: u.last || '', name: u.name || '', guest: u.guest || undefined, invite: u.invite || undefined }; }));
+  return { ev, matches: S.matches.filter(m => m.ev === ev.id), teams, users, ann: S.ann.filter(a => a.ev === ev.id) };
+}
+function cloudQueue(){ if (!LIVE || !sbc || isGuest() || !cloudReady) return; clearTimeout(pushT); pushT = setTimeout(cloudPush, 700); }
+async function cloudPush(){
+  const C = cloud(); C.dirty = C.dirty || {};
+  for (const o of myOrgs()){
+    if (C.orgHash[o.id] === orgSig(o)) continue;
+    const r = C.orgHash[o.id] === undefined ? await sbc.from('orgs').insert({ id: o.id, name: o.name || me().name || 'Organisation', email: o.email || null, owner: S.me }) : await sbc.from('orgs').update({ name: o.name, email: o.email || null }).eq('id', o.id);
+    if (r.error){ console.warn('org', r.error); toast(T('Could not save to the Sideout server. Your changes are kept on this phone.')); return; }
+    C.orgHash[o.id] = orgSig(o);
+  }
+  for (const ev of S.events.filter(e => isAdmin(e.org))){
+    const body = packEvent(ev), h = JSON.stringify(body); if (C.hash[ev.id] === h) continue;
+    C.dirty[ev.id] = true;
+    let r;
+    if (!C.ver[ev.id]) r = await sbc.from('events').insert({ id: ev.id, org_id: ev.org, listed: ev.listed !== false, data: body }).select('version').maybeSingle();
+    else r = await sbc.from('events').update({ data: body, listed: ev.listed !== false }).eq('id', ev.id).eq('version', C.ver[ev.id]).select('version').maybeSingle();
+    if (r.error && r.error.code === '23505'){ r = { data: null }; } /* created meanwhile on another phone */
+    if (r.error){ console.warn('event', r.error); C.dirty[ev.id] = false; toast(T('Could not save to the Sideout server. Your changes are kept on this phone.')); return; }
+    if (!r.data){ /* someone saved a newer version first: show theirs */
+      C.dirty[ev.id] = false; delete C.hash[ev.id]; const f = await sbc.from('events').select('id,org_id,listed,data,version').eq('id', ev.id).maybeSingle();
+      if (f.data){ C.ver[ev.id] = 0; mergeRow(f.data); applyRemote(); toast(T('This tournament was changed on another device. The latest version is shown; redo your last change if needed.')); }
+      return; }
+    C.ver[ev.id] = r.data.version; C.hash[ev.id] = h; C.dirty[ev.id] = false;
+  }
+  save0();
+}
+async function cloudDelete(id){ if (!LIVE || !sbc) return; await sbc.from('events').delete().eq('id', id); dropEvent(id); }
+
+/* ---- real-data sign-in (email + 6-digit code) ---- */
+async function liveSend(email){
+  const c = await loadSb(); const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) throw error;
+}
+async function liveVerify(email, code){
+  const c = await loadSb(); const { data, error } = await c.auth.verifyOtp({ email, token: code, type: 'email' });
+  if (error) throw error; return data.user;
+}
+async function liveSignedIn(user){ const named = await cloudUser(user); await cloudPull(); save0(); return named; }
+async function liveSignOut(){ try { await sbc?.auth.signOut(); } catch(e){} }
+
+/* Actions that write into someone else's tournament wait for step 2 in real mode (registrations and scores by players). */
+const LIVE_LATER = ['register', 'takeSpot', 'score', 'confirm', 'dispute', 'editTeam'];
+function liveBlocked(a){
+  if (!LIVE || !LIVE_LATER.includes(a.dataset.act)) return false;
+  const id = a.dataset.id || a.dataset.ev, m = S.matches.find(x => x.id === id), ev = m ? evById(m.ev) : evById(id) || (a.dataset.t && S.events.find(e => e.divs.some(d => d.teams.concat(d.wait).includes(a.dataset.t))));
+  if (ev && isAdmin(ev.org)) return false;
+  toast(T('Coming soon in real mode: for now, the organizer enters registrations and scores.')); return true;
+}
+function dataCard(){
+  return `<section class="card stack"><h2>${T('Data')}</h2>
+   <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button></div>
+   <span class="hint">${LIVE ? T('Real tournaments, shared between every phone. Sign in with your email to organize.') : T('Fictional tournaments to try the app. Nothing is shared.')}</span></section>`;
+}
+
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
   const z = t => { const d = new Date(t); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
@@ -4055,6 +4224,7 @@ function startEv(ev){
 document.addEventListener('click', e => onClick(e));
 function onClick(e){
   if (!e.target.closest('#stalebar') && checkStale()){ e.preventDefault(); e.stopPropagation(); return; }
+  { const la = e.target.closest('[data-act]'); if (la && liveBlocked(la)) return; }
   const g = e.target.closest('[data-go]');
   const a0 = e.target.closest('[data-act]');
   if (g && !(a0 && g.contains(a0))){ /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
@@ -4225,6 +4395,7 @@ function onClick(e){
       if (act === 'lateClear'){ T0.notBefore = ''; T0.lateRefs = false; } else { const v = $('#late-t').value; if (!/^\d{2}:\d{2}$/.test(v)) break; T0.notBefore = v; T0.lateRefs = $('#late-r').checked; }
       close(); if (S.matches.some(m => m.ev === ev.id)){ ev.schedStale = true; toast(T('Saved. Regenerate the schedule to apply it.')); } else toast(T('Saved.')); render(); break; }
     case 'org': orgModal(a.dataset.o); break;
+    case 'dataMode': if ((a.dataset.v === 'live') !== LIVE) setLive(a.dataset.v === 'live'); break;
     case 'rgMore': { ui.rgAll = true; const box = $('#rg-res'); if (box) box.innerHTML = playerResults($('#rg-q')?.value || ''); break; }
     case 'orgPick': ui.orgQ = ''; orgPicker(); break;
     case 'orgSet': ui.disc.org = a.dataset.o || ''; close(); render(); break;
@@ -4329,7 +4500,7 @@ function onClick(e){
       ['id','name','teams','wait','invites','pools','poolCount','poolSize'].forEach(k => { base[k] = undefined; });
       ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); render(); break; }
     case 'rmDiv': { const ev = OEV(); ev.divs = ev.divs.filter(d => d.id !== a.dataset.d); render(); break; }
-    case 'rmEv': ask(T('Delete this draft tournament?'), T('Delete draft'), () => { S.matches = S.matches.filter(x => x.ev !== ui.orgEv); S.events = S.events.filter(e2 => e2.id !== ui.orgEv); ui.orgEv = null; toast(T('Draft deleted')); render(); }, true); break;
+    case 'rmEv': ask(T('Delete this draft tournament?'), T('Delete draft'), () => { const gone = ui.orgEv; S.matches = S.matches.filter(x => x.ev !== gone); S.events = S.events.filter(e2 => e2.id !== gone); ui.orgEv = null; if (LIVE) cloudDelete(gone); toast(T('Draft deleted')); render(); }, true); break;
     case 'openReg': { const ev = OEV();
       if (!ev.venue.trim() || !ev.divs.length){ ui.op = ev.divs.length ? 'info' : 'divs'; render(); window.scrollTo(0, 0); if (!ev.divs.length) {} else setTimeout(() => { const el = $('#ef-venue'); if (el){ el.classList.add('need'); el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); } }, 0); toast(!ev.divs.length ? T('Add a division first') : T('Add a venue first')); break; }
       ev.listed = true; ev.regOpen = true; if (ev.regEnd < Date.now()) ev.regEnd = ev.start - DAY; toast(T('Published. Registration is open.')); render(); break; }
@@ -4458,7 +4629,7 @@ window.addEventListener('hashchange', () => { fromHash(); render(); });
 
 /* ============ Boot ============ */
 try { history.scrollRestoration = 'manual'; } catch(e){}
-load(); LANG = S.lang || 'fr'; migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); render(); setTimeout(showInstallBar, 1200);
+load(); LANG = S.lang || 'fr'; migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); render(); setTimeout(showInstallBar, 1200); cloudStart();
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
