@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="13.4">
+<meta name="sideout-version" content="13.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -619,13 +619,13 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .pr .btn{pointer-events:none}
 /* ---------- Motion: short, no overshoot, never on first load ---------- */
 :root{--ease-out:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.4,0,1,1)}
-@keyframes inUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes inUp{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes inFade{from{opacity:0}to{opacity:1}}
 @keyframes sheetIn{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes sheetOut{to{transform:translateY(18px);opacity:0}}
 @keyframes scrimOut{to{opacity:0}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
-#app.page-in>*{animation:inUp .28s var(--ease-out) both}
+#app.page-in>*{animation:inUp .18s var(--ease-out) both}
 #app.page-in>*:nth-child(2){animation-delay:.04s}#app.page-in>*:nth-child(3){animation-delay:.08s}#app.page-in>*:nth-child(4){animation-delay:.12s}#app.page-in>*:nth-child(5){animation-delay:.16s}#app.page-in>*:nth-child(n+6){animation-delay:.2s}
 #app.tab-in .utabs~*{animation:inUp .24s var(--ease-out) both}
 #app.tab-in .utabs~*+*{animation-delay:.05s}
@@ -671,6 +671,10 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .setrow > div:first-child > b{white-space:nowrap}
 .orgstart{align-self:center;margin-top:6px}
 .btn.curplan{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+@media (pointer:coarse){.stp button,.prow .stp button{width:42px;height:42px;min-width:42px;min-height:42px}}
+#toast{pointer-events:none}
+.bround .mrow .teams span{white-space:normal}
+.lc-n{white-space:normal;overflow:visible}
 </style>
 </head>
 <body>
@@ -934,7 +938,7 @@ const FR = {
 'Player view':'Vue joueur',
 'Players':'Joueurs',
 'Players each':'Joueurs par équipe',
-'Players · {0} of {1} min':'Joueurs · {0} sur {1} min.',
+'Players · {0} of {1} min':'Joueurs · {0} (minimum {1})',
 'Playoffs':'Éliminatoires',
 'Playoffs start':'Début des éliminatoires',
 'Playoffs · set after pools':'Éliminatoires · fixées après les poules',
@@ -1384,7 +1388,7 @@ const FR = {
 'Display':'Affichage',
 'Light':'Clair',
 'Night':'Nuit',
-'Phone setting':'Selon le téléphone',
+'Phone setting':'Selon l’appareil',
 '{0}: solid outline = plays, dashed = referees.':'{0} : contour plein = joue, pointillé = arbitre.',
 'Show all':'Tout afficher',
 'Tap a team to highlight its matches.':'Touchez une équipe pour voir tous ses matchs.',
@@ -1810,10 +1814,13 @@ const FR = {
   "Each point you add with + or − is shown live right away. When the match is over, tap “Finish the match”.": "Chaque point ajouté avec + ou − s’affiche en direct tout de suite. Quand le match est fini, touche « Terminer le match ».",
   "Finish the match": "Terminer le match",
   "You organize tournaments? Create one": "Tu organises des tournois ? Crée le tien",
+  "planned at {0}": "prévu à {0}",
+  "Delete this announcement? It disappears from the tournament page and from players’ notifications.": "Supprimer cette annonce ? Elle disparaît de la page du tournoi et des notifications des joueurs.",
+  "Announcement deleted.": "Annonce supprimée.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '13.4', APP_DATE = '2026-12-02';
+const APP_VERSION = '13.5', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2851,7 +2858,7 @@ function liveHtml(ev){
       const sets = cur.live || [], hw = sets.slice(0, -1).filter(x => x[0] > x[1]).length, aw = sets.slice(0, -1).filter(x => x[1] > x[0]).length;
       const lead = !sets.length ? -1 : hw !== aw ? (hw > aw ? 0 : 1) : (sets[sets.length - 1][0] === sets[sets.length - 1][1] ? -1 : sets[sets.length - 1][0] > sets[sets.length - 1][1] ? 0 : 1);
       const ph = mTag(cur);
-      main = `<div class="lc-ph">${esc(ph)} · ${fTime(cur.start)}</div>
+      main = `<div class="lc-ph">${esc(ph)} · ${T('planned at {0}', fTime(cur.start))}</div>
         <div class="lc-board">${lcTeam(cur, 'home', sets, lead)}${lcTeam(cur, 'away', sets, lead)}</div>
         <div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>
         `;
@@ -2886,7 +2893,7 @@ function tbExplain(evId, divId, poolId){
     body = log.map(x => { const pad = `style="margin-left:${Math.min(x.depth, 4) * 14}px"`;
       if (x.tie) return `<div class="tbx-tie" ${pad}>${T('{0} teams are tied at {1}', x.tie, x.val.d !== undefined ? num(x.val.v) : num(x.val.v))}</div>`;
       if (x.na) return `<div class="tbx-step" ${pad}><div class="tbx-h">${T(TBX[x.k])}</div><div class="tbx-na">${T('Not applicable: the tied teams did not all play each other.')}</div></div>`;
-      return `<div class="tbx-step" ${pad}><div class="tbx-h">${T(TBX[x.k] || x.k)}</div>${x.rows.map(r => `<div class="tbx-r"><span>${esc(tName(r.t))}</span><b class="num">${r.d !== undefined ? `${r.n} / ${r.d} = ${num(r.v)}` : r.v !== undefined ? num(r.v) : ''}</b></div>`).join('')}</div>`; }).join(''); }
+      return `<div class="tbx-step" ${pad}><div class="tbx-h">${T(TBX[x.k] || x.k)}</div>${x.rows.map(r => `<div class="tbx-r"><span>${esc(tName(r.t))}</span><b class="num">${r.d !== undefined ? (r.d ? `${r.n} / ${r.d} = ${num(r.v)}` : `${r.n} / ${r.d} = —`) : r.v !== undefined ? num(r.v) : ''}</b></div>`).join('')}</div>`; }).join(''); }
   modal(`${head(T('Tie-break · Pool {0}', p.id))}<span class="muted small">${esc(d.name)} · ${T('Each calculation breaks the ties left by the one before.')}</span><div class="tbx">${body}</div><button class="btn primary" data-act="close">${T('OK')}</button>`);
 }
 
@@ -3005,7 +3012,7 @@ function teamsHtml(ev){
      <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ${d.max <= Math.max(2, d.teams.length) ? 'disabled' : ''}>−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="div:${d.id}:max" value="${d.max}" aria-label="${T('Spots')}"><button class="btn sm" data-act="max" data-d="${d.id}" data-v="1" aria-label="${T('One more spot')}">+</button></div>
      <div class="card stack" style="background:var(--soft)"><b>${T('Fictitious teams for testing')}</b>
       <div class="row" style="align-items:flex-end">
-       <div class="field" style="width:110px"><label for="gt-n-${d.id}">${T('Teams')}</label>${numIn('gt-n-' + d.id, '', Math.max(0, d.max - d.teams.length), 1, 64)}</div>
+       <div class="field" style="width:110px"><label for="gt-n-${d.id}">${T('Teams')}</label>${numIn('gt-n-' + d.id, '', d.max > d.teams.length ? d.max - d.teams.length : '', 1, 64)}</div>
        <div class="field" style="width:110px"><label for="gt-p-${d.id}">${T('Players each')}</label>${numIn('gt-p-' + d.id, '', Math.max(d.min, +d.type[0] || 6), 1, 15)}</div>
        <button class="btn primary" data-act="genTest" data-d="${d.id}" ${d.teams.length >= d.max ? 'disabled' : ''}>${T('Generate')}</button>
        ${tests ? `<button class="btn danger" data-act="rmTest" data-d="${d.id}">${T('Remove {0} test teams', tests)}</button>` : ''}
@@ -3633,7 +3640,7 @@ function pScores(ev){
 function pAnnounce(ev){
   const sent = S.ann.filter(a => a.ev === ev.id).slice().reverse();
   return pageHead(T('Announcements')) + `<section class="card stack"><div class="field"><label for="ann">${T('Message to every player')}</label><textarea id="ann"></textarea></div><button class="btn primary" data-act="announce">${T('Send')}</button></section>
-   ${sent.length ? `<section class="card stack"><h2>${T('Sent')}</h2>${sent.map(a => `<div><div>${esc(a.text)}</div><div class="muted small">${fDay(a.at)} ${fTime(a.at)}</div></div>`).join('')}</section>` : ''}`;
+   ${sent.length ? `<section class="card stack"><h2>${T('Sent')}</h2>${sent.map(a => `<div class="row between" style="align-items:flex-start;gap:8px"><div class="grow"><div>${esc(a.text)}</div><div class="muted small">${fDay(a.at)} ${fTime(a.at)}</div></div><button class="btn sm ghost danger" data-act="annDel" data-v="${a.at}">${T('Delete')}</button></div>`).join('')}</section>` : ''}`;
 }
 /* Create a tournament: one short form with sensible defaults. */
 /* Starting presets (Chris can adjust the values). Pools then playoffs at 2 sets + 15 on the same points. */
@@ -3643,8 +3650,8 @@ const EV_PRESETS = [
   { id:'beach2', surface:'beach', label:'Beach 2x2', type:'2x2', fmt:'f2-21', slot:45, hint:'Pools: 2 sets to 21 · playoffs: best of 3 (21, 21, 15) · 45 min per match' } ];
 function newEvModal(){
   const defT = (S.templates || []).find(t => myOrgs().some(o => o.id === t.org) && (S.tplDefault || {})[t.org] === t.id);
-  if (!ui.nev && defT){ ui.nev = { from:'tpl:' + defT.id, name:'', date: dIn(midnight(Date.now()) + 30 * DAY), start: defT.data.dayCfg?.[0]?.start || '09:00', city: defT.data.city || 'Montréal', venue: defT.data.venue || '', type:'6x6', gender:'Coed', max:16, days: defT.data.days || 1, naming: defT.data.teamNames || 'name' }; }
-  const d = ui.nev = ui.nev || { from:'', name:'', preset:'indoor', date: dIn(midnight(Date.now()) + 30 * DAY), start:'09:00', city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
+  if (!ui.nev && defT){ ui.nev = { from:'tpl:' + defT.id, name:'', date: dIn(satAhead()), start: defT.data.dayCfg?.[0]?.start || '09:00', city: defT.data.city || 'Montréal', venue: defT.data.venue || '', type:'6x6', gender:'Coed', max:16, days: defT.data.days || 1, naming: defT.data.teamNames || 'name' }; }
+  const d = ui.nev = ui.nev || { from:'', name:'', preset:'indoor', date: dIn(satAhead()), start:'09:00', city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
   const tpls = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)), past = S.events.filter(e => isAdmin(e.org)).sort((a, b) => b.start - a.start), src = srcOf(d.from);
   modal(`${head(T('New tournament'))}
    ${tpls.length || past.length ? `<div class="field"><label for="ne-from">${T('Start from')}</label><select id="ne-from"><option value="">${T('A blank tournament')}</option>
@@ -3694,6 +3701,9 @@ const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && (d.rfmt.qf 
 function absentHtml(ev){ const sched = S.matches.some(m => m.ev === ev.id);
   return `<span class="hint">${T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')}</span>` + ev.divs.map(d => `<section class="card stack"><h2>${esc(d.name)}</h2><div class="list">${d.teams.map(t => `<div class="row between abrow"><span class="grow">${tl(t)}${team(t).notBefore ? ` <span class="chip warn">${T('from {0}', team(t).notBefore.replace(':', ' h '))}</span>` : ''}</span><span class="row" style="gap:6px"><button class="btn sm" data-act="lateT" data-t="${t}">${T('Arrives later')}</button>${sched && !isFinished(ev) && S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t)) ? `<button class="btn sm danger" data-act="withdraw" data-t="${t}">${T('Absent')}</button>` : ''}</span></div>`).join('') || `<span class="hint">${T('No teams yet.')}</span>`}</div></section>`).join(''); }
 
+/* Default date for a new tournament: the first Saturday at least four weeks away (time to fill the teams). */
+function satAhead(){ const d = new Date(midnight(Date.now()) + 28 * DAY + 12 * HOUR); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return midnight(d.getTime()); }
+
 /* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
 const POOL_COL = ['#2f6fde','#e0752d','#1a9d5a','#b4419a','#0e98b6','#c9a114','#6b5bd6','#d24a4a','#4f8a2b','#8a6a4a'];
 const TEAM_COL = ['#2f6fde','#e0752d','#1a9d5a','#c2417e','#0e98b6','#c9a114','#7b5bd6','#d24a4a','#4f8a2b','#8c6a48','#e05fb0','#3aa39a','#9a9a2a','#5a7fa8','#d48a1e','#6c6c80'];
@@ -3713,7 +3723,7 @@ function gridHtml(ev, divId, ro){
   if (!ro && ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++){
     const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
-    const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN * 2;
+    const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN;
     const times = (ro ? [...new Set(dm.map(m => m.start))] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start)])]).sort((a, b) => a - b);
     if (!times.length) continue;
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
@@ -4309,6 +4319,8 @@ function onClick(e){
       const was = `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`; m.start = t; m.court = c; m.log.push({ at: Date.now(), who: S.me, k:'moved the match from {0}', a:[was] });
       if (evById(m.ev).started) notifyTeams([m.home, m.away, m.ref], 'Schedule modified: {0} vs {1} moved from {2} to {3}.', [tName(m.home), tName(m.away), was, `${fDay(t)} ${fTime(t)}, ${cName(c)}`], '#ev-' + m.ev);
       close(); toast(T('Moved · teams notified')); render(); break; }
+    case 'annDel': { const ev = OEV(), at = +a.dataset.v, an = S.ann.find(x => x.ev === ev.id && x.at === at); if (!an) break;
+      ask(T('Delete this announcement? It disappears from the tournament page and from players’ notifications.'), T('Delete'), () => { S.ann = S.ann.filter(x => x !== an); S.notes = S.notes.filter(n => !(n.k === '{0}: {1}' && n.a && n.a[0] === ev.name && n.a[1] === an.text)); toast(T('Announcement deleted.')); render(); }); break; }
     case 'announce': { const txt = $('#ann').value.trim(); if (!txt) break; const ev = OEV(); S.ann.push({ ev: ev.id, at: Date.now(), text: txt });
       notifyTeams(ev.divs.flatMap(d => d.teams), '{0}: {1}', [ev.name, txt], '#ev-' + ev.id); toast(T('Sent to every player.')); render(); break; }
     case 'newEv': ui.nev = null; newEvModal(); break;
