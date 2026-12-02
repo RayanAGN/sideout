@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.6">
+<meta name="sideout-version" content="12.7">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -638,13 +638,13 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 @media (prefers-reduced-motion:reduce){#app.page-in>*,#app.tab-in .utabs~*,.scrim.enter,.scrim.enter .sheet,#toast.pop,.dcard.open.just>:not(.dhead),details[open].just>:not(summary){animation:none}.btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button{transition:none}.btn:active,.trow:active,.orow:active,.rcard:active,.fchip:active,.mc:active{transform:none}}
 .fchip.reset{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--bad) 10%,var(--surface));border-color:color-mix(in srgb,var(--bad) 35%,var(--line));color:var(--bad);font-weight:600;animation:inFade .18s var(--ease-out) both}
 .orglink{border:0;background:none;padding:0;font:inherit;font-weight:inherit;color:var(--accent);text-align:left;cursor:pointer}
-.orgcard{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 16px}
-.oc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.oc-n{font-family:var(--display);font-size:22px;line-height:1.1}
+.orgcard{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px}
+.oc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:0}
+.oc-n{font-family:var(--display);font-size:18px;line-height:1.15;white-space:nowrap}
 .oc-next{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .oc-next b{color:var(--ink);font-weight:600}
-.oc-act{display:flex;flex-direction:column;gap:8px;flex:none;width:128px}
-.oc-act .btn{width:100%;min-height:40px}
+.oc-act{display:flex;gap:6px;flex:none}
+.oc-act .btn{min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
 .orpick{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}
 #org-list .orow{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:default}
 #org-list .orow.sel{background:color-mix(in srgb,var(--accent) 8%,transparent)}
@@ -1762,7 +1762,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.6', APP_DATE = '2026-12-02';
+const APP_VERSION = '12.7', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
