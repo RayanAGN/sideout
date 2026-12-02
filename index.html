@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.7">
+<meta name="sideout-version" content="14.8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1870,10 +1870,11 @@ const FR = {
   "Get a code by email": "Recevoir un code par courriel",
   "Google sign-in is not turned on yet. Use your email for now.": "La connexion Google n’est pas encore activée. Utilise ton courriel pour l’instant.",
   "Test server": "Serveur de test",
+  "One moment…": "Un instant…",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.7', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.8', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -4034,7 +4035,10 @@ const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgen
 const inAppBrowser = () => /FBAN|FBAV|Instagram|Messenger|Line\/|GSA\/|; wv\)/.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstallBar(); if (ui.route === 'me') render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; hideInstallBar(); toast(T('Sideout is installed. Find it on your home screen.')); if (ui.route === 'me') render(); });
-function canOfferInstall(){ return !isStandalone() && (installEvt || isMobile()); }
+/* Browsers that have their own install window (Chrome, Samsung Internet, Edge) get it as soon as it is ready: the bar waits for it.
+   Others (Safari on iPhone, Firefox) have no install window, so the bar shows the steps. */
+const hasNativeInstall = () => 'onbeforeinstallprompt' in window;
+function canOfferInstall(){ return !isStandalone() && (installEvt || (isMobile() && !hasNativeInstall())); }
 function showInstallBar(){
   if (!canOfferInstall() || $('#instbar') || (S.instLater && Date.now() - S.instLater < 14 * DAY) || $('#holdbar')) return;
   const el = document.createElement('div'); el.id = 'instbar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', T('Install the app'));
@@ -4045,6 +4049,8 @@ function showInstallBar(){
 function hideInstallBar(){ $('#instbar')?.remove(); }
 async function doInstall(){
   hideInstallBar();
+  if (!installEvt && hasNativeInstall() && !isStandalone()){ /* the browser may need a few seconds on a first visit */
+    toast(T('One moment…')); for (let i = 0; i < 16 && !installEvt; i++) await new Promise(r => setTimeout(r, 200)); }
   if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); try { const r = await e.userChoice; if (r.outcome !== 'accepted') toast(T('You can install it any time from your profile.')); } catch(err){} return; }
   installHelp();
 }
