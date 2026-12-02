@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.2">
+<meta name="sideout-version" content="12.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -612,6 +612,30 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .pr:hover{border-color:var(--accent)}
 .pr.guest{border-style:dashed}
 .pr .btn{pointer-events:none}
+/* ---------- Motion: short, no overshoot, never on first load ---------- */
+:root{--ease-out:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.4,0,1,1)}
+@keyframes inUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes inFade{from{opacity:0}to{opacity:1}}
+@keyframes sheetIn{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes sheetOut{to{transform:translateY(18px);opacity:0}}
+@keyframes scrimOut{to{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+#app.page-in>*{animation:inUp .28s var(--ease-out) both}
+#app.page-in>*:nth-child(2){animation-delay:.04s}#app.page-in>*:nth-child(3){animation-delay:.08s}#app.page-in>*:nth-child(4){animation-delay:.12s}#app.page-in>*:nth-child(5){animation-delay:.16s}#app.page-in>*:nth-child(n+6){animation-delay:.2s}
+#app.tab-in .utabs~*{animation:inUp .24s var(--ease-out) both}
+#app.tab-in .utabs~*+*{animation-delay:.05s}
+.scrim.enter{animation:inFade .18s var(--ease-out) both}
+.scrim.enter .sheet{animation:sheetIn .28s var(--ease-out) both}
+.modal-ghost{position:fixed;inset:0;z-index:999;pointer-events:none}
+.modal-ghost .scrim.leave{animation:scrimOut .17s var(--ease-in) forwards}
+.modal-ghost .scrim.leave .sheet{animation:sheetOut .17s var(--ease-in) forwards}
+#toast.pop{animation:toastIn .22s var(--ease-out) both}
+.dcard.open.just>:not(.dhead),details[open].just>:not(summary){animation:inFade .22s var(--ease-out) both}
+.btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button,.rteam,.pl,.gchip{transition:transform .12s var(--ease-out),background-color .15s,border-color .15s,box-shadow .15s,color .15s}
+.btn:active,.fchip:active,.tbbtn:active,.seg button:active,.gchip:active{transform:scale(.96)}
+.trow:active,.orow:active,.rcard:active,.pr:active,.mc:active{transform:scale(.985)}
+.seg button[aria-pressed="true"]{transition:background-color .18s,box-shadow .18s,color .18s}
+@media (prefers-reduced-motion:reduce){#app.page-in>*,#app.tab-in .utabs~*,.scrim.enter,.scrim.enter .sheet,#toast.pop,.dcard.open.just>:not(.dhead),details[open].just>:not(summary){animation:none}.btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button{transition:none}.btn:active,.trow:active,.orow:active,.rcard:active,.fchip:active,.mc:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1708,7 +1732,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.2', APP_DATE = '2026-12-01';
+const APP_VERSION = '12.3', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2622,7 +2646,7 @@ const ICON = {
 };
 const ic = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
-function go(route, id){ ui.route = route; ui.id = id || null; const h = route === 'ev' ? 'ev-' + id : route; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); render(); window.scrollTo(0, 0); }
+function go(route, id){ ui.anim = 'page'; ui.route = route; ui.id = id || null; const h = route === 'ev' ? 'ev-' + id : route; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); render(); window.scrollTo(0, 0); }
 /* Team names are links to the team's schedule everywhere. */
 const tl = (id, cls = '') => id && S.teams[id] ? `<span class="tl ${cls}" data-act="team" data-t="${id}">${tdot(id)}${esc(tName(id))}</span>` : `<span class="${cls}">${esc(tName(id))}</span>`;
 const side = (m, k, cls = '') => m[k] ? tl(m[k], cls) : `<span class="muted ${cls}">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
@@ -2810,7 +2834,7 @@ function divCard(ev, d){
   const open = !!(ui.openDiv || {})[d.id], left = d.max - d.teams.length, mine = d.teams.concat(d.wait).filter(onTeam);
   const count = left <= 0 ? `<span class="spot bad">${d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full')}</span>` : `<span class="spot ${left <= 2 ? 'warn' : ''} num">${d.teams.length} / ${d.max}</span>`;
   const same = d.fmt === d.rfmt.f;
-  let h = `<section class="dcard ${open ? 'open' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" aria-expanded="${open}">
+  let h = `<section class="dcard ${open ? 'open' : ''} ${open && ui.justOpen === d.id ? 'just' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" aria-expanded="${open}">
     <span class="grow"><b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>${mine.length && !open ? `<span class="chip acc" style="align-self:flex-start">${T('Your team')}: ${tl(mine[0])}</span>` : ''}</span>
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
@@ -2892,13 +2916,13 @@ const finePointer = () => { try { return matchMedia('(pointer: fine)').matches; 
 function modal(html){
   const box = $('#modal'), wasOpen = !!box.innerHTML, sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
   const typing = wasOpen && ae && box.contains(ae) && ae.id && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
-  box.innerHTML = `<div class="scrim" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+  box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const sheet = box.querySelector('.sheet');
   if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
-const close = () => { if (ui.draft && $('#s00')){ readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; $('#modal').innerHTML = ''; };
-function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
+const close = () => { if (ui.draft && $('#s00')){ readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; };
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
 function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
 
@@ -3019,6 +3043,9 @@ function render(){
   const v = { home: vHome, organize: vOrganize, me: vMe, ev: vEvent }[ui.route] || vHome;
   const fid = document.activeElement?.id;
   $('#app').innerHTML = v();
+  const app = $('#app'), an = ui.anim; ui.anim = null;
+  if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches){ app.classList.remove('page-in', 'tab-in'); void app.offsetWidth; app.classList.add(an === 'tab' ? 'tab-in' : 'page-in'); clearTimeout(render.at); render.at = setTimeout(() => app.classList.remove('page-in', 'tab-in'), 700); }
+  render.ready = true;
   if (fid && !$('#modal').innerHTML){ const el = document.getElementById(fid); if (el && el !== document.activeElement) el.focus({ preventScroll:true }); }
   save();
 }
@@ -3918,7 +3945,7 @@ function onClick(e){
     case 'dispute': modal(`${head(T('Dispute score'))}<span class="muted small">${esc(tName(m.home))} ${setsText(m.sets)} ${esc(tName(m.away))}</span><div class="field"><label for="dp">${T('What is wrong?')}</label><textarea id="dp" placeholder="${T('Set 2 was 25–23 for us')}"></textarea></div><button class="btn primary" data-act="doDispute" data-id="${m.id}">${T('Send to the organizer')}</button>`); break;
     case 'doDispute': { const why = $('#dp').value.trim() || T('Score is wrong'); m.disputed = why; readMatchNotes(m); m.log.push({ at: Date.now(), who: S.me, k:'disputed: {0}', a:[why] });
       S.orgs.find(o => o.id === evById(m.ev).org).admins.forEach(u => note(u, 'Score disputed: {0} vs {1}. “{2}”', [tName(m.home), tName(m.away), why], '#organize')); close(); toast(T('Sent to organizer')); render(); break; }
-    case 'evtab': ui.tab[ui.id] = a.dataset.v; render(); break;
+    case 'evtab': ui.tab[ui.id] = a.dataset.v; ui.anim = 'tab'; render(); break;
     case 'team': teamModal(a.dataset.t); break;
     case 'teamCal': download('sideout-' + tName(a.dataset.t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-') + '.ics', teamIcs(a.dataset.t)); break;
     case 'bracket': (ui.bracketD = ui.bracketD || {})[a.dataset.d] = a.dataset.v; render(); break;
@@ -3969,7 +3996,7 @@ function onClick(e){
     case 'backFromConsole': if (ui.backTo && evById(ui.backTo)) go('ev', ui.backTo); else { ui.orgEv = null; go('organize'); } break;
     case 'orgMode': S.orgMode = S.orgMode || {}; S.orgMode[S.me] = a.checked; toast(a.checked ? T('Organizer mode on') : T('Organizer mode off')); render(); break;
     case 'orgList': ui.orgEv = null; go('organize'); break;
-    case 'opage': ui.op = a.dataset.v; render(); window.scrollTo(0, 0); break;
+    case 'opage': ui.op = a.dataset.v; ui.anim = 'page'; render(); window.scrollTo(0, 0); break;
     case 'ofilter': ui.ofilter = a.dataset.v; render(); break;
     case 'odiv': ui.odiv = a.dataset.v; render(); break;
     case 'oslot': ui.oslot = a.dataset.v; render(); break;
@@ -4027,7 +4054,7 @@ function onClick(e){
       S.matches.filter(m => m.ev === ev.id).sort((a2, b2) => a2.start - b2.start || a2.court.localeCompare(b2.court, undefined, { numeric:true })).forEach(m => rows.push([fDate(m.start), hm(m.start), cName(m.court), divOf(m)?.name, m.stage === 'pool' ? T('Pool {0}', m.pool) : lab(m.label), m.home ? tName(m.home) : slotLabel(m.hs), m.away ? tName(m.away) : slotLabel(m.as), refText(m), setsText(m.sets)].map(q).join(',')));
       download(ev.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + T('schedule') + '.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8', T('Schedule exported.')); break; }
     case 'print': window.print(); break;
-    case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = !ui.openDiv[a.dataset.d]; render(); break;
+    case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = !ui.openDiv[a.dataset.d]; ui.justOpen = ui.openDiv[a.dataset.d] ? a.dataset.d : null; render(); ui.justOpen = null; break;
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
@@ -4331,7 +4358,7 @@ function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p =>
 function coverAll(d){ const n = d.teams.length; if (!n) return; d.advAll = clamp(d.advAll || 8, 2, n); const rest = n - d.advAll; if (rest === 1) d.advAll = n; d.consAll = Math.max(0, n - d.advAll); }
 
 /* Remember which sequence lists are open, so editing never closes them. */
-document.addEventListener('toggle', e => { const b = e.target; if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
+document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key:null, k:-1, row:null, y0:0, over:-1 };
 document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-sgrip]'); if (!g) return; e.preventDefault();
