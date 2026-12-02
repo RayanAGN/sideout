@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="14.2">
+<meta name="sideout-version" content="14.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -675,6 +675,8 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 #toast{pointer-events:none}
 .bround .mrow .teams span{white-space:normal}
 .lc-n{white-space:normal;overflow:visible}
+.gbtn{display:flex;justify-content:center;min-height:44px;align-items:center}
+.envtag{display:inline-block;font:700 11px/1 var(--body,inherit);letter-spacing:.05em;text-transform:uppercase;background:#f6c343;color:#3a2a00;border-radius:6px;padding:4px 6px;margin-left:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -1850,10 +1852,13 @@ const FR = {
   "Turn on notifications": "Activer les notifications",
   "On iPhone, install Sideout on your home screen first.": "Sur iPhone, installe d’abord Sideout sur ton écran d’accueil.",
   "Get a notification when the schedule is out, 15 minutes before your matches and when you referee?": "Recevoir une notification quand l’horaire sort, 15 minutes avant tes matchs et quand tu arbitres ?",
+  "Get a code by email": "Recevoir un code par courriel",
+  "Google sign-in is not turned on yet. Use your email for now.": "La connexion Google n’est pas encore activée. Utilise ton courriel pour l’instant.",
+  "Test server": "Serveur de test",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '14.2', APP_DATE = '2026-12-02';
+const APP_VERSION = '14.3', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3901,7 +3906,7 @@ function authModal(){
   if (A.step === 'start') h = `${head(T('Sign in to Sideout'))}
     <p class="muted" style="margin:0">${A.why ? T('You need an account ' + A.why + '.') + ' ' : ''}${T('No password, it takes 20 seconds.')}</p>
     <div class="stack auth" style="gap:10px">
-     ${LIVE ? `<button class="btn abtn primary" data-act="authStep" data-v="email">${T('Continue with my email')}</button>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
+     ${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div><button class="btn abtn" data-act="authStep" data-v="email">${T('Get a code by email')}</button>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
      <button class="btn abtn apple" data-act="authGo" data-v="apple">${A_LOGO}<span>${T('Continue with Apple')}</span></button>
      <button class="btn abtn" data-act="authStep" data-v="phone">${PH_ICO}<span>${T('Continue with my phone')}</span></button>
      <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>`}
@@ -3927,6 +3932,7 @@ function authModal(){
     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}
     <button class="btn primary" data-act="authName">${T('Create my account')}</button>`;
   modal(h);
+  if (LIVE && A.step === 'start') liveGoogleButton();
   const f = $('#modal #au-code') || (A.step !== 'start' && $('#modal #au-id, #modal #au-first'));
   if (f && !f.value) f.focus();
 }
@@ -4053,7 +4059,11 @@ function liveErr(err){ const m = String(err?.message || err || ''), st = err?.st
    In real mode each tournament is one document (settings, divisions, teams, schedule, scores, announcements). Everyone
    can read published tournaments; only the organization's admins can write them (row level security on the server).
    Writes carry the version they started from, so a phone never overwrites a newer version saved by another phone. */
-const SB_URL = 'https://cbquqoezkiofbvlheudd.supabase.co', SB_KEY = 'sb_publishable_fQLD_QZa65sAo0d_EdVXxw_M07w8DKY';
+/* Two servers: the live site (its own domain) uses the main project; every other address (the test site, local copies) uses the test project. */
+const LIVE_HOSTS = [];
+const SB_ENVS = { live: { url: 'https://cbquqoezkiofbvlheudd.supabase.co', key: 'sb_publishable_fQLD_QZa65sAo0d_EdVXxw_M07w8DKY' },
+  test: { url: 'https://mzdjfpcjynizpdoozyiu.supabase.co', key: 'sb_publishable_95ZEtYGZV1uNnflAeoUKyw_B1_-qrtM' } };
+const SB_ENV = LIVE_HOSTS.includes(location.hostname) ? 'live' : 'test', SB_URL = SB_ENVS[SB_ENV].url, SB_KEY = SB_ENVS[SB_ENV].key;
 const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 let sbP = null, sbc = null, cloudReady = false, pushT = null, pulling = false;
 const cloud = () => (S.cloud = S.cloud || { ver: {}, hash: {}, orgHash: {} });
@@ -4197,7 +4207,7 @@ function liveBlocked(a){
   toast(T('Coming soon in real mode: ask the organizer to give you the spot.')); return true;
 }
 function dataCard(){
-  return `<section class="card stack"><h2>${T('Data')}</h2>
+  return `<section class="card stack"><h2>${T('Data')}${LIVE && SB_ENV === 'test' ? ` <span class="envtag">${T('Test server')}</span>` : ''}</h2>
    <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button></div>
    <span class="hint">${LIVE ? T('Real tournaments, shared between every phone. Sign in with your email to organize.') : T('Fictional tournaments to try the app. Nothing is shared.')}</span></section>`;
 }
@@ -4317,6 +4327,29 @@ function pushCard(){
 /* After registering a team, offer notifications once. */
 function offerPush(){ if (!LIVE || isGuest() || pushState() !== 'off' || (S.pushAsked || {})[S.me]) return; (S.pushAsked = S.pushAsked || {})[S.me] = true; save0();
   ask(T('Get a notification when the schedule is out, 15 minutes before your matches and when you referee?'), T('Turn on notifications'), () => enablePush()); }
+
+/* ---- Google sign-in for real data: Google's own button gives an ID token, Supabase checks it (no secret in the app) ---- */
+let gNonce = null;
+async function sha256hex(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function liveGoogleButton(){
+  const box = $('#g-btn'); if (!box) return;
+  try { await loadGsi(); await loadSb(); } catch(e){ box.innerHTML = `<span class="hint">${T('Could not reach Google. Check your connection.')}</span>`; return; }
+  gNonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, nonce: await sha256hex(gNonce), use_fedcm_for_button: true, callback: liveGoogleDone });
+  if (!$('#g-btn')) return; box.innerHTML = '';
+  google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'center', width: Math.min(340, box.clientWidth || 300), locale: LANG === 'fr' ? 'fr_CA' : 'en' });
+}
+async function liveGoogleDone(resp){
+  try {
+    const { data, error } = await sbc.auth.signInWithIdToken({ provider: 'google', token: resp.credential, nonce: gNonce }); if (error) throw error;
+    let named = await liveSignedIn(data.user);
+    if (!named){ const md = data.user.user_metadata || {}, full = (md.full_name || md.name || '').trim(), first = md.given_name || full.split(' ')[0] || '', last = md.family_name || full.split(' ').slice(1).join(' ');
+      if (first){ await saveProfile(first, last); named = true; } }
+    if (md0(data.user)) S.users[S.me].pic = md0(data.user);
+    if (named) authFinish(S.me); else { ui.auth = { step: 'name', kind: 'google' }; authModal(); }
+  } catch(err){ console.warn('google', err); toast(/provider|not enabled|unsupported/i.test(String(err?.message)) ? T('Google sign-in is not turned on yet. Use your email for now.') : T('Google sign-in did not finish. Try again.')); }
+}
+const md0 = u => (u.user_metadata || {}).avatar_url || (u.user_metadata || {}).picture || '';
 
 /* ============ Calendar (.ics) ============ */
 function ics(ms, name){
