@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="13.1">
+<meta name="sideout-version" content="13.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1771,10 +1771,12 @@ const FR = {
   "Search a club or an organizer…": "Chercher un club ou un organisateur…",
   "All organizers": "Tous les organisateurs",
   "Close": "Fermer",
+  "{0}: pools are out. {1} plays in Pool {2} on Court {3}.": "{0} : les poules sont publiées. {1} joue dans la poule {2}, terrain {3}.",
+  "Continue": "Continuer",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '13.1', APP_DATE = '2026-12-02';
+const APP_VERSION = '13.2', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1915,7 +1917,14 @@ function fakeSets(R, fk, sa, sb){ const f = F(fk), pa = .5 + (sa - sb) * .45, se
   return sets; }
 function note(to, k, a, go, atTs, mid){ S.notes.unshift({ id: uid(), to, k, a: a || [], go: go || '', at: atTs || Date.now(), read: false, mid: mid || null }); }
 const readMatchNotes = m => S.notes.forEach(n => { if (n.mid === m.id) n.read = true; });
-const noteText = n => n.k ? T(n.k, ...(n.a || [])) : (n.text || '');
+const noteText = n => n.k ? (FR[n.k] ? T(n.k, ...(n.a || [])) : legacyText(T(n.k, ...(n.a || [])))) : legacyText(n.text || '');
+/* Notifications saved as plain English text by older versions: find the sentence pattern and show it translated. */
+let LEGACY_RX = null;
+function legacyText(s){ if (!s) return s;
+  LEGACY_RX = LEGACY_RX || Object.keys(FR).filter(k => /\{\d\}/.test(k) && k.length > 14).concat(['{0}: pools are out. {1} plays in Pool {2} on Court {3}.']).sort((a, b) => b.length - a.length)
+    .map(k => [k, [...k.matchAll(/\{(\d)\}/g)].map(x => +x[1]), new RegExp('^' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\d\\\}/g, '(.+?)') + '$')]);
+  for (const [k, idx, rx] of LEGACY_RX){ const m = rx.exec(s.trim()); if (m){ const a = []; idx.forEach((j, i) => a[j] = m[i + 1]); return T(k, ...a); } }
+  return s; }
 const logLine = l => `${fDay(l.at)} ${fTime(l.at)} · ${l.who ? (S.users[l.who]?.name || '') : 'Sideout'} ${l.k ? T(l.k, ...(l.a || [])) : (l.what || '')}`;
 
 function seed(){
