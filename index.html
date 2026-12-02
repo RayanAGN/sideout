@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.4">
+<meta name="sideout-version" content="12.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -638,6 +638,13 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 @media (prefers-reduced-motion:reduce){#app.page-in>*,#app.tab-in .utabs~*,.scrim.enter,.scrim.enter .sheet,#toast.pop,.dcard.open.just>:not(.dhead),details[open].just>:not(summary){animation:none}.btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button{transition:none}.btn:active,.trow:active,.orow:active,.rcard:active,.fchip:active,.mc:active{transform:none}}
 .fchip.reset{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--bad) 10%,var(--surface));border-color:color-mix(in srgb,var(--bad) 35%,var(--line));color:var(--bad);font-weight:600;animation:inFade .18s var(--ease-out) both}
 .orglink{border:0;background:none;padding:0;font:inherit;font-weight:inherit;color:var(--accent);text-align:left;cursor:pointer}
+.orgcard{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 16px}
+.oc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.oc-n{font-family:var(--display);font-size:22px;line-height:1.1}
+.oc-next{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.oc-next b{color:var(--ink);font-weight:600}
+.oc-act{display:flex;flex-direction:column;gap:8px;flex:none;width:128px}
+.oc-act .btn{width:100%;min-height:40px}
 </style>
 </head>
 <body>
@@ -1740,10 +1747,15 @@ const FR = {
   "No contact email yet.": "Aucun courriel de contact pour l’instant.",
   "Contact email": "Courriel de contact",
   "Shown to players who tap the organizer’s name.": "Affiché aux joueurs qui touchent le nom de l’organisateur.",
+  "1 tournament": "1 tournoi",
+  "{0} tournaments": "{0} tournois",
+  "Next": "Prochain",
+  "No tournament coming up.": "Aucun tournoi à venir.",
+  "Create": "Créer",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.4', APP_DATE = '2026-12-01';
+const APP_VERSION = '12.5', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3108,7 +3120,11 @@ function vHome(){
   const mine = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
   const orgN = S.events.filter(e => lastDay(e) >= today && isAdmin(e.org)).length;
   if (mine.length) h += `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2><div class="tlist">${mine.map(e => tRow(e, true)).join('')}</div></section>`;
-  if (orgOn()) h += `<div class="orgbar"><button class="orgline" data-act="orgList"><span>${orgN === 1 ? T('You organize 1 tournament') : T('You organize {0} tournaments', orgN)}</span><b>${T('Manage')} ›</b></button><button class="btn primary" data-act="newEv">+ ${T('Create a tournament')}</button></div>`;
+  if (orgOn()){ const nx = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= today && !isFinished(e)).sort((a, b) => a.start - b.start)[0];
+    const nxT = nx ? nx.divs.reduce((a, x) => a + x.teams.length, 0) : 0, nxM = nx ? nx.divs.reduce((a, x) => a + x.max, 0) : 0;
+    h += `<section class="orgcard"><div class="oc-main"><span class="lbl">${T('Organizer')}</span><b class="oc-n">${orgN === 1 ? T('1 tournament') : T('{0} tournaments', orgN)}</b>
+      ${nx ? `<span class="oc-next">${T('Next')} : <b>${esc(nx.name)}</b> · ${fDay(nx.start)} · ${T('{0}/{1} teams', nxT, nxM)}${isLiveEv(nx) ? ` · <span class="live">${T('LIVE')}</span>` : ''}</span>` : `<span class="oc-next">${T('No tournament coming up.')}</span>`}</div>
+      <div class="oc-act"><button class="btn" data-act="orgList">${T('Manage')} ›</button><button class="btn primary" data-act="newEv">+ ${T('Create')}</button></div></section>`; }
   // all upcoming tournaments
   const pub = publicEvents().filter(e => !mine.includes(e));
   const list = pub.filter(e => {
