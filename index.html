@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="11.8">
+<meta name="sideout-version" content="12.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -579,6 +579,33 @@ tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
 .pl .star{margin-right:3px}
 .favn{display:inline-block;font-family:var(--body);font-size:13px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .favsum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.fmtbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+.fmtbox>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;list-style:none}
+.fmtbox>summary::-webkit-details-marker{display:none}
+.fmtbox>summary::after{content:'›';margin-left:auto;transform:rotate(90deg);color:var(--muted);font-weight:700}
+.fmtbox[open]>summary::after{transform:rotate(-90deg)}
+.fmtbox>summary .hint{flex-basis:100%}
+.poolh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.poolh h3{margin:0}
+.tbbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent);border-radius:999px;padding:5px 11px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.tbbtn:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.stand2 th{font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.stand2 td{padding:9px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.stand2 .c-n{width:28px}
+.stand2 .c-t{text-align:left;width:auto}
+.stand2 th:nth-child(n+3),.stand2 td:nth-child(n+3){width:66px}
+.stand2 td.c-t{font-weight:600;overflow-wrap:anywhere}
+.stand2 tr.q td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+.stand2 tr.mine td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.tbx{display:flex;flex-direction:column;gap:8px}
+.tbx-step{background:var(--soft);border-radius:10px;padding:8px 10px}
+.tbx-h{font-weight:700;font-size:13px;color:var(--accent);margin-bottom:4px}
+.tbx-r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}
+.tbx-r b{font-weight:600;white-space:nowrap}
+.tbx-tie{color:var(--bad);font-weight:700;font-size:13px}
+.tbx-na{font-style:italic;color:var(--muted);font-size:13px}
+.tbx-l{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 </style>
 </head>
 <body>
@@ -1595,10 +1622,51 @@ const FR = {
   "1 of your favorites plays": "1 de tes favoris joue",
   "{0} of your favorites play": "{0} de tes favoris jouent",
   "Your favorites in this tournament": "Tes favoris dans ce tournoi",
+  "Match format": "Format des matchs",
+  "For every pool. Change one pool below if needed.": "Pour toutes les poules. Change une poule plus bas au besoin.",
+  "General format": "Format général",
+  "By round": "Par ronde",
+  "Wins – losses": "Victoires – défaites",
+  "Sets won – lost": "Manches gagnées – perdues",
+  "Point difference": "Différentiel de points",
+  "W–L": "V–D",
+  "Sets": "Manches",
+  "Pts ±": "Pts ±",
+  "Ratio of sets (won ÷ played), all teams of the pool": "Ratio de manches (gagnées ÷ jouées), toutes les équipes de la poule",
+  "Ratio of sets (won ÷ played), only between the tied teams": "Ratio de manches (gagnées ÷ jouées), seulement entre les équipes à égalité",
+  "Ratio of points (for ÷ against), only between the tied teams": "Ratio de points (pour ÷ contre), seulement entre les équipes à égalité",
+  "Ratio of points (for ÷ against), all teams of the pool": "Ratio de points (pour ÷ contre), toutes les équipes de la poule",
+  "Ratio of sets (won ÷ lost), all teams of the pool": "Ratio de manches (gagnées ÷ perdues), toutes les équipes de la poule",
+  "Match points (win 2, tie 1)": "Points de match (victoire 2, nul 1)",
+  "Matches won": "Matchs gagnés",
+  "Set difference (won − lost)": "Différentiel de manches (gagnées − perdues)",
+  "Point difference (for − against)": "Différentiel de points (pour − contre)",
+  "Wins between the tied teams": "Victoires entre les équipes à égalité",
+  "No match played yet. The ranking will follow these calculations, in this order:": "Aucun match joué encore. Le classement suivra ces calculs, dans cet ordre :",
+  "{0} teams are tied at {1}": "{0} équipes à égalité à {1}",
+  "Not applicable: the tied teams did not all play each other.": "Non applicable : les équipes à égalité ne se sont pas toutes affrontées.",
+  "Tie-break · Pool {0}": "Départage · Poule {0}",
+  "Each calculation breaks the ties left by the one before.": "Chaque calcul départage les égalités laissées par le précédent.",
+  "Tie-break": "Départage",
+  "Set ratio (won ÷ played)": "Ratio de manches (gagnées ÷ jouées)",
+  "Head to head: set ratio between the tied teams": "Face-à-face : ratio de manches entre les équipes à égalité",
+  "Head to head: point ratio between the tied teams": "Face-à-face : ratio de points entre les équipes à égalité",
+  "Sets %": "Manches %",
+  "Head to head (sets)": "Face-à-face (manches)",
+  "Head to head (points)": "Face-à-face (points)",
+  "Breaks are kept as short as possible (2 in a row at most when the schedule allows it). Refereeing is not a break.": "Les pauses sont gardées les plus courtes possible (2 de suite au maximum quand l’horaire le permet). L’arbitrage ne compte pas comme une pause.",
+  "Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.": "Automatique : une équipe d’arbitrage par terrain, deux terrains seulement s’il manque d’équipes libres. Une équipe n’arbitre jamais pendant qu’elle joue.",
+  "Start time": "Heure de début",
+  "Team names": "Noms d’équipe",
+  "Teams choose a name": "Les équipes choisissent un nom",
+  "Players’ last names": "Noms de famille des joueurs",
+  "This tournament uses the players’ last names.": "Ce tournoi utilise les noms de famille des joueurs.",
+  "The loser referees the next match": "Le perdant arbitre le match suivant",
+  "Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.": "Règle : l’équipe qui perd un match éliminatoire arbitre le match indiqué sur sa fiche de match. Les équipes exemptées (bye) arbitrent à la première ronde.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '11.8', APP_DATE = '2026-12-01';
+const APP_VERSION = '12.0', APP_DATE = '2026-12-01';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -1679,10 +1747,11 @@ const setsText = s => (s || []).map(([a, b]) => a + '–' + b).join(', ');
 const DEF_RULES = { maxPlay:2, maxBreak:2, refCourts:2, refPreferBreak:true };
 const refCap = ev => clamp(+(ev.rules?.refCourts) || 1, 1, 3);
 const DEF_TB = ['pts','setDiff','pointDiff','h2h'];
+const NEW_TB = ['setPct','h2hSets','h2hPts','pointRatio'];   /* default for new tournaments (like MyTeamClick) */
 const OLD_TB = 'wins,setRatio,pointRatio,h2h';
-const ALL_TB = ['pts','wins','setDiff','setRatio','pointDiff','pointRatio','h2h'];
-const TBN = { pts:'Match points (win 2, tie 1, loss 0)', wins:'Matches won (tie = ½)', setRatio:'Set ratio (won ÷ lost)', setDiff:'Set difference', pointRatio:'Point ratio (won ÷ lost)', pointDiff:'Point difference', h2h:'Head to head' };
-const TBS = { pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Alphabetical order' };
+const ALL_TB = ['setPct','pts','wins','setDiff','setRatio','pointDiff','pointRatio','h2h','h2hSets','h2hPts'];
+const TBN = { setPct:'Set ratio (won ÷ played)', h2hSets:'Head to head: set ratio between the tied teams', h2hPts:'Head to head: point ratio between the tied teams', pts:'Match points (win 2, tie 1, loss 0)', wins:'Matches won (tie = ½)', setRatio:'Set ratio (won ÷ lost)', setDiff:'Set difference', pointRatio:'Point ratio (won ÷ lost)', pointDiff:'Point difference', h2h:'Head to head' };
+const TBS = { setPct:'Sets %', h2hSets:'Head to head (sets)', h2hPts:'Head to head (points)', pts:'Pts', wins:'W', setDiff:'Set ±', setRatio:'Set ratio', pointDiff:'Point ±', pointRatio:'Point ratio', h2h:'Head to head', name:'Alphabetical order' };
 const LEVELS = ['Open','A','B+','B','C+','C','D+','D','21U','18U','17U','16U','15U','14U','13U','12U','Competitive','Intermediate','Recreational'];
 const GENDERS = ['Coed','Men','Women','Open'];
 const TYPES = ['6x6','4x4','2x2'];
@@ -1700,6 +1769,8 @@ function normDiv(d){
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
   return d;
 }
+/* Division title built from its choices (it is rebuilt when a choice changes; the organizer can still edit it). */
+const autoName = d => [T(d.gender), d.type, T(d.level)].filter(Boolean).join(' ');
 const newDiv = (ev, o) => normDiv(Object.assign({ id: ev.id + 'd' + uid(), name: T('Division {0}', ev.divs.length + 1), level:'Intermediate', gender:'Coed', type:'6x6', fmt:'b3-25-15', max:16, price:0, min:1 }, o || {}));
 function dayCfg(ev, d){ return (ev.dayCfg || [])[d] || (ev.dayCfg || [])[ev.dayCfg.length - 1] || { start:'09:00', end:'18:00', courts:4 }; }
 const dayTs = (ev, d) => midnight(ev.date + d * DAY + 6 * HOUR);
@@ -1883,26 +1954,38 @@ const stale = ev => S.matches.some(m => m.ev === ev.id) && (ev.schedStale || sig
 const noRefM = m => !m.ref && !m.refSpec;
 
 /* ============ Standings ============ */
-function table(matches, teamIds, div){
+function table(matches, teamIds, div, log){
   const row = {}; teamIds.forEach(t => row[t] = { t, mp:0, w:0, l:0, tie:0, sw:0, sl:0, pw:0, pl:0 });
+  const fptsOk = m => !m.forfeit || !!evById(m.ev)?.rules?.forfeitPts;
   matches.filter(played).forEach(m => { const r = res(m), H = row[m.home], A = row[m.away]; if (!H || !A) return;
-    const pts = !m.forfeit || !!evById(m.ev)?.rules?.forfeitPts;
-    H.mp++; A.mp++; H.sw += r.hw; H.sl += r.aw; A.sw += r.aw; A.sl += r.hw; if (pts){ H.pw += r.hp; H.pl += r.ap; A.pw += r.ap; A.pl += r.hp; }
+    H.mp++; A.mp++; H.sw += r.hw; H.sl += r.aw; A.sw += r.aw; A.sl += r.hw; if (fptsOk(m)){ H.pw += r.hp; H.pl += r.ap; A.pw += r.ap; A.pl += r.hp; }
     if (r.winner === m.home){ H.w++; A.l++; } else if (r.winner === m.away){ A.w++; H.l++; } else { H.tie++; A.tie++; } });
-  const ratio = (a, b) => b === 0 ? (a > 0 ? 99 : 0) : a / b;
-  const h2h = (x, y) => { const m = matches.find(m => played(m) && ((m.home === x && m.away === y) || (m.home === y && m.away === x))); if (!m) return 0; const w = res(m).winner; return w === x ? -1 : w === y ? 1 : 0; };
-  const C = { pts:(a, b) => (b.w * 2 + b.tie) - (a.w * 2 + a.tie), wins:(a, b) => (b.w + b.tie / 2) - (a.w + a.tie / 2), setRatio:(a, b) => ratio(b.sw, b.sl) - ratio(a.sw, a.sl), setDiff:(a, b) => (b.sw - b.sl) - (a.sw - a.sl),
-    pointRatio:(a, b) => ratio(b.pw, b.pl) - ratio(a.pw, a.pl), pointDiff:(a, b) => (b.pw - b.pl) - (a.pw - a.pl), h2h:(a, b) => (hs[b.t] || 0) - (hs[a.t] || 0) };
   const tb = div?.tb || DEF_TB;
-  // head to head = a mini-standings among the teams still tied on the criteria before it (a 3-way circle decides nothing)
-  const V = { pts: r => r.w * 2 + r.tie, wins: r => r.w + r.tie / 2, setRatio: r => ratio(r.sw, r.sl), setDiff: r => r.sw - r.sl, pointRatio: r => ratio(r.pw, r.pl), pointDiff: r => r.pw - r.pl };
-  const hi = tb.indexOf('h2h'), hs = {};
-  if (hi >= 0){ const key = r => tb.slice(0, hi).map(k => V[k] ? V[k](r) : 0).join('|'), grp = {};
-    Object.values(row).forEach(r => (grp[key(r)] = grp[key(r)] || []).push(r.t));
-    Object.values(grp).forEach(g => { if (g.length < 2) return; g.forEach(t => { hs[t] = g.filter(o => o !== t).reduce((a, o) => a + (h2h(t, o) < 0 ? 1 : 0), 0); }); }); }
-  const out = Object.values(row).sort((a, b) => { for (const k of tb){ const v = C[k] ? C[k](a, b) : 0; if (v) return v; } return tName(a.t).localeCompare(tName(b.t)); });
-  // why: the criterion that put each team below the one above it (shown in standings)
-  out.forEach((r, i) => { r.mpts = r.w * 2 + r.tie; if (!i) return; const up = out[i - 1]; r.why = tb.find(k => C[k] && C[k](up, r) < 0) || 'name'; });
+  // Ranking like MyTeamClick: sort by the first criterion; every group still tied is ranked by the next criterion,
+  // computed again inside the group for head-to-head criteria (only when every tied team played every other one).
+  const among = g => { const set = new Set(g.map(r => r.t)), ms = matches.filter(m => played(m) && set.has(m.home) && set.has(m.away)), st = {}; g.forEach(r => st[r.t] = { w:0, sw:0, sl:0, pw:0, pl:0 });
+    ms.forEach(m => { const r = res(m); st[m.home].sw += r.hw; st[m.home].sl += r.aw; st[m.away].sw += r.aw; st[m.away].sl += r.hw; if (fptsOk(m)){ st[m.home].pw += r.hp; st[m.home].pl += r.ap; st[m.away].pw += r.ap; st[m.away].pl += r.hp; } if (r.winner) st[r.winner].w++; });
+    const all = g.every((a, i) => g.every((b, j) => j <= i || ms.some(m => (m.home === a.t && m.away === b.t) || (m.home === b.t && m.away === a.t)))); return { st, all }; };
+  const frac = (n, d) => ({ n, d, v: d ? n / d : (n > 0 ? 99 : 0) });
+  const V = { pts: r => ({ v: r.w * 2 + r.tie }), wins: r => ({ v: r.w + r.tie / 2 }), setDiff: r => ({ v: r.sw - r.sl }), pointDiff: r => ({ v: r.pw - r.pl }),
+    setRatio: r => frac(r.sw, r.sl), pointRatio: r => frac(r.pw, r.pl), setPct: r => frac(r.sw, r.sw + r.sl) };
+  const H2H = { h2h: (r, a) => ({ v: a.st[r.t].w }), h2hSets: (r, a) => frac(a.st[r.t].sw, a.st[r.t].sw + a.st[r.t].sl), h2hPts: (r, a) => frac(a.st[r.t].pw, a.st[r.t].pl) };
+  const key = x => Math.round(x * 1e9);
+  function rank(g, ks, depth){
+    if (g.length < 2) return g;
+    if (!ks.length){ const o = g.slice().sort((a, b) => tName(a.t).localeCompare(tName(b.t))); if (log) log.push({ depth, k: 'name', rows: o.map(r => ({ t: r.t })) }); o.slice(1).forEach(r => r.why = r.why || 'name'); return o; }
+    const k = ks[0]; let f = V[k];
+    if (H2H[k]){ const a = among(g); if (!a.all){ if (log) log.push({ depth, k, na: true }); return rank(g, ks.slice(1), depth + 1); } f = r => H2H[k](r, a); }
+    if (!f) return rank(g, ks.slice(1), depth);
+    const vals = new Map(g.map(r => [r, f(r)])), sorted = g.slice().sort((a, b) => vals.get(b).v - vals.get(a).v);
+    if (log) log.push({ depth, k, rows: sorted.map(r => Object.assign({ t: r.t }, vals.get(r))) });
+    const groups = []; sorted.forEach(r => { const last = groups[groups.length - 1]; if (last && key(vals.get(last[0]).v) === key(vals.get(r).v)) last.push(r); else groups.push([r]); });
+    const out = [];
+    groups.forEach((gr, gi) => { if (gr.length > 1 && log) log.push({ depth, tie: gr.length, val: vals.get(gr[0]) }); const o = rank(gr, ks.slice(1), depth + 1); if (gi) o[0].why = k; out.push(...o); });
+    return out; }
+  const all = Object.values(row); all.forEach(r => { r.why = null; });
+  const out = rank(all, tb, 0);
+  out.forEach((r, i) => { r.mpts = r.w * 2 + r.tie; if (!i) r.why = null; });
   return out;
 }
 /* Overall ranking across all pools (pools can differ in size, so per-match averages are compared), then pool rank. */
@@ -1983,15 +2066,24 @@ const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length)
 /* Pool plan: d.plan = [{ size, cross, games, seq }] one entry per pool (A, B, C…). cross: the two halves of the pool play each other
    (seeds 1·4·5·8 against 2·3·6·7). games: 0 = everyone (or the whole other half). seq: a custom order of matches, by seed number in the pool. */
 const planOk = d => !!(d.plan && d.plan.length && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === d.teams.length);
+const poolFmt = (d, p) => ((d.plan || [])[d.pools.indexOf(p)] || {}).fmt || d.fmt;
 function poolSpec(d, p){ const sp = (d.plan || [])[d.pools.indexOf(p)] || {}; return { cross: !!sp.cross, games: sp.games ?? d.gamesPer ?? 0, seq: sp.seq || null }; }
 function halves(teams){ const A = [], B = []; teams.forEach((t, i) => (i % 4 === 0 || i % 4 === 3 ? A : B).push(t)); return [A, B]; }
 function crossPairs(teams, k){ const [A, B] = halves(teams), b = B.length, out = []; if (!A.length || !b) return out; const R = !k || k >= b ? b : k;
   for (let r = 0; r < R; r++) for (let i = 0; i < A.length; i++) out.push([A[i], B[(i + r) % b]]);
   return out.filter((x, i, l) => l.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i); }
-function autoPairs(d, p){ const s = poolSpec(d, p); return s.cross ? crossPairs(p.teams, s.games) : poolPairs(p.teams, s.games); }
+/* Default orders for full round robins (big match last): pools of 4 and 5 follow Chris / MyTeamClick; other sizes put seeds 1 vs 2 last. */
+const SEQ_DEF = { 4: [[1,4],[1,3],[2,4],[1,2],[3,4],[2,3]], 5: [[2,5],[1,4],[3,5],[2,4],[1,3],[4,5],[2,3],[1,5],[3,4],[1,2]] };
+function autoPairs(d, p){ const s = poolSpec(d, p), n = p.teams.length;
+  if (s.cross) return crossPairs(p.teams, s.games);
+  const full = !s.games || s.games >= n - 1;
+  if (full && SEQ_DEF[n]){ const l = SEQ_DEF[n].map(([a, b]) => [p.teams[a - 1], p.teams[b - 1]]); l.ord = true; return l; }
+  const l = poolPairs(p.teams, s.games), k = l.findIndex(([a, b]) => (a === p.teams[0] && b === p.teams[1]) || (a === p.teams[1] && b === p.teams[0]));
+  if (k >= 0){ const [x] = l.splice(k, 1); l.push(x); l.lastBig = true; } return l; }
 function poolMatches(d, p){ const s = poolSpec(d, p);
   if (s.seq && s.seq.length){ const l = s.seq.map(([x, y]) => [p.teams[x - 1], p.teams[y - 1]]).filter(([a, b]) => a && b && a !== b); if (l.length) return l; }
   return autoPairs(d, p); }
+const poolOrd = (d, p, l) => !!poolSpec(d, p).seq || !!l.ord;
 function poolPairs(teams, k){
   const n = teams.length; if (!k || k >= n - 1) { const out = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([teams[i], teams[j]]); return out; }
   const out = [];
@@ -2044,12 +2136,13 @@ function improve(placed, slots, rules, cap, R, cur){
   const maxS = placed.reduce((m, x) => Math.max(m, x.s), 0) + 1;
   const at = s => placed.filter(x => x.s === s);
   const fits = (m, s, list) => list.length < slots[s].courts && list.every(y => y.h !== m.h && y.h !== m.a && y.a !== m.h && y.a !== m.a) && list.filter(y => y.pk === m.pk).length < cap[m.pk];
+  const lastS = {}; placed.forEach(z => { if (z.last) lastS[z.pk] = z.s; });
   for (let it = 0; it < 4000 && cur > 0; it++){
-    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord || tooEarly(x.h, slots[s2].t) || tooEarly(x.a, slots[s2].t)) continue;
+    const x = placed[Math.floor(R() * placed.length)], s1 = x.s, s2 = Math.floor(R() * maxS); if (s2 === s1 || x.ord || x.last || (lastS[x.pk] !== undefined && s2 >= lastS[x.pk]) || tooEarly(x.h, slots[s2].t) || tooEarly(x.a, slots[s2].t)) continue;
     const there = at(s2), here = at(s1).filter(z => z !== x);
     let y = null;
     if (fits(x, s2, there)) x.s = s2;
-    else { y = there[Math.floor(R() * there.length)]; if (!y || y.ord || tooEarly(y.h, slots[s1].t) || tooEarly(y.a, slots[s1].t)) continue; const rest = there.filter(z => z !== y);
+    else { y = there[Math.floor(R() * there.length)]; if (!y || y.ord || y.last || (lastS[y.pk] !== undefined && s1 >= lastS[y.pk]) || tooEarly(y.h, slots[s1].t) || tooEarly(y.a, slots[s1].t)) continue; const rest = there.filter(z => z !== y);
       if (!fits(x, s2, rest) || !fits(y, s1, here)) continue; x.s = s2; y.s = s1; }
     const v = violOf(placed, slots, rules);
     if (v <= cur) cur = v; else { x.s = s1; if (y) y.s = s2; }
@@ -2061,8 +2154,8 @@ const tooEarly = (t, ts, ref) => { const T0 = S.teams[t]; return !!(T0 && T0.not
 function poolPass(ev, divs, slots, R, fix){
   const rules = ev.rules, pend = [], cap = {}, ts = {}, teamPool = {};
   divs.forEach(d => d.pools.forEach(p => { const pk = d.id + '/' + p.id; cap[pk] = Math.max(1, Math.floor(p.teams.length / 3));
-    const gp = poolMatches(d, p), ord = !!poolSpec(d, p).seq; p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
-    gp.forEach(([h, a], si) => pend.push({ h, a, pool: p.id, div: d.id, pk, si, ord })); }));
+    const gp = poolMatches(d, p), ord = poolOrd(d, p, gp), big = !!gp.lastBig; p.teams.forEach(t => { ts[t] = { prun:0, brun:0, last:-9, act:false, rem: gp.filter(x => x.includes(t)).length }; teamPool[t] = pk; });
+    gp.forEach(([h, a], si) => pend.push({ h, a, pool: p.id, div: d.id, pk, si, ord, last: big && si === gp.length - 1 })); }));
   const placed = []; let s = 0;
   while (pend.length && s < slots.length){
     const sl = slots[s];
@@ -2072,6 +2165,7 @@ function poolPass(ev, divs, slots, R, fix){
       let best = null, bs = -Infinity;
       for (const x of pend){ if (playing.has(x.h) || playing.has(x.a) || (pu[x.pk] || 0) >= cap[x.pk]) continue;
         if (x.ord && pend.some(y => y.pk === x.pk && y.si < x.si)) continue;
+        if (x.last && pend.some(y => y !== x && y.pk === x.pk)) continue;
         if (tooEarly(x.h, sl.t) || tooEarly(x.a, sl.t)) continue;
         let sc = R() * 6;
         for (const t of [x.h, x.a]){ const st = ts[t]; if (st.prun >= rules.maxPlay) sc -= 1000; if (st.act && st.brun >= rules.maxBreak) sc += 200; sc += st.brun * 8 + st.rem * 4; }
@@ -2265,7 +2359,7 @@ function buildEvent(ev, seedNum){
   Object.keys(byS).map(Number).forEach(s => { const C = slots[s].courts;
     byS[s].forEach(x => { let c = poolIdx[x.pk] % C; if (occ[s].has(c)){ c = 0; while (occ[s].has(c) && c < C) c++; } occ[s].add(c);
       const d = divs.find(v => v.id === x.div);
-      ms.push(mkMatch({ ev: ev.id, div: x.div, pool: x.pool, stage:'pool', home: x.h, away: x.a, ref: x.ref, court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1), start: slots[s].t, slot: s, fmt: d.fmt })); }); });
+      ms.push(mkMatch({ ev: ev.id, div: x.div, pool: x.pool, stage:'pool', home: x.h, away: x.a, ref: x.ref, court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1), start: slots[s].t, slot: s, fmt: poolFmt(d, d.pools.find(q => q.id === x.pool)) })); }); });
   // round numbers inside each pool (display order)
   const rc = {}; ms.sort((a, b) => a.start - b.start).forEach(m => { const k = m.div + m.pool; rc[k] = (rc[k] || 0) + 1; m.round = rc[k]; });
   // playoffs
@@ -2293,6 +2387,7 @@ function placeBracket(ev, div, queue, slots, occ, s0, R){
   if (div.poMode === 'overall') div.teams.forEach((_, i) => tok.set('#' + (i + 1), { from: s0, last: -9, refs: 0 }));
   else div.pools.forEach(p => p.teams.forEach((_, i) => tok.set(p.id + (i + 1), { from: s0, last: -9, refs: 0 })));
   queue.forEach(m => [m.hs, m.as].forEach(sp => { if (sp && sp[0] === '@' && !tok.has(sp)) tok.set(sp, { from: s0, last: -9, refs: 0 }); }));
+  const byeSeeds = new Set(queue.filter(m => m.round > 1).flatMap(m => [m.hs, m.as]).filter(sp => sp && !/^[WL]:/.test(sp)));   // seeds with a bye: they referee round 1
   const pend = queue.slice(), waited = {};
   for (let s = s0; pend.length && s < slots.length; s++){
     const busy = new Set(), refUse = {}, cap = refCap(ev);
@@ -2303,7 +2398,7 @@ function placeBracket(ev, div, queue, slots, occ, s0, R){
       waited[m.id] = (waited[m.id] || 0) + 1;
       let ref = null, bs = -Infinity;
       tok.forEach((v, k) => { if (k === m.hs || k === m.as || busy.has(k) || (refUse[k] || 0) >= cap || v.from > s) return;
-        let sc = R() * 2 - v.refs * 10 + (refUse[k] ? 12 : 0) + (k.startsWith('L:') ? 30 : 0) + (v.last < s - 1 ? 15 : 0) + (ev.rules.refPreferBreak && v.last < s - 1 ? 10 : 0);
+        let sc = R() * 2 - v.refs * 10 + (refUse[k] ? 12 : 0) + (k.startsWith('L:') ? 30 : 0) + (m.round === 1 && byeSeeds.has(k) ? 50 : 0) + (v.last < s - 1 ? 15 : 0) + (ev.rules.refPreferBreak && v.last < s - 1 ? 10 : 0);
         if (sc > bs){ bs = sc; ref = k; } });
       if (!ref && waited[m.id] < 3) continue;
       let c = 0; while (occ[s].has(c)) c++; occ[s].add(c);
@@ -2353,7 +2448,7 @@ function fairness(ev){
   }));
   return out;
 }
-function applyFormats(ev, div){ S.matches.filter(m => m.ev === ev.id && m.div === div.id && !played(m)).forEach(m => { m.fmt = m.stage === 'pool' ? div.fmt : fmtForRound(div, m.stage, leftOf(m.label)); }); }
+function applyFormats(ev, div){ S.matches.filter(m => m.ev === ev.id && m.div === div.id && !played(m)).forEach(m => { m.fmt = m.stage === 'pool' ? poolFmt(div, div.pools.find(q => q.id === m.pool) || {}) : fmtForRound(div, m.stage, leftOf(m.label)); }); }
 
 /* ============ Waiting list ============ */
 function inviteNext(ev, div){
@@ -2560,9 +2655,24 @@ function liveHtml(ev){
 const tbLine = div => `<div class="hint">${T('Ranking order')}: ${div.tb.map((k, i) => (i + 1) + '. ' + T(TBN[k])).join(' → ')}${div.split === 'tie' ? ' · ' + T('A 1–1 split is a tie (N).') : ''}</div>`;
 function standTable(st, div, pool){
   const pi = pool ? div.pools.indexOf(pool) : -1, showT = div.split === 'tie' || st.some(r => r.tie), sg = v => (v > 0 ? '+' : '') + v, q = div.poMode === 'overall' || pi < 0 ? 0 : (poQuotas(div).qm[pi] || 0);
-  return `<div class="scroll"><table class="stand"><colgroup><col class="c-n"><col class="c-t"><col><col><col>${showT ? '<col>' : ''}<col class="c-p"><col class="c-w"><col class="c-w"></colgroup><thead><tr><th>#</th><th style="text-align:left">${T('Team')}</th><th>${T('MP')}</th><th>${T('W')}</th><th>${T('L')}</th>${showT ? `<th>${T('T')}</th>` : ''}<th title="${esc(T(TBN.pts))}">${T('Pts')}</th><th>${T('Set ±')}</th><th>${T('Point ±')}</th></tr></thead><tbody>
-   ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''} ${i < q ? 'q' : ''}" data-act="team" data-t="${r.t}"><td class="num">${i + 1}</td><td class="tn">${tdot(r.t)} ${esc(tName(r.t))}${i && r.mp && r.why && r.why !== div.tb[0] ? `<span class="why">${T('decided by')} ${esc(T(TBS[r.why]))}</span>` : ''}</td><td>${r.mp}</td><td>${r.w}</td><td>${r.l}</td>${showT ? `<td>${r.tie}</td>` : ''}<td><b>${r.mpts}</b></td><td>${sg(r.sw - r.sl)}</td><td>${sg(r.pw - r.pl)}</td></tr>`).join('')}
-   </tbody></table></div><span class="hint">${T('MP played · W won · L lost')}${showT ? ' · ' + T('T tied') : ''} · ${T('Pts match points (win 2)')} · ${T('± difference')}</span>${q ? `<span class="hint"><i class="qkey"></i> ${T('Goes to the main bracket')}</span>` : ''}`;
+  return `<table class="stand2"><thead><tr><th class="c-n">#</th><th class="c-t">${T('Team')}</th><th title="${esc(T('Wins – losses'))}">${T('W–L')}</th><th title="${esc(T('Sets won – lost'))}">${T('Sets')}</th><th title="${esc(T('Point difference'))}">${T('Pts ±')}</th></tr></thead><tbody>
+   ${st.map((r, i) => `<tr class="tap ${onTeam(r.t) ? 'mine' : ''} ${i < q ? 'q' : ''}" data-act="team" data-t="${r.t}"><td class="c-n num">${i + 1}</td><td class="c-t">${tdot(r.t)} ${esc(tName(r.t))}</td><td class="num">${r.w}–${r.l}${showT && r.tie ? '–' + r.tie : ''}</td><td class="num">${r.sw}–${r.sl}</td><td class="num">${r.mp ? sg(r.pw - r.pl) : '—'}</td></tr>`).join('')}
+   </tbody></table>${q ? `<span class="hint"><i class="qkey"></i> ${T('Goes to the main bracket')}</span>` : ''}`;
+}
+/* The tie-break, shown as the actual calculation (like MyTeamClick): first calculation = first criterion. */
+const TBX = { setPct:'Ratio of sets (won ÷ played), all teams of the pool', h2hSets:'Ratio of sets (won ÷ played), only between the tied teams', h2hPts:'Ratio of points (for ÷ against), only between the tied teams',
+  pointRatio:'Ratio of points (for ÷ against), all teams of the pool', setRatio:'Ratio of sets (won ÷ lost), all teams of the pool', pts:'Match points (win 2, tie 1)', wins:'Matches won', setDiff:'Set difference (won − lost)', pointDiff:'Point difference (for − against)', h2h:'Wins between the tied teams', name:'Alphabetical order' };
+function tbExplain(evId, divId, poolId){
+  const ev = evById(evId), d = ev.divs.find(x => x.id === divId), p = d.pools.find(x => x.id === poolId), ms = S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.pool === p.id && m.stage === 'pool'), log = [];
+  const num = x => Number.isInteger(x) ? String(x) : x.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+  let body;
+  if (!ms.some(played)) body = `<p class="muted" style="margin:0">${T('No match played yet. The ranking will follow these calculations, in this order:')}</p><ol class="tbx-l">${d.tb.map(k => `<li>${T(TBX[k] || TBN[k])}</li>`).join('')}</ol>`;
+  else { table(ms, p.teams, d, log);
+    body = log.map(x => { const pad = `style="margin-left:${Math.min(x.depth, 4) * 14}px"`;
+      if (x.tie) return `<div class="tbx-tie" ${pad}>${T('{0} teams are tied at {1}', x.tie, x.val.d !== undefined ? num(x.val.v) : num(x.val.v))}</div>`;
+      if (x.na) return `<div class="tbx-step" ${pad}><div class="tbx-h">${T(TBX[x.k])}</div><div class="tbx-na">${T('Not applicable: the tied teams did not all play each other.')}</div></div>`;
+      return `<div class="tbx-step" ${pad}><div class="tbx-h">${T(TBX[x.k] || x.k)}</div>${x.rows.map(r => `<div class="tbx-r"><span>${esc(tName(r.t))}</span><b class="num">${r.d !== undefined ? `${r.n} / ${r.d} = ${num(r.v)}` : r.v !== undefined ? num(r.v) : ''}</b></div>`).join('')}</div>`; }).join(''); }
+  modal(`${head(T('Tie-break · Pool {0}', p.id))}<span class="muted small">${esc(d.name)} · ${T('Each calculation breaks the ties left by the one before.')}</span><div class="tbx">${body}</div><button class="btn primary" data-act="close">${T('OK')}</button>`);
 }
 
 
@@ -2706,6 +2816,7 @@ function matchModal(id){
    ${m.live && !played(m) ? `<div class="banner warn"><span class="live">${T('LIVE')}</span><span class="num"><b>${setsText(m.live)}</b></span></div>` : ''}
    ${m.disputed ? `<div class="banner bad">${T('Disputed')}: ${esc(m.disputed)}</div>` : ''}
    <div class="row">
+    ${m.stage !== 'pool' ? (() => { const nx = S.matches.find(y => y.ev === m.ev && y.refSpec === 'L:' + m.id); return nx ? `<div class="banner warn"><span class="grow"><b>${T('The loser referees the next match')}</b><br><span class="small">${esc(mTag(nx))} · ${fDay(nx.start)} ${fTime(nx.start)} · ${esc(cName(nx.court))}</span></span></div>` : ''; })() : ''}
     ${canScore(m) && (!played(m) || canEditScore(m)) ? `<button class="btn primary" data-act="score" data-id="${m.id}">${played(m) ? T('Edit score') : T('Enter score')}</button>` : !played(m) && m.home && m.away && !canScore(m) ? `<span class="hint">${T('Only the two teams, the referee team or the organizer can enter this score.')}</span>` : ''}
     ${confirmer(m) ? `<button class="btn primary" data-act="confirm" data-id="${m.id}">${T('Confirm score')}</button><button class="btn" data-act="dispute" data-id="${m.id}">${T('Dispute')}</button>` : ''}
     ${orgView(ev) ? `<button class="btn" data-act="move" data-id="${m.id}">${T('Move')}</button>` : ''}
@@ -2739,7 +2850,7 @@ function registerModal(evId, editT){
    <div class="field"><label>${T('Players · {0} of {1} min', R.players.length, div.min)}</label><div class="row" style="gap:6px">${R.players.map(p => `<span class="chip acc">${esc(S.users[p].name)}${p !== S.me || admin ? ` <button data-act="rmP" data-v="${p}" style="border:0;background:none;cursor:pointer;color:inherit" aria-label="${T('Remove')}">×</button>` : ''}</span>`).join('')}</div></div>
    ${favs.filter(f => !R.players.includes(f.id)).length ? `<div class="field"><label>${T('Favorite players')}</label><div class="row" style="gap:6px">${favs.filter(f => !R.players.includes(f.id)).map(f => `<button class="btn sm" data-act="addFav" data-v="${f.id}">★ ${esc(f.name)}</button>`).join('')}</div></div>` : ''}
    <div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-email">${T('Add by email')}</label><input type="email" id="rg-email" placeholder="name@example.com"></div><button class="btn" data-act="addEmail">${T('Add')}</button></div>
-   <div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>
+   ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
    <div id="regErr" class="banner bad" hidden></div>
    <button class="btn primary" data-act="submitReg">${editT ? T('Save') : full ? T('Join the waiting list') : !div.price ? T('Register') : ev.online ? T('Register · pay {0} $ by PayPal', div.price) : T('Register · {0} $ to the organizer', div.price)}</button>`);
 }
@@ -2820,7 +2931,7 @@ function tRow(e, mine){
   const types = [...new Set(e.divs.map(x => x.type))].join(' · '), lv = [...new Set(e.divs.map(x => T(x.level)))].join(', ');
   return `<button class="trow" data-go="ev" data-id="${e.id}">
    ${dateBlock(e.start, live ? 'is-live' : '')}
-   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2"><b class="fmtt">${esc(types)}</b> · ${esc(e.city)}${S.loc && evKm(e) ? ' (' + evKm(e) + ' km)' : ''} · ${esc(lv)}${e.days > 1 ? ' · ' + T('{0} days', e.days) : ''}</span></span>
+   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2"><b class="fmtt">${esc(types)}</b> · ${fTime(e.start)} · ${esc(e.city)}${S.loc && evKm(e) ? ' (' + evKm(e) + ' km)' : ''} · ${esc(lv)}${e.days > 1 ? ' · ' + T('{0} days', e.days) : ''}</span></span>
    ${st[1] ? `<span class="spot ${st[0]}">${st[1]}</span>` : '<span></span>'}</button>`;
 }
 
@@ -2937,13 +3048,14 @@ function vEvent(){
   if (tab === 'schedule') h += see ? `<section class="card stack"><div class="sec-h"><span></span><div class="seg" style="flex:none"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${ev.divs.length > 1 ? divFilter(ev) : ''}${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += notYet;
-    else ev.divs.forEach(div => { h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><button class="btn ghost sm" data-act="tiebreak" data-d="${div.id}">${T('Tie breakers')}</button></div>${tbLine(div)}`;
+    else ev.divs.forEach(div => { h += `<section class="card stack"><h2>${esc(div.name)}</h2>`;
       if (!div.pools.length) h += `<div class="empty">${T('Not drawn yet.')}</div>`;
       div.pools.forEach(p => { const st = table(S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'), p.teams, div);
-        h += `<div class="stack" style="gap:6px"><h3>${T('Pool {0}', p.id)}${poolDone(ev.id, p.id, div.id) ? ` <span class="chip good">${T('Final standings')}</span>` : ''}</h3>${standTable(st, div, p)}</div>`; });
+        h += `<div class="stack" style="gap:6px"><div class="poolh"><h3>${T('Pool {0}', p.id)}${poolDone(ev.id, p.id, div.id) ? ` <span class="chip good">${T('Final standings')}</span>` : ''}</h3><button class="tbbtn" data-act="tbExplain" data-ev="${ev.id}" data-d="${div.id}" data-p="${p.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${T('Tie-break')}</button></div>${standTable(st, div, p)}</div>`; });
       h += `</section>`; });
   }
   if (tab === 'playoffs'){
+    if (see) h += `<div class="banner"><span class="grow small">${T('Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.')}</span></div>`;
     if (!see) h += notYet;
     else ev.divs.forEach(div => { const has = S.matches.some(m => m.ev === ev.id && m.div === div.id && m.stage !== 'pool');
       h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><div class="seg" style="flex:none"><button data-act="bracket" data-d="${div.id}" data-v="main" aria-pressed="${bk(div) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${div.id}" data-v="cons" aria-pressed="${bk(div) === 'cons'}">${T('Consolation')}</button></div></div>
@@ -3039,7 +3151,6 @@ function manageHome(ev){
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && total >= 2);
   h += phase(2, T('Pools and schedule'), [
-      orow('format', T('Match format and rules'), shortFmt(d0?.fmt || 'f2-21'), true),
       orow('pools', T('Pools'), pools ? (pools === 1 ? T('1 pool') : T('{0} pools', pools)) : T('Not drawn yet'), pools > 0),
       orow('schedule', T('Schedule and referees'), has ? T('{0} matches · {1} courts', S.matches.filter(m => m.ev === ev.id).length, ev.courts.length) : T('Courts, times, max matches and breaks in a row'), has),
       `<div class="ph-act"><button class="btn ${has ? '' : 'primary'}" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${has ? T('Rebuild schedule') : T('Generate schedule')}</button>${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`].join(''),
@@ -3059,6 +3170,8 @@ function pInfo(ev){
     <div class="field"><label for="ef-name">${T('Tournament name')}</label><input type="text" id="ef-name" data-evf="name" value="${esc(ev.name)}"></div>
     <div class="grid2">
      <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" value="${dIn(ev.start)}"></div>
+     <div class="field"><label for="ef-start">${T('Start time')}</label><input type="time" id="ef-start" data-dayf="0:start" value="${ev.dayCfg[0].start}"></div>
+     <div class="field"><label for="ef-names">${T('Team names')}</label><select id="ef-names" data-evf="teamNames">${optsOf([['name', T('Teams choose a name')], ['surnames', T('Players’ last names')]], ev.teamNames || 'name')}</select></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label><input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
      <div class="field"><label for="ef-venue">${T('Venue')}</label><input type="text" id="ef-venue" data-evf="venue" data-addr="ev" autocomplete="off" value="${esc(ev.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ef-venue" hidden></div>${ev.address ? `<span class="hint">${esc(ev.address)}</span>` : ''}</div>
     </div>
@@ -3085,10 +3198,16 @@ const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2'
 const kindOf = f => f.kind === 'f' ? 'f' + Math.min(f.n, 2) : f.n >= 5 ? 'b5' : 'b3';
 function pFormat(ev){
   const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pageHead(T('Match format and rules')) + `<div class="card empty">${T('Add a division first')}</div>`;
-  const slot = ui.oslot || 'pool', key = slot === 'pool' ? d.fmt : d.rfmt.f, f = F(key), kind = kindOf(f), r = d.srules;
+  const slot = ui.oslot || 'pool';
   let h = pageHead(T('Match format and rules'));
   if (ev.divs.length > 1) h += `<div class="fchips">${ev.divs.map(x => `<button class="fchip ${x === d ? 'on' : ''}" data-act="odiv" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
-  h += `<div class="seg"><button data-act="oslot" data-v="pool" aria-pressed="${slot === 'pool'}">${T('Pool matches')}</button><button data-act="oslot" data-v="playoffs" aria-pressed="${slot !== 'pool'}">${T('Playoff matches')}</button></div>
+  h += `<div class="seg"><button data-act="oslot" data-v="pool" aria-pressed="${slot === 'pool'}">${T('Pool matches')}</button><button data-act="oslot" data-v="playoffs" aria-pressed="${slot !== 'pool'}">${T('Playoff matches')}</button></div>`;
+  return h + fmtEditor(ev, d, slot);
+}
+/* Match format editor of one division (pools or playoffs). Shown inside the Pools and Brackets pages. */
+function fmtEditor(ev, d, slot){
+  const key = slot === 'pool' ? d.fmt : d.rfmt.f, f = F(key), kind = kindOf(f), r = d.srules;
+  let h = `
    <section class="stack" style="gap:8px"><span class="sh">${T('Match rules')}</span>
     ${FKINDS.map(([k, l, hint]) => `<button class="rcard ${kind === k ? 'on' : ''}" data-act="fkind" data-d="${d.id}" data-v="${k}"><span class="rdot"></span><span class="grow"><b>${T(l)}${k === 'b3' ? ` <span class="chip acc">${T('Popular')}</span>` : ''}</b><span class="tm2">${T(hint)}</span></span></button>`).join('')}
    </section>
@@ -3122,6 +3241,7 @@ function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
   return out.sort((a, b) => score(a) - score(b)).slice(0, 6); }
 const ideaText = (c, G) => { const gs = [...new Set(c.map(([, s]) => { const sp = specFor(s, G); return sp.games || (sp.cross ? s / 2 : s - 1); }))].sort((a, b) => a - b); return c.map(([k, s]) => { const sp = specFor(s, G); return (k === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', k, s)) + (sp.cross ? ' ' + (k === 1 ? T('crossed') : T('crossed (pl)')) : ''); }).join(' + ') + ' · ' + T('{0} games', gs.join('–')); };
 function pPools(ev){
+  ui.oslot = 'pool';
   let h = pageHead(T('Pools'), T('Choose the pool formats that add up to your teams. Each pool has its own type and number of games. Drag a team (⠿) to move it.'));
   ev.divs.forEach(d => {
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
@@ -3133,13 +3253,15 @@ function pPools(ev){
     const chips = (G, mode) => planIdeas(n, G).slice(0, 3).map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(',');
       return `<button class="btn sm ${key === curKey && (d.minMode || 'pool') === mode ? 'primary' : ''}" data-act="planSet" data-d="${d.id}" data-mode="${mode}" data-v="${key}">${ideaText(c, G)}</button>`; }).join('');
     const c4 = chips(4, 'pool'), c3 = chips(3, 'po');
-    h += `<span class="lbl">${T('Pool format')}</span>
+    h += `<details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':pool'] ? 'open' : ''} data-fmtbox="${d.id}:pool"><summary><span class="lbl">${T('Match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>
+     <span class="lbl">${T('Pool format')}</span>
      ${c4 ? `<span class="hint">${T('4 games in pools (the best teams go on to the playoffs)')}</span><div class="row" style="gap:6px;flex-wrap:wrap">${c4}</div>` : ''}
      ${c3 ? `<span class="hint">${T('3 games in pools + at least 1 playoff game (every team goes to the playoffs)')}</span><div class="row" style="gap:6px;flex-wrap:wrap">${c3}</div>` : ''}
      <div class="plist">${plan.map((x, i) => { const sz = +x.size || 0, other = x.cross ? halves(Array(sz).fill(0))[1].length : sz - 1, maxG = Math.max(1, other);
        return `<div class="prow"><span class="chip acc">${T('Pool {0}', LET[i])}</span>
         <div class="stp"><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="-1" aria-label="${T('One team fewer')}">−</button><span class="num pval">${sz}</span><button data-act="planSize" data-d="${d.id}" data-i="${i}" data-v="1" aria-label="${T('One team more')}">+</button></div>
         <div class="seg"><button data-act="planType" data-d="${d.id}" data-i="${i}" data-v="0" aria-pressed="${!x.cross}">${T('Normal')}</button><button data-act="planType" data-d="${d.id}" data-i="${i}" data-v="1" aria-pressed="${!!x.cross}">${T('Cross pool')}</button></div>
+        <select data-planfmt="${d.id}:${i}" aria-label="${T('Match format')}">${optsOf([['', T('General format')], ...PRESETS.filter(k => k !== d.fmt).map(k => [k, shortFmt(k)])], x.fmt && x.fmt !== d.fmt ? x.fmt : '')}</select>
         <select data-planf="${d.id}:${i}" aria-label="${T('Games per team')}">${optsOf([[0, x.cross ? T('All of the other half ({0} games)', maxG) : T('Everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, k) => [k + 1, k === 0 ? T('1 game') : T('{0} games', k + 1)])], x.games && x.games < maxG ? x.games : 0)}</select>
         ${plan.length > 1 ? `<button class="btn ghost sm" data-act="planRm" data-d="${d.id}" data-i="${i}" aria-label="${T('Remove this pool')}">✕</button>` : ''}</div>`; }).join('')}</div>
      <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) + (gu && isFinite(gu.low) ? ' · ' + T('at least {0} games per team', gu.low) : '') : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
@@ -3177,12 +3299,14 @@ function pSchedule(ev){
    </section>
    <section class="card stack"><span class="sh">${T('Fair schedule')}</span>
     ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
-    ${stp('rules:maxBreak', R.maxBreak, T('Max breaks in a row'), T('Refereeing is not a break.'))}
+    <span class="hint">${T('Breaks are kept as short as possible (2 in a row at most when the schedule allows it). Refereeing is not a break.')}</span>
    </section>
    <section class="card stack"><span class="sh">${T('Referees')}</span>
-    ${stp('rules:refCourts', R.refCourts || 2, T('Courts one referee team covers at once'), T('A team never referees while it plays.'))}
+    <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
-    ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}
+    <details class="fmtbox"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
+     ${stp('rules:refCourts', R.refCourts || 1, T('Courts one referee team covers at once'))}
+     ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
    </section>
    <button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
   if (S.matches.some(m => m.ev === ev.id)){
@@ -3199,6 +3323,7 @@ function pSchedule(ev){
 }
 const bracketName = n => { let s = 2; while (s < n) s *= 2; const nm = s === 2 ? T('Final') : s === 4 ? T('Semifinals') : s === 8 ? T('Quarterfinals') : T('Round of {0}', s); return nm + (s > n ? ' · ' + T('{0} byes', s - n) : ''); };
 function pPlayoffs(ev){
+  ui.oslot = 'playoffs';
   let h = pageHead(T('Brackets'));
   ev.divs.forEach(d => { const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'), ov = d.poMode === 'overall', nT = d.teams.length || d.max;
     const mainN = Math.min(d.advAll, nT), consN = Math.min(d.consAll || 0, Math.max(0, nT - mainN)), qs = !ov && d.pools.length ? poQuotas(d) : null;
@@ -3212,7 +3337,7 @@ function pPlayoffs(ev){
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', (d.consAll || 0) > 0, T('Consolation bracket'), T('For the next teams'), `data-d="${d.id}"`) + ((d.consAll || 0) > 0 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
-     <button class="orow" data-act="fmtPlayoffs" data-d="${d.id}"><span class="grow"><b>${T('Playoff match format')}</b><span class="tm2">${esc(shortFmt(d.rfmt.f))}</span></span>${CHEVR}</button>
+     <details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':po'] ? 'open' : ''} data-fmtbox="${d.id}:po"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(perRound(d) ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
     </section>`; });
   return h;
@@ -3232,7 +3357,7 @@ function pAnnounce(ev){
 }
 /* Create a tournament: one short form with sensible defaults. */
 function newEvModal(){
-  const d = ui.nev = ui.nev || { from:'', name:'', date: dIn(midnight(Date.now()) + 30 * DAY), city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1 };
+  const d = ui.nev = ui.nev || { from:'', name:'', date: dIn(midnight(Date.now()) + 30 * DAY), start:'09:00', city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
   const tpls = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)), past = S.events.filter(e => isAdmin(e.org)).sort((a, b) => b.start - a.start), src = srcOf(d.from);
   modal(`${head(T('New tournament'))}
    ${tpls.length || past.length ? `<div class="field"><label for="ne-from">${T('Start from')}</label><select id="ne-from"><option value="">${T('A blank tournament')}</option>
@@ -3240,7 +3365,8 @@ function newEvModal(){
      ${past.length ? `<optgroup label="${T('Copy a tournament')}">${past.map(e => `<option value="ev:${e.id}" ${d.from === 'ev:' + e.id ? 'selected' : ''}>${esc(e.name)} · ${fDate(e.start)}</option>`).join('')}</optgroup>` : ''}</select>
      ${src ? `<span class="hint">${T('Copies the divisions, formats, rules, courts and times. Teams and schedule are not copied.')}</span>` : ''}</div>` : ''}
    <div class="field"><label for="ne-name">${T('Tournament name')}</label><input type="text" id="ne-name" value="${esc(d.name)}" placeholder="${T('Winter Classic')}"></div>
-   <div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div>
+   <div class="grid2"><div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div><div class="field"><label for="ne-start">${T('Start time')}</label><input type="time" id="ne-start" value="${d.start || '09:00'}"></div></div>
+   <div class="field"><label>${T('Team names')}</label><div class="seg"><button data-act="neSet" data-f="naming" data-v="name" aria-pressed="${d.naming !== 'surnames'}">${T('Teams choose a name')}</button><button data-act="neSet" data-f="naming" data-v="surnames" aria-pressed="${d.naming === 'surnames'}">${T('Players’ last names')}</button></div></div>
    <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" data-addr="ne" autocomplete="off" value="${esc(d.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ne-venue" hidden></div>${d.address ? `<span class="hint">${esc(d.address)}</span>` : ''}</div>
    <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-days" value="${d.days}" aria-label="${T('Number of days')}"><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>
    ${src ? `<div class="banner">${T(src.divs.length === 1 ? '1 division copied: {1}' : '{0} divisions copied: {1}', src.divs.length, src.divs.map(x => esc(x.name)).join(', '))}</div>` : `
@@ -3677,16 +3803,16 @@ function onClick(e){
     case 'shareReg': copy(location.href.split('#')[0] + '#reg-' + a.dataset.ev, T('Registration link copied')); break;
     case 'register': ui.reg = null; registerModal(a.dataset.ev); break;
     case 'editTeam': ui.reg = null; registerModal(team(a.dataset.t).ev, a.dataset.t); break;
-    case 'rdiv': ui.reg.div = a.value; ui.reg.name = $('#rg-name').value; registerModal(ui.reg.ev, ui.reg.edit); break;
-    case 'rmP': ui.reg.players = ui.reg.players.filter(p => p !== a.dataset.v); ui.reg.name = $('#rg-name').value; registerModal(ui.reg.ev, ui.reg.edit); break;
-    case 'addFav': ui.reg.players.push(a.dataset.v); ui.reg.name = $('#rg-name').value; registerModal(ui.reg.ev, ui.reg.edit); break;
-    case 'addEmail': { const em = $('#rg-email').value.trim().toLowerCase(); ui.reg.name = $('#rg-name').value;
+    case 'rdiv': ui.reg.div = a.value; ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
+    case 'rmP': ui.reg.players = ui.reg.players.filter(p => p !== a.dataset.v); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
+    case 'addFav': ui.reg.players.push(a.dataset.v); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
+    case 'addEmail': { const em = $('#rg-email').value.trim().toLowerCase(); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ const el = $('#regErr'); el.textContent = T('Enter a full email address. Email is how Sideout knows each player.'); el.hidden = false; break; }
       let u = Object.values(S.users).find(x => x.email === em);
       if (!u){ const nm = em.split('@')[0].split(/[._-]/), idu = 'u' + uid(); S.users[idu] = { id: idu, first: cap(nm[0]), last: cap(nm[1] || ''), name: (cap(nm[0]) + ' ' + cap(nm[1] || '')).trim(), email: em, gender:'', level:'Intermediate', invited:true }; u = S.users[idu]; }
       if (!ui.reg.players.includes(u.id)) ui.reg.players.push(u.id); registerModal(ui.reg.ev, ui.reg.edit); break; }
     case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.slice(0, 3).join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
-    case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = $('#rg-name').value.trim();
+    case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = ev.teamNames === 'surnames' ? R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') : $('#rg-name').value.trim();
       const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
       const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && norm(tName(x)) === norm(R.name));
       const err = !R.name ? T('Give your team a name, or tap “Use names”.') : taken ? T('“{0}” is already taken in this tournament. Pick another name.', R.name) : (R.players.length < div.min && !admin) ? T('{0} needs at least {1} players. Add {2} more by email.', div.name, div.min, div.min - R.players.length) : null;
@@ -3727,7 +3853,7 @@ function onClick(e){
     case 'by2': ODIV().srules.by2 = a.checked; render(); break;
     case 'capTog': { const d = ODIV(), f = F(d.fmt); d.srules.cap = a.checked ? Math.max(f.pts + 5, 30) : 0; render(); break; }
     case 'consTog': { const ev = OEV(), d = ODIV(); d.cons = a.checked; if (a.checked && !d.consAdv) d.consAdv = 2; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
-    case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v;  render(); break; }
+    case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v; if (['gender','type','level'].includes(f)) d.name = autoName(d);  render(); break; }
     case 'fkind': { const ev = OEV(), d = ODIV(), slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f), k = a.dataset.v, last = f.last !== f.pts ? f.last : 15;
       const key = k === 'f1' ? fkey('f', 1, f.pts) : k === 'f2' ? fkey('f', 2, f.pts) : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
       setSlotFmt(d, slot, key); applyFormats(ev, d); render(); break; }
@@ -3738,12 +3864,13 @@ function onClick(e){
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
       const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from), six = d.type === '6x6';
-      const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start:'09:00', end:'18:00', courts:4 }], slot:30, online:true, poDay:0, rules:{ ...DEF_RULES },
+      const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start: d.start || '09:00', end:'18:00', courts:4 }], slot:45, online:true, poDay:0, rules:{ ...DEF_RULES },
         divs:[{ name: T(d.gender) + ' ' + d.type, type: d.type, gender: d.gender, level:'Intermediate', max: d.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: six ? 'b3-25-15' : 'b3-21-15', qf: six ? 'b3-25-15' : 'b3-21-15', sf: six ? 'b3-25-15' : 'b3-21-15', f: six ? 'b3-25-15' : 'b3-21-15', cons: six ? 'b3-25-15' : 'b3-21-15' } }] };
       const ev = eventFrom(base, { org: myOrgs()[0].id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
       if (d.address){ ev.address = d.address; ev.geo = d.geo; }
       if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
-      if (!src) ev.divs.forEach(defaultRfmt);
+      if (!src) ev.divs.forEach(x => { defaultRfmt(x); x.tb = NEW_TB.slice(); x.name = autoName(x); });
+      ev.teamNames = d.naming || 'name'; if (src && d.start){ ev.dayCfg[0].start = d.start; syncDays(ev); }
       S.events.push(ev); ui.orgEv = ev.id; ui.op = 'home'; close(); toast(T('Tournament created')); go('organize'); break; }
     case 'useTpl': { ui.nev = null; newEvModal(); ui.nev.from = 'tpl:' + a.dataset.v; const tp = srcOf(ui.nev.from); Object.assign(ui.nev, { city: tp.city || ui.nev.city, venue: tp.venue || '', days: tp.days || 1 }); newEvModal(); break; }
     case 'rmTpl': { const t = S.templates.find(x => x.id === a.dataset.v); ask(T('Delete the template {0}?', esc(t.name)), T('Delete'), () => { S.templates = S.templates.filter(x => x !== t); toast(T('Template deleted')); render(); }, true); break; }
@@ -3774,12 +3901,13 @@ function onClick(e){
     case 'byCourtTog': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day]; c.byCourt = a.checked ? Array.from({length: c.courts}, () => ({ start: c.start, end: c.end })) : undefined; if (!a.checked) delete c.byCourt; syncDays(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'lateT': { const t = a.dataset.t, T0 = team(t);
       modal(`${head(T('Start later'))}<p style="margin:0"><b>${esc(T0.name)}</b> · ${T('The schedule will not give this team a match before this time.')}</p>
-       <div class="field"><label for="late-t">${T('Not before')}</label><input type="time" id="late-t" value="${T0.notBefore || '11:00'}"></div>
+       <div class="field"><label for="late-t">${T('Not before')}</label><input type="time" id="late-t" value="${T0.notBefore || hm(evById(T0.ev).start + (evById(T0.ev).slot || 45) * MIN)}"></div>
        <label class="switch srow2"><span class="grow"><b>${T('No refereeing before either')}</b><span class="hint" style="display:block">${T('Off: the team can still referee before its first match.')}</span></span><input type="checkbox" id="late-r" ${T0.lateRefs ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
        <button class="btn primary" data-act="lateSave" data-t="${t}">${T('Save')}</button>${T0.notBefore ? `<button class="btn ghost" data-act="lateClear" data-t="${t}">${T('No time limit')}</button>` : ''}`); break; }
     case 'lateSave': case 'lateClear': { const t = a.dataset.t, T0 = team(t), ev = evById(T0.ev);
       if (act === 'lateClear'){ T0.notBefore = ''; T0.lateRefs = false; } else { const v = $('#late-t').value; if (!/^\d{2}:\d{2}$/.test(v)) break; T0.notBefore = v; T0.lateRefs = $('#late-r').checked; }
       close(); if (S.matches.some(m => m.ev === ev.id)){ ev.schedStale = true; toast(T('Saved. Regenerate the schedule to apply it.')); } else toast(T('Saved.')); render(); break; }
+    case 'tbExplain': tbExplain(a.dataset.ev, a.dataset.d, a.dataset.p); break;
     case 'thirdTog': { const ev = OEV(), d = ODIV(); d.third = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; d.rfmtAuto = false; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
@@ -3873,7 +4001,7 @@ function onClick(e){
     case 'newEv': ui.nev = null; newEvModal(); break;
     case 'addDiv': { const ev = OEV(), d0 = ev.divs[0], base = d0 ? JSON.parse(JSON.stringify(d0)) : {};
       ['id','name','teams','wait','invites','pools','poolCount','poolSize'].forEach(k => { base[k] = undefined; });
-      ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); render(); break; }
+      ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); render(); break; }
     case 'rmDiv': { const ev = OEV(); ev.divs = ev.divs.filter(d => d.id !== a.dataset.d); render(); break; }
     case 'rmEv': ask(T('Delete this draft tournament?'), T('Delete draft'), () => { S.matches = S.matches.filter(x => x.ev !== ui.orgEv); S.events = S.events.filter(e2 => e2.id !== ui.orgEv); ui.orgEv = null; toast(T('Draft deleted')); render(); }, true); break;
     case 'openReg': { const ev = OEV();
@@ -3885,7 +4013,7 @@ function onClick(e){
   }
 }
 const OEV0 = () => evById(ui.orgEv);
-function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
+function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const mx = parseInt($('#ne-max')?.value, 10); if (mx) d.max = clamp(mx, 2, 128); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
@@ -3926,6 +4054,7 @@ document.addEventListener('change', e => {
     const pos = x => p.teams.indexOf(x) + 1, L = P[+i].seq && P[+i].seq.length ? P[+i].seq.map(x => x.slice()) : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]);
     L[+k][+side] = +t.value; if (L[+k][0] === L[+k][1]) toast(T('Pick two different teams.')); else if (L.some(([u, v], j) => j !== +k && ((u === L[+k][0] && v === L[+k][1]) || (u === L[+k][1] && v === L[+k][0])))) toast(T('These two teams already play each other in this pool.'));
     P[+i].seq = L; (ui.seqOpen = ui.seqOpen || {})[did + ':' + i] = true; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
+  if (t.dataset.planfmt){ const [did, i] = t.dataset.planfmt.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].fmt = t.value || undefined; applyFormats(ev, d); render(); return; }
   if (t.dataset.planf){ const [did, i] = t.dataset.planf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].games = +t.value || 0; P[+i].seq = null; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
@@ -3969,6 +4098,7 @@ function setField(t){
     if (f === 'poDay'){ ev.poDay = +v || 0; ev.poDaySet = true; structural(); }
     if (f === 'regEnd' && v){ const [y, mo, d] = v.split('-').map(Number); ev.regEnd = new Date(y, mo - 1, d, 23, 59).getTime(); }
     if (f === 'online') ev.online = v === '1';
+    if (f === 'teamNames') ev.teamNames = v;
     if (f === 'listed') ev.listed = t.checked;
   } else if (t.dataset.cwf){ const [i, k, f] = t.dataset.cwf.split(':'), c = ev.dayCfg[+i]; if (!c || !c.byCourt || !c.byCourt[+k] || !/^\d{1,2}:\d{2}$/.test(t.value)) return;
     const w = c.byCourt[+k], old = w[f]; w[f] = t.value; if (w.start >= w.end){ w[f] = old; t.value = old; toast(T('The end must be after the start.')); return; }
@@ -3983,7 +4113,7 @@ function setField(t){
     if (['max','price','min'].includes(f)) d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0);
     else if (['poolCount','poolSize','adv','gamesPer'].includes(f)){ d[f] = +t.value || 0; structural(); }
     else if (f === 'consAdv'){ d.consAdv = +t.value || 0; d.cons = d.consAdv > 0; structural(); }
-    else d[f] = t.value;
+    else { d[f] = t.value; if (f === 'level') d.name = autoName(d); }
     if (f === 'max') inviteNext(ev, d);
   }
 }
@@ -4067,7 +4197,7 @@ function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p =>
 function coverAll(d){ const n = d.teams.length; if (!n) return; d.advAll = clamp(d.advAll || 8, 2, n); const rest = n - d.advAll; if (rest === 1) d.advAll = n; d.consAll = Math.max(0, n - d.advAll); }
 
 /* Remember which sequence lists are open, so editing never closes them. */
-document.addEventListener('toggle', e => { const b = e.target; if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; }, true);
+document.addEventListener('toggle', e => { const b = e.target; if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key:null, k:-1, row:null, y0:0, over:-1 };
 document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-sgrip]'); if (!g) return; e.preventDefault();
