@@ -5,7 +5,7 @@
 <title>Sideout</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="12.9">
+<meta name="sideout-version" content="13.0">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -653,6 +653,11 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .search.insec input{color:var(--ink)}
 .search .qx{border:0;background:none;color:var(--muted);display:grid;place-items:center;width:32px;height:32px;margin-right:-6px;cursor:pointer;flex:none}
 .search.insec input::-webkit-search-cancel-button{display:none}
+.schedbar{display:flex;gap:8px;align-items:center}
+.schedbar select{flex:1;min-width:0}
+.schedbar .seg{flex:none}
+.schedbar .seg:only-child{flex:1}
+.schedbar .seg:only-child button{flex:1}
 </style>
 </head>
 <body>
@@ -1768,7 +1773,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '12.9', APP_DATE = '2026-12-02';
+const APP_VERSION = '13.0', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2921,6 +2926,9 @@ function orgPicker(){
    <div class="tlist" id="org-list">${orgList('')}</div>${ui.disc.org ? `<button class="btn" data-act="orgSet" data-o="">${T('All organizers')}</button>` : ''}`); }
 document.addEventListener('input', e => { if (e.target.id !== 'org-q') return; const box = $('#org-list'); if (box) box.innerHTML = orgList(e.target.value); });
 
+/* Division picker on the same row as the Grid / List switch (no label, no empty header). */
+const divSelect = ev => (ui.schedDiv && !ev.divs.some(d => d.id === ui.schedDiv) && (ui.schedDiv = ''), 0) || `<select id="sd" data-ui="schedDiv" aria-label="${T('Division')}"><option value="">${T('All divisions')}</option>${ev.divs.map(d => `<option value="${d.id}" ${ui.schedDiv === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>`;
+
 /* ---------- Organize (console) ----------
    Order: configure (any time, never locked) → registration → start (creates pools + playoffs, publishes, locks rosters) → game day. */
 const STEPS = ['Configure', 'Registration', 'Start', 'Game day'];
@@ -3247,7 +3255,7 @@ function vEvent(){
   h += `<nav class="utabs" aria-label="${T('Sections')}">${tabs.map(([k, l]) => `<button data-act="evtab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`;
   const notYet = `<div class="card empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
   if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
-  if (tab === 'schedule') h += see ? `<section class="card stack"><div class="sec-h"><span></span><div class="seg" style="flex:none"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${ev.divs.length > 1 ? divFilter(ev) : ''}${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
+  if (tab === 'schedule') h += see ? `<section class="card stack"><div class="schedbar">${ev.divs.length > 1 ? divSelect(ev) : ''}<div class="seg"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += notYet;
     else ev.divs.forEach(div => { h += `<section class="card stack"><h2>${esc(div.name)}</h2>`;
