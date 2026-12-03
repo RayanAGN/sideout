@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.2">
+<meta name="sideout-version" content="16.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,8 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "No free team: some teams referee 2 courts at the same time.": "Aucune équipe libre : certaines équipes arbitrent 2 terrains en même temps.",
+  "{0} may still play this match: pick another team.": "{0} pourrait encore jouer ce match : choisis une autre équipe.",
   "Its referee duty went to another team.": "Son arbitrage a été donné à une autre équipe.",
   "Its {0} referee duties went to other teams.": "Ses {0} arbitrages ont été donnés à d’autres équipes.",
   "Consolation seed: {0} best team out of the main bracket": "Consolation : {0} meilleure équipe hors du tableau principal",
@@ -1976,7 +1978,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.2', APP_DATE = '2026-12-03';
+const APP_VERSION = '16.3', APP_DATE = '2026-12-03';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2798,7 +2800,8 @@ function absentTeam(ev, div, X){
   fillMissingRefs(ev);
   ev.schedSig = sig(ev); if (bracket !== 'stale') ev.schedStale = false; else ev.schedStale = true;
   const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m));   /* its referee duties that no free team could take */
-  return { changes, bracket, refsMoved: hisRefs.length - noRef.length, noRef, moved: hisRefs.filter(m => S.matches.includes(m) && m.ref) };
+  const doubled = hisRefs.filter(m => S.matches.includes(m) && m.ref && m.refDouble);   /* covered, but by a team that already referees another court at that time */
+  return { changes, bracket, refsMoved: hisRefs.length - noRef.length, noRef, doubled, moved: hisRefs.filter(m => S.matches.includes(m) && m.ref) };
 }
 function buildEvent(ev, seedNum){
   syncDays(ev);
@@ -2927,7 +2930,8 @@ function fillMissingRefs(ev){
     const pool = div.pools.find(p => p.id === m.pool);
     const evT = evById(m.ev).divs.flatMap(d => d.teams).filter(t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
     const cands = [...new Set([...(pool ? pool.teams : []), ...div.teams, ...evT])].filter(t => !busyT.has(t) && !maybeIn(m).has(t) && !tooEarly(t, m.start, true));
-    if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length; m.ref = cands.sort((a, b) => cnt(a) - cnt(b))[0]; n++; return; }
+    if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length, free = cands.filter(t => !refsNow(t));   /* a team already refereeing at this time only as a last resort */
+      m.ref = (free.length ? free : cands).sort((a, b) => cnt(a) - cnt(b))[0]; m.refDouble = !free.length; n++; return; }
     if (m.stage !== 'pool'){ const prior = ms.filter(x => x.div === m.div && x.stage !== 'pool' && x.start < m.start).map(x => 'L:' + x.id).filter(sp => !busyS.has(sp) && sp !== m.hs && sp !== m.as);
       if (prior.length){ m.refSpec = prior[prior.length - 1]; n++; } }
   });
@@ -3140,7 +3144,7 @@ function refSelect(m){
   const opts = [`<option value="">${T('— No referee —')}</option>`];
   if (m.refSpec) opts.push(`<option value="spec" ${auto ? 'selected' : ''}>${esc(slotLabel(m.refSpec))}${m.ref ? ' = ' + esc(tName(m.ref)) : ''} (${T('auto')})</option>`);
   const maybe = maybeIn(m), sure = new Set([m.home, m.away].filter(Boolean)), now = playsNow(m);   /* plays this match, or another match at the same time */
-  [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''} ${sure.has(t) || now.has(t) ? 'disabled' : ''}>${esc(tName(t))}${sure.has(t) ? ' · ' + T('plays this match') : now.has(t) ? ' · ' + T('plays at this time') : maybe.has(t) ? ' · ' + T('may play this match') : busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
+  [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''} ${sure.has(t) || now.has(t) || maybe.has(t) ? 'disabled' : ''}>${esc(tName(t))}${sure.has(t) ? ' · ' + T('plays this match') : now.has(t) ? ' · ' + T('plays at this time') : maybe.has(t) ? ' · ' + T('may play this match') : busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
   return `<select data-ref="${m.id}" aria-label="${T('Referee')}" ${noRefM(m) ? 'style="border-color:var(--bad)"' : ''}>${opts.join('')}</select>`;
 }
 function teamSub(t){
@@ -5048,7 +5052,8 @@ function onClick(e){
        <p style="margin:0">${T('Every other team keeps its times.')}</p>
        ${r.changes.length ? `<div class="stack" style="gap:6px">${r.changes.map(c => `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${c.forfeit ? T('{0} wins by forfeit.', tl(c.m.home === t ? c.m.away : c.m.home)) : c.cancel ? (c.moved ? T('Match removed: {0} now plays earlier (see above).', tl(c.moved)) : T('Match cancelled: {0} plays one game fewer.', tl(c.lost)) + (() => { const nx = S.matches.filter(m => m.ev === ev.id && !played(m) && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start > c.m.start).sort((x, y) => x.start - y.start)[0]; return nx && !S.matches.some(m => m.ev === ev.id && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start < c.m.start) ? ' ' + T('Its first match is now at {0}.', fTime(nx.start)) : ''; })()) : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`}</span></div>`).join('')}</div>` : `<span class="hint">${T('No match to change.')}</span>`}
        ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn in the same time slots.')}</span>` : r.bracket === 'stale' ? `<span class="hint" style="color:var(--warn)">${T('The brackets could not be redrawn in the same slots: regenerate the schedule.')}</span>` : ''}
-       ${r.noRef.length ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${r.noRef.length === 1 ? T('1 match has no referee: no team is free at that time.') : T('{0} matches have no referee: no team is free at that time.', r.noRef.length)}</b><span class="small">${r.noRef.map(m => `${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}</span>` : ''}
+       ${r.noRef.length ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${r.noRef.length === 1 ? T('1 match has no referee: no team is free at that time.') : T('{0} matches have no referee: no team is free at that time.', r.noRef.length)}</b><span class="small">${r.noRef.map(m => `${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : ''}
+       ${r.doubled && r.doubled.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('No free team: some teams referee 2 courts at the same time.')}</b><span class="small">${r.doubled.map(m => `${esc(tName(m.ref))} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : !r.noRef.length && r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}</span>` : ''}
        <span class="hint">${T('The teams concerned were notified.')}</span>
        <button class="btn primary" data-act="close">${T('OK')}</button>`); render(); break; }
     case 'inviteW': { const ev = OEV(), d = ODIV(), t = a.dataset.t; d.invites = (d.invites || []).concat({ t, until: Date.now() + 3 * DAY }); note(team(t).captain, 'A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team.', [ev.name, d.name, 3], '#ev-' + ev.id); toast(T('Invitation sent')); render(); break; }
@@ -5144,8 +5149,9 @@ document.addEventListener('change', e => {
   if (t.dataset.ref){ const m = S.matches.find(x => x.id === t.dataset.ref); if (!m) return;
     if (t.value === 'spec'){ m.refManual = false; syncBrackets(); }
     else { if (t.value && (t.value === m.home || t.value === m.away)){ toast(T('{0} plays this match: pick another team.', tName(t.value))); t.value = m.ref || ''; return; }
+      if (t.value && maybeIn(m).has(t.value)){ toast(T('{0} may still play this match: pick another team.', tName(t.value))); t.value = m.ref || ''; return; }
       if (t.value && playsNow(m).has(t.value)){ toast(T('{0} plays another match at this time: pick another team.', tName(t.value))); t.value = m.ref || ''; return; }
-      m.ref = t.value || null; m.refSpec = null; m.refManual = true; m.refCoi = false; }
+      m.ref = t.value || null; m.refSpec = null; m.refManual = true; m.refCoi = false; m.refDouble = false; }
     m.log.push({ at: Date.now(), who: S.me, k:'set the referee to {0}', a:[refText(m)] });
     const clash = m.ref && busyAt(m).has(m.ref);
     if (evById(m.ev).started && m.ref) notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs), tName(m.away) || slotLabel(m.as), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + m.ev);
