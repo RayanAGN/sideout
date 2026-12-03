@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="15.0">
+<meta name="sideout-version" content="15.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1898,10 +1898,12 @@ const FR = {
   "The playoffs changed. Updating them keeps every pool match where it is.": "Les éliminatoires ont changé. Les mettre à jour garde chaque match de poule à sa place.",
   "Update the playoffs": "Mettre à jour les éliminatoires",
   "Tournament day": "Jour du tournoi",
+  "Google or email. No password.": "Google ou courriel. Aucun mot de passe.",
+  "Google, phone number or email. No password.": "Google, téléphone ou courriel. Aucun mot de passe.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '15.0', APP_DATE = '2026-12-02';
+const APP_VERSION = '15.1', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3494,7 +3496,7 @@ function vMe(){
   const desc = { u1: T('Captain, Sand Storm · organizer'), u2: T('Captain, Last Rally'), u3: T('New player, no team yet'), u4: T('Organizer'), u5: T('Player'), u6: T('Player'), u7: T('Player'), u90: T('Player'), u91: T('Player') };
   const orgEvs = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= midnight(Date.now()) - 7 * DAY).sort((a, b) => a.start - b.start);
   return `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button></div>
-   ${isGuest() ? `<h1>${T('Profile')}</h1><section class="card stack signin"><h2>${T('Sign in to Sideout')}</h2><span class="muted">${T('Register your team, enter scores, save your favorite players and organize tournaments.')}</span><button class="btn primary" data-act="signIn">${T('Sign in or create an account')}</button><span class="hint">${T('Google, Apple, phone number or email. No password.')}</span></section>`
+   ${isGuest() ? `<h1>${T('Profile')}</h1><section class="card stack signin"><h2>${T('Sign in to Sideout')}</h2><span class="muted">${T('Register your team, enter scores, save your favorite players and organize tournaments.')}</span><button class="btn primary" data-act="signIn">${T('Sign in or create an account')}</button><span class="hint">${(LIVE ? T('Google or email. No password.') : T('Google, phone number or email. No password.'))}</span></section>`
    : `<div class="mehead">${me().pic ? avatarHtml(me(), 'mepic') : ''}<div class="grow"><h1>${esc(me().name)}</h1><span class="muted small">${esc(me().phone || me().email)}${me().via === 'google' ? ' · ' + T('Google account') : ''}</span></div></div>`}
    <section class="card stack"><label class="switch"><span class="grow"><b>${T('Organizer mode')}</b><span class="hint" style="display:block">${T('Shows the buttons to create and manage tournaments.')}</span></span><input type="checkbox" id="orgmode" data-act="orgMode" ${orgOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label></section>
    ${orgOn() ? `<section class="stack" style="gap:8px"><div class="sec-h"><h2 class="sh">${T('Tournaments I organize')}</h2><button class="btn sm primary" data-act="newEv">${T('Create a tournament')}</button></div>
@@ -4024,7 +4026,6 @@ function authModal(){
     <p class="muted" style="margin:0">${A.why ? T('You need an account ' + A.why + '.') + ' ' : ''}${T('No password, it takes 20 seconds.')}</p>
     <div class="stack auth" style="gap:10px">
      ${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div><button class="btn abtn" data-act="authStep" data-v="email">${T('Get a code by email')}</button>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
-     <button class="btn abtn apple" data-act="authGo" data-v="apple">${A_LOGO}<span>${T('Continue with Apple')}</span></button>
      <button class="btn abtn" data-act="authStep" data-v="phone">${PH_ICO}<span>${T('Continue with my phone')}</span></button>
      <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>`}
     </div>
@@ -4043,7 +4044,7 @@ function authModal(){
     <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
   else if (A.step === 'name') h = `${head(T('Last step'))}
     <p class="muted" style="margin:0">${T('Your name, so your teammates and organizers recognize you.')}</p>
-    ${A.kind === 'google' || A.kind === 'apple' ? `<span class="hint">${T('Demo: with the real {0} sign-in, your name is filled in for you.', A.kind === 'google' ? 'Google' : 'Apple')}</span>` : ''}
+    ${A.kind === 'google' ? `<span class="hint">${T('Demo: with the real {0} sign-in, your name is filled in for you.', 'Google')}</span>` : ''}
     <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="field grow"><label for="au-first">${T('First name')}</label><input id="au-first" autocomplete="given-name" autocapitalize="words" value="${esc(A.first || '')}"></div>
      <div class="field grow"><label for="au-last">${T('Last name')}</label><input id="au-last" autocomplete="family-name" autocapitalize="words" value="${esc(A.last || '')}"></div></div>
     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}
