@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="15.3">
+<meta name="sideout-version" content="15.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -701,6 +701,9 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 /* Google's button lives in an iframe: in dark mode the browser paints it an opaque white box unless it stays in the light color scheme */
 .gbtn{color-scheme:light}
 .gbtn iframe{color-scheme:light;background:transparent!important}
+.pwbox{position:relative}
+.pwbox input{padding-right:84px;width:100%}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:600 13px/1 inherit;padding:8px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1907,10 +1910,40 @@ const FR = {
   "We email you a code.": "On t’envoie un code par courriel.",
   "Code": "Code",
   "Enter the whole code from the email.": "Entre le code complet reçu par courriel.",
+  "Show the password": "Afficher le mot de passe",
+  "Show": "Afficher",
+  "Hide": "Masquer",
+  "Email": "Courriel",
+  "Sign in": "Se connecter",
+  "Password": "Mot de passe",
+  "Forgot password?": "Mot de passe oublié ?",
+  "New? Create an account": "Nouveau ? Créer un compte",
+  "Create an account": "Créer un compte",
+  "Password (8 characters or more)": "Mot de passe (8 caractères ou plus)",
+  "Type the password again": "Réécris le mot de passe",
+  "We email you a code once, to confirm your address.": "On t’envoie un code une seule fois, pour confirmer ton adresse.",
+  "Forgot password": "Mot de passe oublié",
+  "Confirm your email": "Confirme ton courriel",
+  "Code sent to {0}.": "Code envoyé à {0}.",
+  "Choose a new password": "Choisis un nouveau mot de passe",
+  "You are signed in. Choose a new password to finish.": "Tu es connecté. Choisis un nouveau mot de passe pour terminer.",
+  "New password (8 characters or more)": "Nouveau mot de passe (8 caractères ou plus)",
+  "Save my password": "Enregistrer mon mot de passe",
+  "Finish": "Terminer",
+  "Enter your password.": "Entre ton mot de passe.",
+  "Wrong email or password.": "Courriel ou mot de passe incorrect.",
+  "Your email is not confirmed yet: we sent you a new code.": "Ton courriel n’est pas encore confirmé : on t’a envoyé un nouveau code.",
+  "The password needs at least 8 characters.": "Le mot de passe doit avoir au moins 8 caractères.",
+  "The two passwords are not the same.": "Les deux mots de passe ne sont pas pareils.",
+  "An account already uses this email. Sign in, or tap “Forgot password?”.": "Un compte utilise déjà ce courriel. Connecte-toi, ou touche « Mot de passe oublié ? ».",
+  "Enter your email first, then tap “Forgot password?”.": "Entre d’abord ton courriel, puis touche « Mot de passe oublié ? ».",
+  "No account uses this email. Create one instead.": "Aucun compte n’utilise ce courriel. Crée plutôt un compte.",
+  "Password saved.": "Mot de passe enregistré.",
+  "Choose a password different from the old one.": "Choisis un mot de passe différent de l’ancien.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '15.3', APP_DATE = '2026-12-02';
+const APP_VERSION = '15.4', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3315,7 +3348,7 @@ function render(){
   $('#subhead').innerHTML = '';
   const v = { home: vHome, organize: vOrganize, me: vMe, ev: vEvent }[ui.route] || vHome;
   const fid = document.activeElement?.id;
-  $('#app').innerHTML = v();
+  $('#app').innerHTML = v(); setTimeout(pwResetGuard, 0);
   const app = $('#app'), an = ui.anim; ui.anim = null;
   if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches){ app.classList.remove('page-in', 'tab-in'); void app.offsetWidth; app.classList.add(an === 'tab' ? 'tab-in' : 'page-in'); clearTimeout(render.at); render.at = setTimeout(() => app.classList.remove('page-in', 'tab-in'), 700); }
   render.ready = true;
@@ -4025,78 +4058,117 @@ function needAccount(a){
 const G_LOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 const A_LOGO = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
 const PH_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+/* Sign in with a password. A code by email is only used twice: to confirm the address when the account is created,
+   and when the password is forgotten (then a new password must be chosen right after). Google stays one tap. */
+const errLine = A => A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : '';
+const pwField = (id, label, ac, val) => `<div class="field"><label for="${id}">${label}</label><div class="pwbox"><input id="${id}" type="password" autocomplete="${ac}" value="${esc(val || '')}"><button class="pweye" type="button" data-act="pwEye" data-v="${id}" aria-label="${T('Show the password')}">${T('Show')}</button></div></div>`;
+const emailField = A => `<div class="field"><label for="au-id">${T('Email')}</label><input id="au-id" type="email" inputmode="email" autocomplete="username" autocapitalize="off" placeholder="nom@exemple.com" value="${esc(A.id || '')}"></div>`;
 function authModal(){
   loadGsi().catch(() => {});
-  const A = ui.auth || (ui.auth = { step:'start' }), back = `<button class="btn ghost sm" data-act="authStep" data-v="start" style="align-self:flex-start">‹ ${T('Other options')}</button>`;
+  const A = ui.auth || (ui.auth = { step:'start' }), back = to => `<button class="btn ghost sm" data-act="authStep" data-v="${to}" style="align-self:flex-start">‹ ${T('Back')}</button>`;
   let h = '';
   if (A.step === 'start') h = `${head(T('Sign in to Sideout'))}
-    <p class="muted" style="margin:0">${A.why ? T('You need an account ' + A.why + '.') + ' ' : ''}${T('No password, it takes 20 seconds.')}</p>
+    ${A.why ? `<p class="muted" style="margin:0">${T('You need an account ' + A.why + '.')}</p>` : ''}
     <div class="stack auth" style="gap:10px">
-     ${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div><button class="btn abtn" data-act="authStep" data-v="email">${T('Get a code by email')}</button>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>
-     <button class="btn abtn" data-act="authStep" data-v="phone">${PH_ICO}<span>${T('Continue with my phone')}</span></button>
-     <button class="btn ghost" data-act="authStep" data-v="email">${T('Use my email instead')}</button>`}
+     ${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>`}
+     <button class="btn abtn" data-act="authStep" data-v="login">${T('Continue with my email')}</button>
     </div>
-    <p class="hint" style="margin:0;text-align:center">${T('New here? Your account is created automatically.')}<br>${LIVE ? T('We never post anything and never share your email.') : T('We never post anything and never share your number.')}</p>`;
-  else if (A.step === 'phone' || A.step === 'email'){ const ph = A.step === 'phone';
-    h = `${head(ph ? T('Your phone number') : T('Your email'))}${back}
-    <div class="field"><label for="au-id">${ph ? T('We text you a 6-digit code.') : LIVE ? T('We email you a code.') : T('We email you a 6-digit code.')}</label>
-     ${ph ? `<input id="au-id" type="tel" inputmode="tel" autocomplete="tel" placeholder="514 555-0123" value="${esc(A.id || '')}">` : `<input id="au-id" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.com" value="${esc(A.id || '')}">`}
-     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}</div>
-    <button class="btn primary" data-act="authSend">${T('Send me the code')}</button>`; }
-  else if (A.step === 'code') h = `${head(T('Enter the code'))}
-    <p class="muted" style="margin:0">${T('Sent to {0}.', `<b>${esc(A.id)}</b>`)} <button class="btn ghost sm" data-act="authStep" data-v="${A.kind}" style="padding:0 4px;min-height:0">${T('Change')}</button></p>
-    <div class="field"><label for="au-code">${LIVE ? T('Code') : T('6-digit code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="${LIVE ? 10 : 6}" pattern="[0-9]*" placeholder="${LIVE ? '••••••••' : '••••••'}">
-     ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : (LIVE ? `<span class="hint">${T('Check your inbox (and junk mail). The code expires in 1 hour.')}</span>` : `<span class="hint">${T('Demo: any 6 digits work.')}</span>`)}</div>
+    <p class="hint" style="margin:0;text-align:center">${T('We never post anything and never share your email.')}</p>`;
+  else if (A.step === 'login') h = `${head(T('Sign in'))}${back('start')}
+    ${emailField(A)}${pwField('au-pw', T('Password'), 'current-password')}${errLine(A)}
+    <button class="btn primary" data-act="authLogin">${T('Sign in')}</button>
+    <div class="row between" style="gap:8px"><button class="btn ghost sm" data-act="authForgot">${T('Forgot password?')}</button><button class="btn ghost sm" data-act="authStep" data-v="signup">${T('New? Create an account')}</button></div>`;
+  else if (A.step === 'signup') h = `${head(T('Create an account'))}${back('login')}
+    ${emailField(A)}${pwField('au-pw', T('Password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}
+    <button class="btn primary" data-act="authSignup">${T('Create my account')}</button>
+    <span class="hint">${T('We email you a code once, to confirm your address.')}</span>`;
+  else if (A.step === 'code') h = `${head(A.kind === 'reset' ? T('Forgot password') : T('Confirm your email'))}
+    <p class="muted" style="margin:0">${T('Code sent to {0}.', `<b>${esc(A.id)}</b>`)}</p>
+    <div class="field"><label for="au-code">${T('Code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="••••••••">
+     ${A.err ? errLine(A) : `<span class="hint">${LIVE ? T('Check your inbox (and junk mail). The code expires in 1 hour.') : T('Demo: any 6 digits work.')}</span>`}</div>
     <button class="btn primary" data-act="authCode">${T('Continue')}</button>
     <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
+  else if (A.step === 'newpass') h = `${head(T('Choose a new password'))}
+    <p class="muted" style="margin:0">${T('You are signed in. Choose a new password to finish.')}</p>
+    ${pwField('au-pw', T('New password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}
+    <button class="btn primary" data-act="authNewPw">${T('Save my password')}</button>`;
   else if (A.step === 'name') h = `${head(T('Last step'))}
     <p class="muted" style="margin:0">${T('Your name, so your teammates and organizers recognize you.')}</p>
-    ${A.kind === 'google' ? `<span class="hint">${T('Demo: with the real {0} sign-in, your name is filled in for you.', 'Google')}</span>` : ''}
     <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="field grow"><label for="au-first">${T('First name')}</label><input id="au-first" autocomplete="given-name" autocapitalize="words" value="${esc(A.first || '')}"></div>
      <div class="field grow"><label for="au-last">${T('Last name')}</label><input id="au-last" autocomplete="family-name" autocapitalize="words" value="${esc(A.last || '')}"></div></div>
-    ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}
-    <button class="btn primary" data-act="authName">${T('Create my account')}</button>`;
+    ${errLine(A)}
+    <button class="btn primary" data-act="authName">${T('Finish')}</button>`;
   modal(h);
   if (LIVE && A.step === 'start') liveGoogleButton();
-  const f = $('#modal #au-code') || (A.step !== 'start' && $('#modal #au-id, #modal #au-first'));
+  const f = $('#modal #au-code') || (A.step !== 'start' && ($('#modal #au-id:placeholder-shown') || $('#modal #au-pw') || $('#modal #au-first')));
   if (f && !f.value) f.focus();
 }
-const normPhone = v => { const d = v.replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; };
-const fmtPhone = d => d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)}-${d.slice(6)}` : d;
 function authFinish(uidv){
   const next = ui.authNext; ui.authNext = null; ui.auth = null; S.me = uidv; close();
   toast(T('Welcome, {0}!', me().first)); render();
   if (next && next.type === 'checkbox') next.checked = !next.checked;
   if (next) setTimeout(() => onClick({ target: next, preventDefault(){}, stopPropagation(){} }), 0);
 }
+const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+/* After signing in: a forgotten password must be replaced first, then the name if it is missing. */
+function afterSignIn(A, named){ if (A.kind === 'reset'){ A.step = 'newpass'; A.err = ''; (S.pwReset = S.pwReset || {})[S.me] = true; save(); authModal(); return; }
+  if (named) authFinish(S.me); else { A.step = 'name'; A.err = ''; authModal(); } }
+function demoUser(email){ return Object.values(S.users).find(u => !u.guest && !u.test && (u.email || '').toLowerCase() === email); }
 function authAct(act, a){
-  const A = ui.auth || (ui.auth = { step:'start' });
+  const A = ui.auth || (ui.auth = { step:'start' }), fail = err => { A.err = typeof err === 'string' ? err : liveErr(err); authModal(); };
+  const readMail = () => { const v = ($('#au-id')?.value || A.id || '').trim().toLowerCase(); A.id = v; return v; };
   switch (act){
-    case 'authStep': A.step = a.dataset.v; A.err = ''; if (A.kind !== A.step) A.id = ''; A.kind = A.step === 'start' ? A.kind : A.step; authModal(); return true;
-    case 'authGo': if (a.dataset.v === 'google'){ googleStart(); return true; } A.kind = a.dataset.v; A.step = 'name'; A.err = ''; authModal(); return true;
-    case 'authSend': { const v = $('#au-id').value.trim();
-      if (A.kind === 'phone'){ const d = normPhone(v); if (d.length !== 10){ A.err = T('Enter a 10-digit phone number.'); A.id = v; authModal(); return true; } A.id = fmtPhone(d); }
-      else { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ A.err = T('This email does not look right.'); A.id = v; authModal(); return true; } A.id = v.toLowerCase(); }
-      if (LIVE){ a.disabled = true; liveSend(A.id).then(() => { A.step = 'code'; A.err = ''; authModal(); }).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
+    case 'authStep': if ($('#au-id')) readMail(); A.step = a.dataset.v; A.err = ''; authModal(); return true;
+    case 'pwEye': { const i = $('#' + a.dataset.v); if (i){ i.type = i.type === 'password' ? 'text' : 'password'; a.textContent = i.type === 'password' ? T('Show') : T('Hide'); } return true; }
+    case 'authGo': if (a.dataset.v === 'google'){ googleStart(); return true; } return true;
+    case 'authLogin': { const em = readMail(), pw = $('#au-pw').value;
+      if (!okMail(em)) return fail(T('This email does not look right.')), true; if (!pw) return fail(T('Enter your password.')), true;
+      A.kind = 'login';
+      if (LIVE){ a.disabled = true; livePwSignIn(em, pw).then(named => afterSignIn(A, named)).catch(err => {
+          if (/not confirmed/i.test(String(err?.message))){ liveResendSignup(em).catch(() => {}); A.kind = 'signup'; A.step = 'code'; A.err = T('Your email is not confirmed yet: we sent you a new code.'); authModal(); return; }
+          fail(/invalid login|credentials/i.test(String(err?.message)) ? T('Wrong email or password.') : err); }); return true; }
+      const u = demoUser(em); if (!u || (u.pw && u.pw !== pw)) return fail(T('Wrong email or password.')), true;
+      authFinish(u.id); return true; }
+    case 'authSignup': { const em = readMail(), pw = $('#au-pw').value, pw2 = $('#au-pw2').value;
+      if (!okMail(em)) return fail(T('This email does not look right.')), true;
+      if (pw.length < 8) return fail(T('The password needs at least 8 characters.')), true;
+      if (pw !== pw2) return fail(T('The two passwords are not the same.')), true;
+      A.kind = 'signup'; A.pw = pw;
+      if (LIVE){ a.disabled = true; liveSignUp(em, pw).then(r => { if (r.state === 'exists') return fail(T('An account already uses this email. Sign in, or tap “Forgot password?”.'));
+          if (r.state === 'in') return liveSignedIn(r.user).then(named => afterSignIn(A, named));
+          A.step = 'code'; A.err = ''; authModal(); }).catch(fail); return true; }
+      if (demoUser(em)) return fail(T('An account already uses this email. Sign in, or tap “Forgot password?”.')), true;
       A.step = 'code'; A.err = ''; authModal(); return true; }
-    case 'authResend': if (LIVE){ liveSend(A.id).then(() => toast(T('New code sent.'))).catch(err => toast(liveErr(err))); return true; } toast(T('New code sent.')); return true;
+    case 'authForgot': { const em = readMail(); if (!okMail(em)) return fail(T('Enter your email first, then tap “Forgot password?”.')), true;
+      A.kind = 'reset';
+      if (LIVE){ a.disabled = true; liveSendReset(em).then(() => { A.step = 'code'; A.err = ''; authModal(); }).catch(err => fail(/signups not allowed|not found|otp/i.test(String(err?.message)) ? T('No account uses this email. Create one instead.') : err)); return true; }
+      if (!demoUser(em)) return fail(T('No account uses this email. Create one instead.')), true;
+      A.step = 'code'; A.err = ''; authModal(); return true; }
+    case 'authResend': { const p = !LIVE ? Promise.resolve() : A.kind === 'signup' ? liveResendSignup(A.id) : liveSendReset(A.id);
+      p.then(() => toast(T('New code sent.'))).catch(err => toast(liveErr(err))); return true; }
     case 'authCode': { const c = ($('#au-code').value || '').replace(/\D/g, '');
-      if (LIVE ? c.length < 6 || c.length > 10 : c.length !== 6){ A.err = LIVE ? T('Enter the whole code from the email.') : T('The code has 6 digits.'); authModal(); return true; }
-      if (LIVE){ a.disabled = true; liveVerify(A.id, c).then(liveSignedIn).then(named => { if (named) authFinish(S.me); else { A.step = 'name'; A.err = ''; authModal(); } }).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
-      const key = A.kind === 'phone' ? 'phone' : 'email', found = Object.values(S.users).find(u => !u.guest && !u.test && u[key] && (key === 'phone' ? normPhone(u.phone) === normPhone(A.id) : u.email.toLowerCase() === A.id));
-      if (found){ authFinish(found.id); return true; }
+      if (LIVE ? c.length < 6 || c.length > 10 : c.length !== 6) return fail(LIVE ? T('Enter the whole code from the email.') : T('The code has 6 digits.')), true;
+      if (LIVE){ a.disabled = true; liveVerify(A.id, c, A.kind === 'signup' ? 'signup' : 'email').then(liveSignedIn).then(named => afterSignIn(A, named)).catch(fail); return true; }
+      if (A.kind === 'reset'){ const u = demoUser(A.id); S.me = u.id; return afterSignIn(A, true), true; }
       A.step = 'name'; A.err = ''; authModal(); return true; }
+    case 'authNewPw': { const pw = $('#au-pw').value, pw2 = $('#au-pw2').value;
+      if (pw.length < 8) return fail(T('The password needs at least 8 characters.')), true;
+      if (pw !== pw2) return fail(T('The two passwords are not the same.')), true;
+      const done = () => { if (S.pwReset) delete S.pwReset[S.me]; save(); toast(T('Password saved.')); A.kind = 'login'; afterSignIn(A, !!me()?.first); };
+      if (LIVE){ a.disabled = true; liveSetPassword(pw).then(done).catch(fail); return true; }
+      me().pw = pw; done(); return true; }
     case 'authName': { const first = $('#au-first').value.trim(), last = $('#au-last').value.trim(); A.first = first; A.last = last;
-      if (!first){ A.err = T('Enter at least your first name.'); authModal(); return true; }
-      if (LIVE){ a.disabled = true; saveProfile(first, last).then(() => authFinish(S.me)).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
-      const id = addUser(first, last, {}); const u = S.users[id]; u.name = (first + ' ' + last).trim(); u.via = A.kind;
-      if (A.kind === 'phone'){ u.phone = A.id; u.email = ''; } else if (A.kind === 'email') u.email = A.id;
+      if (!first) return fail(T('Enter at least your first name.')), true;
+      if (LIVE){ a.disabled = true; saveProfile(first, last).then(() => authFinish(S.me)).catch(fail); return true; }
+      const id = addUser(first, last, {}); const u = S.users[id]; u.name = (first + ' ' + last).trim(); u.via = 'email'; u.email = A.id; u.pw = A.pw || '';
       authFinish(id); return true; }
     case 'signIn': ui.authNext = null; ui.auth = { step:'start' }; authModal(); return true;
     case 'signOut': ask(T('Sign out of Sideout on this phone?'), T('Sign out'), () => { const tok = ui.gTok; ui.gTok = null; if (tok && window.google?.accounts?.oauth2) try { google.accounts.oauth2.revoke(tok, () => {}); } catch(e){} S.me = GUEST; if (S.mode === 'org') S.mode = 'player'; if (LIVE) liveSignOut(); toast(T('Signed out.')); go('home'); }); return true;
   }
   return false;
 }
+/* Someone who reset a forgotten password and closed the sheet is asked again for the new password. */
+function pwResetGuard(){ if (!isGuest() && (S.pwReset || {})[S.me] && !$('#modal').innerHTML){ ui.auth = { step: 'newpass', kind: 'reset', id: me()?.email || '' }; authModal(); } }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#modal .sheet') && /^au-/.test(e.target.id)){ e.preventDefault(); const b = $('#modal .btn.primary'); if (b) b.click(); } });
 document.addEventListener('input', e => { if (e.target.id !== 'au-code') return; const n = e.target.value.replace(/\D/g, '').length;
   if (LIVE ? (n >= 6 && (e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText' || !e.inputType)) || n === 8 : n === 6) $('#modal [data-act="authCode"]')?.click(); });
@@ -4180,6 +4252,8 @@ function installCard(){
 
 /* Supabase error messages, in plain words. */
 function liveErr(err){ const m = String(err?.message || err || ''), st = err?.status;
+  if (/should be different|same password/i.test(m)) return T('Choose a password different from the old one.');
+  if (/password should|weak|at least/i.test(m)) return T('The password needs at least 8 characters.');
   if (st === 429 || /rate|too many|security purposes/i.test(m)) return T('Too many attempts. Wait a minute, then try again.');
   if (/expired|invalid|token/i.test(m)) return T('This code is not valid or has expired. Ask for a new one.');
   if (/fetch|network|Failed/i.test(m)) return T('Could not reach the Sideout server. Check your connection.');
@@ -4322,10 +4396,18 @@ async function liveSend(email){
   const c = await loadSb(); const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) throw error;
 }
-async function liveVerify(email, code){
-  const c = await loadSb(); const { data, error } = await c.auth.verifyOtp({ email, token: code, type: 'email' });
+async function liveVerify(email, code, type){
+  const c = await loadSb(); const { data, error } = await c.auth.verifyOtp({ email, token: code, type: type || 'email' });
   if (error) throw error; return data.user;
 }
+/* Password accounts. The code by email is only for confirming a new address and for a forgotten password. */
+async function livePwSignIn(email, password){ const c = await loadSb(); const { data, error } = await c.auth.signInWithPassword({ email, password }); if (error) throw error; return liveSignedIn(data.user); }
+async function liveSignUp(email, password){ const c = await loadSb(); const { data, error } = await c.auth.signUp({ email, password }); if (error) throw error;
+  if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return { state: 'exists' };   /* the address already has an account */
+  return data.session ? { state: 'in', user: data.user } : { state: 'code' }; }
+async function liveResendSignup(email){ const c = await loadSb(); const { error } = await c.auth.resend({ type: 'signup', email }); if (error) throw error; }
+async function liveSendReset(email){ const c = await loadSb(); const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); if (error) throw error; }
+async function liveSetPassword(password){ const { error } = await sbc.auth.updateUser({ password }); if (error) throw error; }
 async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); listenNotes(); save0(); return named; }
 async function liveSignOut(){ try { if (notesCh){ sbc.removeChannel(notesCh); notesCh = null; } S.notes = []; await sbc?.auth.signOut(); } catch(e){} }
 
