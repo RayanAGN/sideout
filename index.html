@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="15.2">
+<meta name="sideout-version" content="15.3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1904,10 +1904,13 @@ const FR = {
   "Google or email. No password.": "Google ou courriel. Aucun mot de passe.",
   "Google, phone number or email. No password.": "Google, téléphone ou courriel. Aucun mot de passe.",
   "We never post anything and never share your email.": "On ne publie rien et on ne partage jamais ton courriel.",
+  "We email you a code.": "On t’envoie un code par courriel.",
+  "Code": "Code",
+  "Enter the whole code from the email.": "Entre le code complet reçu par courriel.",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '15.2', APP_DATE = '2026-12-02';
+const APP_VERSION = '15.3', APP_DATE = '2026-12-02';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -4036,13 +4039,13 @@ function authModal(){
     <p class="hint" style="margin:0;text-align:center">${T('New here? Your account is created automatically.')}<br>${LIVE ? T('We never post anything and never share your email.') : T('We never post anything and never share your number.')}</p>`;
   else if (A.step === 'phone' || A.step === 'email'){ const ph = A.step === 'phone';
     h = `${head(ph ? T('Your phone number') : T('Your email'))}${back}
-    <div class="field"><label for="au-id">${ph ? T('We text you a 6-digit code.') : T('We email you a 6-digit code.')}</label>
+    <div class="field"><label for="au-id">${ph ? T('We text you a 6-digit code.') : LIVE ? T('We email you a code.') : T('We email you a 6-digit code.')}</label>
      ${ph ? `<input id="au-id" type="tel" inputmode="tel" autocomplete="tel" placeholder="514 555-0123" value="${esc(A.id || '')}">` : `<input id="au-id" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="nom@exemple.com" value="${esc(A.id || '')}">`}
      ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : ''}</div>
     <button class="btn primary" data-act="authSend">${T('Send me the code')}</button>`; }
   else if (A.step === 'code') h = `${head(T('Enter the code'))}
     <p class="muted" style="margin:0">${T('Sent to {0}.', `<b>${esc(A.id)}</b>`)} <button class="btn ghost sm" data-act="authStep" data-v="${A.kind}" style="padding:0 4px;min-height:0">${T('Change')}</button></p>
-    <div class="field"><label for="au-code">${T('6-digit code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••">
+    <div class="field"><label for="au-code">${LIVE ? T('Code') : T('6-digit code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="${LIVE ? 10 : 6}" pattern="[0-9]*" placeholder="${LIVE ? '••••••••' : '••••••'}">
      ${A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : (LIVE ? `<span class="hint">${T('Check your inbox (and junk mail). The code expires in 1 hour.')}</span>` : `<span class="hint">${T('Demo: any 6 digits work.')}</span>`)}</div>
     <button class="btn primary" data-act="authCode">${T('Continue')}</button>
     <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
@@ -4078,7 +4081,7 @@ function authAct(act, a){
       A.step = 'code'; A.err = ''; authModal(); return true; }
     case 'authResend': if (LIVE){ liveSend(A.id).then(() => toast(T('New code sent.'))).catch(err => toast(liveErr(err))); return true; } toast(T('New code sent.')); return true;
     case 'authCode': { const c = ($('#au-code').value || '').replace(/\D/g, '');
-      if (c.length !== 6){ A.err = T('The code has 6 digits.'); authModal(); return true; }
+      if (LIVE ? c.length < 6 || c.length > 10 : c.length !== 6){ A.err = LIVE ? T('Enter the whole code from the email.') : T('The code has 6 digits.'); authModal(); return true; }
       if (LIVE){ a.disabled = true; liveVerify(A.id, c).then(liveSignedIn).then(named => { if (named) authFinish(S.me); else { A.step = 'name'; A.err = ''; authModal(); } }).catch(err => { A.err = liveErr(err); authModal(); }); return true; }
       const key = A.kind === 'phone' ? 'phone' : 'email', found = Object.values(S.users).find(u => !u.guest && !u.test && u[key] && (key === 'phone' ? normPhone(u.phone) === normPhone(A.id) : u.email.toLowerCase() === A.id));
       if (found){ authFinish(found.id); return true; }
@@ -4095,7 +4098,8 @@ function authAct(act, a){
   return false;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#modal .sheet') && /^au-/.test(e.target.id)){ e.preventDefault(); const b = $('#modal .btn.primary'); if (b) b.click(); } });
-document.addEventListener('input', e => { if (e.target.id === 'au-code' && e.target.value.replace(/\D/g, '').length === 6) $('#modal [data-act="authCode"]')?.click(); });
+document.addEventListener('input', e => { if (e.target.id !== 'au-code') return; const n = e.target.value.replace(/\D/g, '').length;
+  if (LIVE ? (n >= 6 && (e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText' || !e.inputType)) || n === 8 : n === 6) $('#modal [data-act="authCode"]')?.click(); });
 
 /* ============ Google sign-in (Google Identity Services, client side, no secret) ============ */
 const GOOGLE_CLIENT_ID = '465505353141-8et5c9mb90b2oc17flhoa4hcctjof3sp.apps.googleusercontent.com';
