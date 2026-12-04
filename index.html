@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.7">
+<meta name="sideout-version" content="16.8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,8 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "Another tab changed the data meanwhile: nothing was changed. Do it again.": "Un autre onglet a modifié les données entre-temps : rien n’a été changé. Refais l’action.",
+  "This match no longer exists. Reload the page.": "Ce match n’existe plus. Recharge la page.",
   "This order breaks the rest rules:": "Cet ordre ne respecte pas les règles de repos :",
   "3 breaks in a row": "3 pauses de suite",
   "Pick a date and a time.": "Choisis une date et une heure.",
@@ -1992,7 +1994,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.7', APP_DATE = '2026-12-04';
+const APP_VERSION = '16.8', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2476,7 +2478,13 @@ function autoPairs(d, p){ const s = poolSpec(d, p), n = p.teams.length;
   const l = poolPairs(p.teams, s.games), find = (x, y) => l.findIndex(([a, b]) => (a === p.teams[x - 1] && b === p.teams[y - 1]) || (a === p.teams[y - 1] && b === p.teams[x - 1]));
   const tail = q >= 2 && n > q ? [[1, 2], [q, q + 1]] : [[1, 2]], moved = [];
   tail.forEach(([x, y]) => { const k = find(x, y); if (k >= 0) moved.push(l.splice(k, 1)[0]); });
-  l.push(...moved); l.tail = moved.length; return l; }
+  /* pulling the big matches out for the end can leave a team with two in a row: rebuild the order greedily (earliest match that does not touch the previous one) */
+  const share = (x, y) => !!x && !!y && (x.includes(y[0]) || x.includes(y[1])), rest = l.slice(), seq = [];
+  while (rest.length){ const prev = seq[seq.length - 1], left = rest.length;
+    let i = rest.findIndex(x => !share(prev, x) && (left > 1 || !share(x, moved[0])));
+    if (i < 0) i = rest.findIndex(x => !share(prev, x)); if (i < 0) i = 0;
+    seq.push(rest.splice(i, 1)[0]); }
+  const out = seq.concat(moved); out.tail = moved.length; return out; }
 function poolMatches(d, p){ if (isSwiss(d, p)){ const l = swissFirst(p.teams); l.swiss = true; return l; } const s = poolSpec(d, p);
   if (s.seq && s.seq.length){ const l = s.seq.map(([x, y]) => [p.teams[x - 1], p.teams[y - 1]]).filter(([a, b]) => a && b && a !== b); if (l.length) return l; }
   return autoPairs(d, p); }
@@ -2485,7 +2493,11 @@ function poolPairs(teams, k){
   const n = teams.length;
   if (!k || k >= n - 1){ /* full round robin in rounds (circle method): everyone plays once per round, not team 1 first */
     const t = teams.concat(n % 2 ? [null] : []), m = t.length, out = [];
-    for (let r = 0; r < m - 1; r++){ for (let i = 0; i < m / 2; i++){ const a = t[i], b = t[m - 1 - i]; if (a && b) out.push([a, b]); } t.splice(1, 0, t.pop()); }
+    for (let r = 0; r < m - 1; r++){ const rd = []; for (let i = 0; i < m / 2; i++){ const a = t[i], b = t[m - 1 - i]; if (a && b) rd.push([a, b]); } t.splice(1, 0, t.pop());
+      /* inside a round, order the matches so no team plays two in a row across rounds when it can be avoided */
+      const prev = out[out.length - 1], hit = x => prev && (prev.includes(x[0]) || prev.includes(x[1]));
+      const first = rd.findIndex(x => !hit(x)); if (first > 0) rd.unshift(rd.splice(first, 1)[0]);
+      out.push(...rd); }
     return out; }
   const out = [];
   if (n % 2 === 0){ const m = n, t = teams.slice();
@@ -3100,7 +3112,7 @@ window.addEventListener('storage', e => {
     if (n.appV && verNum(n.appV) > verNum(APP_VERSION)){ staleTab = true; staleBanner(); return; }
     // a tab still running an older version wrote its old data: ignore it and put ours back
     if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
-    S = n; LANG = S.lang || 'fr'; applyingRemote = true; try { if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML; render(); $('#modal').innerHTML = m; } } finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
+    S = n; LANG = S.lang || 'fr'; applyingRemote = true; try { const box = $('#modal'); if (!box.innerHTML) render(); else { const kids = [...box.childNodes]; render(); box.replaceChildren(...kids); } }   /* keep the open form itself (typed values, focus), not a copy of its HTML */ finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
 });
 const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
 const isOrgUser = () => myOrgs().length > 0;
@@ -3419,7 +3431,7 @@ function modal(html){
 const close = () => { const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
 function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
-function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
+function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; ui.askS = S; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
 
 function matchModal(id){
   syncBrackets(); const m = S.matches.find(x => x.id === id); if (!m) return; const ev = evById(m.ev), r = res(m);
@@ -3948,7 +3960,7 @@ function pPools(ev){
           <select data-seqf="${d.id}:${pi}:${k}:0" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(a) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select><span class="muted">${T('vs')}</span>
           <select data-seqf="${d.id}:${pi}:${k}:1" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(b) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select>
           <button class="btn ghost sm" data-act="seqRm" data-d="${d.id}" data-i="${pi}" data-k="${k}" aria-label="${T('Remove')}">✕</button></div>`).join('')}</div>
-        ${seqWarn(d, p, ms, ev)}
+        ${sp.seq ? seqWarn(d, p, ms, ev) : ''}
         <button class="btn sm" data-act="seqAdd" data-d="${d.id}" data-i="${pi}">+ ${T('Add a match')}</button>
         ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Drag (⠿) to change the order, change any match in its boxes: the schedule follows this order.')}</span>`}
        </details></div>`; }).join('')}</div>
@@ -3980,7 +3992,7 @@ function schedSettings(ev){ const R = ev.rules;
     <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
     <details class="fmtbox"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
-     ${stp('rules:refCourts', R.refCourts || 1, T('Courts one referee team covers at once'))}
+     ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
      ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
    </section>`;
 }
@@ -4858,7 +4870,9 @@ function onClick(e){
   switch (act){
     case 'close': close(); break;
     case 'closeScrim': if (Date.now() - (ui.modalAt || 0) < 450) break; /* the 2nd tap of a double tap must not close the sheet it just opened */ close(); break;
-    case 'okAsk': { const f = ui.onOk; ui.onOk = null; close(); if (f) f(); break; }
+    case 'okAsk': { const f = ui.onOk, sameData = ui.askS === S; ui.onOk = null; close();
+      if (f && !sameData && !f.byId){ toast(T('Another tab changed the data meanwhile: nothing was changed. Do it again.')); render(); break; }   /* never a silent success on outdated data */
+      if (f) f(); break; }
     case 'mode': S.mode = a.dataset.v; close(); go(S.mode === 'org' ? 'organize' : 'home'); toast(S.mode === 'org' ? T('Organizer view') : T('Player view')); break;
     case 'lang': S.lang = a.dataset.v || (LANG === 'fr' ? 'en' : 'fr'); LANG = S.lang; render(); break;
     case 'notes': notesModal(); render(); break;
@@ -4880,7 +4894,7 @@ function onClick(e){
       const other = myT === mm.home ? mm.away : myT === mm.away ? mm.home : null;
       if (other && mm.status !== 'confirmed') note(team(other).captain, '{0} entered {1} vs {2}. Confirm or dispute within 24 hours.', [tName(myT), setsText(sets), tName(other)], '#home', null, mm.id);
       if (ui.drafts) delete ui.drafts[d.id]; ui.draft = null; $('#modal').innerHTML = ''; toast(T('Score saved')); render(); break; }
-    case 'forfeitT': { const mm = S.matches.find(x => x.id === ui.draft.id), lose = a.dataset.t; ask(T('Record a forfeit by {0}? The other team wins.', esc(tName(lose))), T('Record the forfeit'), () => doForfeit(mm, lose), true); break; }
+    case 'forfeitT': { const mm = S.matches.find(x => x.id === ui.draft.id), lose = a.dataset.t; const mid = mm.id, ffGo = () => { const cur = S.matches.find(x => x.id === mid); if (cur) doForfeit(cur, lose); else toast(T('This match no longer exists. Reload the page.')); }; ffGo.byId = true; ask(T('Record a forfeit by {0}? The other team wins.', esc(tName(lose))), T('Record the forfeit'), ffGo, true); break; }   /* by id: the data may have been refreshed by another tab meanwhile */
     case 'forfeit': { const mm = S.matches.find(x => x.id === ui.draft.id), myT = onTeam(mm.home) ? mm.home : mm.away, f = F(mm.fmt);
       const win = myT === mm.home ? 'away' : 'home', n = f.fixed || Math.ceil(f.bestOf / 2);
       mm.sets = Array.from({length:n}, (_, i) => win === 'home' ? [f.to[i], 0] : [0, f.to[i]]); mm.status = 'confirmed'; mm.forfeit = myT; mm.log.push({ at: Date.now(), who: S.me, k:'reported a forfeit by {0}', a:[tName(myT)] });
