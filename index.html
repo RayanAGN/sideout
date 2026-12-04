@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.4">
+<meta name="sideout-version" content="16.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,7 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "{0} live": "{0} en direct",
   "Off: every team is already in the main bracket.": "Désactivé : toutes les équipes sont déjà dans le tableau principal.",
   "Off by default. Turn it on, then choose how many teams play in it.": "Désactivé par défaut. Active-le, puis choisis combien d’équipes y jouent.",
   "Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.": "Pas assez d’équipes restantes pour une consolation : baisse le nombre d’équipes du tableau principal.",
@@ -1981,7 +1982,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '16.5', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2646,9 +2647,10 @@ function packPools(ev, divs, slots, R){
       const cost = idle * 0.1 + s0 + Math.ceil(M / k) * (ord && k > k0 ? 1.34 : 1) + (k - k0) * 1.5 + netCh * 2.5 + divCh * 0.2 + near * 0.05;
       if (!best || cost < best.cost) best = { W, s0, cost }; }
     const W = best.W, pend = gp.map(([h, a], si) => ({ h, a, si })), last = {}, run = {};
-    let s = best.s0, guard = 0;
+    const fill = spill => { let s = best.s0, guard = 0;
     while (pend.length && s < slots.length && guard++ < 600){
-      const open = W.filter(c => slots[s].avail.includes(c)), here = new Set(), got = [];
+      /* its own courts; if they close before the pool is over, any court still free at that time (never a match left out) */
+      const open = spill ? slots[s].avail.filter(c => !placed.some(y => y.s === s && y.c === c)) : W.filter(c => slots[s].avail.includes(c) && !placed.some(y => y.s === s && y.c === c)), here = new Set(), got = [];
       for (const x of pend.slice()){ if (got.length >= open.length) break;
         if (ord && pend.some(y => y.si < x.si && !got.includes(y))) break;   /* fixed sequence: strictly in order */
         if (here.has(x.h) || here.has(x.a) || busyAt[s].has(x.h) || busyAt[s].has(x.a) || tooEarly(x.h, slots[s].t) || tooEarly(x.a, slots[s].t)) continue;
@@ -2656,8 +2658,10 @@ function packPools(ev, divs, slots, R){
         got.push(x); here.add(x.h); here.add(x.a); }
       got.forEach((x, i) => { pend.splice(pend.indexOf(x), 1); [x.h, x.a].forEach(t => { run[t] = last[t] === s - 1 ? (run[t] || 0) + 1 : 1; last[t] = s; busyAt[s].add(t); });
         placed.push({ h: x.h, a: x.a, pool: p.id, div: d.id, pk: d.id + '/' + p.id, s, c: open[i], ref: null }); });
-      s++; }
+      s++; } };
+    fill(false); if (pend.length) fill(true);
     const used = placed.filter(x => x.pk === d.id + '/' + p.id), end = used.reduce((m, x) => Math.max(m, x.s), best.s0 - 1) + 1;
+    used.forEach(x => { free[x.c] = Math.max(free[x.c], x.s + 1); });   /* courts borrowed when its own closed */
     W.forEach(c => { free[c] = Math.max(free[c], end); lastNet[c] = net; lastDiv[c] = d.id; (divCourts[d.id] = divCourts[d.id] || new Set()).add(c); });
     /* referees: a team of the pool that is free, preferably one that just played or plays next (it stays at its court) */
     const plays = t => new Set(used.filter(x => x.h === t || x.a === t).map(x => x.s)), P = {}; p.teams.forEach(t => P[t] = plays(t));
@@ -2794,16 +2798,16 @@ function absentTeam(ev, div, X){
     const main = mkBracket(ev, div, 'main', poSeeds(div, 'main'));
     const cs = (div.consAll || 0) > 1 ? poSeeds(div, 'cons') : [], cons = cs.length >= 2 ? mkBracket(ev, div, 'cons', cs) : [];
     const q = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1)), used = new Set(), byId = {};
-    for (const m of q){ const after = Math.max(-Infinity, ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => byId[x.slice(2)]?.start ?? Infinity));
+    for (const m of q){ const after = Math.max(-Infinity, ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => byId[x.slice(2)] ? mEnd(byId[x.slice(2)]) - 1 : Infinity));
       const k = slots.findIndex((x, i) => !used.has(i) && x.t > after); if (k < 0){ bracket = 'none'; break; }
       used.add(k); m.start = slots[k].t; m.court = slots[k].c; m.dur = roundMin(div, rKey(m.stage, m.label)); byId[m.id] = m; }
     if (bracket === 'none'){ S.matches.push(...br); bracket = 'stale'; }
-    else { S.matches.push(...q); bracket = 'redrawn'; }
+    else { refBracketFixed(div, q, rng(Date.now() % 100000)); S.matches.push(...q); bracket = 'redrawn'; }
   }
   fillMissingRefs(ev);
   ev.schedSig = sig(ev); if (bracket !== 'stale') ev.schedStale = false; else ev.schedStale = true;
   const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m));   /* its referee duties that no free team could take */
-  const doubled = hisRefs.filter(m => S.matches.includes(m) && m.ref && m.refDouble);   /* covered, but by a team that already referees another court at that time */
+  const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);   /* covered, but by a team that already referees another court at that time */
   return { changes, bracket, refsMoved: hisRefs.length - noRef.length, noRef, doubled, moved: hisRefs.filter(m => S.matches.includes(m) && m.ref) };
 }
 function buildEvent(ev, seedNum){
@@ -2881,8 +2885,9 @@ function rebuildPlayoffs(ev){
   S.matches.push(...po); ev.poStale = false; ev.schedSig = sig(ev);
   ev.report = Object.assign(ev.report || {}, { over: !!overHours(ev) });
 }
-function placeBracket(ev, div, queue, C, R){
-  const { free, cn, t0, nC, dayOpen, dayClose } = C, tok = new Map(), mk = () => ({ ready: t0, busy: 0, refs: 0 });
+/* Who can referee a bracket match: one token per team-to-be (seed, pool rank that is out, winner/loser of a match). */
+function bracketTokens(div, queue, t0){
+  const tok = new Map(), mk = () => ({ ready: t0, busy: 0, refs: 0 });
   if (div.poMode === 'overall') div.teams.forEach((_, i) => tok.set('#' + (i + 1), mk()));
   else { /* a pool rank that goes to a bracket is the same team as one of the '@' seeds: only the ranks that are out can referee by name */
     const { qm, qc } = poQuotas(div); div.pools.forEach((p, pi) => p.teams.forEach((_, i) => { if (i + 1 > (qm[pi] || 0) + (qc[pi] || 0)) tok.set(p.id + (i + 1), mk()); })); }
@@ -2890,13 +2895,35 @@ function placeBracket(ev, div, queue, C, R){
   const byeSeeds = new Set(queue.filter(m => m.round > 1).flatMap(m => [m.hs, m.as]).filter(sp => sp && !/^[WL]:/.test(sp)));   // seeds with a bye: they referee round 1
   /* the team that waits for the winner of a match should not referee it (it would referee the match that picks its next opponent) */
   const nextOpp = {}; queue.forEach(n => [[n.hs, n.as], [n.as, n.hs]].forEach(([x, o]) => { if (/^W:/.test(x || '')) nextOpp[x.slice(2)] = o; }));
+  return { tok, byeSeeds, nextOpp };
+}
+function pickBracketRef(K, m, st, end, R){
+  const { tok, byeSeeds, nextOpp } = K; let ref = null, bs = -Infinity;
+  tok.forEach((v, k) => { if (k === m.hs || k === m.as || v.ready > st || v.busy > st || (K.skip && K.skip.has(k))) return;
+    const sc = (nextOpp[m.id] === k ? -80 : 0) + R() * 2 - v.refs * 10 + (k.startsWith('L:') ? 30 : 0) + (m.round === 1 && byeSeeds.has(k) ? 50 : 0);
+    if (sc > bs){ bs = sc; ref = k; } });
+  m.refSpec = ref; m.refCoi = !!ref && nextOpp[m.id] === ref;
+  if (ref){ const v = tok.get(ref); v.refs++; v.busy = Math.max(v.busy, end); }
+  tok.delete(m.hs); tok.delete(m.as); tok.set('W:' + m.id, { ready: end, busy: 0, refs: 0 }); tok.set('L:' + m.id, { ready: end, busy: 0, refs: 0 });
+}
+/* Referees for a bracket whose matches already have their times (redrawn in place). */
+function refBracketFixed(div, queue, R){
+  const q = queue.slice().sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court)), K = bracketTokens(div, q, -Infinity);
+  q.forEach(m => { m.ref = null; m.refManual = false; K.skip = new Set(q.filter(x => x !== m && overlap(x, m)).flatMap(x => [x.hs, x.as]));   /* plays on another court at that time */
+    pickBracketRef(K, m, m.start, mEnd(m), R); });
+}
+function placeBracket(ev, div, queue, C, R){
+  const { free, cn, t0, nC, dayOpen, dayClose } = C, K = bracketTokens(div, queue, t0), tok = K.tok;
   const net = netOf(div), mine = new Set((ev.divCourts || {})[div.id] || []);
   const rank = c => mine.has(c) ? 0 : (!cn[c] || cn[c] === net) ? 1 : 2;
   /* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
-  const fit = (c, t, len) => { for (let i = 0; i < 400; i++){ const d = Math.max(0, dayIndex(ev, t));
-      if (d < ev.days - 1 && t + len > dayClose(d)){ t = dayOpen(d + 1); continue; }
-      if (d < ev.days && c >= dayCfg(ev, d).courts){ if (d < ev.days - 1){ t = dayOpen(d + 1); continue; } return Infinity; }
-      if (dayCfg(ev, d).byCourt && d < ev.days && !courtOpen(ev, t, 'Court ' + (c + 1)) && t < dayClose(d)){ t += 5 * MIN; continue; }
+  const fit = (c, t, len) => { for (let i = 0; i < 400; i++){ const d = Math.min(ev.days - 1, Math.max(0, dayIndex(ev, t))), cfg = dayCfg(ev, d), last = d === ev.days - 1;
+      if (c >= cfg.courts){ if (!last){ t = dayOpen(d + 1); continue; } return Infinity; }
+      const w = courtWin(ev, d, c), ws = at(dayTs(ev, d), w.start), we = at(dayTs(ev, d), w.end);
+      if (t < ws){ t = ws; continue; }
+      if (t + len > we){ if (!last){ t = dayOpen(d + 1); continue; }
+        /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that already closed */
+        const ends = cfg.byCourt ? cfg.byCourt.slice(0, cfg.courts).map(x => x.end).sort() : [cfg.end]; if (w.end !== ends[ends.length - 1]) return Infinity; }
       return t; } return t; };
   const pend = queue.slice();
   while (pend.length){
@@ -2909,14 +2936,8 @@ function placeBracket(ev, div, queue, C, R){
     }
     if (!best) break;
     const { m, c, st } = best, end = st + m.dur * MIN;
-    let ref = null, bs = -Infinity;
-    tok.forEach((v, k) => { if (k === m.hs || k === m.as || v.ready > st || v.busy > st || false) return;
-      const sc = (nextOpp[m.id] === k ? -80 : 0) + R() * 2 - v.refs * 10 + (k.startsWith('L:') ? 30 : 0) + (m.round === 1 && byeSeeds.has(k) ? 50 : 0);
-      if (sc > bs){ bs = sc; ref = k; } });
-    m.start = st; m.court = 'Court ' + (c + 1); m.refSpec = ref; m.refCoi = !!ref && nextOpp[m.id] === ref;
+    m.start = st; m.court = 'Court ' + (c + 1); pickBracketRef(K, m, st, end, R);
     free[c] = end; cn[c] = net;
-    if (ref){ const v = tok.get(ref); v.refs++; v.busy = Math.max(v.busy, end); }
-    tok.delete(m.hs); tok.delete(m.as); tok.set('W:' + m.id, { ready: end, busy: 0, refs: 0 }); tok.set('L:' + m.id, { ready: end, busy: 0, refs: 0 });
     pend.splice(pend.indexOf(m), 1);
   }
 }
@@ -2928,14 +2949,14 @@ function fillMissingRefs(ev){
     const div = divOf(m); if (!div) return;
     const same = ms.filter(x => x.id !== m.id && overlap(x, m));
     const cap = refCap(ev), refsNow = t => same.filter(x => x.ref === t).length;
-    const busyT = new Set([...same.flatMap(x => [x.home, x.away]).filter(Boolean), ...div.teams.filter(t => refsNow(t) >= cap)]), busyS = new Set(same.flatMap(x => [x.hs, x.as]).filter(Boolean));
+    const busyT = new Set([...same.flatMap(x => [x.home, x.away]).filter(Boolean), ...div.teams.filter(t => refsNow(t) >= cap)]), busyS = new Set(same.flatMap(x => [x.hs, x.as, x.refSpec]).filter(Boolean));
     [m.home, m.away].forEach(t => t && busyT.add(t));
     const pool = div.pools.find(p => p.id === m.pool);
     const evT = evById(m.ev).divs.flatMap(d => d.teams).filter(t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
     const cands = [...new Set([...(pool ? pool.teams : []), ...div.teams, ...evT])].filter(t => !busyT.has(t) && !maybeIn(m).has(t) && !tooEarly(t, m.start, true));
     if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length, free = cands.filter(t => !refsNow(t));   /* a team already refereeing at this time only as a last resort */
       m.ref = (free.length ? free : cands).sort((a, b) => cnt(a) - cnt(b))[0]; m.refDouble = !free.length; n++; return; }
-    if (m.stage !== 'pool'){ const prior = ms.filter(x => x.div === m.div && x.stage !== 'pool' && x.start < m.start).map(x => 'L:' + x.id).filter(sp => !busyS.has(sp) && sp !== m.hs && sp !== m.as);
+    if (m.stage !== 'pool'){ const prior = ms.filter(x => x.div === m.div && x.stage !== 'pool' && mEnd(x) <= m.start).map(x => 'L:' + x.id).filter(sp => !busyS.has(sp) && sp !== m.hs && sp !== m.as);
       if (prior.length){ m.refSpec = prior[prior.length - 1]; n++; } }
   });
   syncBrackets(); return n;
@@ -3786,7 +3807,7 @@ function manageHome(ev){
     has && !missing);
   h += phase(4, T('Tournament day'), [
       ...(champList(ev).map(([d, t, c]) => `<div class="orow" style="cursor:default"><span class="ok on" style="background:#e0a400;border-color:#e0a400">${ic('trophy', 13)}</span><span class="grow"><b>${tl(t)}</b><span class="tm2">${c ? T('Consolation champion') : T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span></span></div>`)),
-      ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
+      ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length) + (() => { const n = S.matches.filter(m => m.ev === ev.id && m.live && !played(m)).length; return n ? ' · ' + T('{0} live', n) : ''; })(), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span><button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
   h += `<div class="row"><button class="btn" data-act="dupEv">${T('Duplicate this tournament')}</button><button class="btn" data-act="saveTpl">${T('Save as a template')}</button></div>`;
@@ -4111,7 +4132,7 @@ function gridHtml(ev, divId, ro){
         g += `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : divColor(dv)}">
           ${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
           <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
-          <span class="gmeta">${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : ''}</span>
+          <span class="gmeta">${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}</span>
           <span class="gmeta">${ic('whistle', 12)} ${m.ref ? tl(m.ref) : m.refSpec ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
     h += g + `</div></div>`;
   }
@@ -5116,13 +5137,13 @@ function stepField(k, dv, exact){
   if (p[0] === 'cap'){ const f = F(d.fmt); d.srules.cap = clamp(d.srules.cap + dv, f.pts + 1, 60); }
 }
 /* While a match is being played, the score typed in the sheet is the live score everyone sees. */
-function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m) || m.start > Date.now()) return;
+function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m)) return;   /* also a match that starts a bit early: typing a score means it is being played */
   const sets = ui.draft.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]) || 0, Number(s[1]) || 0]); if (!sets.length) return; m.live = sets; save(); if (LIVE && sbc && !isGuest() && !isAdmin(evById(m.ev)?.org)) liveScorePush(m); }
 function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0, 1].forEach(k => { const el = $('#s' + i + k); if (el) s[k] = el.value === '' ? '' : Number(el.value); })); }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); }
+  if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); clearTimeout(ui.liveT); ui.liveT = setTimeout(pushLive, 500); }   /* typed points are live too, not only the +/− buttons */
   if (t.id === 'd-q'){ ui.disc.q = t.value; if (ui.route === 'home'){ /* refresh results only, so the field keeps focus and the keyboard stays open */
     const tmp = document.createElement('div'); tmp.innerHTML = vHome(); const fc = $('#app .fchips'), nf = tmp.querySelector('.fchips'), hr = $('#hres'), nr = tmp.querySelector('#hres');
     if (fc && nf) fc.innerHTML = nf.innerHTML; if (hr && nr) hr.innerHTML = nr.innerHTML; } }
