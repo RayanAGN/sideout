@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="17.4">
+<meta name="sideout-version" content="17.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -276,7 +276,9 @@ main{padding-block:16px 48px;gap:16px}
 .spot.cap.warn{background:linear-gradient(90deg,var(--warn-soft) var(--p,0%),var(--soft) var(--p,0%))}
 .trow.is-past .tn2,.trow.is-past .tm2 b{color:var(--muted)}
 .trow.is-past .dt{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.trow.is-past .dt .d,.trow.is-past .dt .m{color:var(--muted)}
+.dt .h{font-size:10.5px;font-weight:700;color:var(--accent);white-space:nowrap;letter-spacing:0}
+.dt.is-live .h{color:var(--bad)}
+.trow.is-past .dt .d,.trow.is-past .dt .m,.trow.is-past .dt .h{color:var(--muted)}
 .trow.is-past .fav,.trow.is-past .tm2{opacity:.8}
 .fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 @media (min-width:700px){.fchips{flex-wrap:wrap;overflow:visible}}
@@ -2015,7 +2017,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '17.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '17.5', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3320,6 +3322,9 @@ function tbExplain(evId, divId, poolId){
 
 /* ---------- Shared building blocks: info tiles, player links, team rosters ---------- */
 /* Small calendar square: weekday, day, month (same look as the tournament list). */
+/* 17.5 (option D): the tile shows the start time instead of the month when the list is already grouped by month; otherwise the month on top. */
+const shortTime = t => { const d = new Date(t); return LANG === 'fr' ? d.getHours() + ' h' + (d.getMinutes() ? ' ' + pad(d.getMinutes()) : '') : d.getHours() + ':' + pad(d.getMinutes()); };
+const timeBlock = (ts, cls = '', grouped = false) => { const d = new Date(ts); return `<span class="dt ${cls}"><span class="wd">${grouped ? WDS[LANG][d.getDay()].replace('.', '') : MO[LANG][d.getMonth()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="h">${shortTime(ts)}</span></span>`; };
 const dateBlock = (ts, cls = '') => { const d = new Date(ts); return `<span class="dt ${cls}"><span class="wd">${WDS[LANG][d.getDay()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="m">${MO[LANG][d.getMonth()].replace('.', '')}</span></span>`; };
 /* Info tiles: label above value; a date square sits to the right of its label so the tile stays as short as the others. */
 const tiles = pairs => `<div class="tiles">${pairs.filter(Boolean).map(([l, v]) => /class="dt/.test(v) ? `<div class="tile side"><span class="lbl">${l}</span>${v}</div>` : `<div class="tile"><span class="lbl">${l}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -3604,15 +3609,15 @@ function myStatus(e){
     return team(t).paid ? ['good', T('Registered')] : ['warn', T('Unpaid')]; }
   return ['', ''];
 }
-function tRow(e, mine){
+function tRow(e, mine, grouped){
   const d = new Date(e.start), left = spotsLeft(e), nowD = midnight(Date.now()), live = isLiveEv(e);
   const past = isFinished(e) || lastDay(e) < nowD, nT = e.divs.reduce((a, x) => a + x.teams.length, 0), cap = e.divs.reduce((a, x) => a + x.max, 0);
   /* open registration: how many teams are in (the pill fills up as the tournament fills up) instead of spots left */
   const st = mine ? myStatus(e) : live ? ['live', T('LIVE')] : past ? ['', T('Finished')] : e.started ? ['', T('Schedule out')] : !e.regOpen ? ['', T('Closed')] : left === 0 ? ['bad', T('Full')] : ['cap ' + (left <= 2 ? 'warn' : 'good'), T('{0}/{1} teams', nT, cap), Math.round(nT / Math.max(1, cap) * 100)];
   const types = [...new Set(e.divs.map(x => x.type))].join(' · '), lv = [...new Set(e.divs.map(x => T(x.level)))].join(', ');
   return `<button class="trow ${past ? 'is-past' : ''}" data-go="ev" data-id="${e.id}">
-   ${dateBlock(e.start, live ? 'is-live' : '')}
-   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2"><b class="fmtt">${esc(types)}</b> · ${fTime(e.start)} · ${esc(e.city)}${S.loc && evKm(e) ? ' (' + evKm(e) + ' km)' : ''} · ${esc(lv)}${e.days > 1 ? ' · ' + T('{0} days', e.days) : ''}</span></span>
+   ${timeBlock(e.start, live ? 'is-live' : '', grouped)}
+   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2">${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city)}</span></span>
    ${st[1] ? `<span class="spot ${st[0]}"${st[2] !== undefined ? ` style="--p:${st[2]}%"` : ''}>${st[1]}</span>` : '<span></span>'}</button>`;
 }
 
@@ -3670,7 +3675,7 @@ function vHome(){
   if (!list.length) h += `<div class="card empty">${T('No tournaments match.')}<br><button class="btn" style="margin-top:10px" data-act="clearDisc">${T('Clear filters')}</button></div>`;
   else { let lm = null, rows = ''; list.forEach(e => { const k = new Date(e.start).getFullYear() * 12 + new Date(e.start).getMonth();
       if (k !== lm){ if (rows) h += `<div class="tlist">${rows}</div>`; rows = ''; lm = k; const d = new Date(e.start); h += `<div class="mh">${MOF[LANG][d.getMonth()]} ${d.getFullYear()}</div>`; }
-      rows += tRow(e, false); }); h += `<div class="tlist">${rows}</div>`;
+      rows += tRow(e, false, true); }); h += `<div class="tlist">${rows}</div>`;
     if (filtered) h += `<button class="btn ghost sm" style="align-self:center" data-act="clearDisc">${T('Clear filters')}</button>`; }
   if (!orgOn()) h += `<button class="btn ghost sm orgstart" data-act="orgStart">${T('You organize tournaments? Create one')} ›</button>`;
   return h + `</div></section>`;
@@ -3826,9 +3831,11 @@ function evState(ev){ const today = midnight(Date.now());
   if (ev.started) return ['acc', T('Started')];
   if (ev.listed === false) return ['', T('Draft')];
   return ev.regOpen ? ['good', T('Open')] : ['warn', T('Closed')]; }
-function orgRow(e){ const d = new Date(e.start), st = evState(e), n = e.divs.reduce((s, x) => s + x.teams.length, 0), max = e.divs.reduce((s, x) => s + x.max, 0);
-  return `<button class="trow ${lastDay(e) < midnight(Date.now()) ? 'is-past' : ''}" data-act="openConsole" data-ev="${e.id}"><span class="dt"><span class="wd">${WDS[LANG][d.getDay()].replace('.', '')}</span><span class="d num">${d.getDate()}</span><span class="m">${MO[LANG][d.getMonth()].replace('.', '')}</span></span>
-   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${e.divs.length ? '<b class="fmtt">' + esc([...new Set(e.divs.map(x => x.type))].join(' · ')) + '</b> · ' : ''}${esc(e.city || '—')} · ${T('{0}/{1} teams', n, max)}</span></span><span class="spot ${st[0]}">${st[1]}</span></button>`; }
+function orgRow(e){ const st = evState(e), n = e.divs.reduce((s, x) => s + x.teams.length, 0), max = e.divs.reduce((s, x) => s + x.max, 0), types = [...new Set(e.divs.map(x => x.type))].join(' · ');
+  /* registration open: the pill shows how full it is, like the players' list */
+  const pill = st[0] === 'good' && e.listed !== false ? (n >= max ? `<span class="spot bad">${T('Full')}</span>` : `<span class="spot cap ${max - n <= 2 ? 'warn' : 'good'}" style="--p:${Math.round(n / Math.max(1, max) * 100)}%">${T('{0}/{1} teams', n, max)}</span>`) : `<span class="spot ${st[0]}">${st[1]}</span>`;
+  return `<button class="trow ${lastDay(e) < midnight(Date.now()) ? 'is-past' : ''}" data-act="openConsole" data-ev="${e.id}">${timeBlock(e.start, isLiveEv(e) ? 'is-live' : '')}
+   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city || '—')}</span></span>${pill}</button>`; }
 
 function vOrganize(){
   if (!orgOn()) return `<div class="evtop"><button class="back" data-go="me" aria-label="${T('Back')}">${CHEV}</button></div><div class="card empty">${T('Turn on organizer mode in your profile to create and manage tournaments.')}</div>`;
