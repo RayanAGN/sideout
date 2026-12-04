@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="17.7">
+<meta name="sideout-version" content="17.8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2023,7 +2023,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '17.7', APP_DATE = '2026-12-04';
+const APP_VERSION = '17.8', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2738,6 +2738,10 @@ function packPools(ev, divs, slots, R, early){
   const wait = Math.max(0, ...divs.map(d => { const l = placed.filter(x => x.div === d.id).map(x => x.s); return l.length ? Math.min(...l) - startSlot(d) : 0; }));
   return { placed, divCourts, lastNet, wait };
 }
+/* 17.8 (Chris: "use every court in the morning"): court-slots left empty at the start of the day while a court is open and a division has already started. */
+function idleCourts(placed, slots, divs){ const day0 = slots.filter(x => x.day === 0), first = {}; placed.forEach(x => { if (slots[x.s].day === 0 && (first[x.c] === undefined || x.s < first[x.c])) first[x.c] = x.s; });
+  const st = Math.min(...divs.map(d => { if (!d.startAt) return 0; const i = slots.findIndex(x => x.day > 0 || hm(x.t) >= d.startAt); return Math.max(0, i); }));
+  let n = 0; const end = Math.max(0, ...placed.map(x => x.s)); day0.forEach((sl, s) => { if (s < st || s > end) return; sl.avail.forEach(c => { if (first[c] === undefined ? s <= end : s < first[c]) n++; }); }); return n; }
 function poolBreaks(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a].forEach(t => (P[t] = P[t] || []).push(x.s))); let n = 0;
   Object.values(P).forEach(l => { l.sort((a, b) => a - b); for (let i = 1; i < l.length; i++) if (slots[l[i]].day === slots[l[i - 1]].day && l[i] - l[i - 1] - 1 >= 3) n++; }); return n; }
 function refSpread(placed){ const c = {}; placed.forEach(x => { if (x.ref) c[x.ref] = (c[x.ref] || 0) + 1; }); const v = Object.values(c); return v.length ? Math.max(...v) - Math.min(...v) + placed.filter(x => !x.ref).length * 20 : 0; }
@@ -2878,7 +2882,7 @@ function buildEvent(ev, seedNum){
   const slots = slotsOf(ev), base = seedNum ?? (Date.now() % 100000);
   /* a few referee draws; keep the one with the fewest 3-break runs and the most even referee load */
   let best = null;
-  for (let i = 0; i < 16; i++){ const r = packPools(ev, divs, slots, rng(base * 7919 + i), i >= 12); r.score = poolBreaks(r.placed, slots) * 10 + refSpread(r.placed) + Math.max(0, r.wait - 1) * 25; if (!best || r.score < best.score) best = r; }
+  for (let i = 0; i < 16; i++){ const r = packPools(ev, divs, slots, rng(base * 7919 + i), i % 2 === 1); r.score = poolBreaks(r.placed, slots) * 10 + refSpread(r.placed) + Math.max(0, r.wait - 1) * 25 + idleCourts(r.placed, slots, divs) * 30 + r.placed.reduce((m, x) => Math.max(m, x.s), 0) * 20; if (!best || r.score < best.score) best = r; }
   const occ = slots.map(() => new Set());
   const poolIdx = {}; let gi = 0; divs.forEach(d => d.pools.forEach(p => poolIdx[d.id + '/' + p.id] = gi++));
   const ms = [];
