@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.5">
+<meta name="sideout-version" content="16.6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,12 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "Online (PayPal)": "En ligne (PayPal)",
+  "The times below are the old ones until you rebuild.": "Les heures ci-dessous sont les anciennes tant que tu ne régénères pas.",
+  "at least {0} games per team ({1} in pools + 1 playoff game, since every team goes to a bracket)": "au moins {0} matchs par équipe ({1} en poule + 1 match d’éliminatoires, car toutes les équipes vont à un tableau)",
+  "Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.": "Recommandé : chaque équipe arbitre 1 terrain à la fois. Il y a assez d’équipes libres pour arbitrer chaque match.",
+  "Not enough free teams: even when a team referees 2 courts at once, {0} matches have no referee. Use fewer courts at the same time or assign them by hand.": "Pas assez d’équipes libres : même si une équipe arbitre 2 terrains à la fois, {0} matchs n’ont pas d’arbitre. Utilise moins de terrains en même temps ou assigne-les à la main.",
+  "Recommended: a referee team may cover 2 courts at once. With 1 court each, {0} matches would have no referee.": "Recommandé : une équipe peut arbitrer 2 terrains à la fois. Avec 1 terrain chacune, {0} matchs n’auraient pas d’arbitre.",
   "{0} live": "{0} en direct",
   "Off: every team is already in the main bracket.": "Désactivé : toutes les équipes sont déjà dans le tableau principal.",
   "Off by default. Turn it on, then choose how many teams play in it.": "Désactivé par défaut. Active-le, puis choisis combien d’équipes y jouent.",
@@ -1982,7 +1988,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.5', APP_DATE = '2026-12-04';
+const APP_VERSION = '16.6', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2639,7 +2645,7 @@ function packPools(ev, divs, slots, R){
        One extra court is allowed when it finishes sooner (referees then come from the division). */
     let best = null;
     const k0End = Math.min(...Array.from({ length: nC - k0 + 1 }, (_, c) => Math.max(startSlot(d), ...Array.from({ length: k0 }, (_, i) => free[c + i])))) + Math.ceil(M / k0);
-    const kMax = k0End > target ? Math.min(nC, Math.max(k0, Math.floor(p.teams.length / 2))) : k0;   /* an extra court only when the pool would end after the target */
+    const kMax = k0End > target ? Math.min(nC, Math.max(k0, Math.floor((p.teams.length - 1) / 2))) : k0;   /* never every team of the pool on court at once: one must stay free to referee */   /* an extra court only when the pool would end after the target */
     for (let k = k0; k <= kMax; k++) for (let c = 0; c + k <= nC; c++){ const W = Array.from({ length: k }, (_, i) => c + i), s0 = Math.max(startSlot(d), ...W.map(x => free[x]));
       const netCh = W.filter(x => lastNet[x] && lastNet[x] !== net).length, divCh = W.filter(x => lastDiv[x] && lastDiv[x] !== d.id).length;
       const near = divCourts[d.id] ? Math.min(...W.map(x => Math.min(...[...divCourts[d.id]].map(y => Math.abs(x - y))))) : 0;
@@ -3303,7 +3309,7 @@ function divCard(ev, d){
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
     h += `<div class="dbody">
-     ${tiles([d.price ? [T('Fee'), T('{0} $ / team', d.price)] : null, ...(same ? [[T('Format'), shortFmt(d.fmt)]] : [[T('Pools'), shortFmt(d.fmt)], [T('Playoffs'), shortFmt(d.rfmt.f)]])])}
+     ${tiles([d.price ? [T('Fee'), T('{0} $ / team', d.price) + ' · ' + (ev.online ? T('Online (PayPal)') : T('At the door (Interac, cash)'))] : null, ...(same ? [[T('Format'), shortFmt(d.fmt)]] : [[T('Pools'), shortFmt(d.fmt)], [T('Playoffs'), shortFmt(d.rfmt.f)]])])}
      ${d.teams.length ? `<div class="roster">${rosterRows(d.teams, ev, d)}</div>` : `<span class="hint">${T('No teams yet.')}</span>`}
      ${d.wait.length ? `<span class="lbl">${T('Waiting list')}</span><div class="roster">${rosterRows(d.wait, ev, d)}</div>` : ''}
     </div>`;
@@ -3800,7 +3806,7 @@ function manageHome(ev){
     ev.listed !== false && total >= 2);
   h += phase(2, T('Pools and playoffs'), [
       orow('pools', T('Pools'), pools ? (pools === 1 ? T('1 pool') : T('{0} pools', pools)) : T('Not drawn yet'), pools > 0),
-      orow('playoffs', T('Brackets'), (() => { const one = d => (d.poMode === 'overall' ? T('Top {0} overall', d.advAll) : T('{0} teams to the main bracket', d.advAll)) + (d.consAll ? ' · ' + T('consolation') : ''); return !ev.divs.length ? T('None') : ev.divs.length === 1 ? one(ev.divs[0]) : ev.divs.map(d => divShort(ev, d) + ' : ' + one(d)).join(' · '); })(), true),
+      orow('playoffs', T('Brackets'), (() => { const one = d => { const n = Math.min(d.advAll, d.teams.length || d.max); return (d.poMode === 'overall' ? T('Top {0} overall', n) : T('{0} teams to the main bracket', n)) + (d.consAll > 1 ? ' · ' + T('consolation') : ''); }; return !ev.divs.length ? T('None') : ev.divs.length === 1 ? one(ev.divs[0]) : ev.divs.map(d => divShort(ev, d) + ' : ' + one(d)).join(' · '); })(), true),
     ].join(''), pools > 0);
   h += phase(3, T('Schedule'), [
       `<div class="ph-act"><button class="btn primary" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${has ? T('Rebuild schedule') : T('Generate schedule')}</button><button class="btn" data-act="opage" data-v="schedule" ${has ? '' : 'disabled'}>${T('See the schedule')}</button>${has ? `<span class="hint">${T('{0} matches · {1} courts', S.matches.filter(m => m.ev === ev.id).length, ev.courts.length)}</span>` : ''}${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`].join(''),
@@ -3920,7 +3926,7 @@ function pPools(ev){
         ${x.swiss ? `<select data-planrounds="${d.id}:${i}" aria-label="${T('Rounds')}">${optsOf(Array.from({ length: Math.max(1, Math.min(8, sz - 1)) }, (_, k) => [k + 1, k === 0 ? T('1 round') : T('{0} rounds', k + 1)]), Math.min(+x.rounds || 4, Math.max(1, sz - 1)))}</select>` : ''}
         <select data-planf="${d.id}:${i}" aria-label="${T('Games per team')}" ${x.swiss ? 'hidden' : ''}>${optsOf([[0, x.cross ? T('All of the other half ({0} games)', [7, 9].includes(sz) ? 4 : maxG) : T('Everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, k) => [k + 1, k === 0 ? T('1 game') : T('{0} games', k + 1)]).filter(o => !(x.cross && [7, 9].includes(sz) && o[0] === 4)), ...(x.cross && sz === 6 ? [[4, T('{0} games', 4)]] : [])], x.games && x.games !== maxG ? x.games : 0)}</select>
         ${plan.length > 1 ? `<button class="btn ghost sm" data-act="planRm" data-d="${d.id}" data-i="${i}" aria-label="${T('Remove this pool')}">✕</button>` : ''}</div>`; }).join('')}</div>
-     <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) + (gu && isFinite(gu.low) ? ' · ' + T('at least {0} games per team', gu.low) : '') : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
+     <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) + (gu && isFinite(gu.low) ? ' · ' + (gu.everyoneInPlayoffs ? T('at least {0} games per team ({1} in pools + 1 playoff game, since every team goes to a bracket)', gu.low, gu.low - 1) : T('at least {0} games per team', gu.low)) : '') : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
      ${(() => { const ps = d.pools.filter(p => p.teams.length); if (ps.length < 2) return ''; const big = ps.reduce((x, p) => p.teams.length > x.teams.length ? p : x), small = ps.reduce((x, p) => p.teams.length < x.teams.length ? p : x);
        return big.teams.length - small.teams.length >= 2 ? `<div class="banner warn"><span class="grow small">${T('Unbalanced pools: pool {0} has {1} teams, pool {2} has {3}. Teams will not play the same number of matches.', big.id, big.teams.length, small.id, small.teams.length)}</span></div>` : ''; })()}
      <div class="stack" style="gap:8px">
@@ -3975,6 +3981,7 @@ function pSchedule(ev){
   const R = ev.rules;
   let h = pageHead(T('Schedule'), T('Courts, times and referees are set in Configuration.')) + `<button class="btn sm" data-act="opage" data-v="info" style="align-self:flex-start">${T('Open Configuration')}</button>`;
   h += `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
+  if (S.matches.some(m => m.ev === ev.id) && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')} ${T('The times below are the old ones until you rebuild.')}</span></div>`;
   if (S.matches.some(m => m.ev === ev.id)){
     const issues = fairness(ev), missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;
     h += `<div class="banner ${missing ? 'bad' : 'good'}">${missing ? (missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)) : T('Every match has a referee.')}</div>
@@ -4071,9 +4078,10 @@ function refAdvice(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
   const m1 = refMissing(ev, 1), rec = m1 === 0 ? 1 : 2;
   if (!ev.rules.refSet && !S.matches.some(m => m.ev === ev.id) && ev.rules.refCourts !== rec) ev.rules.refCourts = rec;   // start from the recommendation
-  const cur = refCap(ev), txt = m1 === 0 ? T('Recommended: 1 court. There are enough free teams to referee every match.') : T('Recommended: 2 courts. With 1 court, {0} matches would have no referee.', m1);
+  const m2 = m1 ? refMissing(ev, 2) : 0;
+  const cur = refCap(ev), txt = m1 === 0 ? T('Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.') : m2 ? T('Not enough free teams: even when a team referees 2 courts at once, {0} matches have no referee. Use fewer courts at the same time or assign them by hand.', m2) : T('Recommended: a referee team may cover 2 courts at once. With 1 court each, {0} matches would have no referee.', m1);
   const more = cur > rec ? ' ' + T('Are you sure? With {0} courts, one team referees several matches at once while other teams sit free.', cur) : '';
-  return `<div class="banner ${(m1 && cur === 1) || cur > rec ? 'warn' : 'good'}">${txt}${more}</div>`;
+  return `<div class="banner ${m2 ? 'bad' : (m1 && cur === 1) || cur > rec ? 'warn' : 'good'}">${txt}${more}</div>`;
 }
 /* Create a tournament: blank, from a template, or copied from an earlier tournament. */
 function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
@@ -4890,7 +4898,7 @@ function onClick(e){
     case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
     case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = ev.teamNames === 'surnames' ? R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') : $('#rg-name').value.trim();
       const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
-      const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && norm(tName(x)) === norm(R.name));
+      const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && [tName(x), team(x)?.name, String(tName(x)).split(' · ').pop()].some(n => norm(n) === norm(R.name)));   /* also generated names like « Mixte 01 · Hiboux » */
       const err = !R.name ? T('Give your team a name, or tap “Use names”.') : taken ? T('“{0}” is already taken in this tournament. Pick another name.', R.name) : (R.players.length < div.min && !admin) ? T('{0} needs at least {1} players. Add {2} more by email.', div.name, div.min, div.min - R.players.length) : null;
       if (err){ const el = $('#regErr'); el.textContent = err; el.hidden = false; break; }
       if (R.edit){ const t = team(R.edit); t.name = R.name; t.players = R.players.slice(); t.captain = t.players.includes(t.captain) ? t.captain : t.players[0]; close(); toast(T('Roster saved.')); render(); break; }
