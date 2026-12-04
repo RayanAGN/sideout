@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="17.3">
+<meta name="sideout-version" content="17.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -715,6 +715,7 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .tswitch button{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer}
 .tswitch button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .tdiv{display:flex;align-items:center;gap:6px;padding:9px 14px 7px;background:var(--soft);border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tlist>.tdiv:first-child{border-top:0}.tdiv .num{font-weight:600;letter-spacing:0;opacity:.8}
+.tdiv.up{color:var(--accent)}
 .tmore{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:11px;cursor:pointer}
 </style>
 </head>
@@ -2014,7 +2015,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '17.3', APP_DATE = '2026-12-04';
+const APP_VERSION = '17.4', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3803,11 +3804,11 @@ function myProfileLists(){ const today = midnight(Date.now());
 /* Past tournaments the player played in: hidden behind a small button, most recent first. */
 function pastMine(){ const today = midnight(Date.now()); return S.events.filter(e => lastDay(e) < today && e.divs.some(d => d.teams.some(onTeam))).sort((a, b) => b.start - a.start); }
 /* « My tournaments » with a quiet switch in its header: upcoming (default) or past. No extra button in the page. */
-function myTourSection(upcoming, emptyHtml){ const past = pastMine(), all = !!ui.showPast, shown = all ? past : past.slice(0, 2), more = past.length - shown.length;
-  const pastHtml = past.length ? `<div class="tdiv">${HIST_ICON}${T('Past')}<span class="num">${past.length}</span></div>${shown.map(e => tRow(e, true)).join('')}${past.length > 2 ? `<button class="tmore" data-act="showPast" data-v="${all ? 0 : 1}">${all ? T('Show less') : T('Show {0} more', more)}</button>` : ''}` : '';
-  const up = upcoming.map(e => tRow(e, true)).join('');
+function myTourSection(upcoming, emptyHtml){ const past = pastMine(), all = !!ui.showPast, shown = (all ? past : past.slice(0, 2)).slice().reverse(), more = past.length - Math.min(past.length, 2);
+  const pastHtml = past.length ? `<div class="tdiv">${HIST_ICON}${T('Past')}<span class="num">${past.length}</span></div>${more ? `<button class="tmore" data-act="showPast" data-v="${all ? 0 : 1}">${all ? T('Show less') : T('Show {0} more', more)}</button>` : ''}${shown.map(e => tRow(e, true)).join('')}` : '';
+  const up = upcoming.length ? `${past.length ? `<div class="tdiv up">${T('Upcoming')}</div>` : ''}${upcoming.map(e => tRow(e, true)).join('')}` : '';
   const empty = upcoming.length ? '' : (emptyHtml || (past.length ? '' : `<div class="card empty">${T('No upcoming tournament yet.')}</div>`));
-  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${empty}${up || pastHtml ? `<div class="tlist">${up}${pastHtml}</div>` : ''}</section>`; }
+  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${pastHtml || up ? `<div class="tlist">${pastHtml}${up}</div>` : ''}${empty}</section>`; }
 const HIST_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
 
 /* ============ Organizer: create in one short form, then manage in 3 phases ============
@@ -3837,13 +3838,17 @@ function vOrganize(){
   if (page !== 'home') return `<div class="evtop"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, divs: pDivs, teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: pPools, schedule: pSchedule, playoffs: pPlayoffs, scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev);
   return manageHome(ev);
 }
+function orgAllList(all, today){ const up = all.filter(e => lastDay(e) >= today), past = all.filter(e => lastDay(e) < today), open = !!ui.showPastOrg, shown = open ? past : past.slice(-2), more = past.length - Math.min(past.length, 2);
+  if (!up.length && !past.length) return `<div class="card empty">${T('No tournaments here.')}</div>`;
+  const ph = past.length ? `<div class="tdiv">${HIST_ICON}${T('Past')}<span class="num">${past.length}</span></div>${more ? `<button class="tmore" data-act="showPastOrg" data-v="${open ? 0 : 1}">${open ? T('Show less') : T('Show {0} more', more)}</button>` : ''}${shown.map(orgRow).join('')}` : '';
+  return `<div class="tlist">${ph}${up.length ? `${past.length ? `<div class="tdiv up">${T('Upcoming')}</div>` : ''}${up.map(orgRow).join('')}` : ''}</div>`; }
 function orgListHtml(){
   const f = ui.ofilter || 'all', today = midnight(Date.now());
   const all = S.events.filter(e => isAdmin(e.org)).sort((a, b) => a.start - b.start);
   const list = all.filter(e => f === 'all' ? lastDay(e) >= today : f === 'live' ? evState(e)[0] === 'live' : f === 'draft' ? (e.listed === false && lastDay(e) >= today) : lastDay(e) < today);
   return `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button></div><h1>${T('My tournaments')}</h1>
    <div class="fchips">${[['all', T('All')], ['live', T('Live')], ['draft', T('Drafts')], ['past', T('Past')]].map(([k, l]) => `<button class="fchip ${f === k ? 'on' : ''}" data-act="ofilter" data-v="${k}">${l}</button>`).join('')}</div>
-   ${list.length ? `<div class="tlist">${list.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments here.')}</div>`}
+   ${f === 'all' ? orgAllList(all, today) : list.length ? `<div class="tlist">${list.map(orgRow).join('')}</div>` : `<div class="card empty">${T('No tournaments here.')}</div>`}
    <button class="btn primary big" data-act="newEv">+ ${T('New tournament')}</button>
    ${(S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)).length ? `<h2 class="sh">${T('Templates')}</h2><div class="tlist">${S.templates.filter(t => myOrgs().some(o => o.id === t.org)).map(t => `<div class="orow" style="cursor:default"><span class="grow"><b>${esc(t.name)}</b><span class="tm2">${t.data.divs.map(x => esc(x.name)).join(' · ')}</span></span><button class="btn sm ${(S.tplDefault || {})[t.org] === t.id ? 'primary' : 'ghost'}" data-act="tplDefault" data-v="${t.id}" title="${T('Start every new tournament from this template')}">${(S.tplDefault || {})[t.org] === t.id ? '★ ' + T('Default') : '☆ ' + T('Default')}</button><button class="btn sm primary" data-act="useTpl" data-v="${t.id}">${T('Use')}</button><button class="btn sm ghost danger" data-act="rmTpl" data-v="${t.id}" aria-label="${T('Delete')}">✕</button></div>`).join('')}</div>` : ''}`;
 }
@@ -5084,6 +5089,7 @@ function onClick(e){
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
+    case 'showPastOrg': ui.showPastOrg = a.dataset.v === '1'; render(); break;
     case 'showPast': ui.showPast = a.dataset.v === '1'; render(); break;
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
