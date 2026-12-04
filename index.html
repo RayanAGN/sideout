@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.6">
+<meta name="sideout-version" content="16.7">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,10 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "This order breaks the rest rules:": "Cet ordre ne respecte pas les règles de repos :",
+  "3 breaks in a row": "3 pauses de suite",
+  "Pick a date and a time.": "Choisis une date et une heure.",
+  "Not moved yet: see the conflict.": "Pas encore déplacé : vois le conflit.",
   "Online (PayPal)": "En ligne (PayPal)",
   "The times below are the old ones until you rebuild.": "Les heures ci-dessous sont les anciennes tant que tu ne régénères pas.",
   "at least {0} games per team ({1} in pools + 1 playoff game, since every team goes to a bracket)": "au moins {0} matchs par équipe ({1} en poule + 1 match d’éliminatoires, car toutes les équipes vont à un tableau)",
@@ -1988,7 +1992,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.6', APP_DATE = '2026-12-04';
+const APP_VERSION = '16.7', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2626,7 +2630,7 @@ const netOf = d => d.gender === 'Men' || d.gender === 'Open' ? 'H' : d.gender ==
 /* Chris's layout: each pool gets its own court(s) for the whole pool phase (teams play, rest and referee on the same court),
    the pools of a division sit on courts side by side, and a court changes net height as rarely as possible.
    A pool of n teams uses floor(n/3) courts (2 teams play and a team of the pool referees each match). */
-function packPools(ev, divs, slots, R){
+function packPools(ev, divs, slots, R, early){
   const nC = Math.max(1, ...slots.map(x => Math.max(...x.avail) + 1)), free = Array.from({ length: nC }, (_, c) => Math.max(0, slots.findIndex(x => x.avail.includes(c)))),   /* a court that opens later is free later */ lastNet = Array(nC).fill(null), lastDiv = Array(nC).fill(null);
   const busyAt = slots.map(() => new Set()), refN = {}, placed = [], divCourts = {};
   const startSlot = d => { if (!d.startAt) return 0; const i = slots.findIndex(x => x.day > 0 || hm(x.t) >= d.startAt); return Math.max(0, i); };
@@ -2636,7 +2640,7 @@ function packPools(ev, divs, slots, R){
   /* longest pools first inside each net group (they decide when the pool phase ends), divisions kept together */
   const jobs = []; order.forEach(d => d.pools.forEach(p => { if (!isSwiss(d, p) && p.teams.length >= 2) jobs.push({ d, p, M: poolMatches(d, p).length }); }));
   const k0Of = p => Math.max(1, Math.min(nC, Math.floor(p.teams.length / 3))), lenOf = j => Math.ceil(j.M / k0Of(j.p));
-  jobs.sort((x, y) => startSlot(y.d) - startSlot(x.d) || lenOf(y) - lenOf(x) ||   /* a division that starts later picks first: it takes the courts that open later */ (nets[netOf(y.d)] - nets[netOf(x.d)]) || netOf(x.d).localeCompare(netOf(y.d)) || order.indexOf(x.d) - order.indexOf(y.d));
+  jobs.sort((x, y) => (early ? startSlot(x.d) - startSlot(y.d) : startSlot(y.d) - startSlot(x.d)) ||   /* early: the division that starts first picks first (used when the other order makes it wait) */ lenOf(y) - lenOf(x) ||   /* a division that starts later picks first: it takes the courts that open later */ (nets[netOf(y.d)] - nets[netOf(x.d)]) || netOf(x.d).localeCompare(netOf(y.d)) || order.indexOf(x.d) - order.indexOf(y.d));
   /* target length of the pool phase: all the court time needed shared by all the courts */
   const target = Math.ceil(jobs.reduce((a, j) => a + lenOf(j) * k0Of(j.p), 0) / nC);
   jobs.forEach(({ d, p, M }) => {
@@ -2683,7 +2687,9 @@ function packPools(ev, divs, slots, R){
       if (!pick) divs.flatMap(v => v.teams).forEach(t => consider(t, -40));
       if (pick){ x.ref = pick; busyAt[x.s].add(pick); refN[pick] = (refN[pick] || 0) + 1; (refAt[pick] = refAt[pick] || new Set()).add(x.s); } });
   });
-  return { placed, divCourts, lastNet };
+  /* how long a division waits after its start time before its first match (in slots) */
+  const wait = Math.max(0, ...divs.map(d => { const l = placed.filter(x => x.div === d.id).map(x => x.s); return l.length ? Math.min(...l) - startSlot(d) : 0; }));
+  return { placed, divCourts, lastNet, wait };
 }
 function poolBreaks(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a].forEach(t => (P[t] = P[t] || []).push(x.s))); let n = 0;
   Object.values(P).forEach(l => { l.sort((a, b) => a - b); for (let i = 1; i < l.length; i++) if (slots[l[i]].day === slots[l[i - 1]].day && l[i] - l[i - 1] - 1 >= 3) n++; }); return n; }
@@ -2825,7 +2831,7 @@ function buildEvent(ev, seedNum){
   const slots = slotsOf(ev), base = seedNum ?? (Date.now() % 100000);
   /* a few referee draws; keep the one with the fewest 3-break runs and the most even referee load */
   let best = null;
-  for (let i = 0; i < 12; i++){ const r = packPools(ev, divs, slots, rng(base * 7919 + i)); r.score = poolBreaks(r.placed, slots) * 10 + refSpread(r.placed); if (!best || r.score < best.score) best = r; }
+  for (let i = 0; i < 16; i++){ const r = packPools(ev, divs, slots, rng(base * 7919 + i), i >= 12); r.score = poolBreaks(r.placed, slots) * 10 + refSpread(r.placed) + Math.max(0, r.wait - 1) * 25; if (!best || r.score < best.score) best = r; }
   const occ = slots.map(() => new Set());
   const poolIdx = {}; let gi = 0; divs.forEach(d => d.pools.forEach(p => poolIdx[d.id + '/' + p.id] = gi++));
   const ms = [];
@@ -3942,6 +3948,7 @@ function pPools(ev){
           <select data-seqf="${d.id}:${pi}:${k}:0" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(a) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select><span class="muted">${T('vs')}</span>
           <select data-seqf="${d.id}:${pi}:${k}:1" aria-label="${T('Team')}">${p.teams.map((t, x) => `<option value="${x + 1}" ${x + 1 === pos(b) ? 'selected' : ''}>${x + 1} · ${esc(tName(t))}</option>`).join('')}</select>
           <button class="btn ghost sm" data-act="seqRm" data-d="${d.id}" data-i="${pi}" data-k="${k}" aria-label="${T('Remove')}">✕</button></div>`).join('')}</div>
+        ${seqWarn(d, p, ms, ev)}
         <button class="btn sm" data-act="seqAdd" data-d="${d.id}" data-i="${pi}">+ ${T('Add a match')}</button>
         ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Drag (⠿) to change the order, change any match in its boxes: the schedule follows this order.')}</span>`}
        </details></div>`; }).join('')}</div>
@@ -4095,6 +4102,16 @@ function absentHtml(ev){ const sched = S.matches.some(m => m.ev === ev.id);
 
 /* Default date for a new tournament: the first Saturday at least four weeks away (time to fill the teams). */
 function satAhead(){ const d = new Date(midnight(Date.now()) + 28 * DAY + 12 * HOUR); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return midnight(d.getTime()); }
+
+/* A sequence edited by hand: played on the pool's own courts, which teams play too many in a row or wait 3 matches in a row? */
+function seqWarn(d, p, ms, ev){
+  const k = Math.max(1, Math.floor(p.teams.length / 3)), at = {}; ms.forEach(([a, b], i) => [a, b].forEach(t => (at[t] = at[t] || []).push(Math.floor(i / k))));
+  const maxP = (ev.rules && ev.rules.maxPlay) || 2, out = [];
+  p.teams.forEach(t => { const l = (at[t] || []).sort((x, y) => x - y); let run = 1, bad = '';
+    for (let i = 1; i < l.length; i++){ if (l[i] === l[i - 1] + 1){ if (++run > maxP) bad = T('{0} matches in a row (max {1})', run, maxP); } else { run = 1; if (l[i] - l[i - 1] - 1 >= 3 && !bad) bad = T('3 breaks in a row'); } }
+    if (bad) out.push(`${esc(tName(t))} · ${bad}`); });
+  return out.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('This order breaks the rest rules:')}</b>${out.map(x => `<span class="small">${x}</span>`).join('')}</div>` : '';
+}
 
 /* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
 const POOL_COL = ['#2f6fde','#e0752d','#1a9d5a','#b4419a','#0e98b6','#c9a114','#6b5bd6','#d24a4a','#4f8a2b','#8a6a4a'];
@@ -5092,9 +5109,9 @@ function onClick(e){
     case 'promote': { const ev = OEV(), d = ODIV(), t = a.dataset.t; if (d.teams.length >= d.max){ toast(T('This division is full. Add a spot or remove a team first.')); break; } d.wait = d.wait.filter(x => x !== t); d.invites = (d.invites || []).filter(v => v.t !== t); d.teams.push(t); note(team(t).captain, '{0} is in {1} · {2}.', [tName(t), ev.name, d.name], '#ev-' + ev.id); render(); break; }
     case 'emails': { const ev = OEV(); const em = [...new Set(ev.divs.flatMap(d => d.teams.flatMap(t => team(t).players.map(p => S.users[p]?.email).filter(Boolean))))]; copy(em.join(', '), T('{0} emails copied.', em.length)); break; }
     case 'move': moveModal(id); break;
-    case 'doMove': { const t = new Date($('#mv-t').value).getTime(), c = $('#mv-c').value; if (!t) break;
+    case 'doMove': { const t = new Date($('#mv-t').value).getTime(), c = $('#mv-c').value; if (!t){ toast(T('Pick a date and a time.')); break; }
       const iss = moveIssues(m, t, c);
-      if (iss.length && !a.dataset.force){ const el = $('#mvErr'); el.innerHTML = iss.join('<br>') + ` <button class="btn sm" data-act="doMove" data-id="${m.id}" data-force="1">${T('Move anyway')}</button>`; el.hidden = false; break; }
+      if (iss.length && !a.dataset.force){ const el = $('#mvErr'); el.innerHTML = iss.join('<br>') + ` <button class="btn sm" data-act="doMove" data-id="${m.id}" data-force="1">${T('Move anyway')}</button>`; el.hidden = false; el.scrollIntoView({ block: 'nearest' }); toast(T('Not moved yet: see the conflict.')); break; }
       const was = `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`; m.start = t; m.court = c; m.log.push({ at: Date.now(), who: S.me, k:'moved the match from {0}', a:[was] });
       if (evById(m.ev).started) notifyTeams([m.home, m.away, m.ref], 'Schedule modified: {0} vs {1} moved from {2} to {3}.', [tName(m.home), tName(m.away), was, `${fDay(t)} ${fTime(t)}, ${cName(c)}`], '#ev-' + m.ev);
       close(); toast(T('Moved · teams notified')); render(); break; }
