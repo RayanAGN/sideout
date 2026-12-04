@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.3">
+<meta name="sideout-version" content="16.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,9 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "Off: every team is already in the main bracket.": "Désactivé : toutes les équipes sont déjà dans le tableau principal.",
+  "Off by default. Turn it on, then choose how many teams play in it.": "Désactivé par défaut. Active-le, puis choisis combien d’équipes y jouent.",
+  "Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.": "Pas assez d’équipes restantes pour une consolation : baisse le nombre d’équipes du tableau principal.",
   "No free team: some teams referee 2 courts at the same time.": "Aucune équipe libre : certaines équipes arbitrent 2 terrains en même temps.",
   "{0} may still play this match: pick another team.": "{0} pourrait encore jouer ce match : choisis une autre équipe.",
   "Its referee duty went to another team.": "Son arbitrage a été donné à une autre équipe.",
@@ -1978,7 +1981,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.3', APP_DATE = '2026-12-03';
+const APP_VERSION = '16.4', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -2078,7 +2081,7 @@ function normDiv(d){
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
   d.minGames = d.minGames || 4; d.minMode = d.minMode || 'pool';
-  d.poMode = d.poMode || 'pool'; if (!d.poV2 && d.advAll === undefined){ d.advAll = 8; d.consAll = 0; d.poV2 = true; } d.advAll = d.advAll || 8; d.consAll = d.consAll ?? 0;
+  d.poMode = d.poMode || 'pool'; if (!d.poV2 && d.advAll === undefined){ d.advAll = 8; d.consAll = 0; d.poV2 = true; } d.advAll = d.advAll || 8; d.consAll = d.consAll > 1 ? d.consAll : 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
   return d;
@@ -2789,7 +2792,7 @@ function absentTeam(ev, div, X){
     S.matches = S.matches.filter(m => !br.includes(m));
     const nT = div.teams.length, ov = div.poMode === 'overall', seq = (from, n) => Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
     const main = mkBracket(ev, div, 'main', poSeeds(div, 'main'));
-    const cons = (div.consAll || 0) > 0 ? mkBracket(ev, div, 'cons', poSeeds(div, 'cons')) : [];
+    const cs = (div.consAll || 0) > 1 ? poSeeds(div, 'cons') : [], cons = cs.length >= 2 ? mkBracket(ev, div, 'cons', cs) : [];
     const q = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1)), used = new Set(), byId = {};
     for (const m of q){ const after = Math.max(-Infinity, ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => byId[x.slice(2)]?.start ?? Infinity));
       const k = slots.findIndex((x, i) => !used.has(i) && x.t > after); if (k < 0){ bracket = 'none'; break; }
@@ -2857,7 +2860,7 @@ function placePlayoffs(ev, divs, slots, occ, poolMs, base){
   divs.forEach(d => {
     const pm = ms.filter(m => m.div === d.id); let t0 = pm.length ? Math.max(...pm.map(mEnd)) : dayOpen(0);
     if (ev.poDay > 0 && ev.poDay < ev.days) t0 = Math.max(t0, dayOpen(ev.poDay));
-    const main = mkBracket(ev, d, 'main', poSeeds(d, 'main')), cons = (d.consAll || 0) > 0 ? mkBracket(ev, d, 'cons', poSeeds(d, 'cons')) : [];
+    const main = mkBracket(ev, d, 'main', poSeeds(d, 'main')), cs = (d.consAll || 0) > 1 ? poSeeds(d, 'cons') : [], cons = cs.length >= 2 ? mkBracket(ev, d, 'cons', cs) : [];
     const queue = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
     queue.forEach(m => { m.dur = roundMin(d, rKey(m.stage, m.label)); });
     placeBracket(ev, d, queue, { free, cn, t0, nC, dayOpen, dayClose }, rng(base + 17));
@@ -3981,7 +3984,7 @@ function pPlayoffs(ev){
      </div>
      ${stp('div:' + d.id + ':advAll', d.advAll, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
-     ${tog('consTogAll', (d.consAll || 0) > 0, T('Consolation bracket'), T('For the next teams'), `data-d="${d.id}"`) + ((d.consAll || 0) > 0 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
+     ${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
      <details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':po'] ? 'open' : ''} data-fmtbox="${d.id}:po"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(perRound(d) ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
@@ -4939,7 +4942,7 @@ function onClick(e){
         ev.divs.forEach(d => { const c = champion(ev, d); if (c) notifyTeams(d.teams, '{0}: {1} wins {2}. Thanks for playing!', [ev.name, tName(c), d.name], '#ev-' + ev.id); }); toast(T('Tournament finished')); render(); }); break; }
     case 'reopenEv': { const ev = OEV(); ev.finished = false; ev.keepOpen = true; ev._fin = false; toast(T('Tournament reopened.')); render(); break; }
     case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.consAll > 0; d.poMode = a.dataset.v; const hasCons = d.consAll > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); poChanged(ev); render(); break; }
-    case 'consTogAll': { const ev = OEV(), d = ODIV(); d.consAll = a.checked ? Math.max(2, Math.min(8, d.teams.length - d.advAll)) : 0; poChanged(ev); render(); break; }
+    case 'consTogAll': { const ev = OEV(), d = ODIV(), rest = (d.teams.length || d.max) - d.advAll; if (a.checked && rest < 2){ a.checked = false; toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.')); break; } d.consAll = a.checked ? clamp(Math.min(8, rest), 2, rest) : 0; poChanged(ev); render(); break; }
     case 'exportTeams': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Division'), T('Team'), T('Player'), 'Email', T('Status'), T('Paid')].map(q).join(',')];
       ev.divs.forEach(d => d.teams.concat(d.wait).forEach(t => team(t).players.forEach(p => rows.push([d.name, tName(t), S.users[p]?.name, S.users[p]?.email, d.wait.includes(t) ? T('Waiting list') : T('Registered'), d.price ? (team(t).paid ? T('paid') : T('unpaid')) : T('Free')].map(q).join(',')))));
@@ -5098,7 +5101,7 @@ function stepField(k, dv, exact){
   if (p[0] === 'div'){ const f = p[2];
     if (f === 'max'){ const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
     if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); poChanged(ev); }
-    if (f === 'consAll'){ d.consAll = clamp(d.consAll + dv, 1, Math.max(1, (d.teams.length || d.max) - d.advAll)); poChanged(ev); }
+    if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
     if (f === 'poolSize'){ const cur = d.poolCount > 0 && d.pools.length ? Math.max(...d.pools.map(p => p.teams.length)) : (d.poolSize || 4); d.poolSize = clamp(cur + dv, 2, Math.max(2, Math.min(16, d.teams.length || 16))); d.poolCount = 0; makePools(d); structural(); }
