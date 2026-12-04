@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="17.0">
+<meta name="sideout-version" content="17.1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -705,8 +705,9 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .pwbox{position:relative}
 .pwbox input{padding-right:84px;width:100%}
 .pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:600 13px/1 inherit;padding:8px;cursor:pointer}
-.pastbtn{display:inline-flex;align-items:center;gap:8px;align-self:center;margin:4px auto;padding:9px 18px;border:1.5px dashed var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
-.pastbtn:hover,.pastbtn.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tswitch{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:var(--soft)}
+.tswitch button{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer}
+.tswitch button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .tlist.past{opacity:.85}
 </style>
 </head>
@@ -1962,8 +1963,8 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
-  "View my past tournaments": "Voir mes tournois passés",
-  "Hide my past tournaments": "Masquer mes tournois passés",
+  "Upcoming": "À venir",
+  "Past": "Passés",
   "Schedule of {0}: its matches and its referee duties.": "Horaire de {0} : ses matchs et ses arbitrages.",
   "Tap a team to see only its schedule.": "Touche une équipe pour voir seulement son horaire.",
   "Refereeing": "Arbitrage",
@@ -2004,7 +2005,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '17.0', APP_DATE = '2026-12-04';
+const APP_VERSION = '17.1', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3618,7 +3619,7 @@ function vHome(){
   // my tournaments
   const mine = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
   const orgN = S.events.filter(e => lastDay(e) >= today && isAdmin(e.org)).length;
-  if (mine.length || pastMine().length) h += `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${mine.length ? `<div class="tlist">${mine.map(e => tRow(e, true)).join('')}</div>` : ''}${pastBlock()}</section>`;
+  if (mine.length || pastMine().length) h += myTourSection(mine, '');
   if (orgOn()){ const nx = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= today && !isFinished(e)).sort((a, b) => a.start - b.start)[0];
     const nxT = nx ? nx.divs.reduce((a, x) => a + x.teams.length, 0) : 0, nxM = nx ? nx.divs.reduce((a, x) => a + x.max, 0) : 0;
     h += `<section class="orgcard"><div class="oc-main"><span class="lbl">${T('Organizer')}</span><b class="oc-n">${orgN === 1 ? T('1 tournament') : T('{0} tournaments', orgN)}</b>
@@ -3785,15 +3786,16 @@ function vMe(){
 function myProfileLists(){ const today = midnight(Date.now());
   const evs = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
   const teams = evs.flatMap(e => e.divs.flatMap(d => d.teams.concat(d.wait).filter(onTeam).map(t => ({ e, d, t, wait: d.wait.includes(t) }))));
-  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${pastBlock()}${evs.length ? `<div class="tlist">${evs.map(e => tRow(e, true)).join('')}</div>` : `<div class="card empty">${T('No upcoming tournament yet.')} <button class="btn sm" data-go="home">${T('Find a tournament')}</button></div>`}</section>
+  return `${myTourSection(evs, `<div class="card empty">${T('No upcoming tournament yet.')} <button class="btn sm" data-go="home">${T('Find a tournament')}</button></div>`)}
    ${teams.length ? `<section class="stack" style="gap:8px"><h2 class="sh">${T('My teams')}</h2><div class="tlist">${teams.map(({ e, d, t, wait }) => `<button class="orow" data-go="ev" data-id="${e.id}" data-tabto="myteam">${tdot(t)}<span class="grow"><b>${esc(tName(t))}</b><span class="tm2">${esc(e.name)} · ${esc(d.name)}${wait ? ' · ' + T('Waiting list') : ''}</span></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>` : ''}`; }
 
 /* Past tournaments the player played in: hidden behind a small button, most recent first. */
 function pastMine(){ const today = midnight(Date.now()); return S.events.filter(e => lastDay(e) < today && e.divs.some(d => d.teams.some(onTeam))).sort((a, b) => b.start - a.start); }
-function pastBlock(){ const past = pastMine(); if (!past.length) return '';
-  if (!ui.showPast) return `<button class="pastbtn" data-act="showPast" aria-expanded="false">${HIST_ICON}${T('View my past tournaments')} <span class="muted">(${past.length})</span></button>`;
-  return `<button class="pastbtn on" data-act="showPast" aria-expanded="true">${HIST_ICON}${T('Hide my past tournaments')}</button><div class="tlist past">${past.map(e => tRow(e, true)).join('')}</div>`; }
-const HIST_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
+/* « My tournaments » with a quiet switch in its header: upcoming (default) or past. No extra button in the page. */
+function myTourSection(upcoming, emptyHtml){ const past = pastMine(), showPast = !!ui.showPast && past.length > 0, list = showPast ? past : upcoming;
+  const sw = past.length ? `<div class="tswitch" role="tablist" aria-label="${T('My tournaments')}"><button role="tab" aria-selected="${!showPast}" data-act="showPast" data-v="0">${T('Upcoming')}</button><button role="tab" aria-selected="${showPast}" data-act="showPast" data-v="1">${HIST_ICON}${T('Past')} <span class="num">${past.length}</span></button></div>` : '';
+  return `<section class="stack" style="gap:8px"><div class="row between" style="align-items:center"><h2 class="sh">${T('My tournaments')}</h2>${sw}</div>${list.length ? `<div class="tlist ${showPast ? 'past' : ''}">${list.map(e => tRow(e, true)).join('')}</div>` : emptyHtml || `<div class="card empty">${T('No upcoming tournament yet.')}</div>`}</section>`; }
+const HIST_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
 
 /* ============ Organizer: create in one short form, then manage in 3 phases ============
    Phase 1 · Registration (info, divisions, teams)  →  Phase 2 · Pools & schedule (format, pools, schedule & referees)
@@ -5069,7 +5071,7 @@ function onClick(e){
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
-    case 'showPast': ui.showPast = !ui.showPast; render(); break;
+    case 'showPast': ui.showPast = a.dataset.v === '1'; render(); break;
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
