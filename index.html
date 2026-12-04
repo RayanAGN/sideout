@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="16.8">
+<meta name="sideout-version" content="16.9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -1959,6 +1959,11 @@ const FR = {
   "1 match has no referee: no team is free at that time.": "1 match n’a pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
+  "Schedule of {0}: its matches and its referee duties.": "Horaire de {0} : ses matchs et ses arbitrages.",
+  "Tap a team to see only its schedule.": "Touche une équipe pour voir seulement son horaire.",
+  "Refereeing": "Arbitrage",
+  "Playoffs: from {0} if it qualifies. Its matches appear here once the pools are over.": "Éliminatoires : à partir de {0} si elle se qualifie. Ses matchs s’afficheront ici à la fin des poules.",
+  "No match for this team.": "Aucun match pour cette équipe.",
   "Another tab changed the data meanwhile: nothing was changed. Do it again.": "Un autre onglet a modifié les données entre-temps : rien n’a été changé. Refais l’action.",
   "This match no longer exists. Reload the page.": "Ce match n’existe plus. Recharge la page.",
   "This order breaks the rest rules:": "Cet ordre ne respecte pas les règles de repos :",
@@ -1994,7 +1999,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '16.8', APP_DATE = '2026-12-04';
+const APP_VERSION = '16.9', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3160,17 +3165,21 @@ function km(a, b){ if (!CITY[a] || !CITY[b]) return 0; const [la1, lo1] = CITY[a
 const publicEvents = () => S.events.filter(e => e.listed !== false && lastDay(e) >= midnight(Date.now())).sort((a, b) => a.start - b.start);
 /* ---------- Tournament page ---------- */
 const divFilter = ev => (ui.schedDiv && !ev.divs.some(d => d.id === ui.schedDiv) && (ui.schedDiv = ''), 0) || `<div class="field" style="max-width:320px"><label for="sd">${T('Division')}</label><select id="sd" data-ui="schedDiv"><option value="">${T('All divisions')}</option>${ev.divs.map(d => `<option value="${d.id}" ${ui.schedDiv === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
-function schedHtml(ev, editable, divId){
+function schedHtml(ev, editable, divId, only){
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
-  const ms = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId) && (!editable || !ui.onlyNoRef || noRefM(m)))
+  /* only = one team: the matches it plays, referees, or may still play (bracket) */
+  const role = m => !only ? '' : (m.home === only || m.away === only) ? 'play' : m.ref === only ? 'ref' : (!m.home || !m.away) && m.stage !== 'pool' && maybeIn(m).has(only) ? 'maybe' : '';
+  const maybeAt = only ? S.matches.filter(m => m.ev === ev.id && role(m) === 'maybe').map(m => m.start).sort((a, b) => a - b)[0] : null;   /* bracket matches it may play: one line, not every possible match */
+  const ms = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId) && (!editable || !ui.onlyNoRef || noRefM(m)) && (!only || (role(m) && role(m) !== 'maybe')))
     .sort((a, b) => a.start - b.start || a.court.localeCompare(b.court, undefined, { numeric:true }));
-  if (!ms.length) return `<div class="empty">${ui.onlyNoRef && editable ? T('Every match has a referee.') : T('No matches yet.')}</div>`;
+  if (!ms.length && !maybeAt) return `<div class="empty">${ui.onlyNoRef && editable ? T('Every match has a referee.') : only ? T('No match for this team.') : T('No matches yet.')}</div>`;
   let h = '', ld = null, lt = null;
   ms.forEach(m => { const dd = midnight(m.start);
     if (dd !== ld){ if (lt !== null) h += `</div>`; ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }
-    if (m.start !== lt){ if (lt !== null) h += `</div>`; lt = m.start; h += `<div class="sloth num">${fTime(m.start)}</div><div class="mcards">`; }
+    if (m.start !== lt){ if (lt !== null) h += `</div>`; lt = m.start; const r = role(m); h += `<div class="sloth num">${fTime(m.start)}${r === 'ref' ? ` · <span class="chip warn">${T('Refereeing')}</span>` : ''}</div><div class="mcards">`; }
     h += editable ? mCardEd(m) : mCard(m); });
   if (lt !== null) h += `</div>`;
+  if (maybeAt) h += `<div class="banner"><span class="grow">${T('Playoffs: from {0} if it qualifies. Its matches appear here once the pools are over.', fDay(maybeAt) + ' ' + fTime(maybeAt))}</span></div>`;
   return `<div class="sched">${h}</div>`;
 }
 function srow(m, editable){
@@ -3705,7 +3714,7 @@ function vEvent(){
   h += `<nav class="utabs" aria-label="${T('Sections')}">${tabs.map(([k, l]) => `<button data-act="evtab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`;
   const notYet = `<div class="card empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
   if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
-  if (tab === 'schedule') h += see ? `<section class="card stack"><div class="schedbar">${ev.divs.length > 1 ? divSelect(ev) : ''}<div class="seg"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : schedHtml(ev, false, ui.schedDiv)}</section>` : notYet;
+  if (tab === 'schedule') h += see ? `<section class="card stack"><div class="schedbar">${ev.divs.length > 1 ? divSelect(ev) : ''}<div class="seg"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : (() => { const t = hlTeamOf(ev, true); return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, false, ui.schedDiv, t && team(t) ? t : null); })()}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += `<div class="card empty">${T('Pools and standings appear here when the organizer starts the tournament.')}</div>`;
     else ev.divs.forEach(div => { h += `<section class="card stack"><h2>${esc(div.name)}</h2>`;
@@ -4137,16 +4146,18 @@ const poolColor = (d, pid) => { const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.lengt
 const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
 function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
+/* legend: tap a team to see its matches (grid: highlighted; list: only its matches) */
+function hlTeamOf(ev, ro){ const mineT = ev.divs.flatMap(d => d.teams).find(onTeam); return ui.hlTeam === undefined || (ui.hlTeam && team(ui.hlTeam)?.ev !== ev.id) ? (ro ? mineT : null) : ui.hlTeam; }
+function teamLegend(ev, divId, hlT, list){
+  const divs = ev.divs.filter(d => (!divId || d.id === divId) && d.teams.length);
+  return `<div class="glegend">${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}</button>`).join('')}</div>`).join('')}
+    ${hlT && team(hlT) ? `<span class="hint">${list ? T('Schedule of {0}: its matches and its referee duties.', esc(tName(hlT))) : T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))} <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${list ? T('Tap a team to see only its schedule.') : T('Tap a team to highlight its matches.')}</span>`}</div>`; }
 function gridHtml(ev, divId, ro){
   const brk = ro ? new Set() : new Set(breakRuns(ev).flatMap(r => r.mids)), over = ro ? null : overHours(ev);
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)), slots = slotsOf(ev);
   const mineT = ev.divs.flatMap(d => d.teams).find(onTeam), hlT = ui.hlTeam === undefined || (ui.hlTeam && team(ui.hlTeam)?.ev !== ev.id) ? (ro ? mineT : null) : ui.hlTeam;
-  let h = '';
-  // legend: tap a team to highlight its matches everywhere
-  const divs = ev.divs.filter(d => (!divId || d.id === divId) && d.teams.length);
-  h += `<div class="glegend">${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}</button>`).join('')}</div>`).join('')}
-    ${hlT && team(hlT) ? `<span class="hint">${T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))} <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${T('Tap a team to highlight its matches.')}</span>`}</div>`;
+  let h = teamLegend(ev, divId, hlT, false);
   if (!ro && ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++){
     const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
