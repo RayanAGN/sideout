@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.1">
+<meta name="sideout-version" content="18.2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2053,10 +2053,20 @@ const FR = {
   "{0} matches outside the preferred courts": "{0} matchs hors des terrains prioritaires",
   "Option applied": "Option appliquée",
   "Recommended schedule restored": "Horaire recommandé remis",
+  "{0} now starts at {1} instead of {2}.": "{0} commence maintenant à {1} au lieu de {2}.",
+  "Tell the teams of this category their new arrival time.": "Préviens les équipes de cette catégorie de leur nouvelle heure d’arrivée.",
+  "Back to {0}": "Remettre à {0}",
+  "Start {0} at {1} instead of {2}?": "Commencer {0} à {1} au lieu de {2} ?",
+  "The teams of this category arrive later. Nothing changes until you apply it.": "Les équipes de cette catégorie arrivent plus tard. Rien ne change tant que tu n’appliques pas.",
+  "Sideout checks whether starting a category later would give a better schedule…": "Sideout vérifie si commencer une catégorie plus tard donnerait un meilleur horaire…",
+  "{0} starts at {1}": "{0} commence à {1}",
+  "The schedule is published: the teams will see the new times.": "L’horaire est publié : les équipes verront les nouvelles heures.",
+  "Apply": "Appliquer",
+  "same end time": "même heure de fin",
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.1', APP_DATE = '2026-12-04';
+const APP_VERSION = '18.2', APP_DATE = '2026-12-04';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3154,8 +3164,9 @@ function breakTeams(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a]
 function buildEvent(ev, seedNum, pick){
   syncDays(ev); const DBG = window.SCHED_DEBUG ? (window.SCHED_DEBUG = { full: [] }) : null;   /* test harness only */
   TE_MEMO = new Map(); try { buildEvent0(ev, seedNum, DBG, pick); } finally { TE_MEMO = null; }
+  if (ev.report){ ev.report.delays = null; ev.report.delayState = null; }
 }
-function buildEvent0(ev, seedNum, DBG, pick){
+function buildEvent0(ev, seedNum, DBG, pick, lite){   /* lite: a quicker search, to try other start times */
   const keep = S.matches.filter(m => m.ev !== ev.id); S.matches = keep;
   const divs = ev.divs.filter(d => d.teams.length >= 2);
   ev.divs.forEach(d => { if (d.teams.length < 2) d.pools = []; });
@@ -3163,8 +3174,8 @@ function buildEvent0(ev, seedNum, DBG, pick){
   const slots = slotsOf(ev), base = seedNum ?? (Date.now() % 100000);
   /* candidates: the court-per-pool layout (a few referee draws, both placement orders) and the column layouts */
   const cands = [];
-  for (let i = 0; i < 8; i++) cands.push(packPools(ev, divs, slots, rng(base * 7919 + i), i % 2 === 1));
-  const tA = performance.now(), R0 = rng(base * 31 + 5); tapeOptions(ev, divs, slots, R0).forEach((o, i) => cands.push(packTape(ev, divs, slots, rng(base * 7919 + 100 + i), o)));
+  for (let i = 0; i < (lite ? 2 : 8); i++) cands.push(packPools(ev, divs, slots, rng(base * 7919 + i), i % 2 === 1));
+  const tA = performance.now(), R0 = rng(base * 31 + 5); tapeOptions(ev, divs, slots, R0).forEach((o, i) => { if (!lite || i % 3 === 0) cands.push(packTape(ev, divs, slots, rng(base * 7919 + 100 + i), o)); });   /* lite: one layout in three */
   /* quick ranking on the pool phase (when each category could end: pools + one round per playoff round), then full schedules for the best ones */
   const qOf = r => { const endD = poEstimate(ev, divs, slots, r.placed);
     const seq = {}; r.placed.slice().sort((a, b) => a.s - b.s).forEach(x => { const k = slots[x.s].day + ':' + x.c; (seq[k] = seq[k] || []).push(x.div); });
@@ -3179,16 +3190,16 @@ function buildEvent0(ev, seedNum, DBG, pick){
     if (seenP.has(k)) cands.splice(i, 1); else seenP.add(k); } }
   cands.sort((a, b) => a.q - b.q);
   /* polish the most promising layouts (fewer long breaks), then rank them again */
-  const RP = rng(base * 13 + 3); cands.slice(0, 10).forEach(r => { if (r.tape){ polish(ev, slots, r, RP, divs); qOf(r); } }); cands.sort((a, b) => a.q - b.q); if (DBG) DBG.tCands = performance.now() - tA, DBG.n = cands.length;
+  const RP = rng(base * 13 + 3); cands.slice(0, lite ? 4 : 10).forEach(r => { if (r.tape){ polish(ev, slots, r, RP, divs); qOf(r); } }); cands.sort((a, b) => a.q - b.q); if (DBG) DBG.tCands = performance.now() - tA, DBG.n = cands.length;
   if (DBG) DBG.rect = cands.filter(r => r.tape && (r.tape.rect || r.tape.pair)).slice(0, 6).map(r => ({ q: r.q, qp: r.qp, rank: cands.indexOf(r), o: JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) }));
   if (DBG) DBG.greedy = cands.filter(r => r.tape && !r.tape.T).map(r => ({ q: r.q, qp: r.qp, rank: cands.indexOf(r) }));
   let best = null; const full = [];
   const sigOf = r => (r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools') + '|' + Math.round(r.q);
   const tryFull = r => { if (r.refs) r.refs(); const ms = schedFrom(ev, divs, slots, r, base), e = schedScore(ev, divs, slots, r, ms);
     e.m = { end: ms.length ? Math.max(...ms.map(mEnd)) : 0, changes: e.parts.changes, teams3: breakTeams(r.placed, slots), noRef: e.parts.noRef, prefOver: e.parts.prefOver }; full.push({ r, e, sig: sigOf(r) }); if (DBG) DBG.full.push({ tape: r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools', q: r.q, score: e.score, parts: e.parts }); if (!best || e.score < best.e.score) best = { r, e }; };
-  cands.slice(0, 14).forEach(tryFull);
+  cands.slice(0, lite ? 4 : 14).forEach(tryFull);
   if (DBG) DBG.c = cands.slice(0, 14).map(r => ({ q: r.q, qp: r.qp, tape: r.tape && { order: r.tape.order.join(''), T: r.tape.T, dir: r.tape.dir, big: r.tape.big, fill: r.tape.fill }, last: Math.max(...r.placed.map(x => x.s)) }));
-  const oldBest = cands.filter(r => !r.tape)[0]; if (oldBest && !cands.slice(0, 14).includes(oldBest)) tryFull(oldBest);   /* the former layout always stays in the running */
+  const oldBest = cands.filter(r => !r.tape)[0]; if (!lite && oldBest && !cands.slice(0, 14).includes(oldBest)) tryFull(oldBest);   /* the former layout always stays in the running */
   const rec = best; let picked = false;
   if (pick){ const f = full.find(x => x.sig === pick); if (f && f !== best){ best = f; picked = true; } }
   /* the other options, for the organizer: for each compromise of the kept schedule, the best schedule tried without it (or with less of it) */
@@ -3203,6 +3214,39 @@ function buildEvent0(ev, seedNum, DBG, pick){
   ev.schedSig = sig(ev); ev.schedStale = false; ev.poStale = false; ev.builtAt = Date.now();
   ev.report = { viol: poolBreaks(best.r.placed, slots), over: false, base, picked, me, alts, slot: ev.slot || 30, layout: best.r.tape ? 'tape' : 'pools', parts: best.e.parts, opt: best.r.tape ? { T: best.r.tape.T, dir: best.r.tape.dir, big: best.r.tape.big, fill: best.r.tape.fill, w: best.r.tape.w, oi: best.r.tape.oi } : null };
 }
+/* Chris: suggest starting a category later (at most 2 h 30 after the gym opens) when that removes a compromise without ending
+   later. Searched in the background after the schedule is built: each try rebuilds with the same draw, then puts everything back,
+   so the numbers shown are exactly what the organizer gets by tapping "Apply". */
+const DELAY_MAX = 150, hmMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), minHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function probeStart(ev, d, to, lite){
+  const keep = { m: S.matches, f: { report: ev.report, divCourts: ev.divCourts, courtNet: ev.courtNet, schedSig: ev.schedSig, schedStale: ev.schedStale, poStale: ev.poStale, builtAt: ev.builtAt } }, old = d.startAt; let me = null;
+  d.startAt = to; TE_MEMO = new Map();
+  try { buildEvent0(ev, keep.f.report.base, null, null, lite); me = ev.report.me; } catch (e) { me = null; }
+  finally { TE_MEMO = null; d.startAt = old; S.matches = keep.m; Object.assign(ev, keep.f); }
+  return me; }
+function delayTries(ev){ const r = ev.report; if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
+  const me = r.me; if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver) return [];
+  const open = hmMin(dayCfg(ev, 0).start), len = ev.slot || 30, inv = new Set();
+  breakRuns(ev).forEach(b => { const d = ev.divs.find(x => x.teams.includes(b.t)); if (d) inv.add(d.id); });
+  courtChanges(ev).forEach(c => { inv.add(c.from); inv.add(c.to); }); prefOut(ev).forEach(x => inv.add(x.d.id));
+  const load = d => d.pools.reduce((a, p) => a + poolMatches(d, p).length, 0);
+  const divs = ev.divs.filter(d => d.teams.length >= 2).sort((a, b) => (inv.has(b.id) - inv.has(a.id)) || load(a) - load(b)), out = [];
+  divs.forEach(d => { const from = Math.max(open, d.startAt ? hmMin(d.startAt) : open); for (let t = from + len; t <= open + DELAY_MAX; t += len) out.push({ div: d.id, from: minHm(from), to: minHm(t), k: (t - from) / len }); });
+  return out.slice(0, 10); }
+function findDelays(ev, onDone){ const r = ev.report; if (!r || !r.me) return; const tries = delayTries(ev); r.delays = [];
+  if (!tries.length){ r.delayState = 'done'; return; }
+  r.delayState = 'busy'; const stamp = ev.builtAt, me = r.me, len = (ev.slot || 30) * MIN, res = [];
+  const gain = (m, k) => (me.end - m.end) / len * 100 + (me.changes - m.changes) * 90 + (me.teams3 - m.teams3) * 60 + (me.noRef - m.noRef) * 500 + (me.prefOver - m.prefOver) * 30 - k * 10;
+  const ok = m => m && m.end <= me.end && m.noRef <= me.noRef && m.prefOver <= me.prefOver && (m.teams3 < me.teams3 || m.changes < me.changes || m.end < me.end);
+  const alive = () => evById(ev.id) === ev && ev.builtAt === stamp && ev.report === r;
+  let i = 0, phase = 'lite', top = [];
+  const step = () => { if (!alive()) return;
+    if (phase === 'lite'){ const t = tries[i++], d = ev.divs.find(x => x.id === t.div), m = d && probeStart(ev, d, t.to, true); if (ok(m) && gain(m, t.k) >= 50) res.push(Object.assign({}, t, { g: gain(m, t.k) }));
+      if (i >= tries.length){ phase = 'full'; i = 0; const seen = new Set(); top = res.sort((a, b) => b.g - a.g).filter(x => !seen.has(x.div) && seen.add(x.div)).slice(0, 3); } }
+    else { const t = top[i++], d = t && ev.divs.find(x => x.id === t.div), m = d && probeStart(ev, d, t.to, false); if (ok(m) && gain(m, t.k) >= 50) r.delays.push({ div: t.div, from: t.from, to: t.to, m, g: gain(m, t.k) }); }
+    if (phase === 'full' && i >= top.length){ r.delays = r.delays.sort((a, b) => b.g - a.g).slice(0, 2); r.delayState = 'done'; if (onDone) onDone(); return; }
+    setTimeout(step, 0); };
+  setTimeout(step, 0); }
 /* Length of a match. Pool matches use the tournament's time per match; playoff matches have their own length per round
    (Chris: best of 3 = 1 h, 1 set to 25 = 25 min), editable in the playoff settings. */
 const mLen = m => ((m && m.dur) || (evById(m.ev)?.slot) || 30) * MIN;
@@ -4390,6 +4434,8 @@ function schedSettings(ev){ const R = ev.rules;
    </section>`;
 }
 /* Chris: when the rules cannot all hold at once, say which choice was made and what the other option costs, with a button to take it */
+/* the background search for a later start found something (or finished): refresh the card in place, without a full render */
+const delayRefresh = ev => () => { const el = document.getElementById('choices'); if (el && evById(ui.orgEv) === ev){ const h = choicesCard(ev); if (h) el.outerHTML = h; else el.remove(); } save(); };
 function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const me = r.me, alts = r.alts || [], div = id => esc((ev.divs.find(d => d.id === id) || {}).name || '');
   const diff = m => { const p = [];
     const multi = [m.end, me.end].some(t => midnight(t - 1) !== midnight(ev.date || me.end - 1)), ft = t => multi ? T('{0} at {1}', fDate(t - 1), fTime(t)) : fTime(t);
@@ -4407,6 +4453,10 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
   if (me.changes){ const ch = courtChanges(ev); items.push(`<div class="stack" style="gap:4px"><b>${me.changes === 1 ? T('1 category change on a court') : T('{0} category changes on courts', me.changes)}</b><span class="small">${ch.slice(0, 6).map(c => T('{0}: {1} then {2} at {3}', cName(c.court), div(c.from), div(c.to), fTime(c.at))).join('<br>')}${ch.length > 6 ? ' …' : ''}</span>${alt('changes')}</div>`); }
   if (me.noRef) items.push(`<div class="stack" style="gap:4px"><b>${me.noRef === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', me.noRef)}</b>${alt('noRef')}</div>`);
   if (me.prefOver) items.push(`<div class="stack" style="gap:4px"><b>${me.prefOver === 1 ? T('1 match outside the preferred courts') : T('{0} matches outside the preferred courts', me.prefOver)}</b>${alt('prefOver')}</div>`);
+  const hmT = x => x ? x.replace(/^0/, '').replace(':', '\u00a0h\u00a0') : '';
+  if (r.undo && ev.divs.some(d => d.id === r.undo.div)) items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('{0} now starts at {1} instead of {2}.', div(r.undo.div), hmT(r.undo.to), hmT(r.undo.from))}</b><span class="small">${T('Tell the teams of this category their new arrival time.')}</span><button class="btn sm" data-act="undoDelay">${T('Back to {0}', hmT(r.undo.from))}</button></div>`);
+  (r.delays || []).forEach((p, i) => items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('Start {0} at {1} instead of {2}?', div(p.div), hmT(p.to), hmT(p.from))}</b><span class="small">${diff(p.m)}${p.m.end === me.end ? ' · ' + T('same end time') : ''}</span><span class="small muted">${T('The teams of this category arrive later. Nothing changes until you apply it.')}</span><button class="btn sm primary" data-act="delayDiv" data-v="${i}">${T('Apply')}</button></div>`));
+  if (r.delayState === 'busy') items.push(`<span class="small muted">${T('Sideout checks whether starting a category later would give a better schedule…')}</span>`);
   if (!items.length) return '';
   return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: a referee for every match, the earliest end, each category on its own courts, no 3 breaks in a row. Never 3 matches in a row, and start times and court hours always hold.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
 }
@@ -5504,12 +5554,17 @@ function onClick(e){
       ask(scored ? T('Scores are already entered. Going back hides the schedule from players and unlocks rosters; scores are kept until you rebuild.') : T('Go back to configuration? Players will no longer see the schedule and rosters unlock.'), T('Back to configuration'), () => { ev.started = false; toast(T('Back to configuration')); render(); }); break; }
     case 'build': { const ev = OEV(), scored = S.matches.some(x => x.ev === ev.id && played(x));
       if (poOnly(ev)){ doBuildPo(ev); break; }
-      const run = () => { buildEvent(ev); ui.orgTab = 'schedule'; offerCut(ev); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
+      const run = () => { buildEvent(ev); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
         if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id);
         toast(miss ? T('Schedule built · {0} matches need a referee', miss) : T('Schedule built · every match has a referee')); render(); };
       const has = S.matches.some(x => x.ev === ev.id);
       scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), run, true) : has ? ask(T('Rebuild the schedule? Matches you moved and referees you picked by hand will be replaced.'), T('Rebuild schedule'), run, true) : run(); break; }
+    case 'delayDiv': case 'undoDelay': { const ev = OEV(), r = ev.report || {}, p = act === 'delayDiv' ? (r.delays || [])[+a.dataset.v] : r.undo, d = p && ev.divs.find(x => x.id === p.div); if (!d) break;
+      const go = () => { const had = d.startAt || '', base = r.base; d.startAt = act === 'delayDiv' ? p.to : (p.had || ''); buildEvent(ev, base);
+        if (act === 'delayDiv') ev.report.undo = { div: d.id, from: p.from, to: p.to, had };
+        render(); toast(T('{0} starts at {1}', d.name, (d.startAt || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h '))); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); };
+      ev.published ? ask(T('The schedule is published: the teams will see the new times.'), T('Apply'), go) : go(); break; }
     case 'pickSched': { const ev = OEV(), al = ((ev.report || {}).alts || [])[+a.dataset.v]; if (!al) break; const scored = S.matches.some(x => x.ev === ev.id && played(x));
       const go = () => { buildEvent(ev, ev.report.base, al.sig); if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id); render(); toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored')); };
       scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), go, true) : go(); break; }
