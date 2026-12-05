@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.4">
+<meta name="sideout-version" content="18.5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -254,6 +254,10 @@ textarea{min-height:70px;resize:vertical}
 .search:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 main{padding-block:16px 48px;gap:16px}
 .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.toast{display:flex;align-items:center;gap:14px;width:max-content}
+.toast-act{all:unset;pointer-events:auto;cursor:pointer;color:var(--bg);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 2px;white-space:nowrap}
+.toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:2px;border-radius:4px}
+.rm-ev{margin-left:auto}
 .sh{font-size:13px;font-family:var(--body);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .mh{font-family:var(--display);font-weight:700;font-size:16px;text-transform:capitalize;padding:6px 2px 0;color:var(--ink)}
 .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -823,6 +827,17 @@ const FR = {
 'Date and time':'Date et heure',
 'Day {0}':'Jour {0}',
 'Days, courts and time slots':'Jours, terrains et plages horaires',
+'Delete the tournament':'Supprimer le tournoi',
+'Delete «\u00a0{0}\u00a0»?':'Supprimer «\u00a0{0}\u00a0» ?',
+'The tournament is under way: its schedule and scores will be lost.':'Le tournoi est en cours : son horaire et ses pointages seront perdus.',
+'Its schedule and results will be lost.':'Son horaire et ses résultats seront perdus.',
+'The registered team will no longer see it.':'L’équipe inscrite ne le verra plus.',
+'The {0} registered teams will no longer see it.':'Les {0} équipes inscrites ne le verront plus.',
+'It disappears from the public tournaments page.':'Il disparaît de la page publique des tournois.',
+'Refund the teams that paid online first: Sideout does not do it.':'Remboursez d’abord les équipes qui ont payé en ligne : Sideout ne le fait pas.',
+'Tournament deleted':'Tournoi supprimé',
+'Tournament restored':'Tournoi restauré',
+'The tournament could not be deleted. Check your connection and try again.':'Le tournoi n’a pas pu être supprimé. Vérifiez votre connexion et réessayez.',
 'Delete draft':'Supprimer le brouillon',
 'Delete this draft tournament?':'Supprimer ce tournoi brouillon?',
 'Demo data':'Données de démonstration',
@@ -2071,7 +2086,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '18.5', APP_DATE = '2026-12-05';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3559,6 +3574,7 @@ const isOrgUser = () => myOrgs().length > 0;
 
 /* ============ Rendering ============ */
 const ICON = {
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   home:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/>',
   tourney:'<path d="M4 4h4v5h5M4 20h4v-5h5M13 9v6M13 12h4M17 9h3v6h-3z"/>',
   org:'<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.5"/>',
@@ -3900,7 +3916,37 @@ function modal(html){
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
 const close = () => { navAfterClose(); const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
-function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800); }
+function toast(t, undo){ const el = $('#toast'); el.textContent = t;
+  if (undo){ const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = T('Undo'); b.onclick = () => { clearTimeout(toast.t); el.hidden = true; undo(); }; el.append(b); }
+  el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, undo ? DEL_UNDO : 2800); }
+
+/* 18.5 (Muse: no way to delete a test tournament once it was published): any tournament can be deleted, from its home or its configuration.
+   The confirmation says what is lost; the server copy is only deleted after a few seconds, so "Undo" in the message brings it all back. */
+const DEL_UNDO = 7000;
+let delPend = null;
+function delMsg(ev){
+  const real = ev.divs.flatMap(d => d.teams.concat(d.wait || [])).map(team).filter(t => t && !t.test), paid = ev.online && real.some(t => t.paid);
+  const out = [T('Delete «\u00a0{0}\u00a0»?', esc(ev.name))];
+  if (ev.started && !isFinished(ev)) out.push(T('The tournament is under way: its schedule and scores will be lost.'));
+  else if (S.matches.some(m => m.ev === ev.id && played(m))) out.push(T('Its schedule and results will be lost.'));
+  if (real.length) out.push(real.length === 1 ? T('The registered team will no longer see it.') : T('The {0} registered teams will no longer see it.', real.length));
+  else if (ev.listed !== false) out.push(T('It disappears from the public tournaments page.'));
+  if (paid) out.push(T('Refund the teams that paid online first: Sideout does not do it.'));
+  return out.join(' ');
+}
+function rmTournament(id){
+  flushDel(); const ev = evById(id); if (!ev) return;
+  const snap = { ev, at: S.events.indexOf(ev), matches: S.matches.filter(m => m.ev === id), ann: S.ann.filter(x => x.ev === id) };
+  S.events = S.events.filter(e => e !== ev); S.matches = S.matches.filter(m => m.ev !== id); S.ann = S.ann.filter(x => x.ev !== id);
+  delPend = { id, snap, t: setTimeout(flushDel, DEL_UNDO) };
+  ui.orgEv = null; ui.op = 'home'; go('organize'); window.scrollTo(0, 0);
+  toast(T('Tournament deleted'), undoDel);
+}
+function flushDel(){ if (!delPend) return; const p = delPend; delPend = null; clearTimeout(p.t); if (LIVE) cloudDelete(p.id); }
+function undoDel(){ if (!delPend) return; const { snap } = delPend; clearTimeout(delPend.t); delPend = null;
+  if (!evById(snap.ev.id)){ S.events.splice(Math.min(snap.at, S.events.length), 0, snap.ev); S.matches = S.matches.concat(snap.matches); S.ann = S.ann.concat(snap.ann); }
+  ui.orgEv = snap.ev.id; ui.op = 'home'; go('organize'); toast(T('Tournament restored')); }
+addEventListener('pagehide', flushDel);
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
 function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; ui.askS = S; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
 
@@ -4324,7 +4370,7 @@ function manageHome(ev){
       ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length) + (() => { const n = S.matches.filter(m => m.ev === ev.id && m.live && !played(m)).length; return n ? ' · ' + T('{0} live', n) : ''; })(), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span><button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
-  h += `<div class="row"><button class="btn" data-act="dupEv">${T('Duplicate this tournament')}</button><button class="btn" data-act="saveTpl">${T('Save as a template')}</button></div>`;
+  h += `<div class="row"><button class="btn" data-act="dupEv">${T('Duplicate this tournament')}</button><button class="btn" data-act="saveTpl">${T('Save as a template')}</button><button class="btn ghost danger rm-ev" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button></div>`;
   return h;
 }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
@@ -4344,7 +4390,7 @@ function pInfo(ev){
    </section>
    ${schedSettings(ev)}
    <div class="stack" style="gap:6px"><span class="sh">${T('How teams see it')}</span><div class="tlist">${tRow(ev, false)}</div></div>
-   ${stage(ev) === 0 ? `<button class="btn danger ghost" data-act="rmEv">${T('Delete draft')}</button>` : ''}`;
+   <button class="btn danger ghost" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button>`;
 }
 function pDivs(ev){
   return pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.')) + ev.divs.map(d => `<section class="card stack">
@@ -5102,6 +5148,7 @@ async function cloudPull(){
 function mergeRow(r){
   const C = cloud(), local = C.ver[r.id];
   if (local && local >= r.version) return;
+  if (delPend && delPend.id === r.id) return;   /* deleted here, undo still possible: the server copy must not bring it back */
   let d = r.data || {}; if (!d.ev) return;
   /* changes made here and not sent yet (or on their way) are kept: rebase them on top of the newer server version */
   const mine = S.events.find(x => x.id === r.id), pend = mine && isAdmin(mine.org) && C.hash[r.id] ? canon(packEvent(mine)) : null, rebase = pend && pend !== C.hash[r.id];
@@ -5157,7 +5204,10 @@ async function cloudPush(){
   }
   save0();
 }
-async function cloudDelete(id){ if (!LIVE || !sbc) return; await sbc.from('events').delete().eq('id', id); dropEvent(id); }
+async function cloudDelete(id){ if (!LIVE || !sbc) return;
+  const { error } = await sbc.from('events').delete().eq('id', id);
+  if (error){ console.warn('delete', error); toast(T('The tournament could not be deleted. Check your connection and try again.')); await cloudPull(); applyRemote(); return; }
+  dropEvent(id); }
 
 /* ---- real-data sign-in (email + 6-digit code) ---- */
 async function liveSend(email){
@@ -5685,7 +5735,7 @@ function onClick(e){
       ['id','name','teams','wait','invites','pools','poolCount','poolSize'].forEach(k => { base[k] = undefined; });
       ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); render(); break; }
     case 'rmDiv': { const ev = OEV(); ev.divs = ev.divs.filter(d => d.id !== a.dataset.d); render(); break; }
-    case 'rmEv': ask(T('Delete this draft tournament?'), T('Delete draft'), () => { const gone = ui.orgEv; S.matches = S.matches.filter(x => x.ev !== gone); S.events = S.events.filter(e2 => e2.id !== gone); ui.orgEv = null; if (LIVE) cloudDelete(gone); toast(T('Draft deleted')); render(); }, true); break;
+    case 'rmEv': { const ev = evById(a.dataset.v || ui.orgEv); if (ev) ask(delMsg(ev), T('Delete the tournament'), () => rmTournament(ev.id), true); break; }
     case 'openReg': { const ev = OEV();
       if (!ev.venue.trim() || !ev.divs.length){ ui.op = ev.divs.length ? 'info' : 'divs'; render(); window.scrollTo(0, 0); if (!ev.divs.length) {} else setTimeout(() => { const el = $('#ef-venue'); if (el){ el.classList.add('need'); el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); } }, 0); toast(!ev.divs.length ? T('Add a division first') : T('Add a venue first')); break; }
       ev.listed = true; ev.regOpen = true; if (ev.regEnd < Date.now()) ev.regEnd = ev.start - DAY; toast(T('Published. Registration is open.')); render(); break; }
