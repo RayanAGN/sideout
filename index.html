@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.9">
+<meta name="sideout-version" content="18.10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -261,13 +261,11 @@ main{padding-block:16px 48px;gap:16px}
 .toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:2px;border-radius:4px}
 .rm-ev{margin-left:auto}
 .sh{font-size:13px;font-family:var(--body);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.pastbar{padding:0;gap:0}.pastbar .pb-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:9px 8px 7px 14px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer}.pastbar .pb-main .tg{margin-left:4px}
-.minesw{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border:0;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;cursor:pointer}
-.minesw .sw{flex:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s}.minesw .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
-.minesw[aria-checked="true"]{color:var(--ink)}.minesw[aria-checked="true"] .sw{background:var(--good)}.minesw[aria-checked="true"] .sw::after{transform:translateX(16px)}
-.minesw:focus-visible,.pastbar .pb-main:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tlist>.tdiv.tog.pastbar{padding:0 12px 0 0;gap:8px}.tlist>.tdiv.tog.pastbar:hover{background:var(--surface)}
+.pastbar .pb-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:12px 4px 12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.pastbar .pb-main:hover{color:var(--ink)}.pastbar .pb-main .chev{opacity:.7}
+.fchip.minechip{height:30px;font-size:13px;padding:0 12px;gap:5px}.fchip.minechip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pastbar .pb-main:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .tnone{padding:14px;color:var(--muted);font-size:13.5px;text-align:center;border-top:1px solid var(--line)}
-@media (prefers-reduced-motion:reduce){.minesw .sw,.minesw .sw::after{transition:none}}
 .mh{font-family:var(--display);font-weight:700;font-size:16px;text-transform:capitalize;padding:6px 2px 0;color:var(--ink)}
 .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -2096,7 +2094,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.9', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.10', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -5623,13 +5621,13 @@ function pastMine(){ const today = midnight(Date.now()); return S.events.filter(
 function pastBlock(past, on, act, rowFn){ if (!past.length) return '';
   return `<button class="tdiv tog ${on ? 'on' : ''}" data-act="${act}" data-v="${on ? 0 : 1}" aria-expanded="${on}">${HIST_ICON}${on ? T('Past') : T('Show past tournaments')}<span class="num">${past.length}</span><span class="tg">${on ? T('Hide') : ''}</span></button>${on ? past.map(rowFn).join('') : ''}`; }
 /* « Show past tournaments »: the whole bar opens every past tournament, in place, oldest first. Once open, an on/off switch
-   (off by default) sits at the right of the bar and keeps only the tournaments the player played in. */
+   chip (off by default, same look as the filter chips) sits at the right of the bar and keeps only the tournaments the player played in. */
 const playedIn = e => e.divs.some(d => d.teams.some(onTeam));
 function pastAll(){ const today = midnight(Date.now()); return S.events.filter(e => lastDay(e) < today && (e.listed !== false || playedIn(e))).sort((a, b) => a.start - b.start); }
 function myTourSection(upcoming, emptyHtml){ const all = pastAll(), on = !!ui.showPast && all.length > 0, mineOnly = on && !!ui.pastMine && !isGuest();
   const past = mineOnly ? all.filter(playedIn) : all;
   const bar = !all.length ? '' : !on ? `<button class="tdiv tog" data-act="showPast" data-v="1" aria-expanded="false">${HIST_ICON}${T('Show past tournaments')}</button>`
-    : `<div class="tdiv tog on pastbar"><button class="pb-main" data-act="showPast" data-v="0" aria-expanded="true">${HIST_ICON}${T('Past')}<span class="num">${past.length}</span><span class="tg">${T('Hide')}</span></button>${isGuest() ? '' : `<button class="minesw" role="switch" aria-checked="${mineOnly}" data-act="pastMine">${T('My tournaments')}<span class="sw" aria-hidden="true"></span></button>`}</div>${past.length ? past.map(e => tRow(e, playedIn(e))).join('') : `<div class="tnone">${T('You have not played a past tournament yet.')}</div>`}`;
+    : `<div class="tdiv tog pastbar"><button class="pb-main" data-act="showPast" data-v="0" aria-expanded="true" aria-label="${T('Hide')}">${HIST_ICON}${T('Past')}<span class="num">${past.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>${isGuest() ? '' : `<button class="fchip minechip ${mineOnly ? 'on' : ''}" aria-pressed="${mineOnly}" data-act="pastMine">${mineOnly ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}${T('My tournaments')}</button>`}</div>${past.length ? past.map(e => tRow(e, playedIn(e))).join('') : `<div class="tnone">${T('You have not played a past tournament yet.')}</div>`}`;
   const up = upcoming.length ? `${on ? `<div class="tdiv up">${T('Upcoming')}</div>` : ''}${upcoming.map(e => tRow(e, true)).join('')}` : '';
   const empty = upcoming.length ? '' : (emptyHtml || (all.length ? '' : `<div class="card empty">${T('No upcoming tournament yet.')}</div>`));
   return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${bar || up ? `<div class="tlist">${bar}${up}</div>` : ''}${empty}</section>`; }
