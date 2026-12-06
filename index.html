@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.13">
+<meta name="sideout-version" content="18.14">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -916,6 +916,7 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
 }
 .row.between:has(>h2){flex-wrap:nowrap;align-items:flex-start}
 .row.between>h2{flex:1;min-width:0}
+input[type=text],input[type=email],input[type=number],input[type=search],input[type=datetime-local],input[type=date],input[type=time],select{min-height:44px}
 </style>
 </head>
 <body>
@@ -2338,7 +2339,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.13', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.14', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3827,6 +3828,9 @@ function normDiv(d){
   return d;
 }
 /* Division title built from its choices (it is rebuilt when a choice changes; the organizer can still edit it). */
+/* A player's family name for a team name. An account with a single name (« Rayan ») or a guest typed as one line has no
+   separate last name: use the last word of the full name, then the first name, so the team name is never empty. */
+const surOf = p => { const u = S.users[p]; return u ? String(u.last || (u.name || '').trim().split(/\s+/).pop() || u.first || '').trim() : ''; };
 const autoName = d => [T(d.gender), d.type, T(d.level)].filter(Boolean).join(' ');
 const newDiv = (ev, o) => normDiv(Object.assign({ id: ev.id + 'd' + uid(), name: T('Division {0}', ev.divs.length + 1), level:'Intermediate', gender:'Coed', type:'6x6', fmt:'b3-25-15', max:16, price:0, min:1 }, o || {}));
 function dayCfg(ev, d){ return (ev.dayCfg || [])[d] || (ev.dayCfg || [])[ev.dayCfg.length - 1] || { start:'09:00', end:'18:00', courts:4 }; }
@@ -5672,7 +5676,7 @@ function registerModal(evId, editT){
    <div class="field"><label>${T('Players · {0} of {1} min', R.players.length, div.min)}</label><div class="row" style="gap:6px">${R.players.map(p => `<span class="chip acc">${esc(S.users[p].name)}${S.users[p].invite ? ' · ' + T('guest') : ''}${p !== S.me || admin ? ` <button data-act="rmP" data-v="${p}" style="border:0;background:none;cursor:pointer;color:inherit" aria-label="${T('Remove')}">×</button>` : ''}</span>`).join('')}</div></div>
    ${favs.filter(f => !R.players.includes(f.id)).length ? `<div class="field"><label>${T('Favorite players')}</label><div class="row" style="gap:6px">${favs.filter(f => !R.players.includes(f.id)).map(f => `<button class="btn sm" data-act="addFav" data-v="${f.id}">★ ${esc(f.name)}</button>`).join('')}</div></div>` : ''}
    <div class="field"><label for="rg-q">${T('Add a player')}</label><input type="search" id="rg-q" autocomplete="off" placeholder="${T('Name or email')}"><div class="pres" id="rg-res"></div><span class="hint">${T('Search a player by name, add an email, or create a guest without an email.')}</span></div>
-   ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(p => S.users[p]?.last).filter(Boolean).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
+   ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(surOf).filter(Boolean).slice(0, 3).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
    <div id="regErr" class="banner bad" hidden></div>
    <button class="btn primary" data-act="submitReg">${editT ? T('Save') : full ? T('Join the waiting list') : !div.price ? T('Register') : ev.online ? T('Register · pay {0} $ by PayPal', div.price) : payMode(ev) === 'etransfer' ? T('Register · {0} $ by e-transfer', div.price) : T('Register · {0} $ to the organizer', div.price)}</button>`);
 }
@@ -7227,8 +7231,8 @@ function onClick(e){
       const parts = q.split(' '), first = cap(parts[0]), last = parts.slice(1).map(cap).join(' '), id = 'u' + uid();
       S.users[id] = { id, first, last, name: (first + ' ' + last).trim(), email: '', gender: '', level: 'Intermediate', invite: true, by: S.me };
       ui.reg.players.push(id); registerModal(ui.reg.ev, ui.reg.edit); toast(T('{0} added as a guest.', S.users[id].name)); break; }
-    case 'surnames': { const ls = ui.reg.players.map(p => S.users[p].last).filter(Boolean); ui.reg.name = ls.length ? ls.join(' / ') : ''; registerModal(ui.reg.ev, ui.reg.edit); break; }
-    case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = ev.teamNames === 'surnames' ? R.players.map(p => S.users[p]?.last).filter(Boolean).slice(0, 3).join(' / ') : $('#rg-name').value.trim();
+    case 'surnames': { const ls = ui.reg.players.map(surOf).filter(Boolean); ui.reg.name = ls.join(' / '); registerModal(ui.reg.ev, ui.reg.edit); break; }
+    case 'submitReg': { const R = ui.reg, ev = evById(R.ev), div = ev.divs.find(d => d.id === R.div), admin = isAdmin(ev.org); R.name = ev.teamNames === 'surnames' ? R.players.map(surOf).filter(Boolean).slice(0, 3).join(' / ') : $('#rg-name').value.trim();
       const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
       const taken = ev.divs.flatMap(x => x.teams.concat(x.wait)).some(x => x !== R.edit && [tName(x), team(x)?.name, String(tName(x)).split(' · ').pop()].some(n => norm(n) === norm(R.name)));   /* also generated names like « Mixte 01 · Hiboux » */
       const err = !R.name ? T('Give your team a name, or tap “Use names”.') : taken ? T('“{0}” is already taken in this tournament. Pick another name.', R.name) : (R.players.length < div.min && !admin) ? T('{0} needs at least {1} players. Add {2} more by email.', div.name, div.min, div.min - R.players.length) : null;
