@@ -259,6 +259,7 @@ main{padding-block:16px 48px;gap:16px}
 .toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:2px;border-radius:4px}
 .rm-ev{margin-left:auto}
 .sh{font-size:13px;font-family:var(--body);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.shrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.whenseg{flex:none}.whenseg button{padding:5px 12px;font-size:13px}
 .mh{font-family:var(--display);font-weight:700;font-size:16px;text-transform:capitalize;padding:6px 2px 0;color:var(--ink)}
 .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -2010,6 +2011,14 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Past tournaments": "Tournois passés",
+  "Tournaments": "Tournois",
+  "Last 30 days": "30 derniers jours",
+  "Last 3 months": "3 derniers mois",
+  "Last 6 months": "6 derniers mois",
+  "No past tournament yet.": "Aucun tournoi passé pour l’instant.",
+  "You have not played a past tournament yet.": "Tu n’as encore joué aucun tournoi passé.",
+  "See all past tournaments": "Voir tous les tournois passés",
   "Past": "Passés",
   "Schedule of {0}: its matches and its referee duties.": "Horaire de {0} : ses matchs et ses arbitrages.",
   "Tap a team to see only its schedule.": "Touche une équipe pour voir seulement son horaire.",
@@ -2086,7 +2095,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.5', APP_DATE = '2026-12-05';
+const APP_VERSION = '18.6', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3569,7 +3578,7 @@ window.addEventListener('storage', e => {
     if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
     S = n; LANG = S.lang || 'fr'; applyingRemote = true; try { const box = $('#modal'); if (!box.innerHTML) render(); else { const kids = [...box.childNodes]; render(); box.replaceChildren(...kids); } }   /* keep the open form itself (typed values, focus), not a copy of its HTML */ finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
 });
-const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
+const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false, when:'up', mineOnly:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
 const isOrgUser = () => myOrgs().length > 0;
 
 /* ============ Rendering ============ */
@@ -4124,39 +4133,47 @@ function vHome(){
       </div>
       <div class="oc-act"><button class="btn" data-act="orgList">${T('Manage')} ›</button><button class="btn primary" data-act="newEv">+ ${T('Create')}</button></div></section>`; }
   // all upcoming tournaments
-  const pub = publicEvents().filter(e => !mine.includes(e));
+  /* Upcoming (default) or past: the past view shows every past tournament, most recent first; « My tournaments » narrows it to the player's own. */
+  const isPast = D.when === 'past', canMine = !isGuest();
+  const playedIn = e => e.divs.some(d => d.teams.some(onTeam));
+  const pub = isPast ? S.events.filter(e => lastDay(e) < today && (e.listed !== false || playedIn(e))).sort((a, b) => b.start - a.start) : publicEvents().filter(e => !mine.includes(e));
   const list = pub.filter(e => {
+    if (isPast && D.mineOnly && canMine && !playedIn(e)) return false;
     if (S.loc && (S.radius ?? 250) > 0){ const k = evKm(e); if (k != null && k > (S.radius ?? 250)) return false; }
     if (D.org && e.org !== D.org) return false;
-    if (D.days !== 'any' && e.date > today + Number(D.days) * DAY) return false;
+    if (D.days !== 'any' && (isPast ? e.date < today - Number(D.days) * DAY : e.date > today + Number(D.days) * DAY)) return false;
     if (D.q && !(e.name + ' ' + e.city + ' ' + e.venue + ' ' + orgName(e.org)).toLowerCase().includes(D.q.toLowerCase())) return false;
     if (D.level && !e.divs.some(d => d.level === D.level)) return false;
     if (D.type && !e.divs.some(d => d.type === D.type)) return false;
     if (D.gender && !e.divs.some(d => d.gender === D.gender)) return false;
-    if (D.spots && !(e.regOpen && spotsLeft(e) > 0)) return false;
+    if (!isPast && D.spots && !(e.regOpen && spotsLeft(e) > 0)) return false;
     return true; });
   const cities = [...new Set(publicEvents().map(e => e.city))].sort((a, b) => a.localeCompare(b));
   const chip = (key, label, opts) => `<label class="fchip ${D[key] && D[key] !== 'any' ? 'on' : ''}"><select data-disc="${key}" aria-label="${label}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(D[key]) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const distOn = !!(S.loc && (S.radius ?? 250) > 0);
-  const filtered = distOn || D.org || D.days !== 'any' || D.level || D.type || D.gender || D.spots || D.q;
-  h += `<section class="stack" style="gap:8px"><h2 class="sh">${T('Upcoming tournaments')}</h2>
+  const filtered = distOn || D.org || D.days !== 'any' || D.level || D.type || D.gender || (!isPast && D.spots) || (isPast && D.mineOnly && canMine) || D.q;
+  h += `<section class="stack" id="disc" style="gap:8px;scroll-margin-top:72px"><div class="shrow"><h2 class="sh">${isPast ? T('Past tournaments') : T('Upcoming tournaments')}</h2>
+   <div class="seg whenseg" role="group" aria-label="${T('Tournaments')}"><button data-act="discWhen" data-v="up" aria-pressed="${!isPast}">${T('Upcoming')}</button><button data-act="discWhen" data-v="past" aria-pressed="${isPast}">${T('Past')}</button></div></div>
    <div class="fchips">
+    ${isPast && canMine ? `<button class="fchip minechip ${D.mineOnly ? 'on' : ''}" data-act="mineOnly" aria-pressed="${!!D.mineOnly}">${D.mineOnly ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : ''}${T('My tournaments')}</button>` : ''}
     ${filtered ? `<button class="fchip reset" data-act="clearDisc" aria-label="${T('Clear filters')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${T('Reset')}</button>` : ''}
     <button class="fchip qchip ${ui.qOpen || D.q ? 'on' : ''}" data-act="qOpen" aria-label="${T('Search')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     <button class="fchip ${D.org ? 'on' : ''}" data-act="orgPick">${D.org ? esc(orgName(D.org)) : T('Organizer')} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="fchip ${S.loc && (S.radius ?? 250) > 0 ? 'on' : ''}" data-act="distance">${S.loc ? ((S.radius ?? 250) > 0 ? T('≤ {0} km', S.radius ?? 250) : T('Any distance')) : T('Distance')}</button>
-    ${chip('days', T('Date'), [['any', T('Date')], ['30', T('Next 30 days')], ['90', T('Next 3 months')], ['180', T('Next 6 months')]])}
+    ${chip('days', T('Date'), isPast ? [['any', T('Date')], ['30', T('Last 30 days')], ['90', T('Last 3 months')], ['180', T('Last 6 months')]] : [['any', T('Date')], ['30', T('Next 30 days')], ['90', T('Next 3 months')], ['180', T('Next 6 months')]])}
     ${chip('level', T('Level'), [['', T('Level')], ...LEVELS.map(l => [l, T(l)])])}
     ${chip('type', T('Format'), [['', T('Format')], ...TYPES.map(l => [l, l])])}
     ${chip('gender', T('Category'), [['', T('Category')], ...GENDERS.map(g => [g, T(g)])])}
-    <button class="fchip ${D.spots ? 'on' : ''}" data-act="spots">${T('Spots left')}</button>
+    ${isPast ? '' : `<button class="fchip ${D.spots ? 'on' : ''}" data-act="spots">${T('Spots left')}</button>`}
    </div>`;
   if (ui.qOpen || D.q) h += `<div class="search insec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="d-q" data-disc="q" value="${esc(D.q)}" placeholder="${T('Search a tournament, a city…')}" aria-label="${T('Search')}" enterkeyhint="search"><button class="qx" data-act="qClose" aria-label="${T('Close')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   h += `<div id="hres" style="display:contents">`;
-  if (!list.length) h += `<div class="card empty">${T('No tournaments match.')}<br><button class="btn" style="margin-top:10px" data-act="clearDisc">${T('Clear filters')}</button></div>`;
+  if (!list.length) h += isPast && !pub.length ? `<div class="card empty">${T('No past tournament yet.')}</div>`
+    : isPast && D.mineOnly && canMine && !pub.some(playedIn) ? `<div class="card empty">${T('You have not played a past tournament yet.')}<br><button class="btn" style="margin-top:10px" data-act="mineOnly">${T('See all past tournaments')}</button></div>`
+    : `<div class="card empty">${T('No tournaments match.')}<br><button class="btn" style="margin-top:10px" data-act="clearDisc">${T('Clear filters')}</button></div>`;
   else { let lm = null, rows = ''; list.forEach(e => { const k = new Date(e.start).getFullYear() * 12 + new Date(e.start).getMonth();
       if (k !== lm){ if (rows) h += `<div class="tlist">${rows}</div>`; rows = ''; lm = k; const d = new Date(e.start); h += `<div class="mh">${MOF[LANG][d.getMonth()]} ${d.getFullYear()}</div>`; }
-      rows += tRow(e, false, true); }); h += `<div class="tlist">${rows}</div>`;
+      rows += tRow(e, isPast && playedIn(e), true); }); h += `<div class="tlist">${rows}</div>`;
     if (filtered) h += `<button class="btn ghost sm" style="align-self:center" data-act="clearDisc">${T('Clear filters')}</button>`; }
   if (!orgOn()) h += `<button class="btn ghost sm orgstart" data-act="orgStart">${T('You organize tournaments? Create one')} ›</button>`;
   return h + `</div></section>`;
@@ -4293,10 +4310,13 @@ function pastMine(){ const today = midnight(Date.now()); return S.events.filter(
 /* Past tournaments are hidden by default. The toggle row sits where they appear: on top, oldest first. */
 function pastBlock(past, on, act, rowFn){ if (!past.length) return '';
   return `<button class="tdiv tog ${on ? 'on' : ''}" data-act="${act}" data-v="${on ? 0 : 1}" aria-expanded="${on}">${HIST_ICON}${on ? T('Past') : T('Show past tournaments')}<span class="num">${past.length}</span><span class="tg">${on ? T('Hide') : ''}</span></button>${on ? past.map(rowFn).join('') : ''}`; }
-function myTourSection(upcoming, emptyHtml){ const past = pastMine().slice().reverse(), on = !!ui.showPast && past.length > 0;
-  const up = upcoming.length ? `${on ? `<div class="tdiv up">${T('Upcoming')}</div>` : ''}${upcoming.map(e => tRow(e, true)).join('')}` : '';
+/* The « past » button no longer expands only the player's own tournaments: it opens the past view of the tournament list
+   (all past tournaments), where a « My tournaments » switch narrows it to the player's own. */
+function myTourSection(upcoming, emptyHtml){ const past = pastMine();
+  const up = upcoming.length ? upcoming.map(e => tRow(e, true)).join('') : '';
+  const btn = past.length ? `<button class="tdiv tog" data-act="goPast">${HIST_ICON}${T('Show past tournaments')}<span class="tg">›</span></button>` : '';
   const empty = upcoming.length ? '' : (emptyHtml || (past.length ? '' : `<div class="card empty">${T('No upcoming tournament yet.')}</div>`));
-  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${past.length || up ? `<div class="tlist">${pastBlock(past, on, 'showPast', e => tRow(e, true))}${up}</div>` : ''}${empty}</section>`; }
+  return `<section class="stack" style="gap:8px"><h2 class="sh">${T('My tournaments')}</h2>${btn || up ? `<div class="tlist">${btn}${up}</div>` : ''}${empty}</section>`; }
 const HIST_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
 
 /* ============ Organizer: create in one short form, then manage in 3 phases ============
@@ -5627,6 +5647,9 @@ function onClick(e){
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
     case 'showPastOrg': ui.showPastOrg = a.dataset.v === '1'; render(); break;
     case 'showPast': ui.showPast = a.dataset.v === '1'; render(); break;
+    case 'goPast': ui.disc.when = 'past'; ui.disc.mineOnly = false; if (ui.route !== 'home') go('home'); else render(); setTimeout(() => $('#disc')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 30); break;
+    case 'discWhen': ui.disc.when = a.dataset.v === 'past' ? 'past' : 'up'; if (ui.disc.when === 'up') ui.disc.mineOnly = false; render(); break;
+    case 'mineOnly': ui.disc.mineOnly = !ui.disc.mineOnly; render(); break;
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
@@ -5662,7 +5685,7 @@ function onClick(e){
     case 'myLoc': myLoc(); break;
     case 'qOpen': ui.qOpen = true; render(); setTimeout(() => $('#d-q')?.focus(), 30); break;
     case 'qClose': ui.qOpen = false; ui.disc.q = ''; render(); break;
-    case 'clearDisc': ui.qOpen = false; if (S.loc) S.radius = 0; Object.assign(ui.disc, { org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
+    case 'clearDisc': ui.qOpen = false; if (S.loc) S.radius = 0; Object.assign(ui.disc, { org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false, mineOnly:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
     case 'toggleReg': { const ev = OEV(); ev.regOpen = !ev.regOpen; if (!ev.regOpen) ev.regEnd = Math.min(ev.regEnd, Date.now()); else { ev.regEnd = Math.max(ev.regEnd, Date.now() + 7 * DAY); ev.divs.forEach(d => inviteNext(ev, d)); } render(); break; }
     case 'start': { const ev = OEV(), n = ev.divs.reduce((s, d) => s + d.teams.length, 0);
