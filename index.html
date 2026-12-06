@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.15">
+<meta name="sideout-version" content="18.16">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -917,6 +917,18 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
 .row.between:has(>h2){flex-wrap:nowrap;align-items:flex-start}
 .row.between>h2{flex:1;min-width:0}
 input[type=text],input[type=email],input[type=number],input[type=search],input[type=datetime-local],input[type=date],input[type=time],select{min-height:44px}
+
+/* Pauses: a striped band across every court, in the grid and in the list */
+.pzlist{display:flex;flex-direction:column;gap:8px}
+.pzrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pzrow b{font-size:14px;font-weight:600;min-width:52px}
+.pzrow input[type=time]{width:auto;flex:none}
+.pzrow input[type=text]{flex:1;min-width:130px}
+.gpause,.pzband{display:flex;align-items:center;justify-content:center;min-height:28px;margin:3px;border-radius:10px;border:1px dashed var(--line);background:repeating-linear-gradient(135deg,var(--soft),var(--soft) 8px,transparent 8px,transparent 16px);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.pzband{margin:10px 0 2px;padding:4px 8px}
+.gpause{justify-content:flex-start}
+.gpause span{position:sticky;left:calc(var(--gtw, 58px) + 6px);padding:0 12px;white-space:nowrap}
+.gscroll.fit .gpause span{left:50px}
 </style>
 </head>
 <body>
@@ -2199,6 +2211,11 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Pause": "Pause",
+  "Add a pause": "Ajouter une pause",
+  "Name (optional)": "Nom (optionnel)",
+  "Lunch, a ceremony: no match on any court during a pause.": "Dîner, cérémonie : aucun match sur aucun terrain pendant une pause.",
+  "Pause from {0} to {1}: no match can be played then.": "Pause de {0} à {1} : aucun match ne peut être joué à ce moment.",
   "Require a minimum number of players to register": "Exiger un nombre minimum de joueurs à l’inscription",
   "Off: a team can register with a single player and add the others later.": "Désactivé : une équipe peut s’inscrire avec un seul joueur et ajouter les autres plus tard.",
   "Players · {0}": "Joueurs · {0}",
@@ -2342,7 +2359,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.15', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.16', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3600,6 +3617,11 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Pause": "Pausa",
+  "Add a pause": "Agregar una pausa",
+  "Name (optional)": "Nombre (opcional)",
+  "Lunch, a ceremony: no match on any court during a pause.": "Almuerzo, ceremonia: ningún partido en ninguna cancha durante una pausa.",
+  "Pause from {0} to {1}: no match can be played then.": "Pausa de {0} a {1}: no se puede jugar ningún partido en ese momento.",
   "Require a minimum number of players to register": "Exigir un mínimo de jugadores para inscribirse",
   "Off: a team can register with a single player and add the others later.": "Desactivado: un equipo puede inscribirse con un solo jugador y agregar a los demás después.",
   "Players · {0}": "Jugadores · {0}",
@@ -4271,12 +4293,20 @@ function courtOpen(ev, t, courtName){ let d = dayIndex(ev, t); if (d < 0) return
 function fitDayToCourts(c){ if (!c.byCourt) return; c.byCourt.length = Math.max(1, c.courts);
   for (let i = 0; i < c.byCourt.length; i++) c.byCourt[i] = c.byCourt[i] || { start: c.start, end: c.end };
   c.start = c.byCourt.map(w => w.start).sort()[0]; c.end = c.byCourt.map(w => w.end).sort().slice(-1)[0]; }
+/* Pauses: times of a day when no match is played on any court (lunch, a ceremony). Kept per day in dayCfg as
+   { start:'12:00', end:'13:00', label }. The slot list skips them and play resumes exactly when the pause ends. */
+function pausesOn(ev, d){ const c = (ev.dayCfg || [])[d], day = dayTs(ev, d);
+  return ((c && c.pauses) || []).filter(p => p && p.start < p.end).map(p => ({ s: at(day, p.start), e: at(day, p.end), label: p.label || '' })).sort((a, b) => a.s - b.s); }
+/* The pause that a match of `len` ms starting at t would run into, if any. */
+function pauseHit(ev, t, len){ const d = dayIndex(ev, t); if (d < 0 || d >= ev.days) return null; return pausesOn(ev, d).find(p => t < p.e && t + len > p.s) || null; }
+const pauseText = p => `${p.label || T('Pause')} · ${fTime(p.s)} – ${fTime(p.e)}`;
 function slotsOf(ev){
   const out = [], len = (ev.slot || 30) * MIN;
   for (let d = 0; d < ev.days; d++){ const c = dayCfg(ev, d), day = dayTs(ev, d), n = Math.max(1, c.courts), all = Array.from({length: n}, (_, i) => i);
     const W = all.map(i => { const w = courtWin(ev, d, i); return [at(day, w.start), at(day, w.end)]; });
-    let t = Math.min(...W.map(w => w[0])); const end = Math.max(...W.map(w => w[1]));
-    while (t + len <= end){ const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
+    let t = Math.min(...W.map(w => w[0])); const end = Math.max(...W.map(w => w[1])), PZ = pausesOn(ev, d);
+    while (t + len <= end){ const pz = PZ.find(p => t < p.e && t + len > p.s); if (pz){ t = pz.e; continue; }
+      const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
       if (av.length) out.push({ day: d, t, courts: av.length, avail: av, over: false }); t += len; } }
   const d = ev.days - 1, c = dayCfg(ev, d); let t = out.length ? out[out.length - 1].t + len : at(dayTs(ev, d), c.start);
   // after hours (schedule does not fit): only the courts that stay open the latest keep going, never a court that already closed
@@ -5043,6 +5073,7 @@ function placeBracket(ev, div, queue, C, R){
       if (t + len > we){ if (!last){ t = dayOpen(d + 1); continue; }
         /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that already closed */
         const ends = cfg.byCourt ? cfg.byCourt.slice(0, cfg.courts).map(x => x.end).sort() : [cfg.end]; if (w.end !== ends[ends.length - 1]) return Infinity; }
+      const pz = pauseHit(ev, t, len); if (pz){ t = pz.e; continue; }
       return t; } return t; };
   const pend = queue.slice(), lastClose = dayClose(ev.days - 1);
   while (pend.length){
@@ -5295,7 +5326,7 @@ function schedHtml(ev, editable, divId, only){
   let h = '', ld = null, lt = null;
   ms.forEach(m => { const dd = midnight(m.start);
     if (dd !== ld){ if (lt !== null) h += `</div>`; ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }
-    if (m.start !== lt){ if (lt !== null) h += `</div>`; lt = m.start; const r = role(m); h += `<div class="sloth num">${fTime(m.start)}${r === 'ref' ? ` · <span class="chip warn">${T('Refereeing')}</span>` : ''}</div><div class="mcards">`; }
+    if (m.start !== lt){ if (lt !== null){ h += `</div>`; const pz = pausesOn(ev, dayIndex(ev, m.start)).filter(p => p.s >= lt && p.e <= m.start); pz.forEach(p => { h += `<div class="pzband">${esc(pauseText(p))}</div>`; }); } lt = m.start; const r = role(m); h += `<div class="sloth num">${fTime(m.start)}${r === 'ref' ? ` · <span class="chip warn">${T('Refereeing')}</span>` : ''}</div><div class="mcards">`; }
     h += editable ? mCardEd(m) : mCard(m); });
   if (lt !== null) h += `</div>`;
   if (maybeAt) h += `<div class="banner"><span class="grow">${T('Playoffs: from {0} if it qualifies. Its matches appear here once the pools are over.', fDay(maybeAt) + ' ' + fTime(maybeAt))}</span></div>`;
@@ -5702,6 +5733,7 @@ function moveIssues(m, t, c){ const ev = evById(m.ev), out = [];
   if (clash) out.push(T('{0} already has {1} vs {2} at {3}.', esc(cName(c)), esc(clash.home ? tName(clash.home) : slotLabel(clash.hs)), esc(clash.away ? tName(clash.away) : slotLabel(clash.as)), fTime(clash.start)));
   if (t && t !== m.start) out.push(...newIssues(ev, [[m, t, c]]).map(esc));
   [m.home, m.away].forEach(x => { if (x && t && tooEarly(x, t)) out.push(esc(T('{0} asked not to play before {1}.', tName(x), team(x).notBefore.replace(':', ' h ')))); });
+  { const pz = t && pauseHit(ev, t, mLen(m)); if (pz) out.push(esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pz.s), fTime(pz.e)))); }
   if (!courtOpen(ev, t, c)) out.push(T('{0} is closed at {1}.', esc(cName(c)), fTime(t)));
   if (busy) out.push(T('A team is already playing or refereeing at {0}.', fTime(busy.start)));
   if (m.stage === 'pool'){ const first = S.matches.filter(x => x.ev === m.ev && x.div === m.div && x.stage !== 'pool').reduce((a, x) => Math.min(a, x.start), Infinity);
@@ -6238,7 +6270,9 @@ function schedSettings(ev){ const R = ev.rules;
       <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>`}
       <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="day:${i}:courts" value="${c.courts}" aria-label="${T('Courts')}"><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>
       ${tog('byCourtTog', !!c.byCourt, T('Different hours for each court'), c.byCourt ? T('Each court is only used during its own hours.') : T('Advanced. For gyms where courts open or close at different times.'), `data-day="${i}"`)}
-      ${c.byCourt ? `<div class="cwlist">${c.byCourt.map((w, k) => `<div class="cwrow"><b>${esc(cName('Court ' + (k + 1)))}</b><input type="time" id="cw-${i}-${k}-s" data-cwf="${i}:${k}:start" value="${w.start}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="cw-${i}-${k}-e" data-cwf="${i}:${k}:end" value="${w.end}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('End')}"></div>`).join('')}</div>` : ''}`).join('')}
+      ${c.byCourt ? `<div class="cwlist">${c.byCourt.map((w, k) => `<div class="cwrow"><b>${esc(cName('Court ' + (k + 1)))}</b><input type="time" id="cw-${i}-${k}-s" data-cwf="${i}:${k}:start" value="${w.start}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="cw-${i}-${k}-e" data-cwf="${i}:${k}:end" value="${w.end}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('End')}"></div>`).join('')}</div>` : ''}
+      <div class="pzlist">${(c.pauses || []).map((p, k) => `<div class="pzrow"><b>${T('Pause')}</b><input type="time" id="pz-${i}-${k}-s" data-pzf="${i}:${k}:start" value="${p.start}" aria-label="${T('Pause')} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="pz-${i}-${k}-e" data-pzf="${i}:${k}:end" value="${p.end}" aria-label="${T('Pause')} · ${T('End')}"><input type="text" id="pz-${i}-${k}-l" data-pzf="${i}:${k}:label" value="${esc(p.label || '')}" maxlength="30" placeholder="${T('Name (optional)')}" aria-label="${T('Name (optional)')}"><button class="btn ghost sm danger" data-act="pzDel" data-day="${i}" data-k="${k}">${T('Remove')}</button></div>`).join('')}
+      <div class="row" style="gap:10px"><button class="btn sm" data-act="pzAdd" data-day="${i}">+ ${T('Add a pause')}</button>${(c.pauses || []).length ? '' : `<span class="hint">${T('Lunch, a ceremony: no match on any court during a pause.')}</span>`}</div></div>`).join('')}
     ${ev.days > 1 ? `<div class="field"><label for="ef-po">${T('Playoffs start')}</label><select id="ef-po" data-evf="poDay">${optsOf([[0, T('Right after pool play')], ...Array.from({length: ev.days - 1}, (_, i) => [i + 1, T('Morning of day {0}', i + 2)])], ev.poDay)}</select></div>` : ''}
    </section>
    <section class="card stack"><span class="sh">${T('Start time per division')}</span>
@@ -6451,17 +6485,19 @@ function gridHtml(ev, divId, ro){
   for (let d = 0; d < ev.days; d++){
     const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
     const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN;
-    const times = (ro ? [...new Set(dm.map(m => m.start))] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start)])]).sort((a, b) => a - b);
+    const firstM = dm.reduce((x, m) => Math.min(x, m.start), Infinity), pzAt = new Map(pausesOn(ev, d).filter(p => p.s > firstM && p.s <= lastM && !dm.some(m => m.start === p.s)).map(p => [p.s, p]));
+    const times = (ro ? [...new Set([...dm.map(m => m.start), ...pzAt.keys()])] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start), ...pzAt.keys()])]).sort((a, b) => a - b);
     /* a match covers every row that starts before it ends (playoff rounds can be longer than a pool match): one tall block */
     const span = m => Math.max(1, times.filter(t => t >= m.start && t < mEnd(m)).length), covered = new Set();
     dm.forEach(m => { const i = times.indexOf(m.start), c = +(/\d+/.exec(m.court) || [1])[0]; for (let k = 1; k < span(m); k++) covered.add((i + k) + '|' + c); });
     if (!times.length) continue;
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
     const fit = ui.gridFit ?? C <= 4;
-    const rowH = times.map((t, i) => { const g = Math.round(((times[i + 1] ?? (t + extra)) - t) / MIN); return Math.max(30, Math.min(fit ? 90 : 140, Math.round(g * (fit ? 1.2 : 1.9)))); });
+    const rowH = times.map((t, i) => { if (pzAt.has(t)) return 34; const g = Math.round(((times[i + 1] ?? (t + extra)) - t) / MIN); return Math.max(30, Math.min(fit ? 90 : 140, Math.round(g * (fit ? 1.2 : 1.9)))); });
     let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${C > 2 ? `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}<button class="btn sm ${fit ? 'primary' : ''}" data-act="gridFit" data-v="${fit ? 0 : 1}">${fit ? T('Normal size') : T('All courts')}</button>` : ''}</div><div class="gscroll ${fit ? 'fit' : ''} ${ro ? 'ro' : ''}" id="gs-${d}"><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
     times.forEach((t, ri) => { g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
+      if (pzAt.has(t)){ g += `<div class="gpause" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`; return; }
       for (let c = 1; c <= C; c++){ if (covered.has(ri + '|' + c)) continue; const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`, pos = `grid-row:${ri + 2}${m && span(m) > 1 ? ' / span ' + span(m) : ''};grid-column:${c + 1}`;
         if (!m){ g += courtOpen(ev, t, 'Court ' + c) ? `<div class="gcell empty" style="${pos}" data-cell="${key}"></div>` : `<div class="gcell empty closed" style="${pos}" data-cell="${key}">${ro ? '' : T('Closed')}</div>`; continue; }
         const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
@@ -6482,6 +6518,7 @@ function placeErrors(m, t, court){
   const plan = new Map([[m.id, t]]); if (other) plan.set(other.id, m.start);
   const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, errs = [];
   if (played(m)) errs.push(T('This match is already played.'));
+  { const pz = pauseHit(ev, t, mLen(m)); if (pz) errs.push(T('Pause from {0} to {1}: no match can be played then.', fTime(pz.s), fTime(pz.e))); }
   if (!courtOpen(ev, t, court)) errs.push(T('{0} is closed at {1}.', cName(court), fTime(t)));
   if (other && played(other)) errs.push(T('{0} vs {1} is already played there; pick another cell.', tName(other.home), tName(other.away)));
   const ids = x => [x.home, x.away].filter(Boolean).concat([x.hs, x.as].filter(Boolean));
@@ -7329,6 +7366,11 @@ function onClick(e){
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
+    case 'pzAdd': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day], l = c.pauses || [], a0 = hmMin(c.start), b0 = hmMin(c.end);
+      const from = l.length ? hmMin(l[l.length - 1].end) + 60 : 720, s0 = Math.max(a0, Math.min(from, b0 - 60)), e0 = Math.min(b0, s0 + 60);
+      if (e0 <= s0){ toast(T('The end must be after the start.')); break; }
+      c.pauses = [...l, { start: minHm(s0), end: minHm(e0), label: '' }]; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
+    case 'pzDel': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day]; c.pauses = (c.pauses || []).filter((_, k) => k !== +a.dataset.k); if (!c.pauses.length) delete c.pauses; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'byCourtTog': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day]; c.byCourt = a.checked ? Array.from({length: c.courts}, () => ({ start: c.start, end: c.end })) : undefined; if (!a.checked) delete c.byCourt; syncDays(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'lateT': { const t = a.dataset.t, T0 = team(t);
       modal(`${head(T('Start later'))}<p style="margin:0"><b>${esc(T0.name)}</b> · ${T('The schedule will not give this team a match before this time.')}</p>
@@ -7519,7 +7561,7 @@ document.addEventListener('input', e => {
     if (fc && nf) fc.innerHTML = nf.innerHTML; if (hr && nr) hr.innerHTML = nr.innerHTML; } }
   else if (t.dataset.disc && t.tagName === 'INPUT' && t.type !== 'checkbox'){ ui.disc[t.dataset.disc] = t.value; if (ui.route === 'home') $('#app').innerHTML = vHome(); }
   if (t.dataset.note){ team(t.dataset.note).note = t.value; save(); }
-  if ((t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.rulef) && t.tagName === 'INPUT' && t.type !== 'checkbox'){ setField(t); save(); }
+  if ((t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.pzf || t.dataset.rulef) && t.tagName === 'INPUT' && t.type !== 'checkbox'){ setField(t); save(); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -7557,7 +7599,7 @@ document.addEventListener('change', e => {
   if (t.dataset.fmtc){ const [did, slot, part] = t.dataset.fmtc.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did), f = F(slot === 'pool' ? d.fmt : d.rfmt[slot]);
     const v = { kind: f.kind, n: f.n, to: f.pts, last: f.last }; v[part] = part === 'kind' ? t.value : +t.value; if (part === 'to' && f.last === f.pts) v.last = v.to;
     const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : (d.rfmt[slot] = k, d.rfmtAuto = false); ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
-  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
+  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.pzf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
 });
 /* A text/number field commits on blur; if that blur came from tapping a button, re-render after the tap so the tap is not lost. */
 const ptr = { down:false, pending:false };
@@ -7581,6 +7623,11 @@ function setField(t){
   } else if (t.dataset.cwf){ const [i, k, f] = t.dataset.cwf.split(':'), c = ev.dayCfg[+i]; if (!c || !c.byCourt || !c.byCourt[+k] || !/^\d{1,2}:\d{2}$/.test(t.value)) return;
     const w = c.byCourt[+k], old = w[f]; w[f] = t.value; if (w.start >= w.end){ w[f] = old; t.value = old; toast(T('The end must be after the start.')); return; }
     syncDays(ev); structural();
+  } else if (t.dataset.pzf){ const [i, k, f] = t.dataset.pzf.split(':'), c = ev.dayCfg[+i], p = c && (c.pauses || [])[+k]; if (!p) return;
+    if (f === 'label'){ c.pauses = c.pauses.map((x, j) => j === +k ? Object.assign({}, x, { label: t.value.slice(0, 30) }) : x); return; }
+    if (!/^\d{1,2}:\d{2}$/.test(t.value)) return;
+    const np = Object.assign({}, p, { [f]: t.value }); if (np.start >= np.end){ t.value = p[f]; toast(T('The end must be after the start.')); return; }
+    c.pauses = c.pauses.map((x, j) => j === +k ? np : x); structural();
   } else if (t.dataset.dayf){ const [i, f] = t.dataset.dayf.split(':'), c = ev.dayCfg[+i]; if (!c) return;
     if (f === 'courts') c.courts = clamp(+t.value || 1, 1, 20); else if (/^\d{1,2}:\d{2}$/.test(t.value)) c[f] = t.value;
     syncDays(ev); structural();
