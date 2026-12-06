@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.11">
+<meta name="sideout-version" content="18.12">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -266,6 +266,10 @@ main{padding-block:16px 48px;gap:16px}
 .fchip.minechip{height:30px;font-size:13px;padding:0 12px;gap:5px}.fchip.minechip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .pastbar .pb-main:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 a.btn{text-decoration:none}a.btn:not(.primary){color:var(--ink)}
+.paybar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.paybar i{display:block;height:100%;border-radius:4px;background:var(--good)}
+.paylist{border:1px solid var(--line);border-radius:12px;overflow:hidden}.paylist .tdiv:first-child{border-top:0}
+.payrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);min-height:52px}.payrow .grow{display:flex;flex-direction:column;min-width:0}.payrow .btn{flex:none;min-height:40px}
+.btn.paidbtn{display:inline-flex;align-items:center;gap:5px;color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
 .tnone{padding:14px;color:var(--muted);font-size:13.5px;text-align:center;border-top:1px solid var(--line)}
 .mh{font-family:var(--display);font-weight:700;font-size:16px;text-transform:capitalize;padding:6px 2px 0;color:var(--ink)}
 .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -2018,6 +2022,33 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Interac e-Transfer": "Virement Interac",
+  "Email or phone number for the e-transfer": "Courriel ou numéro de téléphone pour le virement",
+  "Teams see it when they register, with the amount to send.": "Les équipes le voient à l’inscription, avec le montant à envoyer.",
+  "Enter an email address or a 10-digit phone number.": "Entrez un courriel ou un numéro de téléphone à 10 chiffres.",
+  "Payments": "Paiements",
+  "{0}/{1} paid": "{0}/{1} payées",
+  "{0} $ received of {1} $": "{0} $ reçus sur {1} $",
+  "Unpaid teams": "Équipes non payées",
+  "Paid teams": "Équipes payées",
+  "Mark paid": "Marquer payée",
+  "Every team has paid.": "Toutes les équipes ont payé.",
+  "Copy emails of unpaid teams": "Copier les courriels des équipes non payées",
+  "Add your e-transfer email or phone number so teams know where to pay.": "Ajoutez votre courriel ou votre numéro pour le virement, pour que les équipes sachent où payer.",
+  "Add it": "L’ajouter",
+  "Teams pay by Interac e-Transfer to {0}": "Les équipes paient par virement Interac à {0}",
+  "Pay by Interac e-Transfer": "Payer par virement Interac",
+  "Amount": "Montant",
+  "Send to": "Envoyer à",
+  "Message": "Message",
+  "Copy the address": "Copier l’adresse",
+  "Address copied.": "Adresse copiée.",
+  "The organizer marks your team as paid when the transfer arrives.": "L’organisateur marque l’équipe comme payée quand le virement arrive.",
+  "How to pay": "Comment payer",
+  "Register · {0} $ by e-transfer": "Inscrire · {0} $ par virement",
+  "Registered · pay by e-transfer": "Inscrite · paiement par virement",
+  "{0} marked paid": "{0} marquée payée",
+  "{0} marked unpaid": "{0} marquée non payée",
   "Sync with Google Calendar": "Synchroniser avec Google Agenda",
   "Apple Calendar": "Calendrier Apple",
   "Copy the link": "Copier le lien",
@@ -2104,7 +2135,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.11', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.12', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3362,6 +3393,33 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Interac e-Transfer": "Transferencia Interac",
+  "Email or phone number for the e-transfer": "Correo o número de teléfono para la transferencia",
+  "Teams see it when they register, with the amount to send.": "Los equipos lo ven al inscribirse, con el monto a enviar.",
+  "Enter an email address or a 10-digit phone number.": "Escribe un correo o un número de teléfono de 10 dígitos.",
+  "Payments": "Pagos",
+  "{0}/{1} paid": "{0}/{1} pagados",
+  "{0} $ received of {1} $": "{0} $ recibidos de {1} $",
+  "Unpaid teams": "Equipos sin pagar",
+  "Paid teams": "Equipos pagados",
+  "Mark paid": "Marcar pagado",
+  "Every team has paid.": "Todos los equipos han pagado.",
+  "Copy emails of unpaid teams": "Copiar los correos de los equipos sin pagar",
+  "Add your e-transfer email or phone number so teams know where to pay.": "Añade tu correo o tu número para la transferencia, para que los equipos sepan dónde pagar.",
+  "Add it": "Añadirlo",
+  "Teams pay by Interac e-Transfer to {0}": "Los equipos pagan por transferencia Interac a {0}",
+  "Pay by Interac e-Transfer": "Pagar por transferencia Interac",
+  "Amount": "Monto",
+  "Send to": "Enviar a",
+  "Message": "Mensaje",
+  "Copy the address": "Copiar la dirección",
+  "Address copied.": "Dirección copiada.",
+  "The organizer marks your team as paid when the transfer arrives.": "El organizador marca tu equipo como pagado cuando llega la transferencia.",
+  "How to pay": "Cómo pagar",
+  "Register · {0} $ by e-transfer": "Inscribirse · {0} $ por transferencia",
+  "Registered · pay by e-transfer": "Inscrito · pago por transferencia",
+  "{0} marked paid": "{0} marcado como pagado",
+  "{0} marked unpaid": "{0} marcado sin pagar",
   "Sync with Google Calendar": "Sincronizar con Google Calendar",
   "Apple Calendar": "Calendario de Apple",
   "Copy the link": "Copiar el enlace",
@@ -4833,7 +4891,7 @@ function sweepInvites(){
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
 function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.perRound = true; d.rfmtAuto = true; }
 const DIV_KEYS = ['poV2','prefCourts','minGames','minMode','third','rfmtAuto','perRound','name','level','gender','type','fmt','rfmt','max','price','min','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
-function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
+function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
   const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:false, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
@@ -5138,7 +5196,7 @@ const rosterRows = (ids, ev, d) => ids.map((t, i) => { const T0 = team(t), mine 
   let st = '';
   if (mine){ const w = d.wait.indexOf(t), inv = (d.invites || []).find(v => v.t === t), cap = T0.captain === S.me;
     st = `<span class="rst ${w >= 0 || !T0.paid ? 'warn' : ''}">${inv ? T('spot offered until {0}', fDate(inv.until)) : w >= 0 ? T('waiting list #{0}', w + 1) : T0.paid ? T('Your team') : T('Your team') + ' · ' + T('unpaid')}</span>`
-      + ((inv && cap) || (w < 0 && !T0.paid && ev.online && d.price) || (ev.regOpen && !ev.started) ? `<span class="row" style="gap:6px">${inv && cap ? `<button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${d.id}" data-t="${t}">${T('Take the spot')}</button>` : ''}${w < 0 && !T0.paid && ev.online && d.price ? `<button class="btn sm primary" data-act="paypal" data-t="${t}">${T('Pay {0} $', d.price)}</button>` : ''}${ev.regOpen && !ev.started ? `<button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button>` : ''}</span>` : ''); }
+      + ((inv && cap) || (w < 0 && !T0.paid && d.price && (ev.online || (payMode(ev) === 'etransfer' && ev.etTo))) || (ev.regOpen && !ev.started) ? `<span class="row" style="gap:6px">${inv && cap ? `<button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${d.id}" data-t="${t}">${T('Take the spot')}</button>` : ''}${w < 0 && !T0.paid && ev.online && d.price ? `<button class="btn sm primary" data-act="paypal" data-t="${t}">${T('Pay {0} $', d.price)}</button>` : ''}${w < 0 && !T0.paid && d.price && payMode(ev) === 'etransfer' && ev.etTo ? `<button class="btn sm primary" data-act="payInfo" data-t="${t}">${T('How to pay')}</button>` : ''}${ev.regOpen && !ev.started ? `<button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button>` : ''}</span>` : ''); }
   return `<div class="rrow ${mine ? 'mine' : ''}"><div class="rleft"><button class="rteam" data-act="team" data-t="${t}">${tdot(t)} ${i + 1}. ${esc(T0.name)} ${favBadge(T0.players.filter(isFav).length)}</button>${st}</div><div class="rplayers">${T0.players.map(pl).join('')}</div></div>`; }).join('');
 const isFav = u => (S.favs[S.me] || []).includes(u);
 function playerModal(u){
@@ -5160,7 +5218,7 @@ function divCard(ev, d){
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
     h += `<div class="dbody">
-     ${tiles([d.price ? [T('Fee'), T('{0} $ / team', d.price) + ' · ' + (ev.online ? T('Online (PayPal)') : T('At the door (Interac, cash)'))] : null, ...(same ? [[T('Format'), shortFmt(d.fmt)]] : [[T('Pools'), shortFmt(d.fmt)], [T('Playoffs'), shortFmt(d.rfmt.f)]])])}
+     ${tiles([d.price ? [T('Fee'), T('{0} $ / team', d.price) + ' · ' + payLabel(ev)] : null, ...(same ? [[T('Format'), shortFmt(d.fmt)]] : [[T('Pools'), shortFmt(d.fmt)], [T('Playoffs'), shortFmt(d.rfmt.f)]])])}
      ${d.teams.length ? `<div class="roster">${rosterRows(d.teams, ev, d)}</div>` : `<span class="hint">${T('No teams yet.')}</span>`}
      ${d.wait.length ? `<span class="lbl">${T('Waiting list')}</span><div class="roster">${rosterRows(d.wait, ev, d)}</div>` : ''}
     </div>`;
@@ -5226,8 +5284,32 @@ function fmtPicker(div, slot, label){
      <select data-fmtc="${ck}:last" aria-label="${T('Final set')}" ${f.n < 2 ? 'disabled' : ''}>${optsOf([11, 15, 21, 25, 30].map(n => [n, T('final set to {0}', n)]), f.last)}</select></div>
      <span class="hint">${esc(shortFmt(f.key))}</span>` : ''}</div>`;
 }
+/* Payment. ev.online = PayPal; otherwise ev.pay says « etransfer » (Interac, to ev.etTo: the organizer's email or phone) or the door. */
+const payMode = ev => ev.online ? 'paypal' : ev.pay === 'etransfer' ? 'etransfer' : 'door';
+const etOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || (/^[\d\s().+-]+$/.test(v) && v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 11);
+const payLabel = ev => ({ paypal: T('Online (PayPal)'), etransfer: T('Interac e-Transfer'), door: T('At the door (Interac, cash)') })[payMode(ev)];
+/* Organizer: who has paid and who has not, one tap to mark a team. The teams still to pay come first; the paid ones stay folded away. */
+function payCard(ev){
+  const rows = ev.divs.filter(d => d.price > 0).flatMap(d => d.teams.map(t => ({ t, d }))); if (!rows.length) return '';
+  const due = rows.filter(x => !team(x.t).paid), ok = rows.filter(x => team(x.t).paid), sum = a => a.reduce((n, x) => n + x.d.price, 0), multi = ev.divs.length > 1, et = payMode(ev) === 'etransfer';
+  const line = (x, paid) => { const tm = team(x.t), cap = S.users[tm.captain]?.name || '';
+    return `<div class="payrow"><span class="grow"><b>${esc(tm.name)}</b>${tm.test ? ` <span class="chip">${T('Test')}</span>` : ''}<span class="muted small">${[multi ? esc(x.d.name) : '', esc(cap), x.d.price + ' $'].filter(Boolean).join(' · ')}</span></span>${paid ? `<button class="btn sm paidbtn" data-act="paid" data-t="${x.t}" aria-label="${esc(tm.name)}: ${T('paid')}. ${T('Undo')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>${T('Paid')}</button>` : `<button class="btn sm primary" data-act="paid" data-t="${x.t}">${T('Mark paid')}</button>`}</div>`; };
+  return `<section class="card stack" id="paycard"><div class="sec-h"><h2>${T('Payments')}</h2><span class="muted small num">${T('{0}/{1} paid', ok.length, rows.length)} · ${T('{0} $ received of {1} $', sum(ok), sum(rows))}</span></div>
+   <div class="paybar" role="img" aria-label="${T('{0}/{1} paid', ok.length, rows.length)}"><i style="width:${Math.round(ok.length / rows.length * 100)}%"></i></div>
+   ${et ? ev.etTo ? `<div class="row between"><span class="small">${T('Teams pay by Interac e-Transfer to {0}', '<b>' + esc(ev.etTo) + '</b>')}</span><button class="btn sm" data-act="payCfg">${T('Change')}</button></div>`
+      : `<div class="banner bad row between"><span>${T('Add your e-transfer email or phone number so teams know where to pay.')}</span><button class="btn sm primary" data-act="payCfg">${T('Add it')}</button></div>` : ''}
+   ${due.length ? `<div class="paylist"><div class="tdiv">${T('Unpaid teams')}<span class="num">${due.length}</span></div>${due.map(x => line(x, false)).join('')}</div>` : `<div class="banner good">${T('Every team has paid.')}</div>`}
+   ${ok.length ? `<div class="paylist"><button class="tdiv tog ${ui.payPaid ? 'on' : ''}" data-act="payPaid" aria-expanded="${!!ui.payPaid}">${T('Paid teams')}<span class="num">${ok.length}</span><span class="tg">${ui.payPaid ? T('Hide') : T('Show')}</span></button>${ui.payPaid ? ok.map(x => line(x, true)).join('') : ''}</div>` : ''}
+   ${due.length ? `<div class="row"><button class="btn" data-act="emailsDue">${T('Copy emails of unpaid teams')}</button></div>` : ''}
+  </section>`; }
+/* Player: where to send the e-transfer, right after registering and from the team row while unpaid. */
+function payModal(tid){ const tm = team(tid), ev = tm && evById(tm.ev), d = ev && ev.divs.find(x => x.id === tm.div); if (!d || payMode(ev) !== 'etransfer' || !ev.etTo) return;
+  modal(`${head(T('Pay by Interac e-Transfer'))}<div id="paysheet" class="stack" style="gap:10px">
+   ${tiles([[T('Amount'), d.price + ' $'], [T('Send to'), esc(ev.etTo)], [T('Message'), esc(tm.name)]])}
+   <button class="btn primary" data-act="copyEt" data-v="${esc(ev.etTo)}">${T('Copy the address')}</button>
+   <span class="hint">${T('The organizer marks your team as paid when the transfer arrives.')}</span></div>`); }
 function teamsHtml(ev){
-  let h = '';
+  let h = payCard(ev);
   ev.divs.forEach(d => { const paid = d.teams.filter(t => team(t).paid).length, tests = d.teams.concat(d.wait).filter(t => team(t).test).length;
     h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${d.teams.length}/${d.max}${d.price ? ' · ' + T('{0} paid', paid) : ''}</span></div>
      <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ${d.max <= Math.max(2, d.teams.length) ? 'disabled' : ''}>−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="div:${d.id}:max" value="${d.max}" aria-label="${T('Spots')}"><button class="btn sm" data-act="max" data-d="${d.id}" data-v="1" aria-label="${T('One more spot')}">+</button></div>
@@ -5345,7 +5427,7 @@ function registerModal(evId, editT){
    <div class="field"><label for="rg-q">${T('Add a player')}</label><input type="search" id="rg-q" autocomplete="off" placeholder="${T('Name or email')}"><div class="pres" id="rg-res"></div><span class="hint">${T('Search a player by name, add an email, or create a guest without an email.')}</span></div>
    ${ev.teamNames === 'surnames' ? `<div class="field"><label>${T('Team name')}</label><b>${esc(R.players.map(p => S.users[p]?.last).filter(Boolean).join(' / ') || '—')}</b><span class="hint">${T('This tournament uses the players’ last names.')}</span></div>` : `<div class="row" style="align-items:flex-end"><div class="field grow"><label for="rg-name">${T('Team name')}</label><input type="text" id="rg-name" value="${esc(R.name)}" placeholder="${T('Team name')}"></div><button class="btn" data-act="surnames">${T('Use names')}</button></div>`}
    <div id="regErr" class="banner bad" hidden></div>
-   <button class="btn primary" data-act="submitReg">${editT ? T('Save') : full ? T('Join the waiting list') : !div.price ? T('Register') : ev.online ? T('Register · pay {0} $ by PayPal', div.price) : T('Register · {0} $ to the organizer', div.price)}</button>`);
+   <button class="btn primary" data-act="submitReg">${editT ? T('Save') : full ? T('Join the waiting list') : !div.price ? T('Register') : ev.online ? T('Register · pay {0} $ by PayPal', div.price) : payMode(ev) === 'etransfer' ? T('Register · {0} $ by e-transfer', div.price) : T('Register · {0} $ to the organizer', div.price)}</button>`);
 }
 function moveModal(id){
   const m = S.matches.find(x => x.id === id), ev = evById(m.ev), d = new Date(m.start);
@@ -5724,7 +5806,7 @@ function manageHome(ev){
   h += phase(1, T('Registration'), [
       orow('info', T('Configuration'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
       orow('divs', T('Divisions'), ev.divs.length === 1 ? esc(ev.divs[0].name) : ev.divs.length ? T('{0} divisions', ev.divs.length) : T('None'), ev.divs.length > 0),
-      orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : ''), total >= 2),
+      orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : '') + (ev.divs.some(d => d.price > 0 && d.teams.length) ? ' · ' + T('{0}/{1} paid', ev.divs.filter(d => d.price > 0).flatMap(d => d.teams).filter(t => team(t).paid).length, ev.divs.filter(d => d.price > 0).flatMap(d => d.teams).length) : ''), total >= 2),
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && total >= 2);
   h += phase(2, T('Pools and playoffs'), [
@@ -5754,7 +5836,8 @@ function pInfo(ev){
      <div class="field"><label for="ef-venue">${T('Venue')}</label><input type="text" id="ef-venue" data-evf="venue" data-addr="ev" autocomplete="off" value="${esc(ev.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ef-venue" hidden></div>${ev.address ? `<span class="hint">${esc(ev.address)}</span>` : ''}</div>
     </div>
     ${stp('ev:days', ev.days, T('Number of days'))}
-    <div class="field"><label for="ef-pay">${T('Payment')}</label><select id="ef-pay" data-evf="online"><option value="1" ${ev.online ? 'selected' : ''}>${T('Online (your PayPal)')}</option><option value="0" ${!ev.online ? 'selected' : ''}>${T('At the door (Interac, cash)')}</option></select></div>
+    <div class="field"><label for="ef-pay">${T('Payment')}</label><select id="ef-pay" data-evf="pay"><option value="etransfer" ${payMode(ev) === 'etransfer' ? 'selected' : ''}>${T('Interac e-Transfer')}</option><option value="paypal" ${payMode(ev) === 'paypal' ? 'selected' : ''}>${T('Online (your PayPal)')}</option><option value="door" ${payMode(ev) === 'door' ? 'selected' : ''}>${T('At the door (Interac, cash)')}</option></select></div>
+    ${payMode(ev) === 'etransfer' ? `<div class="field"><label for="ef-et">${T('Email or phone number for the e-transfer')}</label><input type="text" id="ef-et" data-evf="etTo" value="${esc(ev.etTo || '')}" placeholder="nom@exemple.com · 514 555-0123" autocomplete="off" inputmode="email" maxlength="120">${ev.etBad ? `<span class="hint" style="color:var(--bad)">${T('Enter an email address or a 10-digit phone number.')}</span>` : `<span class="hint">${T('Teams see it when they register, with the amount to send.')}</span>`}</div>` : ''}
     ${tog('listedTog', ev.listed !== false, T('Show on the public tournaments page'), T('Teams find your tournament on the first page of Sideout.'))}
    </section>
    ${schedSettings(ev)}
@@ -6646,7 +6729,7 @@ async function liveRegSend(R, ev, before, editSnap){
     if (error){ S.teams[editSnap.id] = editSnap; save0(); render(); toast(rpcErr(error)); } return; }
   const tid = Object.keys(S.teams).find(k => !before.has(k)); if (!tid) return; const t = S.teams[tid], { users, invites } = regPayload(t.players);
   const { error } = await sbc.rpc('register_team', { p_event: ev.id, p_div: t.div, p_team: { id: t.id, name: t.name, players: t.players }, p_users: users, p_invites: invites });
-  if (error){ ev.divs.forEach(d => { d.teams = d.teams.filter(x => x !== tid); d.wait = d.wait.filter(x => x !== tid); }); delete S.teams[tid]; save0(); render(); toast(rpcErr(error)); return; }
+  if (error){ ev.divs.forEach(d => { d.teams = d.teams.filter(x => x !== tid); d.wait = d.wait.filter(x => x !== tid); }); delete S.teams[tid]; save0(); if ($('#paysheet')) close(); render(); toast(rpcErr(error)); return; }
   setTimeout(offerPush, 1200);
 }
 /* Player search: other people with a Sideout account (names only). */
@@ -6897,8 +6980,8 @@ function onClick(e){
       close(); ui.tab[ev.id] = 'divisions';
       if (full){ toast(T('Full · you are #{0} on the waiting list', div.wait.length)); S.orgs.find(o => o.id === ev.org).admins.forEach(u => note(u, '{0} joined the waiting list of {1} · {2}.', [R.name, ev.name, div.name], '#organize')); }
       else if (ev.online && div.price){ S.teams[tid].paid = true; toast(T('Registered and paid')); }
-      else toast(div.price ? T('Registered · pay at the door') : T('Registered'));
-      go('ev', ev.id); break; }
+      else toast(!div.price ? T('Registered') : payMode(ev) === 'etransfer' ? T('Registered · pay by e-transfer') : T('Registered · pay at the door'));
+      go('ev', ev.id); if (!full && div.price && !ev.online) payModal(tid); break; }
     case 'paypal': team(a.dataset.t).paid = true; team(a.dataset.t).method = 'PayPal'; toast(T('Paid by PayPal. Your team is active.')); render(); break;
     case 'takeSpot': { const ev = evById(a.dataset.ev), div = ev.divs.find(d => d.id === a.dataset.div), t = a.dataset.t;
       div.wait = div.wait.filter(x => x !== t); div.invites = div.invites.filter(v => v.t !== t); div.teams.push(t); toast(T('{0} is in {1}.', tName(t), div.name)); render(); break; }
@@ -7065,7 +7148,12 @@ function onClick(e){
       genTest(ev, d, n, p); toast(T('{0} test teams of {1} players added to {2}', n, p, d.name)); render(); break; }
     case 'rmTest': { const ev = OEV(), d = ODIV(); ask(T('Remove the test teams from {0}? A schedule that uses them is cleared.', esc(d.name)), T('Remove'), () => { const n = rmTest(ev, d); toast(T('{0} test teams removed', n)); render(); }, true); break; }
     case 'max': { const ev = OEV(), d = ODIV(), lo = Math.max(2, d.teams.length); if (d.max + Number(a.dataset.v) < lo){ toast(T('{0} teams are already registered.', d.teams.length)); break; } d.max = d.max + Number(a.dataset.v); if (+a.dataset.v > 0) inviteNext(ev, d); render(); break; }
-    case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; render(); break; }
+    case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; if (a.closest('#paycard')) toast(t.paid ? T('{0} marked paid', t.name) : T('{0} marked unpaid', t.name)); render(); break; }
+    case 'payPaid': ui.payPaid = !ui.payPaid; render(); break;
+    case 'payCfg': ui.op = 'info'; render(); window.scrollTo(0, 0); setTimeout(() => { const el = $('#ef-et') || $('#ef-pay'); if (el){ el.scrollIntoView({ block: 'center' }); el.focus(); } }, 60); break;
+    case 'payInfo': payModal(a.dataset.t); break;
+    case 'copyEt': copy(a.dataset.v, T('Address copied.')); break;
+    case 'emailsDue': { const ev = evById(ui.orgEv), list = [...new Set(ev.divs.filter(d => d.price > 0).flatMap(d => d.teams).map(team).filter(t => !t.paid).flatMap(t => t.players).map(p => S.users[p]?.email).filter(Boolean))]; copy(list.join(', '), T('{0} emails copied.', list.length)); break; }
     case 'withdraw': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div);
       if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))){
         modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => { const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length, rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length; return pl || rf ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${(rf === 1 ? T('Its referee duty goes to a free team (if none is free, the match is flagged).') : T('Its {0} referee duties go to free teams (a match with no free team is flagged).', rf))}</li>` : ''}</ul>` : ''; })()}
@@ -7211,7 +7299,8 @@ function setField(t){
     if (f === 'slot'){ ev.slot = clamp(+v || 30, 10, 120); structural(); }
     if (f === 'poDay'){ ev.poDay = +v || 0; ev.poDaySet = true; structural(); }
     if (f === 'regEnd' && v){ const [y, mo, d] = v.split('-').map(Number); ev.regEnd = new Date(y, mo - 1, d, 23, 59).getTime(); }
-    if (f === 'online') ev.online = v === '1';
+    if (f === 'pay'){ ev.online = v === 'paypal'; ev.pay = v === 'etransfer' ? 'etransfer' : 'door'; }
+    if (f === 'etTo'){ const x = String(v || '').trim().slice(0, 120); ev.etBad = !!x && !etOk(x); if (!ev.etBad) ev.etTo = x; }
     if (f === 'teamNames') ev.teamNames = v;
     if (f === 'listed') ev.listed = t.checked;
   } else if (t.dataset.cwf){ const [i, k, f] = t.dataset.cwf.split(':'), c = ev.dayCfg[+i]; if (!c || !c.byCourt || !c.byCourt[+k] || !/^\d{1,2}:\d{2}$/.test(t.value)) return;
