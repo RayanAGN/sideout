@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.10">
+<meta name="sideout-version" content="18.11">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -265,6 +265,7 @@ main{padding-block:16px 48px;gap:16px}
 .pastbar .pb-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:12px 4px 12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.pastbar .pb-main:hover{color:var(--ink)}.pastbar .pb-main .chev{opacity:.7}
 .fchip.minechip{height:30px;font-size:13px;padding:0 12px;gap:5px}.fchip.minechip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .pastbar .pb-main:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+a.btn{text-decoration:none}a.btn:not(.primary){color:var(--ink)}
 .tnone{padding:14px;color:var(--muted);font-size:13.5px;text-align:center;border-top:1px solid var(--line)}
 .mh{font-family:var(--display);font-weight:700;font-size:16px;text-transform:capitalize;padding:6px 2px 0;color:var(--ink)}
 .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -2017,6 +2018,15 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Sync with Google Calendar": "Synchroniser avec Google Agenda",
+  "Apple Calendar": "Calendrier Apple",
+  "Copy the link": "Copier le lien",
+  "Your matches and referee duties follow schedule changes on their own. Google Calendar can take a few hours to show a change. Outlook: copy the link, then « Add calendar » › « Subscribe from web ».": "Tes matchs et tes arbitrages suivent les changements d’horaire tout seuls. Google Agenda peut prendre quelques heures à afficher un changement. Outlook : copie le lien, puis « Ajouter un calendrier » › « S’abonner à partir du web ».",
+  "Automatic sync works with real data. In the demo, download the file.": "La synchronisation automatique fonctionne avec les données réelles. Dans la démo, télécharge le fichier.",
+  "Could not prepare the calendar link. Check your connection.": "Impossible de préparer le lien du calendrier. Vérifie ta connexion.",
+  "Try again": "Réessayer",
+  "One-time file, without updates": "Fichier ponctuel, sans mise à jour",
+  "Calendar link copied.": "Lien du calendrier copié.",
   "You have not played a past tournament yet.": "Tu n’as encore joué aucun tournoi passé.",
   "Past": "Passés",
   "Schedule of {0}: its matches and its referee duties.": "Horaire de {0} : ses matchs et ses arbitrages.",
@@ -2094,7 +2104,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.10', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.11', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3352,6 +3362,15 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Sync with Google Calendar": "Sincronizar con Google Calendar",
+  "Apple Calendar": "Calendario de Apple",
+  "Copy the link": "Copiar el enlace",
+  "Your matches and referee duties follow schedule changes on their own. Google Calendar can take a few hours to show a change. Outlook: copy the link, then « Add calendar » › « Subscribe from web ».": "Tus partidos y arbitrajes siguen los cambios de horario por sí solos. Google Calendar puede tardar unas horas en mostrar un cambio. Outlook: copia el enlace y luego « Agregar calendario » › « Suscribirse desde la web ».",
+  "Automatic sync works with real data. In the demo, download the file.": "La sincronización automática funciona con los datos reales. En la demo, descarga el archivo.",
+  "Could not prepare the calendar link. Check your connection.": "No se pudo preparar el enlace del calendario. Revisa tu conexión.",
+  "Try again": "Intentar de nuevo",
+  "One-time file, without updates": "Archivo único, sin actualizaciones",
+  "Calendar link copied.": "Enlace del calendario copiado.",
   "You have not played a past tournament yet.": "Aún no has jugado ningún torneo pasado.",
   "Schedule of {0}: its matches and its referee duties.": "Horario de {0}: sus partidos y sus arbitrajes.",
   "Tap a team to see only its schedule.": "Toca un equipo para ver solo su horario.",
@@ -5351,10 +5370,26 @@ function moveIssues(m, t, c){ const ev = evById(m.ev), out = [];
   return out; }
 function moveWarn(){ const b = $('[data-act=doMove]'), el = $('#mvErr'); if (!b || !el) return; const m = S.matches.find(x => x.id === b.dataset.id), t = new Date($('#mv-t').value).getTime();
   const iss = t ? moveIssues(m, t, $('#mv-c').value) : []; el.innerHTML = iss.join('<br>'); el.hidden = !iss.length; }
-function calModal(){ const n = myMatches().length;
-  modal(`${head(T('Add to calendar'))}<span class="muted small">${T('{0} matches, referee duty included. Download the file again after a schedule change.', n)}</span>
-   <button class="btn primary" data-act="dlIcs">${ic('dl', 18)}${T('Download .ics file')}</button>
-   <span class="hint">${T('Opens in Apple Calendar, Google Calendar and Outlook.')}</span>
+/* Calendar. With real data and an account: a personal feed the player's calendar subscribes to, so matches follow schedule changes on their own.
+   The links are real <a> elements, fetched before they are shown: a link opened after a wait would be blocked as a pop-up. */
+let calFeed = null, calFeedErr = false;
+async function calFeedLoad(){ calFeedErr = false;
+  try { const c = await loadSb(), { data, error } = await c.rpc('cal_token'); if (error || !/^[0-9a-f]{64}$/.test(data || '')) throw error || new Error('token');
+    calFeed = SB_URL.replace(/^https:\/\//, '') + '/functions/v1/cal/' + LANG + '/' + data + '.ics'; }
+  catch(e){ console.warn('calendar feed', e); calFeedErr = true; }
+  if ($('#calsync')) calModal(); }
+function calModal(){ const n = myMatches().length, sync = LIVE && !isGuest();
+  if (sync && !calFeed && !calFeedErr) calFeedLoad();
+  const feed = !sync ? `<span class="hint">${T('Automatic sync works with real data. In the demo, download the file.')}</span>`
+    : calFeed ? `<a class="btn primary" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?cid=webcal://${calFeed}">${ic('cal', 18)}${T('Sync with Google Calendar')}</a>
+       <div class="row" style="gap:8px"><a class="btn grow" href="webcal://${calFeed}">${T('Apple Calendar')}</a><button class="btn grow" data-act="copyFeed">${T('Copy the link')}</button></div>
+       <span class="hint">${T('Your matches and referee duties follow schedule changes on their own. Google Calendar can take a few hours to show a change. Outlook: copy the link, then « Add calendar » › « Subscribe from web ».')}</span>`
+    : calFeedErr ? `<span class="hint" style="color:var(--bad)">${T('Could not prepare the calendar link. Check your connection.')}</span><button class="btn" data-act="calRetry">${T('Try again')}</button>`
+    : `<button class="btn primary" disabled>${T('One moment…')}</button>`;
+  modal(`${head(T('Add to calendar'))}<div id="calsync" class="stack" style="gap:10px">${feed}</div>
+   <div class="tdiv" style="margin:6px -2px 0;border-radius:8px;border:0">${T('One-time file, without updates')}</div>
+   <span class="muted small">${T('{0} matches, referee duty included. Download the file again after a schedule change.', n)}</span>
+   <button class="btn" data-act="dlIcs">${ic('dl', 18)}${T('Download .ics file')}</button>
    <button class="btn" data-act="copyIcs">${T('Copy calendar text')}</button>`); }
 function notesModal(){ const ns = S.notes.filter(n => n.to === S.me || n.to === '*');
   modal(`${head(T('Notifications'))}<div class="list">${ns.map(n => `<button class="mrow" style="grid-template-columns:10px 1fr;${n.read ? '' : 'font-weight:600'}" data-act="openNote" data-id="${n.id}"><span class="sdot ${n.read ? 'idle' : 'bad'}" style="width:8px;height:8px"></span><div class="teams"><span style="white-space:normal">${esc(noteText(n))}</span><span class="ct">${fDay(n.at)} ${fTime(n.at)}</span></div></button>`).join('') || `<div class="empty">${T('Nothing new.')}</div>`}</div>`);
@@ -6829,6 +6864,8 @@ function onClick(e){
     case 'tiebreak': tbModal(a.dataset.d); break;
     case 'cal': calModal(); break;
     case 'dlIcs': download('sideout-' + T('my-matches') + '.ics', ics(myMatches(), 'Sideout · ' + me().name)); break;
+    case 'copyFeed': if (calFeed) copy('https://' + calFeed, T('Calendar link copied.')); break;
+    case 'calRetry': calFeedErr = false; calModal(); break;
     case 'copyIcs': copy(ics(myMatches(), 'Sideout · ' + me().name), T('Calendar text copied.')); break;
     case 'shareReg': copy(location.href.split('#')[0] + '#reg-' + a.dataset.ev, T('Registration link copied')); break;
     case 'register': ui.reg = null; registerModal(a.dataset.ev); break;
