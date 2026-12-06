@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.12">
+<meta name="sideout-version" content="18.13">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -25,7 +25,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 <meta property="og:image" content="/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: one calm 760px column, a sticky top bar, fixed bottom tabs. Every screen starts from the player's own matches. */
 /* Layout: one calm 760px column, a sticky top bar, fixed bottom tabs. Every screen starts from the player's own matches. */
@@ -740,6 +740,182 @@ button.tdiv:first-child{border-top:0}
 .tdiv.tog:not(.on):hover{background:var(--soft)}
 .tdiv .tg{margin-left:auto;color:var(--accent);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
 .tmore{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:11px;cursor:pointer}
+
+/* ===== 18.13 · New look. White page, navy and lime, condensed capitals for titles and numbers. Grey only marks key facts
+   (venue, fee, number of teams, dates); the one loud block per screen is the navy scoreboard. ===== */
+:root{ --bg:#ffffff; --soft:#EEF1F6; --line:#DDE3EC; --ink:#0F1B33; --muted:#4A5873; --brand:#14315E; --accent:#2563D9; --good:#146C3C; --bad:#B42318;
+  --navy:#14315E; --navy2:#0B1F44; --navyline:#2A4C85; --lime:#C6F432; --btn:#14315E; --hl:#14315E; --hl-soft:#F1F9C9; --hl-line:#D5E88A;
+  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --r:16px }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --btn:#2f6fde; --accent:#6b9cf0; --hl:#a9c3f5; --hl-soft:color-mix(in srgb,#C6F432 13%,var(--surface)); --hl-line:color-mix(in srgb,#C6F432 40%,var(--line)) }}
+:root[data-theme="dark"]{ --btn:#2f6fde; --accent:#6b9cf0; --hl:#a9c3f5; --hl-soft:color-mix(in srgb,#C6F432 13%,var(--surface)); --hl-line:color-mix(in srgb,#C6F432 40%,var(--line)) }
+
+h1,h2,h3{text-transform:uppercase;letter-spacing:.015em}
+h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-size:21px;line-height:1.1}
+.sh{font-family:var(--display);font-size:18px;letter-spacing:.07em;line-height:1.15}
+.sh .tl{display:inline-flex;align-items:center}
+.mh,.dayh{font-size:19px;text-transform:uppercase;letter-spacing:.04em}
+.mh{color:var(--muted)}
+.shrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flink{flex:none;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--hl);display:inline-flex;align-items:center;gap:6px;padding:12px 0 12px 12px;margin:-12px 0;cursor:pointer;white-space:nowrap}
+.flink.on{color:var(--accent)}
+
+.btn{border-radius:12px;font-weight:700;min-height:44px}
+.btn.sm{min-height:34px;border-radius:10px;font-weight:600}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:#0B1F44}
+.btn.lime:hover{border-color:#0B1F44}
+.btn.big{border-radius:14px}
+.seg{border:1px solid var(--line);border-radius:12px}
+.seg button{border-radius:9px;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--btn);color:#fff;box-shadow:none}
+.back{width:44px;height:44px}
+.tlist,.dcard,.phase,.orgcard{border-radius:16px}
+.tile{border-radius:12px}
+.tn2{font-family:var(--body);font-size:16px;font-weight:700;letter-spacing:0}
+.rteam{font-family:var(--body);font-size:15px;font-weight:700}
+.tagl{flex:none;background:var(--lime);color:#0B1F44;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+.utabs{gap:12px;justify-content:space-between}
+.utabs button{font-size:14px;padding:11px 0 9px;border-bottom-width:3px}
+.utabs button[aria-pressed="true"]{border-bottom-color:var(--hl)}
+@media (min-width:700px){.utabs{justify-content:flex-start;gap:28px}}
+.evhead{gap:6px}
+.evtop .live{font-size:12px;letter-spacing:.1em}
+
+/* Next match: the scoreboard */
+.nextc{background:var(--navy);border:1px solid var(--navyline);border-radius:20px;color:#fff}
+.nx-top{padding:16px 16px 14px;gap:12px}
+.nx-eb{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B9C6DD}
+.nx-in{flex:none;color:var(--lime);display:inline-flex;align-items:center;gap:6px}
+.nx-dot{width:8px;height:8px;border-radius:50%;background:#FF6259}
+.nx-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;background:var(--navy2);border-radius:14px;padding:14px 12px}
+.nx-t{font-weight:700;font-size:16px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.nx-t.r{text-align:right}
+.nx-t .muted{color:#B9C6DD;font-weight:500;font-style:italic}
+.nextc .tdot{box-shadow:none}
+.nx-mid{display:flex;flex-direction:column;align-items:center}
+.nx-time{font-family:var(--display);font-weight:700;font-size:54px;line-height:.9;color:var(--lime);white-space:nowrap}
+.nx-court{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B9C6DD;margin-top:6px}
+.nx-sub{font-size:13px;color:#B9C6DD}
+.nx-sub .tl{color:#fff} .nextc .chip.bad{background:#fff;color:var(--bad)}
+.nextc .btn.nx-btn{margin:0 16px 16px;min-height:50px;font-size:16px}
+
+/* Key numbers on navy: a team's standing, a tournament's totals */
+.sboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--navy);border:1px solid var(--navyline);border-radius:14px;overflow:hidden;color:#fff}
+.sboard>div{background:var(--navy);box-shadow:1px 0 0 var(--navyline),0 1px 0 var(--navyline);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sboard b{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;white-space:nowrap}
+.sboard b{text-transform:uppercase}
+.sboard b.lime{color:var(--lime)}
+.sboard span{font-size:12px;color:#B9C6DD}
+.sboard.wide{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));border-radius:16px}
+.sboard.wide>div{padding:12px 16px} .sboard.wide b{font-size:38px}
+
+/* My team: one row per match, the time first */
+.mylist{display:flex;flex-direction:column;gap:8px}
+.mylist .dayh{padding:6px 2px 0}
+.trw{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer}
+.trw-t{flex:none;min-width:60px;font-family:var(--display);font-weight:700;font-size:26px;line-height:1;color:var(--muted)}
+.trw b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;min-width:0}
+.trw b i{font-weight:500;color:var(--muted)}
+.trw .vsw{font-weight:500;color:var(--muted)}
+.trw .tm2{display:block;white-space:normal}
+.trw.next{border:2px solid var(--hl);padding:9px 13px} .trw.next .trw-t{color:var(--hl)}
+.trw-r{flex:none;font-family:var(--display);font-weight:700;font-size:20px;line-height:1;text-transform:uppercase;color:var(--muted)}
+.trw-r.won{color:var(--good)} .trw-r.lost,.trw-r.live{color:var(--bad)}
+.trw-r.next{font-family:var(--body);font-size:12px;letter-spacing:.04em;background:var(--lime);color:#0B1F44;border-radius:999px;padding:6px 12px}
+
+/* Info: the player's own category stands out */
+.dcard.mine{border:2px solid var(--hl)}
+.dname{font-family:var(--display);font-size:22px;line-height:1.1;text-transform:uppercase;letter-spacing:.015em}
+.yc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}
+
+/* Live: every court in one list, in court order; the player's court keeps its place and gets a bold outline */
+.lv{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.lv-h{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:10px 12px}
+.lv .badt{color:var(--bad)}
+.lvr{border-top:1px solid var(--line)}
+.lvr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 10px;align-items:center;min-height:60px;padding:7px 12px}
+.lvr>summary::-webkit-details-marker{display:none}
+.lvr.named>summary{grid-template-columns:minmax(0,1fr) auto}
+.lv-c{font-family:var(--display);font-weight:700;font-size:24px;line-height:1;color:var(--hl)}
+.lv-tm{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lv-tm>span{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;min-width:0}
+.lv-tm>span>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-tm i:not(.tdot){font-weight:500;color:var(--muted)}
+.lv-tm .lv-cn{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.lv-sc{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.lv-sc b{font-family:var(--display);font-weight:700;font-size:23px;line-height:1;color:var(--hl);white-space:nowrap}
+.lv-sc span{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.lv-sc span.good{color:var(--good)} .lv-sc span.bad{color:var(--bad)}
+.lvr.mine{margin:6px;border:3px solid var(--hl);border-radius:12px}
+.lvr.mine>summary{padding:8px 9px}
+.lvr.mine .lv-tm>span{font-weight:700}
+.lv-you{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--hl)}
+.lv-more{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-top:1px dashed var(--line);background:var(--surface)}
+.lv-more .lc-ph,.lv-more .lc-ref,.lv-more .lc-list{padding:0}
+.lv-more .lc-act{margin:0}
+
+/* Playoffs: left to right, with lines joining each match to the two that feed it */
+.bracket{gap:30px;padding:2px 2px 8px}
+.bracket .bround{gap:0;justify-content:stretch}
+.bcell{flex:1;display:flex;align-items:center;position:relative;padding:8px 0}
+.bround.link .bcell::before{content:"";position:absolute;left:-30px;width:15px;top:25%;bottom:25%;border:2px solid var(--line);border-left:0;border-radius:0 8px 8px 0}
+.bround.link .bcell::after{content:"";position:absolute;left:-15px;width:15px;top:50%;margin-top:-1px;border-top:2px solid var(--line)}
+.mc{border-radius:14px}
+.mc.mine{border:2px solid var(--hl);background:var(--surface)}
+.mc-h b{font-family:var(--display);font-size:18px;text-transform:uppercase}
+
+/* Organizer console: a side menu on wide screens; the same pages one by one on a phone */
+.oshell,.omain,.phases{display:flex;flex-direction:column;gap:18px;min-width:0}
+.oside{display:none}
+@media (min-width:980px){
+  main:has(.oshell){max-width:1200px}
+  body:has(.oshell) .top-in{max-width:1200px}
+  .oshell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:32px;align-items:start}
+  .oside{display:flex;flex-direction:column;gap:14px;position:sticky;top:78px;align-self:start;min-height:calc(100vh - 130px);border-right:1px solid var(--line);padding-right:14px}
+  .omain>.evtop.sub{display:none}
+  .phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+}
+.os-ev{display:flex;flex-direction:column;gap:2px;padding:0 6px}
+.os-ev b{font-family:var(--display);font-size:24px;line-height:1.05;text-transform:uppercase;color:var(--hl)}
+.oside nav{display:flex;flex-direction:column;gap:2px}
+.os-i{min-height:42px;display:flex;align-items:center;padding:0 12px 0 40px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;text-align:left}
+.os-i.top,.os-i.pub{padding-left:12px}
+.os-i.top{font-weight:700;color:var(--hl)}
+.os-i.pub{margin-top:auto}
+.os-i:hover{background:var(--soft)}
+.os-i.on{background:var(--hl-soft);border-color:var(--hl-line);color:var(--hl);font-weight:700}
+.os-g{display:flex;align-items:center;gap:10px;padding:10px 12px 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.os-n{font-family:var(--display);font-size:18px;letter-spacing:0;color:var(--hl);width:18px}
+.os-x{padding:4px 12px 4px 40px;font-size:12.5px;color:var(--muted)}
+.phase.done{border-color:var(--line)}
+.ph-h{align-items:center}
+.ph-n,.phase.done .ph-n{width:auto;height:auto;border-radius:0;background:none;color:var(--hl);font-size:40px;font-weight:700;line-height:1}
+.ph-h b{font-size:22px;text-transform:uppercase;letter-spacing:.015em}
+.ph-h .spot{flex:none;text-transform:uppercase;letter-spacing:.04em}
+
+/* Schedule: the whole cell carries the colour of its category and pool; the player's matches get a solid outline, referee duties a dashed one */
+.gc{border:0;border-radius:10px;background:color-mix(in srgb,var(--pc) 30%,var(--surface))}
+.gscroll.fit .gc{border-left-width:0}
+.gc.noref{box-shadow:inset 0 0 0 2px var(--bad)}
+.gc.dim{opacity:.7}
+.gc.hl{box-shadow:none;outline:3px solid var(--hl);outline-offset:-3px}
+.gc.hlref{outline:2px dashed var(--hl);outline-offset:-3px}
+.gc.brk{outline:2.5px solid #e23b3b;outline-offset:-1px}
+.gscroll{border-radius:14px}
+@media (max-width:560px){
+  .gscroll.ro:not(.fit){--gcw:92px;--gcx:92px;--gtw:48px}
+  .gscroll.ro:not(.fit) .gcell{padding:3px}
+  .gscroll.ro:not(.fit) .gbody{padding:5px 6px;gap:2px}
+  .gscroll.ro:not(.fit) .gt{font-size:12px;gap:4px}
+  .gscroll.ro:not(.fit) .gt .tdot{width:8px;height:8px}
+  .gscroll.ro:not(.fit) .gmeta{font-size:10.5px}
+  .gscroll.ro:not(.fit) .gmeta + .gmeta{display:none}
+  .gscroll.ro:not(.fit) .gtime{font-size:12px;padding:8px 2px}
+  .gscroll.ro:not(.fit) .gh{font-size:11px;padding:8px 2px}
+}
+.row.between:has(>h2){flex-wrap:nowrap;align-items:flex-start}
+.row.between>h2{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -2022,6 +2198,33 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Up next": "Prochain match",
+  "Filters": "Filtres",
+  "Upcoming near {0}": "À venir près de {0}",
+  "in Pool {0}": "dans la poule {0}",
+  "matches": "matchs",
+  "points": "points",
+  "Won": "Gagné",
+  "Lost": "Perdu",
+  "Referee duty": "Arbitrage",
+  "Your category": "Votre catégorie",
+  "Set {0}": "Manche {0}",
+  "Late · {0} min": "En retard · {0} min",
+  "Next · {0}": "Prochain · {0}",
+  "Your court": "Votre terrain",
+  "You are playing here now": "Vous jouez ici en ce moment",
+  "You play next here · {0}": "Vous jouez ici ensuite · {0}",
+  "You referee next here · {0}": "Vous arbitrez ici ensuite · {0}",
+  "C{0}": "T{0}",
+  "Organizing": "Organisation",
+  "Overview": "Vue d’ensemble",
+  "Opens when you start the tournament.": "S’ouvre quand vous démarrez le tournoi.",
+  "teams registered": "équipes inscrites",
+  "teams paid": "équipes payées",
+  "pool": "poule",
+  "pools": "poules",
+  "matches on {0} courts": "matchs sur {0} terrains",
+  "last match ends": "fin du dernier match",
   "Interac e-Transfer": "Virement Interac",
   "Email or phone number for the e-transfer": "Courriel ou numéro de téléphone pour le virement",
   "Teams see it when they register, with the amount to send.": "Les équipes le voient à l’inscription, avec le montant à envoyer.",
@@ -2135,7 +2338,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.12', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.13', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3393,6 +3596,33 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Up next": "Próximo partido",
+  "Filters": "Filtros",
+  "Upcoming near {0}": "Próximos cerca de {0}",
+  "in Pool {0}": "en el grupo {0}",
+  "matches": "partidos",
+  "points": "puntos",
+  "Won": "Ganado",
+  "Lost": "Perdido",
+  "Referee duty": "Arbitraje",
+  "Your category": "Tu categoría",
+  "Set {0}": "Set {0}",
+  "Late · {0} min": "Con retraso · {0} min",
+  "Next · {0}": "Siguiente · {0}",
+  "Your court": "Tu cancha",
+  "You are playing here now": "Estás jugando aquí ahora",
+  "You play next here · {0}": "Juegas aquí después · {0}",
+  "You referee next here · {0}": "Arbitras aquí después · {0}",
+  "C{0}": "C{0}",
+  "Organizing": "Organización",
+  "Overview": "Resumen",
+  "Opens when you start the tournament.": "Se abre cuando inicias el torneo.",
+  "teams registered": "equipos inscritos",
+  "teams paid": "equipos pagados",
+  "pool": "grupo",
+  "pools": "grupos",
+  "matches on {0} courts": "partidos en {0} canchas",
+  "last match ends": "termina el último partido",
   "Interac e-Transfer": "Transferencia Interac",
   "Email or phone number for the e-transfer": "Correo o número de teléfono para la transferencia",
   "Teams see it when they register, with the amount to send.": "Los equipos lo ven al inscribirse, con el monto a enviar.",
@@ -5094,12 +5324,30 @@ function teamNext(t){ const now = Date.now(), m = S.matches.filter(x => x.ev ===
   if (!m || !canSeeSched(evById(m.ev))) return '';
   const reff = m.ref === t;
   return `<div class="nextbox"><span class="label">${reff ? T('Next: referee duty') : T('Next match')}</span><b>${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}</b><span class="small">${side(m, 'home')} ${T('vs')} ${side(m, 'away')} · ${T('Ref')}: ${refHtml(m)}</span></div>`; }
-function teamSched(t){
+function teamStrip(t){
+  const T0 = team(t), ev = evById(T0.ev), div = ev.divs.find(d => d.id === T0.div), pool = div && div.pools.find(p => p.teams.includes(t));
+  if (!pool || !canSeeSched(ev)) return '';
+  const st = table(S.matches.filter(m => m.ev === T0.ev && m.div === div.id && m.pool === pool.id && m.stage === 'pool'), pool.teams, div), i = st.findIndex(r => r.t === t), r = st[i]; if (!r) return '';
+  const pd = r.pw - r.pl;
+  return `<section class="sboard"><div><b class="lime">${r.mp ? ord(i + 1) : '–'}</b><span>${T('in Pool {0}', pool.id)}</span></div><div><b class="num">${r.w}–${r.l}${r.tie ? '–' + r.tie : ''}</b><span>${T('matches')}</span></div><div><b class="num">${pd > 0 ? '+' : ''}${pd}</b><span>${T('points')}</span></div></section>`;
+}
+/* One match of a team, seen from that team: the time first, then who and where, then how it went. */
+function myRow(m, t, next){
+  const r = res(m), ref = m.ref === t && m.home !== t && m.away !== t, ok = m.home === t ? 'away' : 'home', done = played(m);
+  const nm = k => m[k] ? esc(tName(m[k])) : esc(slotLabel(m[k === 'home' ? 'hs' : 'as']));
+  const opp = m[ok] ? tdot(m[ok]) + esc(tName(m[ok])) : `<i>${esc(slotLabel(m[ok === 'home' ? 'hs' : 'as']))}</i>`;
+  const tag = done && !ref ? (r.winner === t ? ['won', T('Won')] : r.winner ? ['lost', T('Lost')] : ['', T('Tie')]) : m.live ? ['live', T('LIVE')] : next ? ['next', T('Next')] : ref ? ['', T('Ref')] : ['', ''];
+  const sub = [esc(cName(m.court)), esc(mTag(m, false)), ref ? `${nm('home')} ${T('vs')} ${nm('away')}` : '', done ? setsText(m.sets) : m.live ? setsText(m.live) : next ? until(m.start) : '', m.status === 'posted' ? T('To confirm') : ''].filter(Boolean).join(' · ');
+  return `<button class="trw ${next ? 'next' : ''}" data-act="match" data-id="${m.id}"><span class="trw-t num">${fTime(m.start)}</span><span class="grow"><b>${ref ? T('Referee duty') : `<span class="vsw">${T('vs')}</span>` + opp}</b><span class="tm2">${sub}</span></span>${tag[1] ? `<span class="trw-r ${tag[0]}">${tag[1]}</span>` : ''}</button>`;
+}
+function teamSched(t, cards){
   const T0 = team(t), ev = evById(T0.ev);
   if (!canSeeSched(ev)) return `<div class="empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
   const ms = S.matches.filter(m => m.ev === T0.ev && (m.home === t || m.away === t || m.ref === t)).sort((a, b) => a.start - b.start);
   const pending = !ms.some(m => m.stage !== 'pool' && (m.home === t || m.away === t)) && S.matches.some(m => m.ev === T0.ev && m.div === T0.div && m.stage !== 'pool' && !played(m));
-  let h = '', ld = null; ms.forEach(m => { const dd = midnight(m.start); if (dd !== ld){ ld = dd; h += `<div class="dayh">${fDay(m.start)}</div>`; } h += mRow(m, false, t); });
+  const nx = cards ? ms.find(m => !played(m) && m.start + 30 * MIN > Date.now()) : null;
+  let h = '', ld = null; ms.forEach(m => { const dd = midnight(m.start); if (dd !== ld){ ld = dd; h += `<div class="dayh">${fDay(m.start)}</div>`; } h += cards ? myRow(m, t, m === nx) : mRow(m, false, t); });
+  if (cards) return (h || `<div class="empty">${T('No matches yet.')}</div>`) + (pending ? `<div class="trw" style="cursor:default"><span class="trw-t">${T('Then')}</span><span class="grow"><span class="muted">${T('Playoffs · set after pools')}</span></span></div>` : '');
   return (h || `<div class="empty">${T('No matches yet.')}</div>`) + (pending ? `<div class="mrow" style="cursor:default"><div class="ct">${T('Then')}</div><div class="teams"><span class="muted">${T('Playoffs · set after pools')}</span></div><div></div></div>` : '');
 }
 function teamModal(t){
@@ -5113,8 +5361,9 @@ function teamModal(t){
 function bracketHtml(ev, div, stage){
   const ms = S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.stage === stage); if (!ms.length) return `<div class="empty">${T('No consolation bracket.')}</div>`;
   const rounds = [...new Set(ms.map(m => m.round))].sort((a, b) => a - b);
-  return `<div class="bracket">${rounds.map(r => `<div class="bround">${ms.filter(m => m.round === r).sort((a, b) => (+(/\d+$/.exec(a.label) || [0])[0]) - (+(/\d+$/.exec(b.label) || [0])[0])).map(m => {
-    return mCard(m, `<b>${esc((m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label))}</b><span class="muted">${ev.days > 1 ? fDay(m.start) + ' ' : ''}${fTime(m.start)} · ${esc(cName(m.court))}</span>`); }).join('')}</div>`).join('')}</div>`;
+  const cnt = r => ms.filter(m => m.round === r).length;
+  return `<div class="bracket">${rounds.map((r, ri) => `<div class="bround ${ri && cnt(rounds[ri - 1]) === 2 * cnt(r) ? 'link' : ''}">${ms.filter(m => m.round === r).sort((a, b) => (+(/\d+$/.exec(a.label) || [0])[0]) - (+(/\d+$/.exec(b.label) || [0])[0])).map(m => {
+    return `<div class="bcell">` + mCard(m, `<b>${esc((m.stage === 'cons' ? T('Consolation') + ' · ' : '') + lab(m.label))}</b><span class="muted">${ev.days > 1 ? fDay(m.start) + ' ' : ''}${fTime(m.start)} · ${esc(cName(m.court))}</span>`) + `</div>`; }).join('')}</div>`).join('')}</div>`;
 }
 /* Live courts: scoreboard cards. Order on every card: court + status, phase · time, the two teams with set scores,
    referee, main action, then a footer with the next match and the last result (editable by the allowed people). */
@@ -5126,27 +5375,25 @@ function liveHtml(ev){
   const slotLen = (ev.slot || 30) * MIN, shouldBeDone = ms.filter(m => mEnd(m) <= now && m.home && m.away).length, done = ms.filter(played).length, behind = shouldBeDone - done;
   const courts = [...new Set(ms.map(m => m.court))].sort((a, b) => a.localeCompare(b, undefined, { numeric:true }));
   const lateN = courts.filter(c => { const cur = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start).find(m => !played(m)); return cur && !cur.live && cur.start <= now - 5 * MIN && cur.home && cur.away; }).length;
-  let h = `<div class="banner ${behind > 1 || lateN ? 'warn' : 'good'}"><span class="grow num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? T('{0} behind schedule', behind) : lateN ? (lateN === 1 ? T('1 court running late') : T('{0} courts running late', lateN)) : T('on time')}</span></div><div class="courts">`;
-  courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((a, b) => a.start - b.start), cur = cm.find(m => !played(m)), last = cm.filter(played).slice(-1)[0];
-    let pill = ['good', T('Done')], main = '';
-    if (cur){
-      pill = cur.live ? ['live', T('In play')] : (cur.start <= now - 5 * MIN && cur.home && cur.away) ? ['bad', T('Late')] : ['', fTime(cur.start)];
-      const sets = cur.live || [], hw = sets.slice(0, -1).filter(x => x[0] > x[1]).length, aw = sets.slice(0, -1).filter(x => x[1] > x[0]).length;
-      const lead = !sets.length ? -1 : hw !== aw ? (hw > aw ? 0 : 1) : (sets[sets.length - 1][0] === sets[sets.length - 1][1] ? -1 : sets[sets.length - 1][0] > sets[sets.length - 1][1] ? 0 : 1);
-      const ph = mTag(cur);
-      main = `<div class="lc-ph">${esc(ph)} · ${T('planned at {0}', fTime(cur.start))}</div>
-        <div class="lc-board">${lcTeam(cur, 'home', sets, lead)}${lcTeam(cur, 'away', sets, lead)}</div>
-        <div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>
-        `;
-    } else main = `<div class="lc-ph">${T('No more matches on this court today.')}</div>`;
-    // one action per card: score the current match once it is due, otherwise fix the previous one
-    const due = cur && canScore(cur), canEd = last && canScore(last) && canEditScore(last);
-    main += due ? `<button class="btn ${cur.live ? 'primary' : ''} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>`
-      : canEd ? `<button class="btn lc-act" data-act="score" data-id="${last.id}">${T('Edit score')}</button>` : '';
+  const mineOf = m => onTeam(m.home) || onTeam(m.away) || onTeam(m.ref);
+  const myM = ms.filter(m => !played(m) && mineOf(m)).sort((x, y) => x.start - y.start)[0], myCourt = myM ? myM.court : null;
+  let h = `<section class="lv"><div class="lv-h"><h2 class="sh">${T('All courts')}</h2><span class="small num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? `<b class="badt">${T('{0} behind schedule', behind)}</b>` : lateN ? `<b class="badt">${lateN === 1 ? T('1 court running late') : T('{0} courts running late', lateN)}</b>` : T('on time')}</span></div>`;
+  const nm = (m, k) => m[k] ? `<span>${tdot(m[k])}<span>${esc(tName(m[k]))}</span></span>` : `<span><i class="tdot" style="background:var(--line)"></i><span><i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</i></span></span>`;
+  courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((x, y) => x.start - y.start), cur = cm.find(m => !played(m)), last = cm.filter(played).slice(-1)[0], shown = cur || last;
+    const num = /^Court (\d+)$/.exec(c || ''), late = cur && !cur.live && cur.start <= now - 5 * MIN && cur.home && cur.away;
+    let sc = '– –', st = ['', ''];
+    if (cur && cur.live){ const sets = cur.live, l = sets[sets.length - 1]; sc = l ? l[0] + '–' + l[1] : '0–0'; st = ['good', T('Set {0}', Math.max(1, sets.length))]; }
+    else if (late) st = ['bad', T('Late · {0} min', Math.round((now - cur.start) / MIN))];
+    else if (cur) st = ['', T('Next · {0}', fTime(cur.start))];
+    else if (last){ const r = res(last); sc = r.hw + '–' + r.aw; st = ['', T('Done')]; }
+    const mine = c === myCourt, due = cur && canScore(cur), canEd = last && canScore(last) && canEditScore(last);
+    const you = !mine ? '' : `<span class="lv-you"><span class="tagl">${T('Your court')}</span>${myM === cur && cur.live && !onTeam(myM.ref) ? T('You are playing here now') : onTeam(myM.home) || onTeam(myM.away) ? T('You play next here · {0}', fTime(myM.start)) : T('You referee next here · {0}', fTime(myM.start))}</span>`;
     const row = m => `<button class="lc-li ${m === cur ? 'cur' : ''} ${played(m) ? 'done' : ''}" data-act="match" data-id="${m.id}"><span class="num lc-t">${fTime(m.start)}</span><span class="lc-mt">${m.home ? tl(m.home) : `<i>${esc(slotLabel(m.hs))}</i>`} ${T('vs')} ${m.away ? tl(m.away) : `<i>${esc(slotLabel(m.as))}</i>`}</span><span class="num lc-s">${played(m) ? setsText(m.sets) : m === cur ? (m.live ? T('LIVE') : T('Now')) : ''}</span></button>`;
-    const foot = cm.length > 1 ? `<details class="lc-all" ${ui.openCourt === c ? 'open' : ''} data-court="${esc(c)}"><summary>${T('All matches on this court ({0})', cm.length)}</summary><div class="lc-list">${cm.map(row).join('')}</div></details>` : '';
-    h += `<div class="lc ${pill[0] === 'bad' ? 'late' : pill[0] === 'live' ? 'playing' : ''}"><div class="lc-h"><b>${esc(cName(c))}</b><span class="spot ${pill[0]}">${pill[1]}</span></div>${main}${foot ? `<div class="lc-foot">${foot}</div>` : ''}</div>`; });
-  return h + `</div>`;
+    const act = due ? `<button class="btn ${cur.live ? 'primary' : 'lime'} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>` : canEd ? `<button class="btn lc-act" data-act="score" data-id="${last.id}">${T('Edit score')}</button>` : '';
+    const open = ui.openCourt === c;
+    h += `<details class="lvr ${mine ? 'mine' : ''} ${num ? '' : 'named'}" ${open ? 'open' : ''} data-court="${esc(c)}"><summary>${you}${num ? `<span class="lv-c num">${T('C{0}', num[1])}</span>` : ''}<span class="lv-tm">${num ? '' : `<span class="lv-cn">${esc(c)}</span>`}${shown ? nm(shown, 'home') + nm(shown, 'away') : `<span><span class="muted">${T('No more matches on this court today.')}</span></span>`}</span><span class="lv-sc"><b class="num">${sc}</b><span class="${st[0]}">${st[1]}</span></span></summary>
+      <div class="lv-more">${cur ? `<div class="lc-ph">${esc(mTag(cur))} · ${T('planned at {0}', fTime(cur.start))}</div><div class="lc-ref">${ic('whistle', 13)} ${refHtml(cur)}</div>` : ''}${act}${cm.length ? `<div class="lc-list">${cm.map(row).join('')}</div>` : ''}</div></details>`; });
+  return h + `</section>`;
 }
 
 /* ---------- Standings table: shows the ranking order and what separated each team from the one above ---------- */
@@ -5210,11 +5457,11 @@ function playerModal(u){
 }
 /* ---------- Categories on the Info tab: name + count, tap to open the team list (no repeated info) ---------- */
 function divCard(ev, d){
-  const open = !!(ui.openDiv || {})[d.id], left = d.max - d.teams.length, mine = d.teams.concat(d.wait).filter(onTeam);
+  const left = d.max - d.teams.length, mine = d.teams.concat(d.wait).filter(onTeam), os = (ui.openDiv || {})[d.id], open = os === undefined ? mine.length > 0 : !!os;
   const count = left <= 0 ? `<span class="spot bad">${d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full')}</span>` : `<span class="spot ${left <= 2 ? 'warn' : ''} num">${d.teams.length} / ${d.max}</span>`;
   const same = d.fmt === d.rfmt.f;
-  let h = `<section class="dcard ${open ? 'open' : ''} ${open && ui.justOpen === d.id ? 'just' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" aria-expanded="${open}">
-    <span class="grow"><b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>${mine.length && !open ? `<span class="chip acc" style="align-self:flex-start">${T('Your team')}: ${tl(mine[0])}</span>` : ''}</span>
+  let h = `<section class="dcard ${open ? 'open' : ''} ${mine.length ? 'mine' : ''} ${open && ui.justOpen === d.id ? 'just' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" data-o="${open ? 1 : 0}" aria-expanded="${open}">
+    <span class="grow"><b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>${mine.length ? `<span class="yc"><span class="tagl">${T('Your category')}</span>${tl(mine[0])}</span>` : ''}</span>
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
     h += `<div class="dbody">
@@ -5583,8 +5830,9 @@ function vHome(){
   const chip = (key, label, opts) => `<label class="fchip ${D[key] && D[key] !== 'any' ? 'on' : ''}"><select data-disc="${key}" aria-label="${label}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(D[key]) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const distOn = !!(S.loc && (S.radius ?? 250) > 0);
   const filtered = distOn || D.org || D.days !== 'any' || D.level || D.type || D.gender || D.spots || D.q;
-  h += `<section class="stack" style="gap:8px"><h2 class="sh">${T('Upcoming tournaments')}</h2>
-   <div class="fchips">
+  const nF = [distOn, D.org, D.days !== 'any', D.level, D.type, D.gender, D.spots, D.q].filter(Boolean).length, fOpen = !!ui.fOpen;
+  h += `<section class="stack" style="gap:8px"><div class="shrow"><h2 class="sh">${distOn && !S.loc.gps ? T('Upcoming near {0}', esc(S.loc.name)) : T('Upcoming tournaments')}</h2><button class="flink ${nF ? 'on' : ''}" data-act="fToggle" aria-expanded="${fOpen}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>${T('Filters')}${nF ? ' · ' + nF : ''}</button></div>
+   <div class="fchips" ${fOpen ? '' : 'hidden'}>
     ${filtered ? `<button class="fchip reset" data-act="clearDisc" aria-label="${T('Clear filters')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${T('Reset')}</button>` : ''}
     <button class="fchip qchip ${ui.qOpen || D.q ? 'on' : ''}" data-act="qOpen" aria-label="${T('Search')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     <button class="fchip ${D.org ? 'on' : ''}" data-act="orgPick">${D.org ? esc(orgName(D.org)) : T('Organizer')} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -5595,7 +5843,7 @@ function vHome(){
     ${chip('gender', T('Category'), [['', T('Category')], ...GENDERS.map(g => [g, T(g)])])}
     <button class="fchip ${D.spots ? 'on' : ''}" data-act="spots">${T('Spots left')}</button>
    </div>`;
-  if (ui.qOpen || D.q) h += `<div class="search insec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="d-q" data-disc="q" value="${esc(D.q)}" placeholder="${T('Search a tournament, a city…')}" aria-label="${T('Search')}" enterkeyhint="search"><button class="qx" data-act="qClose" aria-label="${T('Close')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+  if (fOpen && (ui.qOpen || D.q)) h += `<div class="search insec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="d-q" data-disc="q" value="${esc(D.q)}" placeholder="${T('Search a tournament, a city…')}" aria-label="${T('Search')}" enterkeyhint="search"><button class="qx" data-act="qClose" aria-label="${T('Close')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   h += `<div id="hres" style="display:contents">`;
   if (!list.length) h += `<div class="card empty">${T('No tournaments match.')}<br><button class="btn" style="margin-top:10px" data-act="clearDisc">${T('Clear filters')}</button></div>`;
   else { let lm = null, rows = ''; list.forEach(e => { const k = new Date(e.start).getFullYear() * 12 + new Date(e.start).getMonth();
@@ -5628,15 +5876,14 @@ function myLoc(){
       setLoc({ name, lat, lon, gps: true }); },
     () => toast(T('Location refused. Type a city or postal code instead.')), { timeout: 10000, maximumAge: 600000 }); }
 function nextStrip(m){
-  const ev = evById(m.ev), role = myRole(m), started = Date.now() >= m.start;
+  const ev = evById(m.ev), role = myRole(m), started = Date.now() >= m.start, sets = m.live || [], cur = sets[sets.length - 1];
   return `<section class="nextc">
    <button class="nx-top" data-act="match" data-id="${m.id}">
-    <span class="row between"><span class="eyebrow">${role === 'ref' ? T('Next: referee duty') : T('Next match')} · ${esc(ev.name)}</span>${m.live ? `<span class="live">${T('LIVE')}</span>` : `<span class="small" style="opacity:.8">${until(m.start)}</span>`}</span>
-    <span class="nx-when">${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}</span>
-    <span class="nx-vs"><b>${side(m, 'home')}</b><span>${m.live ? setsText(m.live) : T('vs')}</span><b>${side(m, 'away')}</b></span>
-    <span class="small" style="opacity:.85">${T('Referee')}: ${refHtml(m)}</span>
+    <span class="nx-eb"><span>${role === 'ref' ? T('Next: referee duty') : T('Up next')} · ${esc(mTag(m, false))}</span>${m.live ? `<span class="nx-in"><i class="nx-dot"></i>${T('LIVE')}</span>` : `<span class="nx-in">${until(m.start)}</span>`}</span>
+    <span class="nx-board"><b class="nx-t">${side(m, 'home')}</b><span class="nx-mid"><span class="nx-time num">${m.live && cur ? cur[0] + '–' + cur[1] : fTime(m.start)}</span><span class="nx-court">${esc(cName(m.court))}</span></span><b class="nx-t r">${side(m, 'away')}</b></span>
+    <span class="nx-sub">${esc(ev.name)} · ${fDay(m.start)}${m.live ? ' ' + fTime(m.start) : ''} · ${T('Referee')}: ${refHtml(m)}</span>
    </button>
-   ${started && canScore(m) && !played(m) ? `<button class="btn primary nx-btn" data-act="score" data-id="${m.id}">${T('Enter score')}</button>` : ''}
+   ${started && canScore(m) && !played(m) ? `<button class="btn lime nx-btn" data-act="score" data-id="${m.id}">${m.live ? T('Keep score') : T('Enter score')}</button>` : ''}
   </section>`;
 }
 
@@ -5651,23 +5898,22 @@ function vEvent(){
   if (!tabs.some(t => t[0] === tab)) tab = tabs[0][0];
   const ann = S.ann.filter(a => a.ev === ev.id).slice(-1)[0];
   const inAny = ev.divs.some(d => d.teams.concat(d.wait).some(onTeam)), allFull = ev.divs.every(d => d.teams.length >= d.max);
-  let h = `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button>${admin ? `<button class="btn sm" data-act="openConsole" data-ev="${ev.id}">${T('Manage')}</button>` : ''}</div>
+  let h = `<div class="evtop"><button class="back" data-go="home" aria-label="${T('Back')}">${CHEV}</button><span class="row" style="gap:10px;flex-wrap:nowrap">${live ? `<span class="live">${T('LIVE')}</span>` : ''}${admin ? `<button class="btn sm" data-act="openConsole" data-ev="${ev.id}">${T('Manage')}</button>` : ''}</span></div>
    <div class="evhead">
-    <span class="eyebrow tourney">${fRange(ev.start, lastDay(ev))} · ${fTime(ev.start)}${live ? ` · <span class="live">${T('LIVE')}</span>` : ''}</span>
     <h1>${esc(ev.name)}</h1>
-   </div>
-   ${tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a>${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? `<span class="sub">${esc(ev.city)}</span>` : ''}`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]])}`;
+    <span class="muted small">${fRange(ev.start, lastDay(ev))} · ${fTime(ev.start)}${ev.venue ? ' · ' + esc(ev.venue) : ''}</span>
+   </div>`;
+  let info = (ann ? `<div class="banner ann"><span class="label">${T('Announcement')} · ${fDay(ann.at)} ${fTime(ann.at)}</span><span>${esc(ann.text)}</span></div>` : '') + tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a>${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? `<span class="sub">${esc(ev.city)}</span>` : ''}`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]]);
   const favs = favIn(ev);
-  if (favs.length) h += `<section class="card stack" style="gap:8px"><span class="lbl">★ ${T('Your favorites in this tournament')} (${favs.length})</span><div class="favsum">${favs.map(u => { const t = ev.divs.flatMap(x => x.teams).find(x => team(x).players.includes(u)); return `<span>${pl(u)} <span class="muted small">· ${tl(t)}</span></span>`; }).join('')}</div></section>`;
+  if (favs.length) info += `<section class="card stack" style="gap:8px"><span class="lbl">★ ${T('Your favorites in this tournament')} (${favs.length})</span><div class="favsum">${favs.map(u => { const t = ev.divs.flatMap(x => x.teams).find(x => team(x).players.includes(u)); return `<span>${pl(u)} <span class="muted small">· ${tl(t)}</span></span>`; }).join('')}</div></section>`;
   const champs = champList(ev);
   if (champs.length) h += `<div class="champ">${ic('trophy', 26)}<div class="stack" style="gap:6px">${champs.map(([d, t, c]) => `<div><span class="lbl">${c ? T('Consolation champion') : T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span><br><b>${tl(t)}</b></div>`).join('')}</div></div>`;
   if (ev.regOpen && !inAny) h += `<button class="btn primary big" data-act="register" data-ev="${ev.id}">${allFull ? T('Join the waiting list') : T('Register a team')}</button>${allFull ? `<span class="hint" style="text-align:center">${T('Full. When a spot opens, the next team is invited automatically.')}</span>` : ''}`;
   else if (ev.regOpen && inAny){ const myT = ev.divs.flatMap(d => d.teams.concat(d.wait)).find(onTeam); if (myT) h += `<div class="banner good"><span class="grow">${T('You are registered with {0}.', tl(myT))} <span class="hint" style="display:block">${T('One team per player per tournament.')}</span></span><button class="btn sm" data-act="editTeam" data-t="${myT}">${T('Manage my team')}</button></div>`; }
   if (admin && !ev.started && hasSched) h += `<div class="banner"><span class="grow">${T('Draft: players see the schedule once you start the tournament.')}</span></div>`;
-  if (ann) h += `<div class="banner ann"><span class="label">${T('Announcement')} · ${fDay(ann.at)} ${fTime(ann.at)}</span><span>${esc(ann.text)}</span></div>`;
   h += `<nav class="utabs" aria-label="${T('Sections')}">${tabs.map(([k, l]) => `<button data-act="evtab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`;
   const notYet = `<div class="card empty">${T('The schedule appears here when the organizer starts the tournament.')}</div>`;
-  if (tab === 'myteam') mine.forEach(t => { h += `<section class="card stack"><div class="sec-h"><h2>${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="list">${teamSched(t)}</div></section>`; });
+  if (tab === 'myteam') mine.forEach(t => { h += teamStrip(t) + `<section class="stack" style="gap:8px"><div class="sec-h" style="align-items:center"><h2 class="sh">${tl(t)}</h2><button class="btn ghost sm" data-act="teamCal" data-t="${t}">${ic('dl', 16)} .ics</button></div>${teamSub(t)}<div class="mylist">${teamSched(t, true)}</div></section>`; });
   if (tab === 'schedule') h += see ? `<section class="card stack"><div class="schedbar">${ev.divs.length > 1 ? divSelect(ev) : ''}<div class="seg"><button data-act="pubView" data-v="grid" aria-pressed="${(ui.pubView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="pubView" data-v="list" aria-pressed="${ui.pubView === 'list'}">${T('List')}</button></div></div>${(ui.pubView || 'grid') === 'grid' ? gridHtml(ev, ui.schedDiv, true) : (() => { const t = hlTeamOf(ev, true); return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, false, ui.schedDiv, t && team(t) ? t : null); })()}</section>` : notYet;
   if (tab === 'standings'){
     if (!see) h += `<div class="card empty">${T('Pools and standings appear here when the organizer starts the tournament.')}</div>`;
@@ -5684,7 +5930,7 @@ function vEvent(){
       h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><div class="seg" style="flex:none"><button data-act="bracket" data-d="${div.id}" data-v="main" aria-pressed="${bk(div) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${div.id}" data-v="cons" aria-pressed="${bk(div) === 'cons'}">${T('Consolation')}</button></div></div>
        ${has ? bracketHtml(ev, div, bk(div)) : `<div class="empty">${T('Not drawn yet.')}</div>`}</section>`; });
   }
-  if (tab === 'divisions') h += `<section class="stack" style="gap:10px"><h2 class="sh">${ev.divs.length === 1 ? T('1 category') : T('{0} categories', ev.divs.length)}</h2>${ev.divs.map(d => divCard(ev, d)).join('')}</section>`;
+  if (tab === 'divisions') h += info + `<section class="stack" style="gap:10px"><h2 class="sh">${ev.divs.length === 1 ? T('1 category') : T('{0} categories', ev.divs.length)}</h2>${ev.divs.map(d => divCard(ev, d)).join('')}</section>`;
   if (tab === 'live') h += liveHtml(ev);
   return h;
 }
@@ -5776,8 +6022,20 @@ function vOrganize(){
   const ev = evById(ui.orgEv);
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   const page = ui.op || 'home';
-  if (page !== 'home') return `<div class="evtop"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, divs: pDivs, teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: pPools, schedule: pSchedule, playoffs: pPlayoffs, scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev);
-  return manageHome(ev);
+  const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}</div></div>`;
+  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, divs: pDivs, teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: pPools, schedule: pSchedule, playoffs: pPlayoffs, scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
+  return wrap(manageHome(ev));
+}
+function orgSide(ev, page){
+  const it = (k, l) => `<button class="os-i ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ${page === k ? 'aria-current="page"' : ''}>${l}</button>`;
+  const grp = (n, l, items) => `<div class="os-g"><span class="os-n">${n}</span>${l}</div>${items.join('')}`;
+  return `<aside class="oside"><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
+   <nav aria-label="${T('Sections')}"><button class="os-i top ${page === 'home' ? 'on' : ''}" data-act="opage" data-v="home">${T('Overview')}</button>
+   ${grp('01', T('Registration'), [it('info', T('Configuration')), it('divs', T('Divisions')), it('teams', T('Teams and waiting list'))])}
+   ${grp('02', T('Pools and playoffs'), [it('format', T('Match rules')), it('pools', T('Pools')), it('playoffs', T('Brackets'))])}
+   ${grp('03', T('Schedule'), [it('schedule', T('Schedule'))])}
+   ${grp('04', T('Tournament day'), ev.started ? [it('scores', T('Scores')), it('announce', T('Announcements'))] : [`<span class="os-x">${T('Opens when you start the tournament.')}</span>`])}</nav>
+   <button class="os-i pub" data-go="ev" data-id="${ev.id}">${T('Public page')} ↗</button></aside>`;
 }
 function orgAllList(all, today){ const up = all.filter(e => lastDay(e) >= today), past = all.filter(e => lastDay(e) < today), on = !!ui.showPastOrg && past.length > 0;
   if (!up.length && !past.length) return `<div class="card empty">${T('No tournaments here.')}</div>`;
@@ -5796,13 +6054,16 @@ function manageHome(ev){
   const st = evState(ev), total = ev.divs.reduce((n, d) => n + d.teams.length, 0), max = ev.divs.reduce((n, d) => n + d.max, 0), wait = ev.divs.reduce((n, d) => n + d.wait.length, 0);
   const has = S.matches.some(m => m.ev === ev.id), missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;
   const d0 = ev.divs[0], pools = ev.divs.map(d => d.pools.length).reduce((a, b) => a + b, 0);
-  const phase = (n, title, body, done) => `<section class="phase ${done ? 'done' : ''}"><div class="ph-h"><span class="ph-n">${done ? CHECK : n}</span><span><span class="eyebrow">${T('Phase {0}', n)}</span><b>${title}</b></span></div><div class="ph-b">${body}</div></section>`;
+  const phase = (n, title, body, done) => `<section class="phase ${done ? 'done' : ''}"><div class="ph-h"><span class="ph-n num">0${n}</span><span class="grow"><span class="eyebrow">${T('Phase {0}', n)}</span><b>${title}</b></span>${done ? `<span class="spot good">${T('Done')}</span>` : ''}</div><div class="ph-b">${body}</div></section>`;
+  const paidOf = ev.divs.filter(d => d.price > 0).flatMap(d => d.teams), evMs = S.matches.filter(m => m.ev === ev.id), lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
   let h = `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button><button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button></div>
    <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>${esc(ev.name)}</h1><span class="muted small">${fRange(ev.start, lastDay(ev))} · ${esc(ev.venue || T('No venue yet'))}${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? ', ' + esc(ev.city) : ''}</span></div>`;
+  h += `<section class="sboard wide"><div><b class="lime num">${total}/${max}</b><span>${T('teams registered')}</span></div>${paidOf.length ? `<div><b class="num">${paidOf.filter(t => team(t).paid).length}/${paidOf.length}</b><span>${T('teams paid')}</span></div>` : ''}<div><b class="num">${pools || '–'}</b><span>${pools === 1 ? T('pool') : T('pools')}</span></div>${has ? `<div><b class="num">${evMs.length}</b><span>${T('matches on {0} courts', ev.courts.length)}</span></div><div><b class="num">${fTime(lastEnd)}</b><span>${T('last match ends')}</span></div>` : ''}</section>`;
   if (missing) h += `<div class="banner bad"><span class="grow">${missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)}</span><button class="btn sm primary" data-act="fillRefs">${T('Auto-assign')}</button></div>`;
   if (has && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span><button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button></div>`;
   if (has){ const o = overHours(ev); if (o) h += `<div class="banner bad"><span class="grow">${T('The schedule ends at {0}, after closing time ({1}).', overEnd(o), fTime(o.close))}</span><button class="btn sm" data-act="opage" data-v="schedule">${T('See')}</button></div>`; }
   if (has && poOnly(ev)) h += `<div class="banner warn"><span class="grow">${T('The playoffs changed. Updating them keeps every pool match where it is.')}</span><button class="btn sm primary" data-act="buildPo">${T('Update the playoffs')}</button></div>`;
+  h += `<div class="phases">`;
   h += phase(1, T('Registration'), [
       orow('info', T('Configuration'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
       orow('divs', T('Divisions'), ev.divs.length === 1 ? esc(ev.divs[0].name) : ev.divs.length ? T('{0} divisions', ev.divs.length) : T('None'), ev.divs.length > 0),
@@ -5821,6 +6082,7 @@ function manageHome(ev){
       ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length) + (() => { const n = S.matches.filter(m => m.ev === ev.id && m.live && !played(m)).length; return n ? ' · ' + T('{0} live', n) : ''; })(), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span><button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
+  h += `</div>`;
   h += `<div class="row"><button class="btn" data-act="dupEv">${T('Duplicate this tournament')}</button><button class="btn" data-act="saveTpl">${T('Save as a template')}</button><button class="btn ghost danger rm-ev" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button></div>`;
   return h;
 }
@@ -6186,7 +6448,7 @@ function gridHtml(ev, divId, ro){
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
     const fit = ui.gridFit ?? C <= 4;
     const rowH = times.map((t, i) => { const g = Math.round(((times[i + 1] ?? (t + extra)) - t) / MIN); return Math.max(30, Math.min(fit ? 90 : 140, Math.round(g * (fit ? 1.2 : 1.9)))); });
-    let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${C > 2 ? `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}<button class="btn sm ${fit ? 'primary' : ''}" data-act="gridFit" data-v="${fit ? 0 : 1}">${fit ? T('Normal size') : T('All courts')}</button>` : ''}</div><div class="gscroll ${fit ? 'fit' : ''}" id="gs-${d}"><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : '58px'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(158px, 1fr)'})"><div class="gh gsticky"></div>`;
+    let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${C > 2 ? `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}<button class="btn sm ${fit ? 'primary' : ''}" data-act="gridFit" data-v="${fit ? 0 : 1}">${fit ? T('Normal size') : T('All courts')}</button>` : ''}</div><div class="gscroll ${fit ? 'fit' : ''} ${ro ? 'ro' : ''}" id="gs-${d}"><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
     times.forEach((t, ri) => { g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
       for (let c = 1; c <= C; c++){ if (covered.has(ri + '|' + c)) continue; const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`, pos = `grid-row:${ri + 2}${m && span(m) > 1 ? ' / span ' + span(m) : ''};grid-column:${c + 1}`;
@@ -7051,7 +7313,7 @@ function onClick(e){
       S.matches.filter(m => m.ev === ev.id).sort((a2, b2) => a2.start - b2.start || a2.court.localeCompare(b2.court, undefined, { numeric:true })).forEach(m => rows.push([fDate(m.start), hm(m.start), cName(m.court), divOf(m)?.name, m.stage === 'pool' ? T('Pool {0}', m.pool) : lab(m.label), m.home ? tName(m.home) : slotLabel(m.hs), m.away ? tName(m.away) : slotLabel(m.as), refText(m), setsText(m.sets)].map(q).join(',')));
       download(ev.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + T('schedule') + '.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8', T('Schedule exported.')); break; }
     case 'print': window.print(); break;
-    case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = !ui.openDiv[a.dataset.d]; ui.justOpen = ui.openDiv[a.dataset.d] ? a.dataset.d : null; render(); ui.justOpen = null; break;
+    case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = a.dataset.o ? a.dataset.o !== '1' : !ui.openDiv[a.dataset.d]; ui.justOpen = ui.openDiv[a.dataset.d] ? a.dataset.d : null; render(); ui.justOpen = null; break;
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
@@ -7115,6 +7377,7 @@ function onClick(e){
     case 'distance': distModal(); break;
     case 'radius': S.radius = +a.dataset.v; distModal(); render(); break;
     case 'myLoc': myLoc(); break;
+    case 'fToggle': ui.fOpen = !ui.fOpen; render(); break;
     case 'qOpen': ui.qOpen = true; render(); setTimeout(() => $('#d-q')?.focus(), 30); break;
     case 'qClose': ui.qOpen = false; ui.disc.q = ''; render(); break;
     case 'clearDisc': ui.qOpen = false; if (S.loc) S.radius = 0; Object.assign(ui.disc, { org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
