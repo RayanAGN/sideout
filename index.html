@@ -193,6 +193,8 @@ textarea{min-height:70px;resize:vertical}
 /* Modal sheet */
 .scrim{position:fixed;inset:0;z-index:50;background:rgba(8,14,24,.5);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+/* a tall sheet scrolls: its rows never shrink (a scrollable row such as .seg would collapse to nothing) */
+.sheet>*{flex-shrink:0}
 @media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:18px}}
 .setrow{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center}
 .stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -2095,7 +2097,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.6', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.7', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
