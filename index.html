@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.20">
+<meta name="sideout-version" content="18.21">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -871,7 +871,6 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
   body:has(.oshell) .top-in{max-width:1200px}
   .oshell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:32px;align-items:start}
   .oside{display:flex;flex-direction:column;gap:14px;position:sticky;top:78px;align-self:start;min-height:calc(100vh - 130px);border-right:1px solid var(--line);padding-right:14px}
-  .omain>.evtop.sub{display:none}
   .phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 }
 .os-ev{display:flex;flex-direction:column;gap:2px;padding:0 6px}
@@ -948,6 +947,9 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 .os-i.pub{color:var(--muted)}
 .os-g{padding:16px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.07em;color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
 .os-x{padding:4px 10px}
+.os-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 6px;margin:-6px 0 -4px;border:0;border-radius:10px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.os-back:hover{background:var(--soft);color:var(--ink)}
+.os-back svg{width:16px;height:16px;flex:none}
 </style>
 </head>
 <body>
@@ -2392,7 +2394,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.20', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.21', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -6132,7 +6134,7 @@ function orgSide(ev, page){
   const cat = d => { const on = (page === 'cat' || page === 'format') && ui.odiv === d.id; return `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>`; };
   const grp = l => `<div class="os-g">${l}</div>`;
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0), max = ev.divs.reduce((n, d) => n + d.max, 0);
-  return `<aside class="oside"><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
+  return `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
    <nav aria-label="${T('Sections')}">${it('home', 'dash', T('Overview'))}${it('info', 'info', T('Details and registration'))}
    ${grp(T('Categories'))}${ev.divs.map(cat).join('')}<button class="os-i add" data-act="addDiv">${ic('plus', 16)}<span class="os-l">${T('Add a category')}</span></button>
    ${grp(T('Preparation'))}${it('teams', 'users', T('Teams'), max ? total + '/' + max : '')}${it('courts', 'clock', T('Courts and times'))}${it('schedule', 'cal', T('Schedule'))}
