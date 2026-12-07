@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.16">
+<meta name="sideout-version" content="18.17">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -741,9 +741,9 @@ button.tdiv:first-child{border-top:0}
 .tdiv .tg{margin-left:auto;color:var(--accent);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
 .tmore{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:11px;cursor:pointer}
 
-/* ===== 18.13 · New look. White page, navy and lime, condensed capitals for titles and numbers. Grey only marks key facts
-   (venue, fee, number of teams, dates); the one loud block per screen is the navy scoreboard. ===== */
-:root{ --bg:#ffffff; --soft:#EEF1F6; --line:#DDE3EC; --ink:#0F1B33; --muted:#4A5873; --brand:#14315E; --accent:#2563D9; --good:#146C3C; --bad:#B42318;
+/* ===== 18.13 · New look. Navy and lime, condensed capitals for titles and numbers; the one loud block per screen is the navy
+   scoreboard. The page, card, tile and line greys stay the original ones (18.17): light grey page, white cards, grey tiles. ===== */
+:root{ --brand:#14315E; --accent:#2563D9; --good:#146C3C; --bad:#B42318;
   --navy:#14315E; --navy2:#0B1F44; --navyline:#2A4C85; --lime:#C6F432; --btn:#14315E; --hl:#14315E; --hl-soft:#F1F9C9; --hl-line:#D5E88A;
   --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --r:16px }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --btn:#2f6fde; --accent:#6b9cf0; --hl:#a9c3f5; --hl-soft:color-mix(in srgb,#C6F432 13%,var(--surface)); --hl-line:color-mix(in srgb,#C6F432 40%,var(--line)) }}
@@ -825,9 +825,8 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
 .trw-r.next{font-family:var(--body);font-size:12px;letter-spacing:.04em;background:var(--lime);color:#0B1F44;border-radius:999px;padding:6px 12px}
 
 /* Info: the player's own category stands out */
-.dcard.mine{border:2px solid var(--hl)}
 .dname{font-family:var(--display);font-size:22px;line-height:1.1;text-transform:uppercase;letter-spacing:.015em}
-.yc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.ycs{font-size:12px;font-weight:600;color:var(--accent)}
 
 /* Live: every court in one list, in court order; the player's court keeps its place and gets a bold outline */
 .lv{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -2359,7 +2358,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.16', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.17', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -5502,7 +5501,7 @@ function divCard(ev, d){
   const count = left <= 0 ? `<span class="spot bad">${d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full')}</span>` : `<span class="spot ${left <= 2 ? 'warn' : ''} num">${d.teams.length} / ${d.max}</span>`;
   const same = d.fmt === d.rfmt.f;
   let h = `<section class="dcard ${open ? 'open' : ''} ${mine.length ? 'mine' : ''} ${open && ui.justOpen === d.id ? 'just' : ''}"><button class="dhead" data-act="divOpen" data-d="${d.id}" data-o="${open ? 1 : 0}" aria-expanded="${open}">
-    <span class="grow"><b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>${mine.length ? `<span class="yc"><span class="tagl">${T('Your category')}</span>${tl(mine[0])}</span>` : ''}</span>
+    <span class="grow"><b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>${mine.length ? `<span class="ycs">${T('Your category')}</span>` : ''}</span>
     ${count}<span class="chev">${CHEVR}</span></button>`;
   if (open){
     h += `<div class="dbody">
@@ -5945,7 +5944,7 @@ function vEvent(){
     <h1>${esc(ev.name)}</h1>
     <span class="muted small">${fRange(ev.start, lastDay(ev))} · ${fTime(ev.start)}${ev.venue ? ' · ' + esc(ev.venue) : ''}</span>
    </div>`;
-  let info = (ann ? `<div class="banner ann"><span class="label">${T('Announcement')} · ${fDay(ann.at)} ${fTime(ann.at)}</span><span>${esc(ann.text)}</span></div>` : '') + tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a>${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? `<span class="sub">${esc(ev.city)}</span>` : ''}`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]]);
+  let info = (ann ? `<div class="banner ann"><span class="label">${T('Announcement')} · ${fDay(ann.at)} ${fTime(ann.at)}</span><span>${esc(ann.text)}</span></div>` : '') + `<section class="card">` + tiles([[T('Venue'), `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address || (ev.venue + ', ' + ev.city))}" target="_blank" rel="noopener">${esc(ev.venue)}&nbsp;↗</a>${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? `<span class="sub">${esc(ev.city)}</span>` : ''}`], [T('Organizer'), `<button class="orglink" data-act="org" data-o="${ev.org}">${esc(orgName(ev.org))}&nbsp;›</button>`], [T('Teams'), ev.divs.reduce((n, d) => n + d.teams.length, 0) + ' / ' + ev.divs.reduce((n, d) => n + d.max, 0)], ev.started || !ev.regOpen ? [T('Registration'), T('Closed')] : [T('Registration closes'), dateBlock(ev.regEnd, 'sm')]]) + `</section>`;
   const favs = favIn(ev);
   if (favs.length) info += `<section class="card stack" style="gap:8px"><span class="lbl">★ ${T('Your favorites in this tournament')} (${favs.length})</span><div class="favsum">${favs.map(u => { const t = ev.divs.flatMap(x => x.teams).find(x => team(x).players.includes(u)); return `<span>${pl(u)} <span class="muted small">· ${tl(t)}</span></span>`; }).join('')}</div></section>`;
   const champs = champList(ev);
