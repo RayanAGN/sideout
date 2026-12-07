@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.21">
+<meta name="sideout-version" content="18.22">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -950,6 +950,7 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 .os-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 6px;margin:-6px 0 -4px;border:0;border-radius:10px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
 .os-back:hover{background:var(--soft);color:var(--ink)}
 .os-back svg{width:16px;height:16px;flex:none}
+.bracket .bround{flex:1 1 190px;width:auto;min-width:190px;max-width:236px}
 </style>
 </head>
 <body>
@@ -2232,6 +2233,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "On: a team needs at least {0} players to register.": "Activé : une équipe doit avoir au moins {0} joueurs pour s’inscrire.",
   "Preparation": "Préparation",
   "Details and registration": "Détails et inscriptions",
   "Categories": "Catégories",
@@ -2394,7 +2396,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.21', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.22', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3652,6 +3654,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "On: a team needs at least {0} players to register.": "Activado: un equipo necesita al menos {0} jugadores para inscribirse.",
   "Preparation": "Preparación",
   "Details and registration": "Detalles e inscripciones",
   "Categories": "Categorías",
@@ -6216,7 +6219,7 @@ function pDivs(ev, only){
     <span class="lbl">${T('Gender')}</span><div class="seg">${GENDERS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
     <div class="field"><label for="df-lv-${d.id}">${T('Level')}</label><select id="df-lv-${d.id}" data-divf="${d.id}:level">${optsOf(LEVELS.map(x => [x, T(x)]), d.level)}</select></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
-    <label class="switch"><span class="grow"><b>${T('Require a minimum number of players to register')}</b><span class="hint" style="display:block">${T('Off: a team can register with a single player and add the others later.')}</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
+    <label class="switch"><span class="grow"><b>${T('Require a minimum number of players to register')}</b><span class="hint" style="display:block">${d.minReq ? T('On: a team needs at least {0} players to register.', d.min) : T('Off: a team can register with a single player and add the others later.')}</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
     ${d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : ''}
     ${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}
    </section>`).join('') + (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`);
@@ -6559,7 +6562,7 @@ function gridHtml(ev, divId, ro){
     let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${C > 2 ? `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}<button class="btn sm ${fit ? 'primary' : ''}" data-act="gridFit" data-v="${fit ? 0 : 1}">${fit ? T('Normal size') : T('All courts')}</button>` : ''}</div><div class="gscroll ${fit ? 'fit' : ''} ${ro ? 'ro' : ''}" id="gs-${d}"><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++) g += `<div class="gh">${esc(cName('Court ' + c))}</div>`;
     times.forEach((t, ri) => { g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
-      if (pzAt.has(t)){ g += `<div class="gpause" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`; return; }
+      if (pzAt.has(t)){ g += `<div class="gpause" data-msg="${esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pzAt.get(t).s), fTime(pzAt.get(t).e)))}" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`; return; }
       for (let c = 1; c <= C; c++){ if (covered.has(ri + '|' + c)) continue; const m = at2[t + '|Court ' + c], key = `${t}|Court ${c}`, pos = `grid-row:${ri + 2}${m && span(m) > 1 ? ' / span ' + span(m) : ''};grid-column:${c + 1}`;
         if (!m){ g += courtOpen(ev, t, 'Court ' + c) ? `<div class="gcell empty" style="${pos}" data-cell="${key}"></div>` : `<div class="gcell empty closed" style="${pos}" data-cell="${key}">${ro ? '' : T('Closed')}</div>`; continue; }
         const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
@@ -6661,13 +6664,14 @@ document.addEventListener('pointerdown', e => {
   if (!dnd.held) dnd.eat = 0;
   const g = e.target.closest('[data-grip]');
   if (g && !dnd.m){ e.preventDefault(); dndStart(g.dataset.grip, e); dnd.raf = requestAnimationFrame(dndAuto); try { g.releasePointerCapture?.(e.pointerId); } catch(_){} return; }
-  if (dnd.m && dnd.held && !e.target.closest('#holdbar')){ e.preventDefault(); dnd.eat = Date.now(); const cell = e.target.closest('[data-cell]'); if (cell){ dndPos(e.clientX, e.clientY); dndDrop(cell); } }
+  if (dnd.m && dnd.held && !e.target.closest('#holdbar')){ e.preventDefault(); dnd.eat = Date.now(); const cell = e.target.closest('[data-cell]'), pz = e.target.closest('.gpause'); if (cell){ dndPos(e.clientX, e.clientY); dndDrop(cell); } else if (pz) toast(pz.dataset.msg); }
 }, { passive:false });
 document.addEventListener('pointermove', e => { if (!dnd.m) return; if (!dnd.held && Math.hypot(e.clientX - dnd.startX, e.clientY - dnd.startY) > 6) dnd.moved = true; if (dnd.held && e.pointerType !== 'mouse') return; dndPos(e.clientX, e.clientY); });
 document.addEventListener('pointerup', e => { if (!dnd.m || dnd.held) return; dnd.eat = Date.now();
   if (!dnd.moved){ dndHold(''); return; }                                   // a tap on ⠿ picks the match up
   const el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest('[data-cell]');
-  if (cell) dndDrop(cell); else dndHold(T('Drop it on a cell of the schedule.')); });
+  const pz = el && el.closest('.gpause'); if (pz) toast(pz.dataset.msg);
+  if (cell) dndDrop(cell); else dndHold(pz ? pz.dataset.msg : T('Drop it on a cell of the schedule.')); });
 document.addEventListener('click', e => { if (dnd.eat && Date.now() - dnd.eat < 400){ dnd.eat = 0; if (!e.target.closest('#holdbar')){ e.stopPropagation(); e.preventDefault(); } } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dnd.m){ dndEnd(); toast(T('Move cancelled')); } });
 
@@ -7574,8 +7578,8 @@ function onClick(e){
     case 'newEv': ui.nev = null; newEvModal(); break;
     case 'orgStart': S.orgMode = S.orgMode || {}; S.orgMode[S.me] = true; save(); ui.nev = null; newEvModal(); break;
     case 'addDiv': { const ev = OEV(), d0 = ev.divs[0], base = d0 ? JSON.parse(JSON.stringify(d0)) : {};
-      ['id','name','teams','wait','invites','pools','poolCount','poolSize'].forEach(k => { base[k] = undefined; });
-      ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); if (ui.op !== 'divs'){ ui.op = 'cat'; ui.odiv = nd.id; window.scrollTo(0, 0); } render(); break; }
+      ['id','name','teams','wait','invites','pools','poolCount','poolSize','prefCourts','prefTxt','startAt'].forEach(k => { base[k] = undefined; });
+      ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); { const used = ev.divs.filter(x => x !== nd).map(x => x.name); let k = 2, nm = nd.name; while (used.includes(nm)) nm = nd.name + ' ' + k++; nd.name = nm; } if (ui.op !== 'divs'){ ui.op = 'cat'; ui.odiv = nd.id; window.scrollTo(0, 0); } render(); break; }
     case 'rmDiv': { const ev = OEV(); ev.divs = ev.divs.filter(d => d.id !== a.dataset.d); if (ui.op === 'cat') ui.op = 'home'; render(); break; }
     case 'rmEv': { const ev = evById(a.dataset.v || ui.orgEv); if (ev) ask(delMsg(ev), T('Delete the tournament'), () => rmTournament(ev.id), true); break; }
     case 'openReg': { const ev = OEV();
