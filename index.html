@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.19">
+<meta name="sideout-version" content="18.20">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -936,6 +936,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 .os-r{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted)}
 .os-x{padding-left:24px}
 .ph-h{min-height:28px}
+
+/* 18.20 · Side menu: links are dark with an icon, section titles are small and pale with none */
+.os-i,.os-i.top,.os-i.pub{padding:8px 10px;gap:10px;color:var(--ink);font-weight:600}
+.os-i svg{flex:none;color:var(--muted)}
+.os-i.on{color:var(--hl);font-weight:700}
+.os-i.on svg{color:var(--hl)}
+.os-l{min-width:0}
+.os-i.add{color:var(--accent);font-weight:700;padding-left:11px;gap:11px}
+.os-i.add svg{color:var(--accent)}
+.os-i.pub{color:var(--muted)}
+.os-g{padding:16px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.07em;color:color-mix(in srgb,var(--muted) 72%,var(--bg))}
+.os-x{padding:4px 10px}
 </style>
 </head>
 <body>
@@ -2218,6 +2230,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Preparation": "Préparation",
   "Details and registration": "Détails et inscriptions",
   "Categories": "Catégories",
   "Add a category": "Ajouter une catégorie",
@@ -2379,7 +2392,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.19', APP_DATE = '2026-12-06';
+const APP_VERSION = '18.20', APP_DATE = '2026-12-06';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3637,6 +3650,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Preparation": "Preparación",
   "Details and registration": "Detalles e inscripciones",
   "Categories": "Categorías",
   "Add a category": "Agregar una categoría",
@@ -5282,6 +5296,15 @@ const isOrgUser = () => myOrgs().length > 0;
 
 /* ============ Rendering ============ */
 const ICON = {
+  dash:'<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  cat:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="7.5" r="3.5"/><path d="M4 20l3.5-7 3.5 7z"/>',
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 5.2a3.2 3.2 0 0 1 0 5.7M17.5 14.900c2 .7 3.2 2.5 3.5 5.100"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  cal:'<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  score:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12M7.5 10v4M15.5 10h2v2h-2v2h2"/>',
+  mega:'<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5M8 14v4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   home:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/>',
   tourney:'<path d="M4 4h4v5h5M4 20h4v-5h5M13 9v6M13 12h4M17 9h3v6h-3z"/>',
@@ -6102,20 +6125,19 @@ function vOrganize(){
   if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
   return wrap(manageHome(ev));
 }
+/* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
+   would hold a single link has no title. */
 function orgSide(ev, page){
-  const it = (k, l, r) => `<button class="os-i ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ${page === k ? 'aria-current="page"' : ''}>${l}${r ? `<span class="os-r num">${r}</span>` : ''}</button>`;
-  const cat = d => { const on = (page === 'cat' || page === 'format') && ui.odiv === d.id; return `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>${esc(d.name)}</button>`; };
+  const it = (k, i, l, r) => `<button class="os-i ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ${page === k ? 'aria-current="page"' : ''}>${ic(i, 18)}<span class="os-l">${l}</span>${r ? `<span class="os-r num">${r}</span>` : ''}</button>`;
+  const cat = d => { const on = (page === 'cat' || page === 'format') && ui.odiv === d.id; return `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>`; };
   const grp = l => `<div class="os-g">${l}</div>`;
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0), max = ev.divs.reduce((n, d) => n + d.max, 0);
   return `<aside class="oside"><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
-   <nav aria-label="${T('Sections')}"><button class="os-i top ${page === 'home' ? 'on' : ''}" data-act="opage" data-v="home">${T('Overview')}</button>
-   ${grp(T('Tournament'))}${it('info', T('Details and registration'))}
-   ${grp(T('Categories'))}${ev.divs.map(cat).join('')}<button class="os-i add" data-act="addDiv">+ ${T('Add a category')}</button>
-   ${grp(T('Teams'))}${it('teams', T('Teams and waiting list'), max ? total + '/' + max : '')}
-   ${grp(T('Courts and times'))}${it('courts', T('Courts, times and pauses'))}
-   ${grp(T('Schedule'))}${it('schedule', T('Schedule'))}
-   ${grp(T('Tournament day'))}${ev.started ? it('scores', T('Scores')) + it('announce', T('Announcements')) : `<span class="os-x">${T('Opens when you start the tournament.')}</span>`}</nav>
-   <button class="os-i pub" data-go="ev" data-id="${ev.id}">${T('Public page')} ↗</button></aside>`;
+   <nav aria-label="${T('Sections')}">${it('home', 'dash', T('Overview'))}${it('info', 'info', T('Details and registration'))}
+   ${grp(T('Categories'))}${ev.divs.map(cat).join('')}<button class="os-i add" data-act="addDiv">${ic('plus', 16)}<span class="os-l">${T('Add a category')}</span></button>
+   ${grp(T('Preparation'))}${it('teams', 'users', T('Teams'), max ? total + '/' + max : '')}${it('courts', 'clock', T('Courts and times'))}${it('schedule', 'cal', T('Schedule'))}
+   ${grp(T('Tournament day'))}${ev.started ? it('scores', 'score', T('Scores')) + it('announce', 'mega', T('Announcements')) : `<span class="os-x">${T('Opens when you start the tournament.')}</span>`}</nav>
+   <button class="os-i pub" data-go="ev" data-id="${ev.id}"><span class="os-l">${T('Public page')} ↗</span></button></aside>`;
 }
 function orgAllList(all, today){ const up = all.filter(e => lastDay(e) >= today), past = all.filter(e => lastDay(e) < today), on = !!ui.showPastOrg && past.length > 0;
   if (!up.length && !past.length) return `<div class="card empty">${T('No tournaments here.')}</div>`;
