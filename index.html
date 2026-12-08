@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.27">
+<meta name="sideout-version" content="18.28">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2444,7 +2444,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.27', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.28', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -8042,6 +8042,8 @@ function doForfeit(mm, lose){ const f = F(mm.fmt), winSide = lose === mm.home ? 
 const addr = { t:null, q:'', items:[] };
 /* Tapping a number selects it, so what you type replaces it (also on phones, where the tap can undo a select made on focus). */
 const selNum = e => { const t = e.target; if (t.classList?.contains('stpin')){ t.select(); setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); } };
+/* 18.28 (Rayan): a click anywhere on a time or date field opens its picker, like its small icon does (typing the digits still works) */
+document.addEventListener('click', e => { const i = e.target; if (!i || i.tagName !== 'INPUT' || (i.type !== 'time' && i.type !== 'date') || i.disabled || i.readOnly || !i.showPicker) return; try { i.showPicker(); } catch (err) {} });
 document.addEventListener('focusin', selNum); document.addEventListener('pointerup', e => { if (e.target.classList?.contains('stpin') && !e.target.dataset.sel){ e.target.dataset.sel = 1; selNum(e); } });
 document.addEventListener('focusout', e => { if (e.target.dataset?.sel) delete e.target.dataset.sel; });
 document.addEventListener('input', e => {
