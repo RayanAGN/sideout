@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.24">
+<meta name="sideout-version" content="18.25">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -896,7 +896,9 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
 .ph-h .spot{flex:none;text-transform:uppercase;letter-spacing:.04em}
 
 /* Schedule: the whole cell carries the colour of its category and pool; the player's matches get a solid outline, referee duties a dashed one */
-.gc{border:0;border-radius:10px;background:color-mix(in srgb,var(--pc) 30%,var(--surface))}
+.gc{border:0;border-left:5px solid var(--pc);border-radius:10px;background:color-mix(in srgb,var(--pc) var(--pt,30%),var(--surface))}
+.gc .gmeta{color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.gc .grip{background:transparent}
 .gscroll.fit .gc{border-left-width:0}
 .gc.noref{box-shadow:inset 0 0 0 2px var(--bad)}
 .gc.dim{opacity:.7}
@@ -2237,6 +2239,18 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Find how to make it fit": "Trouver comment faire tenir la journée",
+  "Make the day fit": "Faire tenir la journée",
+  "Each change below was tried on your tournament: it ends before closing time.": "Chaque changement ci-dessous a été essayé sur ton tournoi : la journée finit avant la fermeture.",
+  "Shorter pool matches (up to 15 minutes less) and fewer teams in the playoffs were tried: the day still ends after closing time. Add a court or remove a category, or keep the schedule with a later closing time.": "Des matchs de poule plus courts (jusqu’à 15 minutes de moins) et moins d’équipes en éliminatoires ont été essayés : la journée finit encore après la fermeture. Ajoute un terrain ou retire une catégorie, ou garde l’horaire avec une fermeture plus tard.",
+  "Pool matches of {0} minutes instead of {1}: the day ends at {2}.": "Matchs de poule de {0} minutes au lieu de {1} : la journée finit à {2}.",
+  "{0} teams instead of {1} in the playoffs of {2}: the day ends at {3}.": "{0} équipes au lieu de {1} en éliminatoires dans {2} : la journée finit à {3}.",
+  "Keep this schedule and close at {0} instead of {1}.": "Garder cet horaire et fermer à {0} au lieu de {1}.",
+  "Closing time is now {0}.": "La fermeture est maintenant à {0}.",
+  "Applied, but {0} matches still end after closing time.": "Appliqué, mais {0} matchs finissent encore après la fermeture.",
+  "Applied: the day now ends at {0}.": "Appliqué : la journée finit maintenant à {0}.",
+  "The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so 1 starts later and everything after shifts.": "Les éliminatoires manquent de terrains : {0} matchs de première ronde pour les {1} terrains libres à ce moment-là, donc 1 match commence plus tard et tout ce qui suit est décalé.",
+  "The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so {2} start later and everything after shifts.": "Les éliminatoires manquent de terrains : {0} matchs de première ronde pour les {1} terrains libres à ce moment-là, donc {2} commencent plus tard et tout ce qui suit est décalé.",
   "Automatic seeding": "Seeding automatique",
   "From the results of your past tournaments. You can still change it by hand.": "Selon les résultats de tes tournois passés. Tu peux encore le changer à la main.",
   "No past result found for these teams: the order stays as it is.": "Aucun résultat passé trouvé pour ces équipes : l’ordre reste comme il est.",
@@ -2422,7 +2436,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.24', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.25', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3680,6 +3694,18 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Find how to make it fit": "Buscar cómo hacer que quepa",
+  "Make the day fit": "Hacer que quepa la jornada",
+  "Each change below was tried on your tournament: it ends before closing time.": "Cada cambio de abajo se probó en tu torneo: la jornada termina antes del cierre.",
+  "Shorter pool matches (up to 15 minutes less) and fewer teams in the playoffs were tried: the day still ends after closing time. Add a court or remove a category, or keep the schedule with a later closing time.": "Se probaron partidos de grupo más cortos (hasta 15 minutos menos) y menos equipos en eliminatorias: la jornada sigue terminando después del cierre. Añade una cancha o quita una categoría, o conserva el horario con un cierre más tarde.",
+  "Pool matches of {0} minutes instead of {1}: the day ends at {2}.": "Partidos de grupo de {0} minutos en vez de {1}: la jornada termina a las {2}.",
+  "{0} teams instead of {1} in the playoffs of {2}: the day ends at {3}.": "{0} equipos en vez de {1} en las eliminatorias de {2}: la jornada termina a las {3}.",
+  "Keep this schedule and close at {0} instead of {1}.": "Conservar este horario y cerrar a las {0} en vez de las {1}.",
+  "Closing time is now {0}.": "El cierre es ahora a las {0}.",
+  "Applied, but {0} matches still end after closing time.": "Aplicado, pero {0} partidos aún terminan después del cierre.",
+  "Applied: the day now ends at {0}.": "Aplicado: la jornada termina ahora a las {0}.",
+  "The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so 1 starts later and everything after shifts.": "A las eliminatorias les faltan canchas: {0} partidos de primera ronda para las {1} canchas libres en ese momento, así que 1 empieza más tarde y todo lo siguiente se desplaza.",
+  "The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so {2} start later and everything after shifts.": "A las eliminatorias les faltan canchas: {0} partidos de primera ronda para las {1} canchas libres en ese momento, así que {2} empiezan más tarde y todo lo siguiente se desplaza.",
   "Automatic seeding": "Siembra automática",
   "From the results of your past tournaments. You can still change it by hand.": "Según los resultados de tus torneos anteriores. Puedes cambiarlo a mano después.",
   "No past result found for these teams: the order stays as it is.": "No se encontró ningún resultado anterior de estos equipos: el orden queda como está.",
@@ -5180,7 +5206,7 @@ function probeStart(ev, d, to, lite){
   finally { TE_MEMO = null; d.startAt = old; S.matches = keep.m; Object.assign(ev, keep.f); }
   return me; }
 function delayTries(ev){ const r = ev.report; if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
-  const me = r.me; if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver) return [];
+  const me = r.me; if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !r.over) return [];   /* 18.25: also when the day ends after closing time */
   const open = hmMin(dayCfg(ev, 0).start), len = ev.slot || 30, inv = new Set(), lim = open < 12 * 60 ? 12 * 60 : open + DELAY_MAX;   /* 18.24 (Chris, 4 Dec.: "noon at most") */
   breakRuns(ev).forEach(b => { const d = ev.divs.find(x => x.teams.includes(b.t)); if (d) inv.add(d.id); });
   courtChanges(ev).forEach(c => { inv.add(c.from); inv.add(c.to); }); prefOut(ev).forEach(x => inv.add(x.d.id));
@@ -5458,6 +5484,21 @@ function overHours(ev){ const ms = S.matches.filter(m => m.ev === ev.id); if (!m
   const last = ev.days - 1, late = ms.filter(m => { const d = dayIndex(ev, m.start); if (d > last) return true; return mEnd(m) > at(dayTs(ev, d), dayCfg(ev, d).end); });
   if (!late.length) return null; const lastEnd = Math.max(...ms.map(mEnd)), d0 = Math.min(dayIndex(ev, Math.min(...late.map(m => m.start))), last);
   return { n: late.length, close: at(dayTs(ev, d0), dayCfg(ev, d0).end), closeDay: d0, lastEnd, nextDay: midnight(lastEnd - 1) > midnight(at(dayTs(ev, d0), '12:00')), ids: new Set(late.map(m => m.id)) }; }
+/* 18.25 (Chris, 2 Dec.: "no schedule may end after closing time"; Muse, 18.24: "a warning only, nothing helps").
+   When the day does not fit, the app tries the changes an organizer would make and offers the ones that really end before closing. */
+function probeWith(ev, mutate, lite){
+  const keep = { m: S.matches, f: { report: ev.report, divCourts: ev.divCourts, courtNet: ev.courtNet, schedSig: ev.schedSig, schedStale: ev.schedStale, poStale: ev.poStale, builtAt: ev.builtAt } }; let out = null; const undo = mutate(); TE_MEMO = new Map();
+  try { buildEvent0(ev, keep.f.report.base, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev); out = { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0 }; } catch (e) { out = null; }
+  finally { TE_MEMO = null; undo(); S.matches = keep.m; Object.assign(ev, keep.f); }
+  return out; }
+function overFixes(ev){ const o = overHours(ev), out = []; if (!o || !ev.report || ev.started) return out;
+  /* shorter pool matches: 5, 10 or 15 minutes less */
+  const slot = ev.slot || 30; for (const less of [5, 10, 15]){ const v = slot - less; if (v < 20) break; const r = probeWith(ev, () => { ev.slot = v; return () => { ev.slot = slot; }; }, true); if (r && !r.over){ out.push({ k: 'slot', v, end: r.end }); break; } }
+  /* fewer teams to the playoffs, in the category that sends the largest share (then the next one) */
+  const cats = ev.divs.filter(d => d.teams.length >= 2 && Math.min(d.advAll || 0, d.teams.length) > 2).map(d => ({ d, n: Math.min(d.advAll, d.teams.length) })).sort((a, b) => b.n / b.d.teams.length - a.n / a.d.teams.length).slice(0, 2);
+  for (const { d, n } of cats){ let found = false; for (const v of [n - 1, n - 2, n > 4 ? Math.pow(2, Math.floor(Math.log2(n - 1))) : 0].filter((x, i, l) => x >= 2 && l.indexOf(x) === i)){ const old = d.advAll, r = probeWith(ev, () => { d.advAll = v; return () => { d.advAll = old; }; }, true); if (r && !r.over){ out.push({ k: 'adv', d: d.id, v, n, end: r.end }); found = true; break; } } if (found) break; }
+  if (!o.nextDay) out.push({ k: 'close', v: hm(Math.ceil((o.lastEnd - midnight(o.lastEnd)) / (5 * MIN)) * 5 * MIN + midnight(o.lastEnd)), day: o.closeDay });
+  return out; }
 /* "13 h 00" or "dimanche 13 h 00" when the end falls on another day than closing time */
 const overEnd = o => o.nextDay ? T('{0} at {1}', fDate(o.lastEnd - 1), fTime(o.lastEnd)) : fTime(o.lastEnd);
 
@@ -6609,7 +6650,7 @@ function pSchedule(ev){
      ${(() => { const other = issues.filter(x => x.kind !== 'break'), green = !issues.length && !overHours(ev); /* green only when every limit really holds (breaks have their own red banner below) */
        return other.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('{0} rule breaks', other.length)}</b>${other.slice(0, 6).map(x => `<span class="issue">${issueText(ev, x)}</span>`).join('')}</div>`
          : green ? `<div class="banner good">${T('All teams within limits: max {0} matches in a row, never 3 breaks in a row (refereeing counts as a break).', R.maxPlay)}</div>` : ''; })()}
-     ${(() => { const o = overHours(ev); return o ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${o.n === 1 ? T('1 match goes past closing time') : T('{0} matches go past closing time', o.n)}</b><span class="small">${T('The gym closes at {0} but the last match ends at {1}. Add courts, shorten the matches, start earlier or send fewer teams to the playoffs.', fTime(o.close), overEnd(o))}</span></div>` : ''; })()}
+     ${(() => { const o = overHours(ev); return o ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${o.n === 1 ? T('1 match goes past closing time') : T('{0} matches go past closing time', o.n)}</b><span class="small">${T('The gym closes at {0} but the last match ends at {1}. Add courts, shorten the matches, start earlier or send fewer teams to the playoffs.', fTime(o.close), overEnd(o))}</span>${ev.started ? '' : `<button class="btn sm" data-act="overFix" style="margin-top:6px">${T('Find how to make it fit')}</button>`}</div>` : ''; })()}
      ${(() => { const br = breakRuns(ev); return br.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${br.length === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', br.length)}</b><span class="small">${T('Refereeing counts as a break. Circled in red in the grid: move a match to fix it.')}</span><div class="brklist">${br.slice(0, 8).map(r => `<span class="issue">${tl(r.t)} · ${T('{0} slots without playing, {1} to {2}', r.run, fTime(r.from), fTime(r.to))}${r.refs ? ' · ' + (r.refs === 1 ? T('1 refereeing') : T('{0} refereeing', r.refs)) : ''}</span>`).join('')}</div></div>` : ''; })()}
      <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2><div class="seg" style="flex:none"><button data-act="schedView" data-v="grid" aria-pressed="${(ui.schedView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="schedView" data-v="list" aria-pressed="${ui.schedView === 'list'}">${T('List')}</button></div></div>
       ${ev.divs.length > 1 ? divFilter(ev) : ''}
@@ -6662,7 +6703,9 @@ const EV_PRESETS = [
   { id:'grass4', surface:'beach', label:'Beach / grass 4x4', type:'4x4', fmt:'f2-21', slot:45, hint:'Pools: 2 sets to 21 · playoffs: best of 3 (21, 21, 15) · 45 min per match' },
   { id:'beach2', surface:'beach', label:'Beach 2x2', type:'2x2', fmt:'f2-21', slot:45, hint:'Pools: 2 sets to 21 · playoffs: best of 3 (21, 21, 15) · 45 min per match' } ];
 function newEvModal(){
-  const defT = (S.templates || []).find(t => myOrgs().some(o => o.id === t.org) && (S.tplDefault || {})[t.org] === t.id);
+  /* 18.25 (Chris, 1 Dec.: "the house template is the default"): the starred template, else the organization's only template */
+  const mineT = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org));
+  const defT = mineT.find(t => (S.tplDefault || {})[t.org] === t.id) || (mineT.length === 1 && (S.tplDefault || {})[mineT[0].org] === undefined ? mineT[0] : null);
   if (!ui.nev && defT){ ui.nev = { from:'tpl:' + defT.id, name:'', date: dIn(satAhead()), start: defT.data.dayCfg?.[0]?.start || '09:00', city: defT.data.city || 'Montréal', venue: defT.data.venue || '', type:'6x6', gender:'Coed', max:16, days: defT.data.days || 1, naming: defT.data.teamNames || 'name' }; }
   const d = ui.nev = ui.nev || { from:'', name:'', preset:'indoor', date: dIn(satAhead()), start:'09:00', city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
   const tpls = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)), past = S.events.filter(e => isAdmin(e.org)).sort((a, b) => b.start - a.start), src = srcOf(d.from);
@@ -6738,6 +6781,10 @@ const divIdx = d => { const e = S.events.find(x => x.divs.includes(d)); return e
 const divColor = d => { const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length]; return `hsl(${h} ${s}% 40%)`; };
 const poolColor = (d, pid) => { const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length], n = Math.max(1, d.pools.length), i = Math.max(0, d.pools.findIndex(p => p.id === pid));
   return `hsl(${h} ${s}% ${n === 1 ? 46 : Math.round(30 + i * 36 / (n - 1))}%)`; };
+/* 18.25: the shade of a cell. The colour alone was washed out by the light background (every pool of a category looked the same):
+   each pool now has its own strength of the category's colour, pool A the lightest, and the playoffs the strongest. */
+const poolTint = (d, pid) => { const n = Math.max(1, d.pools.length), i = Math.max(0, d.pools.findIndex(p => p.id === pid)); return n === 1 ? 26 : Math.round(14 + i * Math.min(12, 30 / (n - 1))); };
+const cellTint = (d, m) => { const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length]; return `--pc:hsl(${h} ${s}% 45%);--pt:${m.stage === 'pool' ? poolTint(d, m.pool) : 54}%`; };
 const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
 function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
@@ -6774,7 +6821,7 @@ function gridHtml(ev, divId, ro){
         if (!m){ g += courtOpen(ev, t, 'Court ' + c) ? `<div class="gcell empty" style="${pos}" data-cell="${key}"></div>` : `<div class="gcell empty closed" style="${pos}" data-cell="${key}">${ro ? '' : T('Closed')}</div>`; continue; }
         const dv = divOf(m), r = res(m), plays = hlT && (m.home === hlT || m.away === hlT), refs = hlT && m.ref === hlT;
         const cls = ['gc', brk.has(m.id) || (over && over.ids.has(m.id)) ? 'brk' : '', noRefM(m) ? 'noref' : '', played(m) ? 'done' : '', hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''].join(' ');
-        g += `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="--pc:${m.stage === 'pool' ? poolColor(dv, m.pool) : divColor(dv)}">
+        g += `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="${cellTint(dv, m)}">
           ${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
           <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
           <span class="gmeta">${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}</span>
@@ -7663,6 +7710,14 @@ function onClick(e){
         T('Apply the seeding'), () => { const o = known.slice().sort((x, y) => y[1].v - x[1].v).map(x => x[0]).concat(R.filter(x => !x[1]).map(x => x[0])); d.teams.splice(0, d.teams.length, ...o);
           if (!d.manual && d.drawMode !== 'random') makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('Seeding applied from past results.')); render(); });
       break; }
+    case 'overFix': { const ev = OEV(), fx = overFixes(ev), o = overHours(ev); if (!o) break; ui.overFx = fx; const t12 = x => fTime(x), dn = id => esc((ev.divs.find(d => d.id === id) || {}).name || '');
+      const line = (f, i) => `<div class="orow" style="cursor:default"><span class="grow">${f.k === 'slot' ? T('Pool matches of {0} minutes instead of {1}: the day ends at {2}.', f.v, ev.slot, t12(f.end)) : f.k === 'adv' ? T('{0} teams instead of {1} in the playoffs of {2}: the day ends at {3}.', f.v, f.n, dn(f.d), t12(f.end)) : T('Keep this schedule and close at {0} instead of {1}.', f.v.replace(/^0/, '').replace(':', ' h '), fTime(o.close))}</span><button class="btn sm ${i ? '' : 'primary'}" data-act="overApply" data-k="${i}">${T('Apply')}</button></div>`;
+      modal(`<div class="row between"><h2>${T('Make the day fit')}</h2><button class="btn ghost sm" data-act="close">${T('Close')}</button></div><p class="small muted">${fx.some(f => f.k !== 'close') ? T('Each change below was tried on your tournament: it ends before closing time.') : T('Shorter pool matches (up to 15 minutes less) and fewer teams in the playoffs were tried: the day still ends after closing time. Add a court or remove a category, or keep the schedule with a later closing time.')}</p><div class="tlist">${fx.map(line).join('')}</div>`);
+      break; }
+    case 'overApply': { const ev = OEV(), f = (ui.overFx || [])[+a.dataset.k]; if (!f) break; close();
+      if (f.k === 'close'){ const c = ev.dayCfg[f.day], old = c.end; c.end = f.v; (c.byCourt || []).forEach(x => { if (x.end === old) x.end = f.v; }); if (ev.report) ev.report.over = !!overHours(ev); toast(T('Closing time is now {0}.', f.v.replace(/^0/, '').replace(':', ' h '))); render(); break; }
+      if (f.k === 'slot') ev.slot = f.v; else { const d = ev.divs.find(x => x.id === f.d); if (d) d.advAll = f.v; }
+      buildEvent(ev); const o = overHours(ev); toast(o ? T('Applied, but {0} matches still end after closing time.', o.n) : T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd))))); render(); break; }
     case 'divStartClear': { const ev = OEV(), d = ev.divs.find(x => x.id === a.dataset.d); if (d){ d.startAt = ''; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; } render(); break; }
     case 'buildPo': doBuildPo(OEV()); break;
     case 'pushOn': enablePush(); break;
@@ -8047,7 +8102,7 @@ function poChanged(ev){ if (S.matches.some(m => m.ev === ev.id)) ev.poStale = tr
 function offerCut(ev){
   const x = poShortage(ev); if (!x) return; const key = ev.id + ':' + ev.divs.map(d => d.advAll).join(','); if ((ui.cutAsked || {})[key]) return; (ui.cutAsked = ui.cutAsked || {})[key] = true;
   const d = x.cut.d, pct = v => Math.round(v * 100) + ' %', n = Math.min(d.advAll, d.teams.length);
-  setTimeout(() => ask((x.late === 1 ? T('The playoffs lack courts: {0} first-round matches for {1} courts, so 1 starts later and everything after shifts.', x.matches, x.courts) : T('The playoffs lack courts: {0} first-round matches for {1} courts, so {2} start later and everything after shifts.', x.matches, x.courts, x.late)) + '<br><br>' +
+  setTimeout(() => ask((x.late === 1 ? T('The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so 1 starts later and everything after shifts.', x.matches, x.courts) : T('The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so {2} start later and everything after shifts.', x.matches, x.courts, x.late)) + '<br><br>' +
     T('Suggestion: send one team less to the playoffs in {0} ({1} of {2} teams go, {3}){4}. Do you want this for an optimized schedule?', `<b>${esc(d.name)}</b>`, n, d.teams.length, pct(x.cut.share), x.other ? T(', compared with {0} in {1}', pct(x.other.share), esc(x.other.d.name)) : ''),
     T('Cut one team'), () => { d.advAll = n - 1; rebuildPlayoffs(ev); toast(T('{0}: {1} teams go to the playoffs. Playoffs updated.', d.name, n - 1)); render(); offerCut(ev); }, false, T('Keep as is')), 60);
 }
