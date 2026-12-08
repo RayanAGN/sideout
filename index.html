@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.29">
+<meta name="sideout-version" content="18.30">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -361,6 +361,17 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .rcard b{display:block;font-weight:600}
 .rcard .tm2{white-space:normal}
 .rcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.necap{display:flex;flex-direction:column;gap:8px}
+.capg{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:6px 8px 4px;overflow:hidden}
+.capg-h{display:flex;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.capg-h span{flex:1;text-align:center;white-space:nowrap;overflow:hidden}.capg-h span:first-child{flex:0 0 46px}
+.capg-b{position:relative;margin-top:4px}
+.capg-l{position:absolute;left:0;right:0;border-top:1px solid var(--line);height:0}
+.capg-l em{position:absolute;left:0;top:2px;font-size:10.5px;line-height:1;font-weight:600;font-style:normal;color:var(--muted);white-space:nowrap}
+.capg-l.bad{border-top:2px dashed var(--bad,#c0392b);z-index:2}
+.capg-c{position:absolute;box-sizing:border-box;border-radius:4px;border-left:3px solid var(--pc);background:color-mix(in srgb,var(--pc) 24%,var(--surface));font-size:10.5px;line-height:1.1;font-weight:600;color:var(--ink);padding:2px 0 0 4px;overflow:hidden;white-space:nowrap}
+.capg-c.po{background:color-mix(in srgb,var(--pc) 58%,var(--surface))}
+.capg-k{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.capg-k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .necat{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
 .necat .nerow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .necat .nerow .field{flex:1 1 110px;min-width:0;margin:0}
@@ -2245,6 +2256,31 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Maximums updated: {0} teams per category.": "Maximums mis à jour : {0} équipes par catégorie.",
+  "How many teams fit in the day, with the courts, the times and the categories of this tournament.": "Combien d’équipes tiennent dans la journée, avec les terrains, les heures et les catégories de ce tournoi.",
+  "How many teams fit in the day?": "Combien d’équipes tiennent dans la journée?",
+  "Estimated with the real schedule generator and the default playoffs. The real schedule depends on the teams registered.": "Estimé avec le vrai générateur d’horaire et les éliminatoires par défaut. L’horaire réel dépend des équipes inscrites.",
+  "A, B, C: pools. Darker: playoffs.": "A, B, C : poules. Plus foncé : éliminatoires.",
+  "Example of the day": "Exemple de journée",
+  "With the current maximums ({0}): final over at {1}.": "Avec les maximums actuels ({0}) : finale terminée à {1}.",
+  "With the current maximums ({0}): the final would end at {1}, {2} after closing time.": "Avec les maximums actuels ({0}) : la finale finirait à {1}, soit {2} après la fermeture.",
+  "With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).": "Avec les maximums actuels ({0}) : beaucoup trop de matchs pour la journée ({1} matchs de poule pour environ {2} places).",
+  "The maximums match this option.": "Les maximums correspondent à cette option.",
+  "Use {0} as the maximum": "Utiliser {0} comme maximum",
+  "Use {0} per category": "Utiliser {0} par catégorie",
+  "final over at {0}": "finale terminée à {0}",
+  "{0} to {1} pool matches per team": "{0} à {1} matchs de poule par équipe",
+  "{0} pool matches per team": "{0} matchs de poule par équipe",
+  "Pools of {0}": "Poules de {0}",
+  "One pool of {0}": "Une poule de {0}",
+  "{0} teams per category": "{0} équipes par catégorie",
+  "Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.": "Même 3 équipes par catégorie ne tiennent pas dans cette journée. Ajoutez des terrains ou des heures, ou raccourcissez les matchs.",
+  "Looking for other options…": "Recherche d’autres options…",
+  "Working out what fits in the day…": "Calcul de ce qui tient dans la journée…",
+  "{0}-minute matches": "matchs de {0} min",
+  "{0} courts": "{0} terrains",
+  "1 court": "1 terrain",
+  "Capacity": "Capacité",
   "Registration is open.": "Les inscriptions sont ouvertes.",
   "Open registration": "Ouvrir les inscriptions",
   "All my tournaments, hidden and past": "Tous mes tournois, masqués et passés",
@@ -2457,7 +2493,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.29', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.30', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3715,6 +3751,31 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Maximums updated: {0} teams per category.": "Máximos actualizados: {0} equipos por categoría.",
+  "How many teams fit in the day, with the courts, the times and the categories of this tournament.": "Cuántos equipos caben en el día, con las canchas, los horarios y las categorías de este torneo.",
+  "How many teams fit in the day?": "¿Cuántos equipos caben en el día?",
+  "Estimated with the real schedule generator and the default playoffs. The real schedule depends on the teams registered.": "Estimado con el generador real de horarios y las eliminatorias por defecto. El horario real depende de los equipos inscritos.",
+  "A, B, C: pools. Darker: playoffs.": "A, B, C: grupos. Más oscuro: eliminatorias.",
+  "Example of the day": "Ejemplo del día",
+  "With the current maximums ({0}): final over at {1}.": "Con los máximos actuales ({0}): final terminada a las {1}.",
+  "With the current maximums ({0}): the final would end at {1}, {2} after closing time.": "Con los máximos actuales ({0}): la final terminaría a las {1}, {2} después del cierre.",
+  "With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).": "Con los máximos actuales ({0}): demasiados partidos para el día ({1} partidos de grupo para unos {2} lugares).",
+  "The maximums match this option.": "Los máximos coinciden con esta opción.",
+  "Use {0} as the maximum": "Usar {0} como máximo",
+  "Use {0} per category": "Usar {0} por categoría",
+  "final over at {0}": "final terminada a las {0}",
+  "{0} to {1} pool matches per team": "{0} a {1} partidos de grupo por equipo",
+  "{0} pool matches per team": "{0} partidos de grupo por equipo",
+  "Pools of {0}": "Grupos de {0}",
+  "One pool of {0}": "Un grupo de {0}",
+  "{0} teams per category": "{0} equipos por categoría",
+  "Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.": "Ni 3 equipos por categoría caben en este día. Agrega canchas u horas, o acorta los partidos.",
+  "Looking for other options…": "Buscando otras opciones…",
+  "Working out what fits in the day…": "Calculando lo que cabe en el día…",
+  "{0}-minute matches": "partidos de {0} min",
+  "{0} courts": "{0} canchas",
+  "1 court": "1 cancha",
+  "Capacity": "Capacidad",
   "Registration is open.": "Las inscripciones están abiertas.",
   "Open registration": "Abrir las inscripciones",
   "All my tournaments, hidden and past": "Todos mis torneos, ocultos y pasados",
@@ -6686,7 +6747,8 @@ function pCat(ev){
   ui.odiv = d.id;
   return pageHead(esc(d.name), T('Everything about this category is on this page: registration, pools, playoffs and its place in the schedule.')) + pDivs(ev, d.id) + pPools(ev, d.id) + pPlayoffs(ev, d.id) + catSched(ev, d);
 }
-function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev); }
+function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev)
+  + (ev.started || !ev.divs.length ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</span><button class="btn" style="align-self:flex-start" data-act="capOpen">${T('How many teams fit in the day?')}</button></section>`); }
 function pSchedule(ev){
   const R = ev.rules;
   let h = pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
@@ -6762,6 +6824,7 @@ function newEvModal(){
   /* 18.29 (Rayan: "an organizer who wants 3 categories, what does he do here?"): the categories are listed and added right here */
   if (!EV_PRESETS.some(x => x.id === d.preset)){ d.preset = 'indoor'; d.type = d.type || '6x6'; }
   if (!d.cats || !d.cats.length) d.cats = [{ gender: d.gender || 'Coed', level:'Intermediate', type: d.type || '6x6', max: d.max || 16 }];
+  d.courts = d.courts || 4;
   modal(`${head(T('New tournament'))}
    ${tpls.length || past.length ? `<div class="field"><label for="ne-from">${T('Start from')}</label><select id="ne-from"><option value="">${T('A blank tournament')}</option>
      ${tpls.length ? `<optgroup label="${T('Templates')}">${tpls.map(t => `<option value="tpl:${t.id}" ${d.from === 'tpl:' + t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>` : ''}
@@ -6773,6 +6836,7 @@ function newEvModal(){
    <div class="field"><label>${T('Team names')}</label><div class="seg"><button data-act="neSet" data-f="naming" data-v="name" aria-pressed="${d.naming !== 'surnames'}">${T('Teams choose a name')}</button><button data-act="neSet" data-f="naming" data-v="surnames" aria-pressed="${d.naming === 'surnames'}">${T('Players’ last names')}</button></div></div>
    <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" data-addr="ne" autocomplete="off" value="${esc(d.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ne-venue" hidden></div>${d.address ? `<span class="hint">${esc(d.address)}</span>` : ''}</div>
    <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-days" value="${d.days}" aria-label="${T('Number of days')}"><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>
+   ${src ? '' : `<div class="srow2"><span class="grow"><b>${T('Courts')}</b></span><div class="stp"><button data-act="neSet" data-f="courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-courts" value="${d.courts}" aria-label="${T('Courts')}"><button data-act="neSet" data-f="courts" data-v="1">+</button></div></div>`}
    ${src ? `<div class="banner">${T(src.divs.length === 1 ? '1 division copied: {1}' : '{0} divisions copied: {1}', src.divs.length, src.divs.map(x => esc(x.name)).join(', '))}</div>` : `
    <span class="label">${T('Type of tournament')}</span><div class="stack" style="gap:6px">${EV_PRESETS.map(pr => `<button class="rcard ${d.preset === pr.id ? 'on' : ''}" data-act="nePreset" data-v="${pr.id}"><span class="rdot"></span><span class="grow"><b>${T(pr.label)}</b><span class="tm2">${T(pr.hint)}</span></span></button>`).join('')}</div>
    <span class="label">${T('Categories')}</span>
@@ -6781,11 +6845,95 @@ function newEvModal(){
      <div class="nerow"><div class="field"><label for="ne-lv-${i}">${T('Level')}</label><select id="ne-lv-${i}">${LEVELS.map(l => `<option value="${l}" ${c.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}</select></div>
        <div class="field"><label for="ne-ty-${i}">${T('Format')}</label><select id="ne-ty-${i}">${TYPES.map(x => `<option value="${x}" ${c.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
        <div class="field nemax"><label for="ne-max-${i}">${T('Max teams')}</label><div class="stp"><button data-act="neCatMax" data-i="${i}" data-v="-1" aria-label="${T('Max teams')} −">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-max-${i}" value="${c.max}"><button data-act="neCatMax" data-i="${i}" data-v="1" aria-label="${T('Max teams')} +">+</button></div></div></div></div>`).join('')}
-     ${d.cats.length < 12 ? `<button class="btn" data-act="neCatAdd">+ ${T('Add a category')}</button>` : ''}</div>`}
+     ${d.cats.length < 12 ? `<button class="btn" data-act="neCatAdd">+ ${T('Add a category')}</button>` : ''}</div>
+   <span class="label">${T('Capacity')}</span><div id="capBox" class="necap"></div>`}
    <div id="neErr" class="banner bad" hidden></div>
    <button class="btn primary big" data-act="neCreate">${T('Create the tournament')}</button>
    <span class="hint" style="text-align:center">${T('Everything else has good defaults and can be changed later.')}</span>`);
+  if (!src) capKick('ne'); else ui.cap = null;
 }
+/* The tournament the creation window would create (not saved): also used to work out how many teams fit in the day. */
+function neBuild(d){
+  const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from);
+  const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
+  const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start: d.start || '09:00', end: d.end > (d.start || '09:00') ? d.end : '18:00', courts: d.courts || 4 }], slot:45, online:true, poDay:0, rules:{ ...DEF_RULES },
+    divs: cats.map(c => { const six = c.type === '6x6', b = six ? 'b3-25-15' : 'b3-21-15'; return { name: autoName(c), type: c.type, gender: c.gender, level: c.level, max: c.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: b, qf: b, sf: b, f: b, cons: b } }; }) };
+  const ev = eventFrom(base, { org: (myOrgs()[0] || {}).id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
+  if (d.address){ ev.address = d.address; ev.geo = d.geo; }
+  if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
+  const pr = !src && EV_PRESETS.find(x => x.id === d.preset); if (pr){ ev.slot = pr.slot; ev.surface = pr.surface; ev.divs.forEach(x => { x.fmt = x.type === '6x6' ? 'f2-25' : 'f2-21'; }); }   /* 18.29: by the category's own format (a 4x4 category in a 2x2 tournament) */
+  if (!src) ev.divs.forEach(x => { defaultRfmt(x); x.tb = NEW_TB.slice(); x.name = autoName(x); });
+  if (!src || d.naming) ev.teamNames = d.naming || ev.teamNames || 'name'; if (src && d.start){ ev.dayCfg[0].start = d.start; syncDays(ev); }
+  return ev; }
+
+/* 18.30 (Rayan: "4 courts from 9 to 9, 2 categories: how many teams at most?"). How many teams fit in the day, worked out with the
+   real schedule generator on placeholder teams: a scratch tournament is built, measured, then removed (nothing is saved). */
+function capProbe(mk, counts, dry){
+  const ev = mk(), keepM = S.matches, ids = []; let out = null;
+  ev.divs.forEach((d, i) => { d.teams = []; d.pools = []; d.wait = []; for (let k = 0; k < counts[i]; k++){ const id = 'cap' + ev.id + i + '_' + k; S.teams[id] = { id, name: '', ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; ids.push(id); d.teams.push(id); } });
+  S.events.push(ev); TE_MEMO = new Map();
+  try { syncDays(ev);
+    const days = Array.from({ length: ev.days }, (_, i) => ({ s: at(dayTs(ev, i), dayCfg(ev, i).start), e: at(dayTs(ev, i), dayCfg(ev, i).end), courts: dayCfg(ev, i).courts || 1 }));
+    const room = days.reduce((a, x) => a + Math.max(0, x.e - x.s) / MIN * x.courts, 0) / (ev.slot || 30);   /* pool matches the courts can hold */
+    if (dry){ ev.divs.forEach(d => makePools(d)); out = { pool: ev.divs.reduce((a, d) => a + d.pools.reduce((b, p) => b + poolMatches(d, p).length, 0), 0), room, slot: ev.slot || 30, days }; }
+    else { buildEvent0(ev, undefined, null, null, true); const ms = S.matches.filter(m => m.ev === ev.id), closeT = days[days.length - 1].e, end = ms.length ? Math.max(...ms.map(mEnd)) : 0;
+      out = { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), names: ev.divs.map(d => d.name),
+        per: ev.divs.map(d => { const c = {}; ms.forEach(m => { if (m.div === d.id && m.stage === 'pool'){ c[m.home] = (c[m.home] || 0) + 1; c[m.away] = (c[m.away] || 0) + 1; } }); const v = Object.values(c); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; }),
+        cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; } }
+  catch (e) { out = null; }
+  finally { TE_MEMO = null; S.matches = keepM; S.events = S.events.filter(x => x !== ev); ids.forEach(id => delete S.teams[id]); }
+  return out; }
+const capSrc = key => key === 'ne' ? (ui.nev && !srcOf(ui.nev.from) ? { mk: () => neBuild(ui.nev), cur: ui.nev.cats.map(c => c.max), sig: JSON.stringify([ui.nev.courts, ui.nev.start, ui.nev.end, ui.nev.days, ui.nev.preset, ui.nev.date, ui.nev.cats.map(c => c.type)]) } : null)
+  : (() => { const ev = evById(key); if (!ev) return null; const st = settingsOf(ev); (st.divs || []).forEach(d => { delete d.max; }); return { mk: () => eventFrom(settingsOf(ev), { org: ev.org, name: ev.name, date: ev.date }), cur: ev.divs.map(d => d.max), sig: JSON.stringify(st) }; })();
+/* Started after each change: the options are searched in the background, one schedule per tick, so typing stays fluid.
+   More teams nearly always means a later end, so the largest size that fits is found by halving (a few schedules), then the two sizes
+   above it are tried too (11 teams in pools of 3-4-4 can fit where 12 does not, and 10 in 3-3-4 ends sooner than 9 in 4-5), then smaller ones. */
+function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return; }
+  let c = ui.cap; const curKey = src.cur.join();
+  if (c && c.key === key && c.sig === src.sig){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; }   /* only the maximums changed: the options stay */
+  else c = ui.cap = { key, sig: src.sig, cur: src.cur, curKey, opts: [], res: {}, curR: null, run: true, pick: 0, todo: null, built: 0 };
+  capDraw(); clearTimeout(capKick.t);
+  const next = () => { const L = c.todo, fit = i => c.res[L[i]]; if (!L.length || c.built >= 16) return null; const b = c.bs = c.bs || { lo: 0, hi: L.length - 1, done: false };
+    while (!b.done){ if (b.lo >= b.hi){ b.done = true; break; } const mid = (b.lo + b.hi) >> 1, r = fit(mid); if (r === undefined) return L[mid]; if (r) b.hi = mid; else b.lo = mid + 1; }
+    if (fit(b.lo) === undefined) return L[b.lo];
+    for (const i of [b.lo - 1, b.lo - 2]) if (i >= 0 && fit(i) === undefined) return L[i];
+    if (L.filter(n => c.res[n]).length >= 3) return null;
+    for (let i = b.lo + 1; i < L.length; i++) if (fit(i) === undefined) return L[i];
+    return null; };
+  const step = () => { if (ui.cap !== c || !$('#capBox')) return; const s2 = capSrc(key); if (!s2 || s2.sig !== c.sig || s2.cur.join() !== c.curKey) return; const nC = c.cur.length;
+    if (!c.todo){ const d0 = capProbe(s2.mk, c.cur.map(() => 3), true); if (!d0){ c.run = false; capDraw(); return; } c.info = d0; c.todo = [];
+      for (let n = Math.min(40, Math.max(3, Math.floor(d0.room / nC))); n >= 3; n--){ const d = capProbe(s2.mk, c.cur.map(() => n), true); if (d && d.pool <= d.room) c.todo.push(n); } }
+    else { const n = next();
+      if (n !== null){ const r = capProbe(s2.mk, c.cur.map(() => n)); c.built++; c.res[n] = r && !r.over ? Object.assign(r, { nPer: n }) : false; c.opts = c.todo.filter(k => c.res[k]).map(k => c.res[k]).slice(0, 3); }
+      else if (!c.curDone){ c.curDone = true; const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
+        if (!same){ const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } }
+      else { c.run = false; capDraw(); return; } }
+    capDraw(); capKick.t = setTimeout(step, 0); };
+  capKick.t = setTimeout(step, 300); }
+const capDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
+function capGrid(r){ const hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; }, short = l => LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l);
+  return r.days.map((dy, di) => { const cells = r.cells.filter(x => x.s >= dy.s - 1 && x.s < dy.s + DAY - (dy.s - midnight(dy.s))); if (!cells.length) return '';
+    const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)), t0 = dy.s, t1 = Math.max(dy.e, ...cells.map(x => x.e)), mins = (t1 - t0) / MIN, H = Math.round(Math.min(460, Math.max(240, mins * .56))), y = t => (t - t0) / MIN * H / mins;
+    const hrs = []; for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
+    return `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg"><div class="capg-h"><span></span>${Array.from({ length: nC }, (_, i) => `<span>${T('Court')} ${i + 1}</span>`).join('')}</div>
+      <div class="capg-b" style="height:${H + 16}px;--n:${nC}">${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}
+        ${t1 > dy.e ? `<i class="capg-l bad" style="top:${y(dy.e).toFixed(1)}px"></i>` : ''}
+        ${cells.map(x => { const h = Math.max(6, y(x.e) - y(x.s) - 2); return `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${hue(x.di)};top:${y(x.s).toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC} - 3px)" title="${esc(r.names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`; }).join('')}</div></div>`; }).join('')
+    + `<div class="capg-k">${r.names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}<span class="muted">${T('A, B, C: pools. Darker: playoffs.')}</span></div>`; }
+function capDraw(){ const box = $('#capBox'), c = ui.cap; if (!box || !c) return; const inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
+  const line = r => { const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null, mn = Math.min(...r.per.map(x => x[0])), mx = Math.max(...r.per.map(x => x[1]));
+    return [pl ? (pl.length === 1 ? T('One pool of {0}', pl[0]) : T('Pools of {0}', pl.slice().sort((a, b) => a - b).join('-'))) : '', mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
+  const per = n => nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n);
+  let h = inf ? `<div class="muted small">${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')} · ${T('{0}-minute matches', inf.slot)}</div>` : '';
+  if (!c.opts.length) h += c.run ? `<div class="muted">${T('Working out what fits in the day…')}</div>` : `<div class="banner bad">${T('Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.')}</div>`;
+  else { h += `<div class="stack" style="gap:6px">${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span><span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}</div>`;
+    if (c.run) h += `<div class="muted small">${T('Looking for other options…')}</div>`;
+    h += c.cur.every(x => x === o.nPer) ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>` : `<button class="btn" data-act="capUse" data-n="${o.nPer}">${nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}</button>`; }
+  const cr = c.curR, curTxt = c.cur.join(' + ');
+  if (cr && cr.far) h += `<div class="banner bad">${T('With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).', curTxt, cr.pool, cr.room)}</div>`;
+  else if (cr) h += cr.over ? `<div class="banner bad">${T('With the current maximums ({0}): the final would end at {1}, {2} after closing time.', curTxt, fTime(cr.end), capDur(cr.over))}</div>` : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
+  if (o) h += `<span class="label" style="margin-top:4px">${T('Example of the day')} · ${per(o.nPer)}</span>${capGrid(o)}<span class="hint">${T('Estimated with the real schedule generator and the default playoffs. The real schedule depends on the teams registered.')}</span>`;
+  box.innerHTML = h; }
 
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
@@ -7713,8 +7861,13 @@ function onClick(e){
     case 'draw': { const ev = OEV(), d = ODIV(); d.drawMode = a.dataset.v; makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'redraw': { const ev = OEV(), d = ODIV(), go2 = () => { makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('New draw')); render(); };
       if (S.matches.some(m => m.ev === ev.id)) ask(T('Redo the draw for {0}? The pools change and the schedule must be generated again.', esc(d.name)), T('Redo the draw'), go2); else go2(); break; }
-    case 'neSet': { const d = ui.nev; readNe(); if (a.dataset.f === 'max') d.max = clamp(d.max + Number(a.dataset.v), 2, 128); else if (a.dataset.f === 'days') d.days = clamp((d.days || 1) + Number(a.dataset.v), 1, 7); else d[a.dataset.f] = a.dataset.v; newEvModal(); break; }
+    case 'neSet': { const d = ui.nev; readNe(); if (a.dataset.f === 'max') d.max = clamp(d.max + Number(a.dataset.v), 2, 128); else if (a.dataset.f === 'courts') d.courts = clamp((d.courts || 4) + Number(a.dataset.v), 1, 30); else if (a.dataset.f === 'days') d.days = clamp((d.days || 1) + Number(a.dataset.v), 1, 7); else d[a.dataset.f] = a.dataset.v; newEvModal(); break; }
     case 'nePreset': { const d = ui.nev; readNe(); const pr = EV_PRESETS.find(x => x.id === a.dataset.v); d.preset = pr.id; d.type = pr.type; (d.cats || []).forEach(c => { c.type = pr.type; }); newEvModal(); break; }
+    case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
+    case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
+      if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
+      else { const ev = evById(c.key); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); }); close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
+    case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCat': { const d = ui.nev; readNe(); d.cats[+a.dataset.i].gender = a.dataset.v; newEvModal(); break; }
     case 'neCatMax': { const d = ui.nev; readNe(); const c = d.cats[+a.dataset.i]; c.max = clamp(c.max + Number(a.dataset.v), 2, 128); newEvModal(); break; }
     case 'neCatRm': { const d = ui.nev; readNe(); if (d.cats.length > 1) d.cats.splice(+a.dataset.i, 1); newEvModal(); break; }
@@ -7727,15 +7880,7 @@ function onClick(e){
       const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
       if (!srcOf(d.from)){ const nm = cats.map(autoName), dup = nm.find((x, i) => nm.indexOf(x) !== i); if (dup){ const el = $('#neErr'); el.textContent = T('Two categories are the same ({0}). Change the category, the level or the format of one of them.', dup); el.hidden = false; break; } }
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
-      const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from);
-      const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start: d.start || '09:00', end: d.end > (d.start || '09:00') ? d.end : '18:00', courts:4 }], slot:45, online:true, poDay:0, rules:{ ...DEF_RULES },
-        divs: cats.map(c => { const six = c.type === '6x6', b = six ? 'b3-25-15' : 'b3-21-15'; return { name: autoName(c), type: c.type, gender: c.gender, level: c.level, max: c.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: b, qf: b, sf: b, f: b, cons: b } }; }) };
-      const ev = eventFrom(base, { org: myOrgs()[0].id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
-      if (d.address){ ev.address = d.address; ev.geo = d.geo; }
-      if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
-      const pr = !src && EV_PRESETS.find(x => x.id === d.preset); if (pr){ ev.slot = pr.slot; ev.surface = pr.surface; ev.divs.forEach(x => { x.fmt = x.type === '6x6' ? 'f2-25' : 'f2-21'; }); }   /* 18.29: by the category's own format (a 4x4 category in a 2x2 tournament) */
-      if (!src) ev.divs.forEach(x => { defaultRfmt(x); x.tb = NEW_TB.slice(); x.name = autoName(x); });
-      if (!src || d.naming) ev.teamNames = d.naming || ev.teamNames || 'name'; if (src && d.start){ ev.dayCfg[0].start = d.start; syncDays(ev); }
+      const ev = neBuild(d); ui.cap = null;
       S.events.push(ev); ui.orgEv = ev.id; ui.op = 'home'; close(); toast(T('Tournament created')); go('organize'); break; }
     case 'useTpl': { ui.nev = null; newEvModal(); ui.nev.from = 'tpl:' + a.dataset.v; const tp = srcOf(ui.nev.from); Object.assign(ui.nev, { city: tp.city || ui.nev.city, venue: tp.venue || '', days: tp.days || 1 }); newEvModal(); break; }
     case 'rmTpl': { const t = S.templates.find(x => x.id === a.dataset.v); ask(T('Delete the template {0}?', esc(t.name)), T('Delete'), () => { S.templates = S.templates.filter(x => x !== t); toast(T('Template deleted')); render(); }, true); break; }
@@ -7934,7 +8079,7 @@ function onClick(e){
   }
 }
 const OEV0 = () => evById(ui.orgEv);
-function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); (d.cats || []).forEach((c, i) => { const lv = $('#ne-lv-' + i)?.value; if (lv) c.level = lv; const ty = $('#ne-ty-' + i)?.value; if (ty) c.type = ty; const mx = parseInt($('#ne-max-' + i)?.value, 10); if (mx) c.max = clamp(mx, 2, 128); }); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
+function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30); (d.cats || []).forEach((c, i) => { const lv = $('#ne-lv-' + i)?.value; if (lv) c.level = lv; const ty = $('#ne-ty-' + i)?.value; if (ty) c.type = ty; const mx = parseInt($('#ne-max-' + i)?.value, 10); if (mx) c.max = clamp(mx, 2, 128); }); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
@@ -7975,6 +8120,7 @@ document.addEventListener('input', e => {
   if (t.dataset.note){ team(t.dataset.note).note = t.value; save(); }
   if ((t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.pzf || t.dataset.rulef) && t.tagName === 'INPUT' && t.type !== 'checkbox'){ setField(t); save(); }
 });
+document.addEventListener('change', e => { if (ui.nev && e.target.id && /^ne-(start|end|date|days|courts|ty-|max-)/.test(e.target.id) && $('#capBox')){ readNe(); capKick('ne'); } });
 document.addEventListener('change', e => {
   const t = e.target; pinSlot(t);
   if (t.dataset.seqf){ const [did, i, k, side] = t.dataset.seqf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), p = d.pools[+i], P = ensurePlan(d); if (!p || !P[+i]) return;
