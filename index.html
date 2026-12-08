@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.26">
+<meta name="sideout-version" content="18.27">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2241,6 +2241,12 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "The schedule on screen was made before this change. Regenerate it now so {0} plays on the courts you asked for? Matches you moved by hand will be placed again.": "L’horaire à l’écran a été fait avant ce changement. Le régénérer maintenant pour que {0} joue sur les terrains demandés? Les matchs déplacés à la main seront replacés.",
+  "Regenerate now": "Régénérer maintenant",
+  "Schedule regenerated.": "Horaire régénéré.",
+  "{0} is taken from {1} to {2}: pick a free time or drop exactly on a match to swap.": "{0} est pris de {1} à {2} : choisis un moment libre, ou dépose exactement sur un match pour les échanger.",
+  "{0} is longer than the place it would take on {1}: move it on its own.": "{0} est plus long que la place qu’il prendrait sur {1} : déplace-le séparément.",
+  "The other match": "L’autre match",
   "Find how to make it fit": "Trouver comment faire tenir la journée",
   "Make the day fit": "Faire tenir la journée",
   "Each change below was tried on your tournament: it ends before closing time.": "Chaque changement ci-dessous a été essayé sur ton tournoi : la journée finit avant la fermeture.",
@@ -2438,7 +2444,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.26', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.27', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3696,6 +3702,12 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "The schedule on screen was made before this change. Regenerate it now so {0} plays on the courts you asked for? Matches you moved by hand will be placed again.": "El horario en pantalla se hizo antes de este cambio. ¿Regenerarlo ahora para que {0} juegue en las canchas pedidas? Los partidos movidos a mano se colocarán de nuevo.",
+  "Regenerate now": "Regenerar ahora",
+  "Schedule regenerated.": "Horario regenerado.",
+  "{0} is taken from {1} to {2}: pick a free time or drop exactly on a match to swap.": "{0} está ocupada de {1} a {2}: elige un momento libre o suelta exactamente sobre un partido para intercambiarlos.",
+  "{0} is longer than the place it would take on {1}: move it on its own.": "{0} es más largo que el lugar que ocuparía en {1}: muévelo por separado.",
+  "The other match": "El otro partido",
   "Find how to make it fit": "Buscar cómo hacer que quepa",
   "Make the day fit": "Hacer que quepa la jornada",
   "Each change below was tried on your tournament: it ends before closing time.": "Cada cambio de abajo se probó en tu torneo: la jornada termina antes del cierre.",
@@ -4723,10 +4735,10 @@ function packTape(ev, divs, slots, R, o){
     return { got, i }; };
   /* 1. reserve cells: preferred courts first (their own snake), then the shared tape */
   const PT = {}; jobs.forEach(j => { j.key = j.d.id + '/' + j.p.id; const pc = prefOf(j.d, nC); if (pc.length && !PT[j.d.id]) PT[j.d.id] = { cells: tape(pc, o.dir), i: 0, courts: pc }; });
-  if (!o.rect && !o.pri) jobs.forEach(j => { let need = j.M; j.cells = [];
-    const P = PT[j.d.id]; if (P){ const r = take(j, P.cells, P.i, need, P.courts); P.i = r.i; j.cells.push(...r.got); need -= r.got.length; }
-    if (need > 0 && !(P && o.strictPref)){ const r = take(j, G.cells, G.i, need, allCourts); G.i = r.i; j.cells.push(...r.got); } });
-  else if (!o.rect){   /* 18.23, priority variants: the courts a category asked for are set aside first, whatever the order tried */
+  /* 18.27 (Chris, 8 Dec.: "I put Masculin on 1-4 and it goes to other courts"): when the courts asked for a category are enough for its
+     pool matches, the category plays its pools on them and nowhere else; and whatever the order tried, they are set aside for it first */
+  { const need = {}; jobs.forEach(j => need[j.d.id] = (need[j.d.id] || 0) + j.M); jobs.forEach(j => { const P = PT[j.d.id]; j.fits = !!P && need[j.d.id] <= P.cells.filter(([s2]) => s2 >= startSlot(j.d, j.p)).length; }); }
+  if (!o.rect){   /* 18.23, priority variants: the courts a category asked for are set aside first, whatever the order tried */
     jobs.forEach(j => { j.need = j.M; j.cells = []; const P = PT[j.d.id]; if (P){ const r = take(j, P.cells, P.i, j.need, P.courts); P.i = r.i; j.cells.push(...r.got); j.need -= r.got.length; } });
     jobs.forEach(j => { if (j.need > 0){ const r = take(j, G.cells, G.i, j.need, allCourts); G.i = r.i; j.cells.push(...r.got); } }); }
   else {   /* blocks (Chris's grid): each pool on its own courts side by side, as many as a third of its teams (5 → 1 court, 6 to 8 → 2),
@@ -4803,7 +4815,7 @@ function packTape(ev, divs, slots, R, o){
         for (const j of cand){
           if (!late && !j.courts.size && !(j.first <= s + 2)) continue;   /* a pool does not start early only to wait for its own courts (long breaks) */
           if (resv[s][c] && resv[s][c] !== j.d.id) continue;   /* kept for the playoffs of the category that ends early */
-          const inPref = !j.pc.length || j.pc.includes(c); if (!inPref && o.strictPref && !late) continue;
+          const inPref = !j.pc.length || j.pc.includes(c); if (!inPref && (o.strictPref || j.fits) && !late) continue;
           const same = owDiv === j.d.id, cls = same ? 0 : !owDiv ? 1 : 2; if (cls === 2 && o.fill === 'div' && !late) continue;
           const key = [cls + (inPref ? 0 : 1.5), o.share ? (o.share === 2 ? -rr.get(j) : rr.get(j)) - urg(j) * 100 + shN.get(j) * 0 : !T && o.dir ? jobs.indexOf(j) : rr.get(j), dist(j, c)];   /* share: a pool whose next match has a team about to sit out a 3rd round plays first */   /* no columns, dir 1: categories in order, side by side */
           if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])))) best = { key, j, c, x: next(j) }; } }
@@ -5260,7 +5272,8 @@ function placePlayoffs(ev, divs, slots, occ, poolMs, base){
     const main = mkBracket(ev, d, 'main', poSeeds(d, 'main')), cs = (d.consAll || 0) > 1 ? poSeeds(d, 'cons') : [], cons = cs.length >= 2 ? mkBracket(ev, d, 'cons', cs) : [];
     const queue = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
     queue.forEach(m => { m.dur = roundMin(d, rKey(m.stage, m.label)); });
-    return { d, i, t0, queue, home: new Set([...prefOf(d, nC), ...lastOn.map((x, c) => x === d.id ? c : -1).filter(c => c >= 0)]) }; });
+    const asked = new Set(divs.filter(o => o.id !== d.id).flatMap(o => prefOf(o, nC)));
+    return { d, i, t0, queue, home: new Set([...prefOf(d, nC), ...lastOn.map((x, c) => x === d.id && !asked.has(c) ? c : -1).filter(c => c >= 0)]) }; });
   /* the categories are served in the order their pools end; the list order and the reverse are tried too, the day that ends first is kept
      (then the categories that end first, then the fewest matches away from their own courts) */
   const sigO = o => o.map(j => j.i).join(','), orders = [jobs.slice().sort((a, b) => a.t0 - b.t0 || a.i - b.i), jobs.slice(), jobs.slice().sort((a, b) => b.t0 - a.t0 || a.i - b.i)].filter((o, k, l) => l.findIndex(x => sigO(x) === sigO(o)) === k);
@@ -5326,7 +5339,7 @@ function placeBracket(ev, div, queue, C, R){
   const net = netOf(div), slotLen = (ev.slot || 30) * MIN, home = C.home || new Set(), mine = new Set([...((ev.divCourts || {})[div.id] || []), ...prefOf(div, nC)]);
   const others = new Set(ev.divs.filter(o => o.id !== div.id).flatMap(o => prefOf(o, nC)));   /* courts another division asked for */
   /* 0: its own courts (the ones it asked for, the ones it ends its pools on) · 3: a court of a category whose playoffs are still to come · 2: asked by another category, or another net height · 1: free for all */
-  const claimed = C.claimed || new Set(), rank = c => home.has(c) ? 0 : claimed.has(c) ? 3 : mine.has(c) ? 0 : others.has(c) ? 2 : (!cn[c] || cn[c] === net) ? 1 : 2;
+  const claimed = C.claimed || new Set(), rank = c => home.has(c) ? 0 : claimed.has(c) ? 3 : others.has(c) ? 2 : mine.has(c) ? 0 : (!cn[c] || cn[c] === net) ? 1 : 2;   /* 18.27: a court another category asked for is never "its own", even if it borrowed it for a pool match */
   let NOREF = 0, PEN = [0, 0, 0, 0];   /* set for each round: another court only if it saves a whole wave of the round (another net height: 30 minutes more; a court another category still needs: 2 time slots) */
   /* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
   const memo = C.memo || new Map(), fit = (c, t, len) => { const k = c + '|' + t + '|' + len; let v = memo.get(k); if (v === undefined){ v = fit0(c, t, len); memo.set(k, v); } return v; };
@@ -5342,12 +5355,12 @@ function placeBracket(ev, div, queue, C, R){
   const lastClose = dayClose(ev.days - 1), all = Array.from({ length: nC }, (_, c) => c), tok0 = new Map([...tok].map(([k, v]) => [k, Object.assign({}, v)])), free0 = free.slice();
   /* the whole bracket, round after round. strict: a round starts when the round before is over (no semi-final beside a quarter-final).
      Not strict: a match starts as soon as its two teams are known (useful when the first round is short: the teams with a bye play at once). */
-  const whole = strict => { const F0 = free0.slice(), TK0 = new Map([...tok0].map(([k, v]) => [k, Object.assign({}, v)])), stEnd = {}, usedC = new Set(), plan = []; let held = false;
+  const whole = strict => { const F0 = free0.slice(), TK0 = new Map([...tok0].map(([k, v]) => [k, Object.assign({}, v)])), stEnd = {}, usedC = new Set(), plan = []; let held = false, floorT = 0;
     /* one round tried on the courts W: each match as early as its teams and a court allow. Nothing is kept until a try is chosen. */
     const run = (M, W) => { const F = F0.slice(), TK = new Map([...TK0].map(([k, v]) => [k, Object.assign({}, v)])), KK = Object.assign({}, K, { tok: TK }), pend = M.slice(), pl = []; let cost = 0;
       while (pend.length){ let best = null;
         for (const m of pend){ const a = TK.get(m.hs), b = TK.get(m.as); if (!a || !b) continue;
-          const tk = Math.max(a.ready, b.ready, a.busy, b.busy, t0), tr = strict ? Math.max(tk, stEnd[m.stage] ?? t0) : tk, len = m.dur * MIN; if (tr > tk) held = true;
+          const tk = Math.max(a.ready, b.ready, a.busy, b.busy, t0, floorT), tr = strict ? Math.max(tk, stEnd[m.stage] ?? t0) : tk, len = m.dur * MIN; if (tr > tk) held = true;
           for (const c of W){ const st = fit(c, Math.max(tr, F[c]), len); if (st === Infinity) continue; const key = st + PEN[rank(c)]; if (!best || key < best.key) best = { m, c, st, key }; } }
         if (!best) return null;
         const { m, c, st } = best, en = st + m.dur * MIN; pend.splice(pend.indexOf(m), 1);
@@ -5365,11 +5378,18 @@ function placeBracket(ev, div, queue, C, R){
       let best = null;
       for (let k = 1; k <= Math.min(M.length, order.length); k++){ const res = run(M, order.slice(0, k)); if (res && (!best || res.cost < best.cost - MIN / 2)) best = res; }   /* one more court only when the round then ends sooner */
       if (!best) break;
+      /* 18.27 (Chris, 8 Dec.: "the finals have all kinds of lengths, it looks weird"): the matches of a wave start together. When the
+         courts of the first wave free up a few minutes apart, the round is placed again from the latest of those times, and kept if
+         it does not end more than 10 minutes later. */
+      { const s0 = Math.min(...best.pl.map(x => x.st)), e0 = Math.min(...best.pl.map(x => x.en)), s1 = Math.max(...best.pl.filter(x => x.st < e0).map(x => x.st));
+        if (s1 > s0){ const keepE = Object.assign({}, stEnd), was = strict; M.forEach(m => { stEnd[m.stage] = Math.max(stEnd[m.stage] ?? t0, s1); }); floorT = s1;
+          const al = run(M, [...new Set(best.pl.map(x => x.c))]); floorT = 0; Object.keys(stEnd).forEach(k => delete stEnd[k]); Object.assign(stEnd, keepE);
+          if (al && Math.max(...al.pl.map(x => x.en)) <= Math.max(...best.pl.map(x => x.en)) + 10 * MIN && al.pl.filter(x => !x.ref).length <= best.pl.filter(x => !x.ref).length) best = al; } }
       const e = {}; best.pl.forEach(x => { plan.push(x); usedC.add(x.c); e[x.m.stage] = Math.max(e[x.m.stage] || 0, x.en); });
       Object.assign(stEnd, e); best.F.forEach((t, c) => { F0[c] = t; }); TK0.clear(); best.TK.forEach((v, k) => TK0.set(k, v)); }
     return { plan, F: F0, TK: TK0, end: plan.length ? Math.max(...plan.map(x => x.en)) : t0, n: plan.length, noRef: plan.filter(x => !x.ref).length, held }; };
-  const A = whole(true), B = A.held || A.n < queue.length ? whole(false) : A, val = x => [-x.n, x.noRef, x.end], va = val(A), vb = val(B), i = vb.findIndex((x, k) => Math.abs(x - va[k]) > MIN / 2 || (k < 2 && x !== va[k]));
-  const res = i >= 0 && vb[i] < va[i] ? B : A;   /* round by round, unless the other way places more matches, leaves fewer without a referee or ends sooner */
+  const A = whole(true), B = A.held || A.n < queue.length ? whole(false) : A, val = x => [-x.n, x.noRef, x.end], va = val(A), vb = val(B), i = vb.findIndex((x, k) => k < 2 ? x !== va[k] : x <= va[k] - slotLen + MIN / 2);
+  const res = i >= 0 && vb[i] < va[i] ? B : A;   /* round by round, unless the other way places more matches, leaves fewer without a referee or ends a whole time slot sooner (18.27) */
   queue.forEach(m => { m.refSpec = null; m.refCoi = false; });   /* the tries leave their referees on the matches */
   res.plan.forEach(({ m, c, st, ref, coi }) => { m.start = st; m.court = 'Court ' + (c + 1); m.refSpec = ref; m.refCoi = coi; cn[c] = net; });
   res.F.forEach((t, c) => { free[c] = t; }); tok.clear(); res.TK.forEach((v, k) => tok.set(k, v));
@@ -6515,8 +6535,9 @@ function fmtEditor(ev, d, slot){
    a pool of G+1 (everyone plays everyone), a cross pool of 2G (each half plays the other), or a bigger pool with G games. */
 function specFor(s, G){ if (s - 1 < G) return null; if (s - 1 === G || (s % 2 && G % 2 && s - 1 === G + 1)) return { size: s, cross: false, games: 0 }; if (s % 2 && G % 2) return null; /* odd pool × odd games: one team would play fewer */ if (s === 2 * G) return { size: s, cross: true, games: 0 }; return { size: s, cross: false, games: G }; }
 function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
-  for (let s = 4; s <= 10; s++) if (ok(s) && n % s === 0 && n / s <= 8) out.push([[n / s, s]]);
-  for (let s1 = 4; s1 <= 9; s1++) for (let s2 = s1 + 1; s2 <= Math.min(10, s1 + 2); s2++){ if (!ok(s1) || !ok(s2)) continue; for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); } }
+  /* 18.27 (Chris, 8 Dec.: "never propose 1 pool of 10, it is 2 pools of 5"): no pool larger than 9 */
+  for (let s = 4; s <= 9; s++) if (ok(s) && n % s === 0 && n / s <= 8) out.push([[n / s, s]]);
+  for (let s1 = 4; s1 <= 8; s1++) for (let s2 = s1 + 1; s2 <= Math.min(9, s1 + 2); s2++){ if (!ok(s1) || !ok(s2)) continue; for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); } }
   const exact = s => specFor(s, G) && (specFor(s, G).games === 0) ? 0 : 1;
   const score = c => c.length * 10 + c.reduce((x, [k, s]) => x + exact(s) * 3, 0) + Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
   return out.sort((a, b) => score(a) - score(b)).slice(0, 6); }
@@ -6838,27 +6859,35 @@ function gridHtml(ev, divId, ro){
 
 /* ---------- Placing a match: rules ---------- */
 function placeErrors(m, t, court){
-  const ev = evById(m.ev), other = S.matches.find(x => x.ev === m.ev && x.id !== m.id && x.start === t && x.court === court);
-  const plan = new Map([[m.id, t]]); if (other) plan.set(other.id, m.start);
-  const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, errs = [];
+  /* 18.27: playoff matches have their own lengths and start between the rows of the pools. A move is now judged on the real time
+     each match takes: the court must be free for the whole match (or hold exactly one match that starts at that time: they swap),
+     a team cannot be in two matches that overlap, and a playoff match starts after the match it follows has ended. */
+  const ev = evById(m.ev), L = x => mLen(x), all = S.matches.filter(x => x.ev === m.ev), hit = (a0, la, b0, lb) => a0 < b0 + lb && b0 < a0 + la;
+  const onCourt = all.filter(x => x.id !== m.id && x.court === court && hit(t, L(m), x.start, L(x))), other = onCourt.length === 1 && onCourt[0].start === t ? onCourt[0] : null;
+  const plan = new Map([[m.id, t]]), where = new Map([[m.id, court]]); if (other){ plan.set(other.id, m.start); where.set(other.id, m.court); }
+  const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, at2 = x => where.has(x.id) ? where.get(x.id) : x.court, errs = [];
+  if (!other && onCourt.length) errs.push(T('{0} is taken from {1} to {2}: pick a free time or drop exactly on a match to swap.', cName(court), fTime(Math.min(...onCourt.map(x => x.start))), fTime(Math.max(...onCourt.map(x => x.start + L(x))))));
+  if (other){ const blk = all.filter(x => x.id !== m.id && x.id !== other.id && x.court === m.court && hit(m.start, L(other), x.start, L(x))); if (blk.length) errs.push(T('{0} is longer than the place it would take on {1}: move it on its own.', other.label ? lab(other.label) : T('The other match'), cName(m.court))); }
   if (played(m)) errs.push(T('This match is already played.'));
   { const pz = pauseHit(ev, t, mLen(m)); if (pz) errs.push(T('Pause from {0} to {1}: no match can be played then.', fTime(pz.s), fTime(pz.e))); }
   if (!courtOpen(ev, t, court)) errs.push(T('{0} is closed at {1}.', cName(court), fTime(t)));
   if (other && played(other)) errs.push(T('{0} vs {1} is already played there; pick another cell.', tName(other.home), tName(other.away)));
-  const ids = x => [x.home, x.away].filter(Boolean).concat([x.hs, x.as].filter(Boolean));
+  /* 18.27: a bracket seat ("best 3rd", "winner of quarter 1") belongs to its category: the same seat name in another category is another team.
+     Moves of playoff matches were refused for that reason ("already plays at ...") whenever two categories had playoffs at the same time. */
+  const ids = x => [x.home, x.away].filter(Boolean).concat([x.hs, x.as].filter(Boolean).map(k => x.div + '|' + k)), seat = k => k.split('|').pop();
   [m, other].filter(Boolean).forEach(x => { const tt = when(x);
-    S.matches.filter(y => y.ev === x.ev && y !== x && y !== m && y !== other && y.start === tt).forEach(y => {
-      const clash = ids(x).find(k => ids(y).includes(k)); if (clash) errs.push(T('{0} already plays at {1} ({2}).', team(clash) ? tName(clash) : slotLabel(clash), fTime(tt), cName(y.court))); });
+    S.matches.filter(y => y.ev === x.ev && y !== x && hit(tt, L(x), when(y), L(y))).forEach(y => {
+      const clash = ids(x).find(k => ids(y).includes(k)); if (clash) errs.push(T('{0} already plays at {1} ({2}).', team(clash) ? tName(clash) : slotLabel(seat(clash)), fTime(when(y)), cName(at2(y)))); });
     if (x.swiss){ const sib = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.pool === x.pool && y.swiss && y !== x);
       const prev = sib.filter(y => y.swiss < x.swiss).reduce((a, y) => Math.max(a, when(y)), -Infinity), next = sib.filter(y => y.swiss > x.swiss).reduce((a, y) => Math.min(a, when(y)), Infinity);
       if (tt <= prev) errs.push(T('Swiss round {0} must come after round {1} ({2}).', x.swiss, x.swiss - 1, fTime(prev)));
       if (tt >= next) errs.push(T('Swiss round {0} must come before round {1} ({2}).', x.swiss, x.swiss + 1, fTime(next))); }
     if (x.stage === 'pool'){ const first = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.stage !== 'pool').reduce((a, y) => Math.min(a, when(y)), Infinity);
       if (tt >= first) errs.push(T('The playoffs of {0} start at {1}; a pool match must be earlier.', divOf(x).name, fTime(first))); }
-    else { const lastPool = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.stage === 'pool').reduce((a, y) => Math.max(a, when(y)), -Infinity);
-      if (tt <= lastPool) errs.push(T('A playoff match must come after the last pool match ({0}).', fTime(lastPool)));
-      [x.hs, x.as].filter(s => s && /^[WL]:/.test(s)).forEach(s => { const src = S.matches.find(y => y.id === s.slice(2)); if (src && when(src) >= tt) errs.push(T('{0} must come after {1} ({2}).', lab(x.label), lab(src.label), fTime(when(src)))); });
-      S.matches.filter(y => y.ev === x.ev && ([y.hs, y.as].includes('W:' + x.id) || [y.hs, y.as].includes('L:' + x.id))).forEach(y => { if (when(y) <= tt) errs.push(T('{0} must come before {1} ({2}).', lab(x.label), lab(y.label), fTime(when(y)))); }); } });
+    else { const lastPool = S.matches.filter(y => y.ev === x.ev && y.div === x.div && y.stage === 'pool').reduce((a, y) => Math.max(a, when(y) + L(y)), -Infinity);
+      if (tt < lastPool) errs.push(T('A playoff match must come after the last pool match ({0}).', fTime(lastPool)));
+      [x.hs, x.as].filter(s => s && /^[WL]:/.test(s)).forEach(s => { const src = S.matches.find(y => y.id === s.slice(2)); if (src && when(src) + L(src) > tt) errs.push(T('{0} must come after {1} ({2}).', lab(x.label), lab(src.label), fTime(when(src) + L(src)))); });
+      S.matches.filter(y => y.ev === x.ev && ([y.hs, y.as].includes('W:' + x.id) || [y.hs, y.as].includes('L:' + x.id))).forEach(y => { if (when(y) < tt + L(x)) errs.push(T('{0} must come before {1} ({2}).', lab(x.label), lab(y.label), fTime(when(y)))); }); } });
   return { errs: [...new Set(errs)], other };
 }
 /* Rule breaks (matches in a row, breaks in a row, referee load) that a move would ADD, checked before anything is saved. */
@@ -7984,7 +8013,8 @@ function setField(t){
     else if (['poolCount','poolSize','adv','gamesPer'].includes(f)){ d[f] = +t.value || 0; structural(); }
     else if (f.startsWith('rdur.')){ const k = f.slice(5); d.rdur = d.rdur || {}; const v = +t.value; if (v >= 5) d.rdur[k] = clamp(Math.round(v), 5, 240); else delete d.rdur[k]; poChanged(ev); }
     else if (f === 'startAt'){ d.startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : ''; structural(); }
-    else if (f === 'prefCourts'){ d.prefTxt = t.value; const l = parseCourts(t.value); if (l.join() !== (d.prefCourts || []).join()){ d.prefCourts = l; structural(); } }
+    else if (f === 'prefCourts'){ d.prefTxt = t.value; const l = parseCourts(t.value); if (l.join() !== (d.prefCourts || []).join()){ d.prefCourts = l; structural();
+        const ev0 = OEV0(); if (ev0 && !ev0.started && S.matches.some(m => m.ev === ev0.id)) ask(T('The schedule on screen was made before this change. Regenerate it now so {0} plays on the courts you asked for? Matches you moved by hand will be placed again.', esc(d.name)), T('Regenerate now'), () => { buildEvent(ev0); toast(T('Schedule regenerated.')); render(); }, false, T('Later')); } }
     else if (f === 'consAdv'){ d.consAdv = +t.value || 0; d.cons = d.consAdv > 0; structural(); }
     else { d[f] = t.value; if (f === 'level') d.name = autoName(d); }
     if (f === 'max') inviteNext(ev, d);
