@@ -99,7 +99,7 @@ function pInfo(ev){
   return pageHead(T('Details and registration')) + `<section class="card stack">
     <div class="field"><label for="ef-name">${T('Tournament name')}</label><input type="text" id="ef-name" data-evf="name" value="${esc(ev.name)}"></div>
     <div class="grid2">
-     <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" value="${dIn(ev.start)}"></div>
+     <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" min="${dIn(Math.min(Date.now(), ev.start))}" value="${dIn(ev.start)}"></div>
      <div class="field"><label for="ef-mail">${T('Contact email')}</label><input type="email" id="ef-mail" data-orgmail="${ev.org}" value="${esc(S.orgs.find(o => o.id === ev.org)?.email || '')}" placeholder="${esc(S.users[S.orgs.find(o => o.id === ev.org)?.admins?.[0]]?.email || 'info@club.ca')}"><span class="hint">${T('Shown to players who tap the organizer’s name.')}</span></div>
      <div class="field"><label for="ef-names">${T('Team names')}</label><select id="ef-names" data-evf="teamNames">${optsOf([['name', T('Teams choose a name')], ['surnames', T('Players’ last names')]], ev.teamNames || 'name')}</select></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label><input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
@@ -399,7 +399,7 @@ function newEvModal(){
      ${past.length ? `<optgroup label="${T('Copy a tournament')}">${past.map(e => `<option value="ev:${e.id}" ${d.from === 'ev:' + e.id ? 'selected' : ''}>${esc(e.name)} · ${fDate(e.start)}</option>`).join('')}</optgroup>` : ''}</select>
      ${src ? `<span class="hint">${T('Copies the divisions, formats, rules, courts and times. Teams and schedule are not copied.')}</span>` : ''}</div>` : ''}
    <div class="field"><label for="ne-name">${T('Tournament name')}</label><input type="text" id="ne-name" value="${esc(d.name)}" placeholder="${T('Winter Classic')}"></div>
-   <div class="grid2"><div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" value="${d.date}"></div><div class="field"><label for="ne-start">${T('Start time')}</label><input type="time" id="ne-start" value="${d.start || '09:00'}"></div></div>
+   <div class="grid2"><div class="field"><label for="ne-date">${T('First day')}</label><input type="date" id="ne-date" min="${dIn(Date.now())}" value="${d.date}"></div><div class="field"><label for="ne-start">${T('Start time')}</label><input type="time" id="ne-start" value="${d.start || '09:00'}"></div></div>
    <div class="grid2"><div></div><div class="field"><label for="ne-end">${T('End time')}</label><input type="time" id="ne-end" value="${d.end || '18:00'}"></div></div>
    <div class="field"><label for="ne-venue">${T('Venue')}</label><input type="text" id="ne-venue" data-addr="ne" autocomplete="off" value="${esc(d.venue)}" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ne-venue" hidden></div>${d.address ? `<span class="hint">${esc(d.address)}</span>` : ''}</div>
    <div class="srow2"><span class="grow"><b>${T('Number of days')}</b></span><div class="stp"><button data-act="neSet" data-f="days" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" id="ne-days" value="${d.days}" aria-label="${T('Number of days')}"><button data-act="neSet" data-f="days" data-v="1">+</button></div></div>

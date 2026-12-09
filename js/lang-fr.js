@@ -1268,6 +1268,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "The date is in the past. Choose today or a later day.": "Cette date est passée. Choisissez aujourd’hui ou une date à venir.",
   "Guaranteed matches per team": "Matchs garantis par équipe",
   "Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.": "Chaque option ci-dessous donne au moins ce nombre de matchs à chaque équipe : ses matchs de poule, plus un match d’éliminatoires quand toutes les équipes vont dans un tableau.",
   "{0} pool matches + 1 playoff match": "{0} matchs de poule + 1 match d’éliminatoires",

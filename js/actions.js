@@ -210,6 +210,7 @@ function onClick(e){
       else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
+      if (d.date < dIn(Date.now())){ const el = $('#neErr'); el.textContent = T('The date is in the past. Choose today or a later day.'); el.hidden = false; break; }   /* 18.43 (Rayan: "we cannot create a tournament in the past"): nothing refused it, and a mistyped year was saved as is */
       const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
       if (!srcOf(d.from)){ const nm = cats.map(autoName), dup = nm.find((x, i) => nm.indexOf(x) !== i); if (dup){ const el = $('#neErr'); el.textContent = T('Two categories are the same ({0}). Change the category, the level or the format of one of them.', dup); el.hidden = false; break; } }
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
@@ -518,6 +519,7 @@ function setField(t){
   const structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
   if (t.dataset.evf){ const f = t.dataset.evf, v = t.value;
     if (f === 'name' || f === 'venue' || f === 'city') ev[f] = v;
+    if (f === 'date' && v && v < dIn(Date.now()) && v !== dIn(ev.date)){ t.value = dIn(ev.date); toast(T('The date is in the past. Choose today or a later day.')); return; }
     if (f === 'date' && v){ const [y, mo, d] = v.split('-').map(Number), nd = new Date(y, mo - 1, d).getTime(), shift = nd - ev.date; ev.date = nd; syncDays(ev);
       S.matches.filter(m => m.ev === ev.id).forEach(m => m.start += shift); }
     if (f === 'days'){ ev.days = clamp(+v || 1, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; structural(); }
