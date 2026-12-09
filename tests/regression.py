@@ -101,7 +101,8 @@ async def run(ui):
         await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men'];
           ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
           const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")
-        for _ in range(120):
+        # up to 3 minutes: the search runs in the background, and a slow machine (GitHub's) needed more than the 30 s first allowed
+        for _ in range(720):
             await pg.wait_for_timeout(250)
             if await pg.evaluate("() => !!ui.cap && !ui.cap.run && !!ui.cap.opts.length"): break
         out['guaranteed'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), c = ui.cap, day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start), mins = t => Math.round((t - day0) / 60000);
