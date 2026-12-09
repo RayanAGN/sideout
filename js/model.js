@@ -91,6 +91,9 @@ function syncDays(ev){ ev.days = clamp(+ev.days || 1, 1, 7); ev.dayCfg = ev.dayC
   const n = Math.max(...ev.dayCfg.map(c => c.courts)); ev.courts = Array.from({length:n}, (_, i) => 'Court ' + (i + 1)); }
 const lastDay = ev => dayTs(ev, ev.days - 1);
 const dayIndex = (ev, t) => Math.round((midnight(t) - midnight(ev.date)) / DAY);
+/* 18.41 (Muse, audit 18.38: a playoff match was missing from the schedule). A last day that runs past midnight still belongs to that
+   day: its matches are placed, counted and shown with it, never on a day the tournament does not have. */
+const schedDay = (ev, t) => clamp(dayIndex(ev, t), 0, ev.days - 1);
 
 /* ============ Demo data (all fictional) ============ */
 const FIRST = ['Alex','Sam','Jordan','Morgan','Camille','Olivier','Léa','Mathis','Chloé','Gabriel','Noémie','Félix','Sarah','Thomas','Emma','Nathan','Rosalie','Samuel','Laurence','William','Maya','Antoine','Zoé','Hugo','Jade','Louis','Clara','Raphaël','Alice','Émile','Juliette','Xavier','Florence','Victor','Élodie','Charles','Mia','Arnaud','Inès','Adam','Kim','Priya','Diego','Ana','Malik','Nina','Omar','Lina','Ravi','Sofia'];

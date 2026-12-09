@@ -507,7 +507,7 @@ document.addEventListener('change', e => {
   if (t.dataset.fmtc){ const [did, slot, part] = t.dataset.fmtc.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did), f = F(slot === 'pool' ? d.fmt : d.rfmt[slot]);
     const v = { kind: f.kind, n: f.n, to: f.pts, last: f.last }; v[part] = part === 'kind' ? t.value : +t.value; if (part === 'to' && f.last === f.pts) v.last = v.to;
     const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : (d.rfmt[slot] = k, d.rfmtAuto = false); ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
-  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.pzf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox'){ clearTimeout(ptr.t); ptr.t = setTimeout(render, 350); } else render(); }
+  if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.pzf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox') renderSoon(); else render(); }
 });
 /* A text/number field commits on blur; if that blur came from tapping a button, re-render after the tap so the tap is not lost. */
 const ptr = { down:false, pending:false };
@@ -579,6 +579,21 @@ const selNum = e => { if (render.refocus) return; const t = e.target; if (t.clas
 /* 18.28 (Rayan): a click anywhere on a time or date field opens its picker, like its small icon does (typing the digits still works) */
 let pickArm = null; document.addEventListener('pointerdown', e => { const i = e.target; pickArm = i && i.tagName === 'INPUT' && (i.type === 'time' || i.type === 'date') && document.activeElement === i ? i : null; }, true);
 document.addEventListener('click', e => { const i = e.target; if (!i || i !== pickArm || i.disabled || i.readOnly || !i.showPicker) return; try { i.showPicker(); } catch (err) {} });
+/* 18.41 (Muse, audit 18.38: "1030" typed in a time field gave 03:00, then 00:00). A time or a date is typed one part at a time and the
+   browser reports a value after each part. Each one was saved and the page redrawn 350 ms later: the new field starts again on the
+   hours, so the next digit replaced them. A typed value now counts once, when the field is left or on Enter; a value chosen in the
+   picker (no key pressed) still counts at once. No delayed redraw runs while such a field has the focus (see renderSoon). */
+const isPick = t => !!t && t.tagName === 'INPUT' && (t.type === 'time' || t.type === 'date');
+const pk = { el: null, base: '', typed: false, done: false };
+function pickCommit(){ const t = pk.el; if (!t || !pk.typed) return; pk.typed = false; if (t.value === pk.base) return;
+  pk.base = t.value; pk.done = true; try { t.dispatchEvent(new Event('change', { bubbles: true })); } finally { pk.done = false; } }
+document.addEventListener('focusin', e => { const t = e.target; if (!isPick(t)) return;
+  if (pk.el && pk.el !== t && !pk.el.isConnected && t.id && pk.el.id === t.id){ pk.el = t; return; }   /* the same field after a redraw: what was typed is still to be saved */
+  pk.el = t; pk.base = t.value; pk.typed = false; }, true);
+document.addEventListener('keydown', e => { if (e.target !== pk.el) return; if (e.key === 'Enter') pickCommit(); else if (!['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) pk.typed = true; }, true);
+['input', 'change'].forEach(k => document.addEventListener(k, e => { if (e.target !== pk.el || pk.done) return; if (pk.typed) e.stopImmediatePropagation(); else pk.base = e.target.value; }, true));
+document.addEventListener('focusout', e => { if (e.target !== pk.el || render.busy || !pk.el.isConnected) return; pickCommit(); pk.el = null; }, true);
+function renderSoon(){ clearTimeout(ptr.t); const go = () => { if (isPick(document.activeElement)){ ptr.t = setTimeout(go, 250); return; } render(); }; ptr.t = setTimeout(go, 350); }
 document.addEventListener('focusin', selNum); document.addEventListener('pointerup', e => { if (e.target.classList?.contains('stpin') && !e.target.dataset.sel){ e.target.dataset.sel = 1; selNum(e); } });
 document.addEventListener('focusout', e => { if (e.target.dataset?.sel) delete e.target.dataset.sel; });
 document.addEventListener('input', e => {

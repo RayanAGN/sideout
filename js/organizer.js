@@ -490,7 +490,7 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
   capKick.t = setTimeout(step, 300); }
 const capDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
 function capGrid(r, names){ names = names && names.length === r.names.length ? names : r.names; const hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; }, short = l => LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l);
-  return r.days.map((dy, di) => { const cells = r.cells.filter(x => x.s >= dy.s - 1 && x.s < dy.s + DAY - (dy.s - midnight(dy.s))); if (!cells.length) return '';
+  return r.days.map((dy, di) => { const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));   /* the last day keeps what runs past midnight */ if (!cells.length) return '';
     const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)), t0 = dy.s, t1 = Math.max(dy.e, ...cells.map(x => x.e)), mins = (t1 - t0) / MIN, H = Math.round(Math.min(460, Math.max(240, mins * .56))), y = t => (t - t0) / MIN * H / mins;
     const hrs = []; for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
     return `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg"><div class="capg-h"><span></span>${Array.from({ length: nC }, (_, i) => `<span>${T('Court')} ${i + 1}</span>`).join('')}</div>

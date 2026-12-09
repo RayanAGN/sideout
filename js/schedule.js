@@ -50,7 +50,7 @@ function retimePools(ev, divs, ms){
   const num = m => +String(m.court).replace(/\D/g, ''), order = ms.filter(m => m.stage === 'pool').sort((a, b) => a.start - b.start || num(a) - num(b)), cFree = {}, tFree = {}, swEnd = {};
   order.forEach(m => { const who = [m.home, m.away, m.ref].filter(Boolean), L = mLen(m); let t = Math.max(m.start, cFree[m.court] || 0, ...who.map(x => tFree[x] || 0));
     if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);
-    for (let g = 0; g < 6; g++){ const pz = pausesOn(ev, Math.min(ev.days - 1, Math.max(0, dayIndex(ev, t)))).find(q => t < q.e && t + L > q.s); if (!pz) break; t = pz.e; }
+    for (let g = 0; g < 6; g++){ const pz = pausesOn(ev, schedDay(ev, t)).find(q => t < q.e && t + L > q.s); if (!pz) break; t = pz.e; }
     m.start = t; const e = t + L; cFree[m.court] = e; who.forEach(x => { tFree[x] = e; }); if (m.swiss){ const k = m.div + m.pool + m.swiss; swEnd[k] = Math.max(swEnd[k] || 0, e); } }); }
 const poolFmt = (d, p) => ((d.plan || [])[d.pools.indexOf(p)] || {}).fmt || d.fmt;
 /* Swiss pool: everyone plays the same number of rounds; round 1 by seeds, then each round pairs teams with the same record
@@ -707,7 +707,8 @@ function absent3Plan(ev, div, X, apply){
       const placed = trial.map(m => ({ id: m.id, home: m.home, away: m.away, ref: m.ref, court: m.court, start: m.start }));
       if (ok){ out = { key, L, letter, n: p2.teams.length, nWas, placed, endWas: tEnd, end: Math.max(...placed.map(q => q.start + Lm)), teams: p2.teams.slice() };
         if (apply){ placed.forEach(q => { const m = S.matches.find(x => x.id === q.id); m.start = q.start; m.court = q.court; m.ref = q.ref; m.fmt = key; m.dur = L; });
-          const P = ensurePlan(d2), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; } } } } }
+          const P = ensurePlan(d2), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; }
+          fillMissingRefs(ev); } } } }   /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
   finally { if (!apply || !out){ S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); } }
   return out; }
 /* The one placer behind "redo this category" and "play this pool in 3 sets": each match of the list, in order, takes the earliest
@@ -724,7 +725,7 @@ function placeFree(ev, d, list, frozen, o){ o = o || {};
   const hitT = (t, s, e) => !!t && busyList.some(q => q.who.includes(t) && q.s < e && s < q.e);
   const row = (t, s) => { let n = 0, at0 = s; for (;;){ const q = busyList.find(x => x.play.includes(t) && Math.abs(x.e - at0) < 5 * MIN); if (!q) break; n++; at0 = q.s; } return n; };
   let poolEnd = 0; const feed = x => { const k = /^[WL]:(.+)$/.exec(x || ''); return k ? k[1] : null; };
-  for (const m of list){ const di = Math.min(ev.days - 1, Math.max(0, dayIndex(ev, m.start))), cfg = dayCfg(ev, di), day0 = at(dayTs(ev, di), cfg.start), L = mLen(m) * 1, Lms = L;
+  for (const m of list){ const di = schedDay(ev, m.start), cfg = dayCfg(ev, di), day0 = at(dayTs(ev, di), cfg.start), L = mLen(m) * 1, Lms = L;
     let lo = Math.max(day0, now);
     if (!isPool(m)){ lo = Math.max(lo, poolEnd, ...[m.hs, m.as, m.rs].map(feed).filter(Boolean).map(id => endOf[id] || 0)); }
     else if (m.swiss > 1) lo = Math.max(lo, endOf['sw' + m.pool + (m.swiss - 1)] || 0);
@@ -768,7 +769,7 @@ function relayPlan(ev, d){
     moved: placed.filter(m => { const o = was.get(key(m)); return !o || o.start !== m.start || o.court !== m.court; }).length, n: placed.length, nWas: mine0.filter(m => !played(m)).length }; }
 function relayApply(ev, d){ const p = relayPlan(ev, d); if (!p) return null;
   S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
-  if (p.pools){ d.pools = p.pools; if (p.plan) d.plan = p.plan; } ev.schedStale = false; ev.poStale = false; return p; }
+  if (p.pools){ d.pools = p.pools; if (p.plan) d.plan = p.plan; } fillMissingRefs(ev); ev.schedStale = false; ev.poStale = false; return p; }   /* a free team of another category referees what the category cannot (18.41) */
 const relayCard = (ev, d) => !S.matches.some(m => m.ev === ev.id && m.div === d.id) || ev.finished ? '' : `<section class="card stack"><h2>${T('Redo the schedule of this category only')}</h2><span class="hint">${T('After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.')}</span><button class="btn" style="align-self:flex-start" data-act="relaySee" data-d="${d.id}">${T('See the new schedule of {0}', esc(d.name))}</button></section>`;
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
@@ -863,7 +864,7 @@ function schedFrom(ev, divs, slots, best, base){
    2. category changes on a court (90 each: a change is kept only when it saves at least one round), net height changes;
    3. long breaks, matches without referee, uneven refereeing, courts outside a category's preferred courts. */
 function schedScore(ev, divs, slots, cand, ms){
-  const len = (ev.slot || 30) * MIN, dayOf = t => Math.min(ev.days - 1, Math.max(0, dayIndex(ev, t))), day = m => dayOf(m.start), rows = t => { const d = dayOf(t); return d * 1000 + (t - at(dayTs(ev, d), dayCfg(ev, d).start)) / len; };   /* after midnight on the last day: still the same day, later */
+  const len = (ev.slot || 30) * MIN, dayOf = t => schedDay(ev, t), day = m => dayOf(m.start), rows = t => { const d = dayOf(t); return d * 1000 + (t - at(dayTs(ev, d), dayCfg(ev, d).start)) / len; };   /* after midnight on the last day: still the same day, later */
   const endRow = ms.length ? Math.max(...ms.map(m => rows(mEnd(m)))) : 0;
   const divEnd = divs.reduce((a, d) => { const l = ms.filter(m => m.div === d.id); return a + (l.length ? Math.max(...l.map(m => rows(mEnd(m)))) : 0); }, 0);
   const seq = {}; ms.slice().sort((a, b) => a.start - b.start).forEach(m => { const k = day(m) + ':' + m.court; (seq[k] = seq[k] || []).push(m.div); });
@@ -928,7 +929,7 @@ function refShort(placed, divs){ const n = {}; placed.forEach(x => { const k = x
   const size = {}; divs.forEach(d => size[d.id] = d.teams.length); Object.entries(n).forEach(([k, m]) => { const free = size[k.split(':')[0]] - 2 * m; if (free < m) short += m - Math.max(0, free); }); return short; }
 /* where a court goes from one category to another during a day (pools and playoffs) */
 function courtChanges(ev){ const seq = {}, out = [];
-  S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start).forEach(m => { const k = Math.min(ev.days - 1, Math.max(0, dayIndex(ev, m.start))) + ':' + m.court; (seq[k] = seq[k] || []).push(m); });   /* after midnight on the last day: still that day (as the score counts it) */
+  S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start).forEach(m => { const k = schedDay(ev, m.start) + ':' + m.court; (seq[k] = seq[k] || []).push(m); });   /* after midnight on the last day: still that day (as the score counts it) */
   Object.values(seq).forEach(l => { for (let i = 1; i < l.length; i++) if (l[i].div !== l[i - 1].div) out.push({ court: l[i].court, from: l[i - 1].div, to: l[i].div, at: l[i].start }); });
   return out.sort((a, b) => a.at - b.at || a.court.localeCompare(b.court, undefined, { numeric: true })); }
 /* teams with 3 time slots or more in a row without playing (refereeing counts as a break), in a layout */
@@ -1155,7 +1156,7 @@ function placeBracket(ev, div, queue, C, R){
   let NOREF = 0, PEN = [0, 0, 0, 0];   /* set for each round: another court only if it saves a whole wave of the round (another net height: 30 minutes more; a court another category still needs: 2 time slots) */
   /* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
   const memo = C.memo || new Map(), fit = (c, t, len) => { const k = c + '|' + t + '|' + len; let v = memo.get(k); if (v === undefined){ v = fit0(c, t, len); memo.set(k, v); } return v; };
-  const fit0 = (c, t, len) => { for (let i = 0; i < 400; i++){ const d = Math.min(ev.days - 1, Math.max(0, dayIndex(ev, t))), cfg = dayCfg(ev, d), last = d === ev.days - 1;
+  const fit0 = (c, t, len) => { for (let i = 0; i < 400; i++){ const d = schedDay(ev, t), cfg = dayCfg(ev, d), last = d === ev.days - 1;
       if (c >= cfg.courts){ if (!last){ t = dayOpen(d + 1); continue; } return Infinity; }
       const w = courtWin(ev, d, c), ws = at(dayTs(ev, d), w.start), we = at(dayTs(ev, d), w.end);
       if (t < ws){ t = ws; continue; }

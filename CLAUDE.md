@@ -89,7 +89,8 @@ for f in js/*.js; do node --check "$f"; done
 
 The check fixes the clock and the random numbers, loads two real tournament layouts from `tests/fixtures/`, builds
 their schedules and verifies: no court used twice at once, no team in two places, a referee on every pool match, the
-same schedule as the reference, one category redone without moving the others, an absent team, and capacity.
+same schedule as the reference, one category redone without moving the others, an absent team, capacity, a last day that
+runs past midnight (every match is in the grid) and a time typed on the keyboard at human pace.
 
 Not covered by any automatic check: the server, two people editing at once, a real phone keyboard, dragging a match
 with a mouse or a finger, installing on an iPhone, payments. Those need a person.

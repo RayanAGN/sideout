@@ -31,7 +31,7 @@ function gridHtml(ev, divId, ro){
   let h = teamLegend(ev, divId, hlT, false);
   if (!ro && ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++){
-    const day = dayTs(ev, d), dm = all.filter(m => dayIndex(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
+    const day = dayTs(ev, d), dm = all.filter(m => schedDay(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
     const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN;
     const firstM = dm.reduce((x, m) => Math.min(x, m.start), Infinity), pzAt = new Map(pausesOn(ev, d).filter(p => p.s > firstM && p.s <= lastM && !dm.some(m => m.start === p.s)).map(p => [p.s, p]));
     const times = (ro ? [...new Set([...dm.map(m => m.start), ...pzAt.keys()])] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start), ...pzAt.keys()])]).sort((a, b) => a - b);

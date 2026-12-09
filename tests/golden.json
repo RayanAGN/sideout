@@ -1,5 +1,5 @@
 {
- "version": "18.39",
+ "version": "18.41",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -33,15 +33,6 @@
    "sig": "7314a6c1a3b3",
    "errors": []
   }
- },
- "ui": {
-  "home": "da56aeecf502",
-  "info": "66b197c1f47d",
-  "cats": "f844d5979696",
-  "cat": "b61ddb902594",
-  "courts": "4727c54bcc31",
-  "teams": "db8cbaa1789f",
-  "schedule": "288b713cc293"
  },
  "redoCategory": {
   "matches": 134,
@@ -79,5 +70,25 @@
   "11": 0,
   "12": 120
  },
- "capacityErrors": []
+ "capacityErrors": [],
+ "pastMidnight": {
+  "matches": 57,
+  "afterMidnight": 2,
+  "inGrid": 57
+ },
+ "typedTime": {
+  "typed": "10:30 AM",
+  "saved": "10:30",
+  "shown": "10:30"
+ },
+ "lateErrors": [],
+ "ui": {
+  "home": "da56aeecf502",
+  "info": "66b197c1f47d",
+  "cats": "f844d5979696",
+  "cat": "b61ddb902594",
+  "courts": "4727c54bcc31",
+  "teams": "db8cbaa1789f",
+  "schedule": "288b713cc293"
+ }
 }

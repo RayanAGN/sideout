@@ -55,9 +55,10 @@ async def run(ui):
             r = await pg.evaluate("([j]) => { const ev = RT.load(j); buildEvent(ev); return Object.assign(RT.stats(ev), { sig: RT.sig(ev) }); }", [f.read_text()])
             r['sig'] = md5(r['sig']); r['errors'] = errs[:]; out['schedule'][f.stem] = r
             if f.stem == 'big-10-courts':
-                if ui:
-                    out['ui'] = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
-                    out['ui'] = {k: md5(v) for k, v in out['ui'].items()}
+                # the pages are always drawn (drawing a page settles a few things, so the checks below see the same state with or without --ui);
+                # their HTML is compared only with --ui
+                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
+                if ui: out['ui'] = {k: md5(v) for k, v in pages.items()}
                 # 3. one category redone, the others frozen
                 out['redoCategory'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[0], others = () => RT.sig(ev, S.matches.filter(m => m.ev === ev.id && m.div !== d.id)), before = others();
                   d.plan[2].games = 5; const p = relayApply(ev, d); return Object.assign(RT.stats(ev), { placed: p.n, othersUntouched: others() === before, sig: RT.sig(ev) }); }""")
@@ -77,6 +78,23 @@ async def run(ui):
             cats: ['Coed', 'Men'].map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
           const r = {}; [9, 10, 11, 12].forEach(n => { const p = capProbe(() => neBuild(ui.nev), [n, n]); r[n] = p ? Math.round((p.end - p.closeT) / 60000) : null; }); return r; }""")
         out['capacityErrors'] = errs[:]; await b.close()
+        # 6. a last day that runs past midnight: every match is in the grid (18.41: the matches after midnight were left out)
+        b, pg, errs = await page_for(pw)
+        out['pastMidnight'] = await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men', 'Women'];
+          ui.nev = { name: 'late', date: '2027-03-06', start: '09:00', end: '21:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
+          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null;
+          [5, 8, 7].forEach((n, i) => { const d = ev.divs[i]; d.teams = []; d.pools = []; for (let k = 0; k < n; k++){ const id = 'pm' + i + '_' + k; S.teams[id] = { id, name: 'P' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } makePools(d); });
+          ev.divs[0].plan = [{ size: 5, cross: false, games: 0, fmt: 'f3-25-15' }]; ev.divs[1].plan = [{ size: 8, cross: false, games: 4 }]; ev.divs[2].plan = [{ size: 7, cross: false, games: 4 }];
+          syncDays(ev); buildEvent(ev); ui.orgEv = ev.id; ui.op = 'schedule'; go('organize');
+          const ms = S.matches.filter(m => m.ev === ev.id), day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start);
+          return { matches: ms.length, afterMidnight: ms.filter(m => m.start >= day0 - (day0 - midnight(day0)) + DAY).length, inGrid: document.querySelectorAll('#app .gbody[data-id]').length }; }""")
+        # 7. a time typed on the keyboard at human pace is saved as typed (18.41: "1030" became 03:00, then 00:00)
+        await pg.evaluate("() => { ui.op = 'courts'; go('organize'); }"); await pg.wait_for_timeout(300)
+        await pg.click('#dc-s-0'); await pg.wait_for_timeout(150)
+        for k in '1030a': await pg.keyboard.press(k); await pg.wait_for_timeout(450)
+        await pg.mouse.click(5, 300); await pg.wait_for_timeout(700)
+        out['typedTime'] = await pg.evaluate("() => ({ typed: '10:30 AM', saved: evById(ui.orgEv).dayCfg[0].start, shown: (document.querySelector('#dc-s-0') || {}).value })")
+        out['lateErrors'] = errs[:]; await b.close()
     return out
 
 def main():
@@ -90,7 +108,7 @@ def main():
         if k == 'version' or (k == 'ui' and not ui): continue
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
-    hard = [k for k in ('bootErrors', 'capacityErrors') if out.get(k)] + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors') if out.get(k)] + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0
