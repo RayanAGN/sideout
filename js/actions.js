@@ -584,7 +584,8 @@ const addr = { t:null, q:'', items:[] };
 const selNum = e => { if (render.refocus) return; const t = e.target; if (t.classList?.contains('stpin')){ t.select(); setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); } };
 /* 18.28 (Rayan): a click anywhere on a time or date field opens its picker, like its small icon does (typing the digits still works) */
 let pickArm = null; document.addEventListener('pointerdown', e => { const i = e.target; pickArm = i && i.tagName === 'INPUT' && (i.type === 'time' || i.type === 'date') && document.activeElement === i ? i : null; }, true);
-document.addEventListener('click', e => { const i = e.target; if (!i || i !== pickArm || i.disabled || i.readOnly || !i.showPicker) return; try { i.showPicker(); } catch (err) {} });
+document.addEventListener('click', e => { const i = e.target; if (!i || i !== pickArm || i.disabled || i.readOnly || !i.showPicker) return; if (pk.el === i && pk.typed) return;   /* 18.47: a click to correct what is being typed must not pop the picker over it */
+  try { i.showPicker(); } catch (err) {} });
 /* 18.41 (Muse, audit 18.38: "1030" typed in a time field gave 03:00, then 00:00). A time or a date is typed one part at a time and the
    browser reports a value after each part. Each one was saved and the page redrawn 350 ms later: the new field starts again on the
    hours, so the next digit replaced them. A typed value now counts once, when the field is left or on Enter; a value chosen in the
@@ -597,9 +598,12 @@ document.addEventListener('focusin', e => { const t = e.target; if (!isPick(t)) 
   if (pk.el && pk.el !== t && !pk.el.isConnected && t.id && pk.el.id === t.id){ pk.el = t; return; }   /* the same field after a redraw: what was typed is still to be saved */
   pk.el = t; pk.base = t.value; pk.typed = false; }, true);
 document.addEventListener('keydown', e => { if (e.target !== pk.el) return; if (e.key === 'Enter') pickCommit(); else if (!['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) pk.typed = true; }, true);
-['input', 'change'].forEach(k => document.addEventListener(k, e => { if (e.target !== pk.el || pk.done) return; if (pk.typed) e.stopImmediatePropagation(); else pk.base = e.target.value; }, true));
+['input', 'change'].forEach(k => document.addEventListener(k, e => { const t = e.target; if (!isPick(t) || pk.done) return; if (t === pk.el && pk.typed){ e.stopImmediatePropagation(); return; } if (t === pk.el) pk.base = t.value; pk.pickAt = Date.now(); }, true));
 document.addEventListener('focusout', e => { if (e.target !== pk.el || render.busy || !pk.el.isConnected) return; pickCommit(); pk.el = null; }, true);
-function renderSoon(){ clearTimeout(ptr.t); const go = () => { if (isPick(document.activeElement)){ ptr.t = setTimeout(go, 250); return; } render(); }; ptr.t = setTimeout(go, 350); }
+/* 18.47 (Muse, audit 18.42: "the clock picker closes and the field keeps the old time"): a value chosen in the picker comes in
+   several steps (hour, minutes, AM/PM). The redraw also waits 1.5 s after the last one, in case the browser takes the focus away
+   from the field while its picker is open: a redraw would replace the field and close the picker. */
+function renderSoon(){ clearTimeout(ptr.t); const go = () => { if (isPick(document.activeElement) || Date.now() - (pk.pickAt || 0) < 1500){ ptr.t = setTimeout(go, 250); return; } render(); }; ptr.t = setTimeout(go, 350); }
 document.addEventListener('focusin', selNum); document.addEventListener('pointerup', e => { if (e.target.classList?.contains('stpin') && !e.target.dataset.sel){ e.target.dataset.sel = 1; selNum(e); } });
 document.addEventListener('focusout', e => { if (e.target.dataset?.sel) delete e.target.dataset.sel; });
 document.addEventListener('input', e => {
