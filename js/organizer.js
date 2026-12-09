@@ -311,7 +311,7 @@ function pCats(ev){
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
     + `<div class="catcols"><div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
       ${ev.started ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('What fits in the day with your courts and hours. Optional: you can also type your own maximums.')}</span>
-        ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.'))}<div id="capBox" class="necap"></div></section>`}</div>
+        ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.'))}<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>`}</div>
     ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">${next}<button class="btn" data-act="opage" data-v="courts">${T('Courts and times')} ›</button><button class="btn ghost" data-act="opage" data-v="home">${T('Overview')}</button></div>`; }
 function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev)
@@ -493,7 +493,8 @@ function capGrid(r, names){ names = names && names.length === r.names.length ? n
         ${t1 > dy.e ? `<i class="capg-l bad" style="top:${y(dy.e).toFixed(1)}px"></i>` : ''}
         ${cells.map(x => { const h = Math.max(6, y(x.e) - y(x.s) - 2); return `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${hue(x.di)};top:${y(x.s).toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC} - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`; }).join('')}</div></div>`; }).join('')
     + `<div class="capg-k">${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}<span class="muted">${T('A, B, C: pools. Darker: playoffs.')}</span></div>`; }
-function capDraw(){ const box = $('#capBox'), c = ui.cap; if (!box || !c) return; const inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
+function capDraw(){ const box = $('#capBox'); if (box && ui.cap) box.innerHTML = capHtml(); }
+function capHtml(){ const c = ui.cap, inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
   const line = r => { const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null, mn = Math.min(...r.per.map(x => x[0])), mx = Math.max(...r.per.map(x => x[1]));
     return [pl ? (pl.length === 1 ? T('One pool of {0}', pl[0]) : T('Pools of {0}', pl.slice().sort((a, b) => a - b).join('-'))) : '', r.gu.every(g => g[1]) ? (mn === mx ? T('{0} pool matches + 1 playoff match', mn) : T('{0} to {1} pool matches + 1 playoff match', mn, mx)) + ' (' + (r.gu.some(g => g[2]) ? T('with consolation') : T('no consolation')) + ')'
       : mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
@@ -509,7 +510,7 @@ function capDraw(){ const box = $('#capBox'), c = ui.cap; if (!box || !c) return
   else if (cr) h += cr.over ? `<div class="banner bad">${T('With the current maximums ({0}): the final would end at {1}, {2} after closing time.', curTxt, fTime(cr.end), capDur(cr.over))}</div>` : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
   if (o && o.idle) h += `<div class="banner">${o.idle === 1 ? T('1 court stays empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).') : T('{0} courts stay empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).', o.idle)}</div>`;
   if (o) h += `<span class="label" style="margin-top:4px">${T('Example of the day')} · ${per(o.nPer)}</span>${capGrid(o, c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name))}<span class="hint">${T('Estimated with the real schedule generator and the default playoffs. The real schedule depends on the teams registered.')}</span>`;
-  box.innerHTML = h; }
+  return h; }
 
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};

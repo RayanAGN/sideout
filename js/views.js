@@ -388,10 +388,21 @@ function teamsHtml(ev){
 /* Opening a sheet focuses its first control only with a mouse or keyboard (never on a phone, so the keyboard does not pop up).
    Redrawing an open sheet (after + / −, a choice, adding a player) keeps the scroll position and only keeps focus in a field the person was typing in. */
 const finePointer = () => { try { return matchMedia('(pointer: fine)').matches; } catch(e){ return false; } };
+/* 18.45 (Rayan: "when I click a button, the options close completely"). A redraw rebuilds the page, and a folded section
+   ("More options") came back closed after any click inside it. The sections of the same page (or the same window) keep the state
+   the person left them in: each one is known by its title and its rank among the sections with that title. */
+function keepFolds(root, where, swap, fresh){
+  const key = () => { const n = {}; return [...root.querySelectorAll('details')].map(d => { const t = (d.querySelector('summary')?.textContent || '').trim().slice(0, 60), k = t + '|' + (n[t] = (n[t] || 0) + 1); return [k, d]; }); };
+  const was = !fresh && keepFolds.at.get(root) === where ? new Map(key().map(([k, d]) => [k, d.open])) : null;
+  swap(); keepFolds.at.set(root, where);
+  if (was) key().forEach(([k, d]) => { if (was.has(k) && d.open !== was.get(k)) d.open = was.get(k); });
+}
+keepFolds.at = new Map();
 function modal(html){
   const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen){ ui.modalAt = Date.now(); navArm(); } const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
   const typing = wasOpen && ae && box.contains(ae) && ae.id && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
-  box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+  const title = (/<h2[^>]*>(.*?)<\/h2>/.exec(html) || [])[1] || '';   /* the same window redrawn keeps its folded sections; another window starts fresh */
+  keepFolds(box, title, () => { box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`; }, !wasOpen);
   const sheet = box.querySelector('.sheet');
   if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
@@ -572,7 +583,7 @@ function render(){
     const dk = ['stpk','evf','divf','dayf','pzf','rulef','cwf','catf'].find(k => ae.dataset[k]);
     fk = { type: ae.type, val: ae.value, sel: null, q: fid ? null : dk ? `[data-${dk}="${CSS.escape(ae.dataset[dk])}"]` : null };
     try { if (ae.selectionStart != null) fk.sel = [ae.selectionStart, ae.selectionEnd, ae.selectionDirection || 'none']; } catch (e) {} }
-  render.busy = true; try { $('#app').innerHTML = v(); } finally { render.busy = false; } setTimeout(pwResetGuard, 0);
+  render.busy = true; try { keepFolds($('#app'), [ui.route, ui.id, ui.orgEv, ui.op, ui.odiv].join('|'), () => { $('#app').innerHTML = v(); }); } finally { render.busy = false; } setTimeout(pwResetGuard, 0);
   const app = $('#app'), an = ui.anim; ui.anim = null;
   if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches){ app.classList.remove('page-in', 'tab-in'); void app.offsetWidth; app.classList.add(an === 'tab' ? 'tab-in' : 'page-in'); clearTimeout(render.at); render.at = setTimeout(() => app.classList.remove('page-in', 'tab-in'), 700); }
   render.ready = true;

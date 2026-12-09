@@ -656,7 +656,10 @@ function ensurePlan(d){ delete d.planAuto;   /* asked for in order to change it:
 
 
 /* Remember which sequence lists are open, so editing never closes them. */
-document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
+/* 18.45 (Rayan: "it flashes at every click"). A section drawn open also fires "toggle", so its content faded in again at every
+   redraw. Only a section the person has just opened (a click on its title) fades in. */
+let foldClick = null; document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('summary'); foldClick = s ? s.parentElement : null; if (s) setTimeout(() => { if (foldClick === s.parentElement) foldClick = null; }, 300); }, true);
+document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open && b === foldClick){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key:null, k:-1, row:null, y0:0, over:-1 };
 document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-sgrip]'); if (!g) return; e.preventDefault();
