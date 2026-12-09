@@ -7,6 +7,7 @@
 window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 (function(){ var live = window.LIVE_HOSTS.indexOf(location.hostname) >= 0; window.LIVE_SITE = live;
   document.title = live ? 'Sideout' : 'Sideout tests';
+  ['apple-mobile-web-app-capable', 'mobile-web-app-capable'].forEach(function(n){ var c = document.createElement('meta'); c.name = n; c.content = 'yes'; document.head.appendChild(c); });
   var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = live ? 'Sideout' : 'Sideout tests'; document.head.appendChild(m);
   var l = document.createElement('link'); l.rel = 'manifest'; l.href = live ? '/manifest.webmanifest' : '/manifest-test.webmanifest'; document.head.appendChild(l);
   var a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = live ? '/icon-apple-180.png' : '/icon-test-apple-180.png'; document.head.appendChild(a);
@@ -14,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.36">
+<meta name="sideout-version" content="18.37">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -362,6 +363,7 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .rcard .tm2{white-space:normal}
 .rcard.on{border-color:var(--accent);background:var(--accent-soft)}
 .necap{display:flex;flex-direction:column;gap:8px}
+.olist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
 .pstart .plen{width:64px;text-align:center}
 .cchips{display:flex;flex-wrap:wrap;gap:6px}
 .cchip{min-width:40px;height:40px;padding:0 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
@@ -2268,6 +2270,23 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.": "Sur iPhone : dans Safari ou Chrome. Si vous ne voyez pas le bouton Partager, touchez d’abord ···. Ça ne fonctionne pas à l’intérieur de Messenger ou d’Instagram.",
+  "Pool {0} now plays in 3 sets.": "La poule {0} joue maintenant en 3 manches.",
+  "Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.": "Horaire modifié : votre poule joue maintenant en 3 manches ({0} est absente). Vérifiez vos nouvelles heures.",
+  "Accept": "Accepter",
+  "The pool ends at {0} (it was planned to end at {1}).": "La poule finit à {0} (elle devait finir à {1}).",
+  "{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.": "{0} est retirée. Les {1} matchs de la poule se jouent en 3 manches ({2}, {3} min chacun). Aucun autre match de la journée ne bouge.",
+  "Pool {0} in 3 sets": "Poule {0} en 3 manches",
+  "This pool can no longer switch to 3 sets.": "Cette poule ne peut plus passer en 3 manches.",
+  "See the pool in 3 sets": "Voir la poule en 3 manches",
+  "Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.": "La poule {0} aurait {1} équipes : {2} matchs chacune au lieu de {3}. En 3 manches ({4}), chaque équipe joue à peu près autant que prévu, et aucun autre match de la journée ne bouge.",
+  "Open anyway": "Ouvrir quand même",
+  "See what fits": "Voir ce qui tient",
+  "Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.": "Les équipes s’inscrivent pour un nombre d’équipes et un format. C’est beaucoup plus simple de corriger maintenant qu’une fois qu’elles sont inscrites.",
+  "With your maximums ({0}), the final would end at {1}, {2} after closing time.": "Avec vos maximums ({0}), la finale finirait à {1}, soit {2} après la fermeture.",
+  "With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).": "Avec vos maximums ({0}), il y a beaucoup trop de matchs pour la journée ({1} matchs de poule pour environ {2} places).",
+  "The day does not fit yet": "La journée ne tient pas encore",
+  "The maximums were set to {0} per category: that is what fits in your day. Change them if you want.": "Les maximums ont été réglés à {0} par catégorie : c’est ce qui tient dans votre journée. Changez-les si vous voulez.",
   "Length": "Durée",
   "Length of a match: {0} min. Change it below if needed.": "Durée d’un match : {0} min. Modifiez-la plus bas au besoin.",
   "For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.": "Pour toutes les poules de cette catégorie. Une poule qui a un autre format reçoit une durée en proportion, et chaque poule peut avoir la sienne plus bas.",
@@ -2527,7 +2546,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.36', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.37', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3785,6 +3804,23 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.": "En iPhone: en Safari o Chrome. Si no ves el botón Compartir, toca primero ···. No funciona dentro de Messenger o Instagram.",
+  "Pool {0} now plays in 3 sets.": "El grupo {0} ahora juega a 3 sets.",
+  "Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.": "Horario modificado: tu grupo ahora juega a 3 sets ({0} está ausente). Revisa tus nuevos horarios.",
+  "Accept": "Aceptar",
+  "The pool ends at {0} (it was planned to end at {1}).": "El grupo termina a las {0} (estaba previsto a las {1}).",
+  "{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.": "{0} se retira. Los {1} partidos del grupo se juegan en 3 sets ({2}, {3} min cada uno). Ningún otro partido del día se mueve.",
+  "Pool {0} in 3 sets": "Grupo {0} en 3 sets",
+  "This pool can no longer switch to 3 sets.": "Este grupo ya no puede pasar a 3 sets.",
+  "See the pool in 3 sets": "Ver el grupo en 3 sets",
+  "Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.": "El grupo {0} tendría {1} equipos: {2} partidos cada uno en vez de {3}. En 3 sets ({4}), cada equipo juega más o menos lo previsto, y ningún otro partido del día se mueve.",
+  "Open anyway": "Abrir de todos modos",
+  "See what fits": "Ver qué cabe",
+  "Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.": "Los equipos se inscriben para un número de equipos y un formato. Es mucho más fácil corregirlo ahora que cuando ya estén inscritos.",
+  "With your maximums ({0}), the final would end at {1}, {2} after closing time.": "Con tus máximos ({0}), la final terminaría a las {1}, {2} después del cierre.",
+  "With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).": "Con tus máximos ({0}), hay demasiados partidos para el día ({1} partidos de grupo para unos {2} lugares).",
+  "The day does not fit yet": "El día aún no cabe",
+  "The maximums were set to {0} per category: that is what fits in your day. Change them if you want.": "Los máximos se fijaron en {0} por categoría: es lo que cabe en tu día. Cámbialos si quieres.",
   "Length": "Duración",
   "Length of a match: {0} min. Change it below if needed.": "Duración de un partido: {0} min. Cámbiala abajo si hace falta.",
   "For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.": "Para todos los grupos de esta categoría. Un grupo con otro formato recibe una duración en proporción, y cada grupo puede tener la suya más abajo.",
@@ -5138,6 +5174,37 @@ function guarantee(d){
   return { low, short, everyoneInPlayoffs: every };
 }
 function syncPlan(d){ if (!d.plan) return; d.plan.length = d.pools.length; d.pools.forEach((p, i) => { d.plan[i] = d.plan[i] || { size: 0, cross: false, games: 0 }; d.plan[i].size = p.teams.length; }); }
+/* 18.37 (Chris: "a pool of 5 and a team does not show up: you give 3 matches of 3 sets for the same play time... it suggests the
+   change, avoids touching the other matches of the day, and you can see it before accepting"). Only when no match of the pool is
+   played yet. The pool's remaining matches are placed again, longer, inside the court time the pool already had (the absent team's
+   matches free some); every other match of the day stays where it is. apply = false: a trial, everything is put back. */
+function absent3Plan(ev, div, X, apply){
+  const pool = div.pools.find(p => p.teams.includes(X)); if (!pool || pool.teams.length < 4) return null;
+  const cur = poolFmt(div, pool), f = F(cur); if (f.n >= 3) return null;
+  const inPool = m => m.ev === ev.id && m.div === div.id && m.pool === pool.id && m.stage === 'pool';
+  if (S.matches.some(m => inPool(m) && played(m))) return null;
+  const key = fkey('f', 3, f.pts, 15), L = scaleLen(poolLen(ev, div, pool), cur, key), Lm = L * MIN, pid = pool.id, letter = LET[div.pools.indexOf(pool)], nWas = pool.teams.length;
+  const W = S.matches.filter(inPool).map(m => ({ c: m.court, s: m.start, e: mEnd(m) })); if (!W.length) return null;
+  const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev); let out = null;
+  try { absentTeam(ev, div, X);
+    const d2 = ev.divs.find(x => x.id === div.id), p2 = d2 && d2.pools.find(p => p.id === pid);
+    if (p2){ const all = S.matches.filter(m => m.ev === ev.id), mine = all.filter(m => inPool(m) && !played(m)).sort((a, b) => a.start - b.start), others = all.filter(m => !mine.includes(m));
+      const courts = [...new Set(W.map(w => w.c))], t0 = Math.max(Math.min(...W.map(w => w.s)), ev.started ? Math.ceil(Date.now() / (5 * MIN)) * 5 * MIN : 0), tEnd = Math.max(...W.map(w => w.e)), placed = [];
+      const hit = (s, o) => o.start < s + Lm && s < mEnd(o), hitP = (s, q) => q.start < s + Lm && s < q.start + Lm;
+      const courtFree = (c, s) => !others.some(o => o.court === c && hit(s, o)) && !placed.some(q => q.court === c && hitP(s, q));
+      const busy = (t, s) => !!t && (others.some(o => (o.home === t || o.away === t || o.ref === t) && hit(s, o)) || placed.some(q => (q.home === t || q.away === t || q.ref === t) && hitP(s, q)));
+      const times = () => [...new Set([t0, ...W.map(w => w.s), ...placed.map(q => q.start + Lm), ...others.filter(o => courts.includes(o.court)).map(o => mEnd(o))].filter(t => t >= t0 && t + Lm <= tEnd))].sort((a, b) => a - b);
+      let ok = mine.length > 0;
+      for (const m of mine){ let done = false;
+        for (const s of times()){ if (busy(m.home, s) || busy(m.away, s)) continue; const c = [m.court, ...courts.filter(x => x !== m.court)].find(x => courtFree(x, s)); if (!c) continue;
+          const ref = [m.ref, ...p2.teams].find(t => t && t !== m.home && t !== m.away && !busy(t, s)) || null;
+          placed.push({ id: m.id, home: m.home, away: m.away, ref, court: c, start: s }); done = true; break; }
+        if (!done){ ok = false; break; } }
+      if (ok){ out = { key, L, letter, n: p2.teams.length, nWas, placed, endWas: tEnd, end: Math.max(...placed.map(q => q.start + Lm)), teams: p2.teams.slice() };
+        if (apply){ placed.forEach(q => { const m = S.matches.find(x => x.id === q.id); m.start = q.start; m.court = q.court; m.ref = q.ref; m.fmt = key; m.dur = L; });
+          const P = ensurePlan(d2), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; } } } } }
+  finally { if (!apply || !out){ S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); } }
+  return out; }
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
   const pool = div.pools.find(p => p.teams.includes(X)), mates = pool ? pool.teams.filter(t => t !== X) : [];
@@ -6971,7 +7038,7 @@ function neBuild(d){
   const [y, mo, dd] = d.date.split('-').map(Number), day = new Date(y, mo - 1, dd).getTime(), src = srcOf(d.from);
   const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
   const base = src || { name:'', venue:'', city: d.city, days: 1, dayCfg:[{ start: d.start || '09:00', end: d.end > (d.start || '09:00') ? d.end : '18:00', courts: d.courts || 4 }], slot:45, online:true, poDay:0, rules:{ ...DEF_RULES },
-    divs: cats.map(c => { const six = c.type === '6x6', b = six ? 'b3-25-15' : 'b3-21-15'; return { name: autoName(c), type: c.type, gender: c.gender, level: c.level, max: c.max, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: b, qf: b, sf: b, f: b, cons: b } }; }) };
+    divs: cats.map(c => { const six = c.type === '6x6', b = six ? 'b3-25-15' : 'b3-21-15'; return { name: autoName(c), type: c.type, gender: c.gender, level: c.level, max: c.max, maxAuto: true, price:0, min: 1, fmt: six ? 'b3-25-15' : 'f2-21', rfmt: { early: b, qf: b, sf: b, f: b, cons: b } }; }) };
   const ev = eventFrom(base, { org: (myOrgs()[0] || {}).id, name: d.name.trim(), date: day, city: d.city, venue: d.venue.trim(), days: d.days || 1 });
   if (d.address){ ev.address = d.address; ev.geo = d.geo; }
   if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
@@ -7002,6 +7069,10 @@ const capSrc = key => key === 'ne' ? (ui.nev && !srcOf(ui.nev.from) ? { mk: () =
 /* Started after each change: the options are searched in the background, one schedule per tick, so typing stays fluid.
    More teams nearly always means a later end, so the largest size that fits is found by halving (a few schedules), then the two sizes
    above it are tried too (11 teams in pools of 3-4-4 can fit where 12 does not, and 10 in 3-3-4 ends sooner than 9 in 4-5), then smaller ones. */
+/* Do the maximums fit in the day? null when they do. Asked before registration opens: after that, the teams know the format. */
+function capCheck(ev){ const src = capSrc(ev.id); if (!src || !ev.divs.length) return null; const cur = ev.divs.map(d => Math.max(d.max, d.teams.length));
+  const d = capProbe(src.mk, cur, true); if (!d) return null; if (d.pool > d.room * 1.3) return { far: true, pool: d.pool, room: Math.floor(d.room), cur };
+  const r = capProbe(src.mk, cur); return r && r.over ? Object.assign(r, { cur }) : null; }
 function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return; }
   let c = ui.cap; const curKey = src.cur.join();
   if (c && c.key === key && c.sig === src.sig){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; }   /* only the maximums changed: the options stay */
@@ -7021,7 +7092,10 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
       if (n !== null){ const r = capProbe(s2.mk, c.cur.map(() => n)); c.built++; c.res[n] = r && !r.over ? Object.assign(r, { nPer: n }) : false; c.opts = c.todo.filter(k => c.res[k]).map(k => c.res[k]).slice(0, 3); }
       else if (!c.curDone){ c.curDone = true; const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
         if (!same){ const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } }
-      else { c.run = false; capDraw(); return; } }
+      else { c.run = false; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
+        /* maximums nobody typed yet follow what fits in the day (the organizer sees it and can change them) */
+        if (ev && best && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; }); c.auto = best.nPer; render(); return; }
+        capDraw(); return; } }
     capDraw(); capKick.t = setTimeout(step, 0); };
   capKick.t = setTimeout(step, 300); }
 const capDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
@@ -7043,6 +7117,7 @@ function capDraw(){ const box = $('#capBox'), c = ui.cap; if (!box || !c) return
   else { h += `<div class="stack" style="gap:6px">${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span><span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}</div>`;
     if (c.run) h += `<div class="muted small">${T('Looking for other options…')}</div>`;
     h += c.cur.every(x => x === o.nPer) ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>` : `<button class="btn" data-act="capUse" data-n="${o.nPer}">${nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}</button>`; }
+  if (c.auto && c.cur.every(x => x === c.auto)) h += `<div class="banner">${T('The maximums were set to {0} per category: that is what fits in your day. Change them if you want.', c.auto)}</div>`;
   const cr = c.curR, curTxt = c.cur.join(' + ');
   if (cr && cr.far) h += `<div class="banner bad">${T('With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).', curTxt, cr.pool, cr.room)}</div>`;
   else if (cr) h += cr.over ? `<div class="banner bad">${T('With the current maximums ({0}): the final would end at {1}, {2} after closing time.', curTxt, fTime(cr.end), capDur(cr.over))}</div>` : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
@@ -7460,7 +7535,7 @@ function installHelp(){
     : ios ? [T('Tap the Share button {0} at the bottom of Safari.', box + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>'), T('Scroll down and tap {0}.', box + T('Add to Home Screen') + '</span>'), T('Tap {0} at the top right.', box + T('Add') + '</span>')]
     : [T('Tap the menu {0} at the top right of Chrome.', box + '⋮</span>'), T('Tap {0} (or {1}).', box + T('Install app') + '</span>', box + T('Add to Home screen') + '</span>'), T('Confirm with {0}.', box + T('Install') + '</span>')];
   modal(`${head(T('Install Sideout'))}<ol class="isteps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
-   <p class="hint" style="margin:0">${ios ? T('On iPhone, this works in Safari.') : T('On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.')}</p>
+   <p class="hint" style="margin:0">${ios ? T('On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.') : T('On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.')}</p>
    <button class="btn primary" data-act="close">${T('Got it')}</button>`);
 }
 function installCard(){
@@ -7991,10 +8066,11 @@ function onClick(e){
     case 'prefTog': { const ev = OEV(), d = ODIV(); if (!d || ev.started) break; const c = +a.dataset.c, l = new Set(d.prefCourts || []); if (l.has(c)) l.delete(c); else l.add(c);
       d.prefCourts = [...l].sort((x, y) => x - y); delete d.prefTxt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'etMine': { const ev = OEV(), em = (me() || {}).email; if (em){ ev.etTo = em; ev.etBad = false; render(); toast(T('Saved.')); } break; }
+    case 'capFix': { close(); ui.op = 'cats'; render(); window.scrollTo(0, 0); break; }
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
-      else { const ev = evById(c.key); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
+      else { const ev = evById(c.key); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCat': { const d = ui.nev; readNe(); d.cats[+a.dataset.i].gender = a.dataset.v; newEvModal(); break; }
     case 'neCatMax': { const d = ui.nev; readNe(); const c = d.cats[+a.dataset.i]; c.max = clamp(c.max + Number(a.dataset.v), 2, 128); newEvModal(); break; }
@@ -8160,9 +8236,18 @@ function onClick(e){
       if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))){
         modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => { const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length, rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length; return pl || rf ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${(rf === 1 ? T('Its referee duty goes to a free team (if none is free, the match is flagged).') : T('Its {0} referee duties go to free teams (a match with no free team is flagged).', rf))}</li>` : ''}</ul>` : ''; })()}
          <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">${T('Remove and adjust the schedule')}</button>
+         ${(() => { const p3 = absent3Plan(ev, d, t, false); return p3 ? `<div class="banner"><span class="grow">${T('Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.', p3.letter, p3.n, p3.n - 1, p3.nWas - 1, esc(shortFmt(p3.key)))}</span></div><button class="btn" data-act="absent3" data-t="${t}">${T('See the pool in 3 sets')}</button>` : ''; })()}
          ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
          <button class="btn ghost" data-act="close">${T('Cancel')}</button>`); break; }
       ask(T('Remove {0} from {1}? If a team is waiting, it is invited.', esc(tName(t)), esc(d.name)), T('Remove'), () => { d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(d.wait.length && ev.regOpen ? T('Removed · next team invited') : T('Removed')); render(); }, true); break; }
+    case 'absent3': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), p3 = absent3Plan(ev, d, t, false); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); break; }
+      modal(`${head(T('Pool {0} in 3 sets', p3.letter))}<p style="margin:0">${T('{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.', esc(tName(t)), p3.placed.length, esc(shortFmt(p3.key)), p3.L)}</p>
+        <div class="olist">${p3.placed.slice().sort((x, y) => x.start - y.start).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${fTime(q.start)}</span><span class="grow"><b>${esc(tName(q.home))} – ${esc(tName(q.away))}</b><span class="tm2">${cName(q.court)}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
+        <p class="muted small" style="margin:0">${T('The pool ends at {0} (it was planned to end at {1}).', fTime(p3.end), fTime(p3.endWas))}</p>
+        <div class="row"><button class="btn primary" data-act="absent3Go" data-t="${t}">${T('Accept')}</button><button class="btn" data-act="withdraw" data-t="${t}">${T('Back')}</button></div>`); break; }
+    case 'absent3Go': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t), cap = team(t).captain, p3 = absent3Plan(ev, d, t, true); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); close(); render(); break; }
+      note(cap, '{0} was removed from {1}.', [name, ev.name], ''); notifyTeams(p3.teams, 'Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.', [name], '#ev-' + ev.id);
+      close(); toast(T('Pool {0} now plays in 3 sets.', p3.letter)); render(); break; }
     case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(T('Removed')); render(); break; }
     case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
       const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
@@ -8200,6 +8285,8 @@ function onClick(e){
     case 'rmEv': { const ev = evById(a.dataset.v || ui.orgEv); if (ev) ask(delMsg(ev), T('Delete the tournament'), () => rmTournament(ev.id), true); break; }
     case 'openReg': { const ev = OEV();
       if (!ev.venue.trim() || !ev.divs.length){ ui.op = ev.divs.length ? 'info' : 'home'; render(); window.scrollTo(0, 0); if (!ev.divs.length) {} else setTimeout(() => { const el = $('#ef-venue'); if (el){ el.classList.add('need'); el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); } }, 0); toast(!ev.divs.length ? T('Add a division first') : T('Add a venue first')); break; }
+      if (a.dataset.force){ if ($('#modal').innerHTML) close(); } else { const c = capCheck(ev);
+        if (c){ modal(`${head(T('The day does not fit yet'))}<p style="margin:0">${c.far ? T('With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).', c.cur.join(' + '), c.pool, c.room) : T('With your maximums ({0}), the final would end at {1}, {2} after closing time.', c.cur.join(' + '), fTime(c.end), capDur(c.over))}</p><p class="muted small" style="margin:0">${T('Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.')}</p><div class="row"><button class="btn primary" data-act="capFix">${T('See what fits')}</button><button class="btn" data-act="openReg" data-force="1">${T('Open anyway')}</button></div>`); break; } }
       const wasHidden = ev.listed === false; ev.listed = true; ev.autoListed = false; ev.regOpen = true; if (ev.regEnd < Date.now()) ev.regEnd = ev.start - DAY; toast(wasHidden ? T('Published. Registration is open.') : T('Registration is open.')); render(); break; }
     case 'tbMove': { const d = ODIV(), i = +a.dataset.i, j = i + Number(a.dataset.v); [d.tb[i], d.tb[j]] = [d.tb[j], d.tb[i]]; render(); break; }
     case 'tbRm': { const d = ODIV(); d.tb.splice(+a.dataset.i, 1); render(); break; }
@@ -8217,7 +8304,7 @@ function stepField(k, dv, exact){
   if (p[0] === 'rules'){ const f = p[1]; if (f === 'refCourts') ev.rules.refSet = true; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
   if (p[0] === 'div'){ const f = p[2];
-    if (f === 'max'){ const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
+    if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
     if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); poChanged(ev); }
     if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
@@ -8327,7 +8414,7 @@ function setField(t){
     if (f === 'refCourts') ev.rules.refSet = true;
     ev.rules[f] = t.type === 'checkbox' ? t.checked : f === 'refCourts' ? clamp(+t.value || 1, 1, 3) : clamp(+t.value || 1, 1, 6); structural();
   } else { const [id, f] = t.dataset.divf.split(':'), d = ev.divs.find(x => x.id === id); if (!d) return;
-    if (['max','price','min'].includes(f)) d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0);
+    if (['max','price','min'].includes(f)){ d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0); if (f === 'max') d.maxAuto = false; }
     else if (['poolCount','poolSize','adv','gamesPer'].includes(f)){ d[f] = +t.value || 0; structural(); }
     else if (f.startsWith('rdur.')){ const k = f.slice(5); d.rdur = d.rdur || {}; const v = +t.value; if (v >= 5) d.rdur[k] = clamp(Math.round(v), 5, 240); else delete d.rdur[k]; poChanged(ev); }
     else if (f === 'startAt'){ d.startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : ''; structural(); }
