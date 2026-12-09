@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.37">
+<meta name="sideout-version" content="18.38">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2546,7 +2546,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.37', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.38', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -5215,15 +5215,22 @@ function absentTeam(ev, div, X){
   const games = t => all().filter(m => m.stage === 'pool' && (m.home === t || m.away === t)).length;
   const what = m => `${fDay(m.start)} ${fTime(m.start)} · ${cName(m.court)}`;
   let U = all().filter(m => m.stage === 'pool' && !played(m) && (m.home === X || m.away === X)).sort((a, b) => a.start - b.start);
-  const gone = new Set();
-  for (const m of U){ if (gone.has(m.id)) continue;
+  const gone = new Set(), done = new Set();
+  for (const m of U){ if (gone.has(m.id) || done.has(m.id)) continue;
     const O = m.home === X ? m.away : m.home, t = m.start;
     const put = (P, how) => { if (m.home === X) m.home = P; else m.away = P; if (m.ref === P) m.ref = null;
       all().forEach(y => { if (y !== m && y.start === t && y.ref === P && !played(y)) y.ref = null; });
       m.log.push({ at: Date.now(), who: S.me, k:'{0} replaces {1} (absent)', a:[tName(P), tName(X)] }); changes.push({ m, P, how }); };
     // 1. merge with a later match of the absent team
-    const later = U.find(y => y !== m && !gone.has(y.id) && y.start > t && (() => { const O2 = y.home === X ? y.away : y.home; return O2 !== O && !met(O, O2) && !playsAt(O2, t, y) && present(O2, t, y); })());
+    const later = U.find(y => y !== m && !gone.has(y.id) && !done.has(y.id) && y.start > t && (() => { const O2 = y.home === X ? y.away : y.home; return O2 !== O && !met(O, O2) && !playsAt(O2, t, y) && present(O2, t, y); })());
     if (later){ const O2 = later.home === X ? later.away : later.home; put(O2, 'merge'); gone.add(later.id); changes.push({ m: later, cancel: true, moved: O2 }); continue; }
+    // 1b. (18.38) the same merge at the later time: this opponent joins the later match in place of the absent team and this match is
+    //     dropped. Tried before lending a third team: that gave it one match more than everyone else (5 against 4 in a pool of 9).
+    const laterB = U.find(y => y !== m && !gone.has(y.id) && !done.has(y.id) && y.start > t && (() => { const O2 = y.home === X ? y.away : y.home; return O2 !== O && !met(O, O2) && !playsAt(O, y.start, m); })());
+    if (laterB){ if (laterB.home === X) laterB.home = O; else laterB.away = O; if (laterB.ref === O) laterB.ref = null;
+      all().forEach(y => { if (y !== laterB && y !== m && y.start === laterB.start && y.ref === O && !played(y)) y.ref = null; });
+      laterB.log.push({ at: Date.now(), who: S.me, k:'{0} replaces {1} (absent)', a:[tName(O), tName(X)] }); changes.push({ m: laterB, P: O, how: 'merge' }); done.add(laterB.id);
+      gone.add(m.id); changes.push({ m, cancel: true, moved: O }); continue; }
     // 2. a team of the pool that already played that day / 3. the referee of that time
     const free = mates.filter(P => P !== O && !playsAt(P, t) && !met(O, P));
     const morning = free.filter(P => played1(P, t)).sort((a, b) => games(a) - games(b));
