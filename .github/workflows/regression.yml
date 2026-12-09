@@ -30,4 +30,7 @@ jobs:
           pip install playwright
           playwright install --with-deps chromium
       - name: Same schedules and pages as the reference
-        run: python3 tests/regression.py --ui
+        # Each difference is also written as an annotation, readable without signing in to GitHub (the assistant has no GitHub login).
+        run: |
+          set -o pipefail
+          python3 tests/regression.py --ui 2>&1 | tee out.txt || { grep -A2 -E '^(DIFFERENT|BROKEN)' out.txt | cut -c1-900 | while IFS= read -r l; do echo "::error::$l"; done; tail -1 out.txt | sed 's/^/::error::/'; exit 1; }
