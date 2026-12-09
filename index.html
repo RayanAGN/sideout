@@ -386,10 +386,6 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .capg-c{position:absolute;box-sizing:border-box;border-radius:4px;border-left:3px solid var(--pc);background:color-mix(in srgb,var(--pc) 24%,var(--surface));font-size:10.5px;line-height:1.1;font-weight:600;color:var(--ink);padding:2px 0 0 4px;overflow:hidden;white-space:nowrap}
 .capg-c.po{background:color-mix(in srgb,var(--pc) 58%,var(--surface))}
 .capg-k{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.capg-k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.necat{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
-.necat .nerow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
-.necat .nerow .field{flex:1 1 110px;min-width:0;margin:0}
-.necat .nerow .nemax{flex:0 0 auto}
 .rdot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--surface)}
 .rcard.on .rdot{border:6px solid var(--accent)}
 .pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
@@ -8175,14 +8171,6 @@ function onClick(e){
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
       else { const ev = evById(c.key); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
-    case 'neCat': { const d = ui.nev; readNe(); d.cats[+a.dataset.i].gender = a.dataset.v; newEvModal(); break; }
-    case 'neCatMax': { const d = ui.nev; readNe(); const c = d.cats[+a.dataset.i]; c.max = clamp(c.max + Number(a.dataset.v), 2, 128); newEvModal(); break; }
-    case 'neCatRm': { const d = ui.nev; readNe(); if (d.cats.length > 1) d.cats.splice(+a.dataset.i, 1); newEvModal(); break; }
-    case 'neCatAdd': { const d = ui.nev; readNe(); const last = d.cats[d.cats.length - 1], used = new Set(d.cats.map(c => c.gender + '|' + c.type + '|' + c.level)), li = Math.max(0, LEVELS.indexOf(last.level)); let nc = null;
-      /* the next category not listed yet: another gender at the same level, else the next level */
-      for (let k = 0; k < LEVELS.length && !nc; k++) for (const g of ['Coed','Men','Women']){ const lv = LEVELS[(li + k) % LEVELS.length]; if (!used.has(g + '|' + last.type + '|' + lv)){ nc = { gender: g, level: lv, type: last.type, max: last.max }; break; } }
-      d.cats.push(nc || Object.assign({}, last)); newEvModal(); const sh = $('#modal .sheet'); if (sh) sh.scrollTop = sh.scrollHeight; break; }
-    case 'tplDefault': { const tp = S.templates.find(t => t.id === a.dataset.v); S.tplDefault = S.tplDefault || {}; S.tplDefault[tp.org] = S.tplDefault[tp.org] === tp.id ? null : tp.id; toast(S.tplDefault[tp.org] ? T('New tournaments now start from “{0}”.', tp.name) : T('No default template.')); render(); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
       if (!srcOf(d.from)){ const nm = cats.map(autoName), dup = nm.find((x, i) => nm.indexOf(x) !== i); if (dup){ const el = $('#neErr'); el.textContent = T('Two categories are the same ({0}). Change the category, the level or the format of one of them.', dup); el.hidden = false; break; } }
@@ -8397,7 +8385,7 @@ function onClick(e){
   }
 }
 const OEV0 = () => evById(ui.orgEv);
-function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30); (d.cats || []).forEach((c, i) => { const lv = $('#ne-lv-' + i)?.value; if (lv) c.level = lv; const ty = $('#ne-ty-' + i)?.value; if (ty) c.type = ty; const mx = parseInt($('#ne-max-' + i)?.value, 10); if (mx) c.max = clamp(mx, 2, 128); }); d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
+function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30);  d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
