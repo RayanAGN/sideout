@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.35">
+<meta name="sideout-version" content="18.36">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -362,6 +362,7 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .rcard .tm2{white-space:normal}
 .rcard.on{border-color:var(--accent);background:var(--accent-soft)}
 .necap{display:flex;flex-direction:column;gap:8px}
+.pstart .plen{width:64px;text-align:center}
 .cchips{display:flex;flex-wrap:wrap;gap:6px}
 .cchip{min-width:40px;height:40px;padding:0 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .cchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -2267,6 +2268,13 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Length": "Durée",
+  "Length of a match: {0} min. Change it below if needed.": "Durée d’un match : {0} min. Modifiez-la plus bas au besoin.",
+  "For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.": "Pour toutes les poules de cette catégorie. Une poule qui a un autre format reçoit une durée en proportion, et chaque poule peut avoir la sienne plus bas.",
+  "Length of a match": "Durée d’un match",
+  "Points in the last set": "Points de la dernière manche",
+  "The 3rd set is always played, to fewer points: more play time when a pool has fewer matches": "La 3e manche est toujours jouée, à moins de points : plus de temps de jeu quand une poule a moins de matchs",
+  "3 sets, all played": "3 manches, toutes jouées",
   "Use my account email ({0})": "Utiliser le courriel de mon compte ({0})",
   "Regenerate the schedule": "Régénérer l’horaire",
   "The schedule on screen was made before this change.": "L’horaire affiché date d’avant ce changement.",
@@ -2519,7 +2527,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.35', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.36', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3777,6 +3785,13 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Length": "Duración",
+  "Length of a match: {0} min. Change it below if needed.": "Duración de un partido: {0} min. Cámbiala abajo si hace falta.",
+  "For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.": "Para todos los grupos de esta categoría. Un grupo con otro formato recibe una duración en proporción, y cada grupo puede tener la suya más abajo.",
+  "Length of a match": "Duración de un partido",
+  "Points in the last set": "Puntos del último set",
+  "The 3rd set is always played, to fewer points: more play time when a pool has fewer matches": "El 3.er set siempre se juega, a menos puntos: más tiempo de juego cuando un grupo tiene menos partidos",
+  "3 sets, all played": "3 sets, todos jugados",
   "Use my account email ({0})": "Usar el correo de mi cuenta ({0})",
   "Regenerate the schedule": "Regenerar el horario",
   "The schedule on screen was made before this change.": "El horario en pantalla es anterior a este cambio.",
@@ -4470,6 +4485,25 @@ const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length)
 /* Pool plan: d.plan = [{ size, cross, games, seq }] one entry per pool (A, B, C…). cross: the two halves of the pool play each other
    (seeds 1·4·5·8 against 2·3·6·7). games: 0 = everyone (or the whole other half). seq: a custom order of matches, by seed number in the pool. */
 const planOk = d => !!(d.plan && d.plan.length && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === d.teams.length);
+/* 18.36: how long the matches of a pool last. In order: the length typed for the pool; the category's length ("Length of a match",
+   else the tournament's), in proportion to the points of the pool's own format when it has one (2 sets to 21 at 45 min -> 3 sets
+   21-21-15 at 60 min, 1 set at 25 min). */
+const fmtW = fk => F(fk).to.reduce((a, x) => a + x, 0) || 1;
+const scaleLen = (base, from, to) => from === to ? base : clamp(Math.round(base * fmtW(to) / fmtW(from) / 5) * 5, 5, 240);
+const catLen = (ev, d) => +d.mlen || ev.slot || 30;
+const poolLen = (ev, d, p) => { const x = (d.plan || [])[d.pools.indexOf(p)] || {}; return +x.len ? clamp(+x.len, 5, 240) : scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt); };
+/* Pool matches are packed on one grid (the tournament's length). When a pool's matches are longer, every match keeps its court and its
+   place in the order, and starts as soon as its court and its three teams (the referee too) are free: later matches move down, nothing
+   overlaps, pauses are respected. Shorter matches keep their grid time and simply end sooner. */
+function retimePools(ev, divs, ms){
+  const slot = ev.slot || 30, dOf = {}; divs.forEach(d => { dOf[d.id] = d; }); let any = false;
+  ms.forEach(m => { if (m.stage !== 'pool') return; const d = dOf[m.div], p = d && d.pools.find(q => q.id === m.pool), L = p ? poolLen(ev, d, p) : slot; if (L !== slot){ m.dur = L; if (L > slot) any = true; } else delete m.dur; });
+  if (!any) return;
+  const num = m => +String(m.court).replace(/\D/g, ''), order = ms.filter(m => m.stage === 'pool').sort((a, b) => a.start - b.start || num(a) - num(b)), cFree = {}, tFree = {}, swEnd = {};
+  order.forEach(m => { const who = [m.home, m.away, m.ref].filter(Boolean), L = mLen(m); let t = Math.max(m.start, cFree[m.court] || 0, ...who.map(x => tFree[x] || 0));
+    if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);
+    for (let g = 0; g < 6; g++){ const pz = pausesOn(ev, Math.min(ev.days - 1, Math.max(0, dayIndex(ev, t)))).find(q => t < q.e && t + L > q.s); if (!pz) break; t = pz.e; }
+    m.start = t; const e = t + L; cFree[m.court] = e; who.forEach(x => { tFree[x] = e; }); if (m.swiss){ const k = m.div + m.pool + m.swiss; swEnd[k] = Math.max(swEnd[k] || 0, e); } }); }
 const poolFmt = (d, p) => ((d.plan || [])[d.pools.indexOf(p)] || {}).fmt || d.fmt;
 /* Swiss pool: everyone plays the same number of rounds; round 1 by seeds, then each round pairs teams with the same record
    (never twice the same opponent). Rounds are reserved in the schedule and paired once the previous round is played. */
@@ -5181,6 +5215,7 @@ function schedFrom(ev, divs, slots, best, base){
           placed++; used.push(s); } s++; }
       after = used.length ? Math.max(...used) : after; inRow = new Set(used).size === 1 ? inRow + 1 : 0; } }));
   ev.divCourts = Object.fromEntries(Object.entries(best.divCourts || {}).map(([k, v]) => [k, [...v]])); ev.courtNet = best.lastNet || [];
+  retimePools(ev, divs, ms);
   ms.push(...placePlayoffs(ev, divs, slots, occ, ms, base));
   return ms;
 }
@@ -5932,7 +5967,7 @@ const dateBlock = (ts, cls = '') => { const d = new Date(ts); return `<span clas
 /* Info tiles: label above value; a date square sits to the right of its label so the tile stays as short as the others. */
 const tiles = pairs => `<div class="tiles">${pairs.filter(Boolean).map(([l, v]) => /class="dt/.test(v) ? `<div class="tile side"><span class="lbl">${l}</span>${v}</div>` : `<div class="tile"><span class="lbl">${l}</span><b>${v}</b></div>`).join('')}</div>`;
 /* One name per match format everywhere (same words as the format choices). */
-function shortFmt(key){ const f = F(key), pts = f.bestOf && f.n > 1 && f.last !== f.pts ? f.pts + ' / ' + f.last : f.pts;
+function shortFmt(key){ const f = F(key), pts = f.n > 1 && f.last !== f.pts ? f.pts + ' / ' + f.last : f.pts;
   const kind = f.n === 1 ? T('1 set only') : f.kind === 'f' ? T('{0} sets', f.n) : f.n === 3 ? T('2 sets + tiebreak') : T('Best of {0}', f.n);
   return kind + ' · ' + T('{0} pts', pts); }
 
@@ -6634,8 +6669,8 @@ function pDivs(ev, only){
    </section>`).join('') + (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`);
 }
 /* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
-const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
-const kindOf = f => f.kind === 'f' ? 'f' + Math.min(f.n, 2) : f.n >= 5 ? 'b5' : 'b3';
+const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['f3', '3 sets, all played', 'The 3rd set is always played, to fewer points: more play time when a pool has fewer matches'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
+const kindOf = f => f.kind === 'f' ? 'f' + Math.min(f.n, 3) : f.n >= 5 ? 'b5' : 'b3';
 function pFormat(ev){
   const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pageHead(T('Match format and rules')) + `<div class="card empty">${T('Add a division first')}</div>`;
   const slot = ui.oslot || 'pool';
@@ -6653,7 +6688,8 @@ function fmtEditor(ev, d, slot){
    </section>
    <section class="card stack"><span class="sh">${T('Points')}</span>
     ${stp('fmt:' + d.id + ':pts', f.pts, T('Points per set'))}
-    ${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : ''}
+    ${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : f.n > 2 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the last set')) : ''}
+    ${slot === 'pool' ? stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.'), 'min') : ''}
     ${tog('by2', r.by2 !== false, T('Must win by 2'), T('Deuce rule'), `data-d="${d.id}"`)}
     ${tog('capTog', !!r.cap, T('Point cap'), r.cap ? T('First team to {0} wins the set', r.cap) : T('No cap'), `data-d="${d.id}"`)}
     ${r.cap ? stp('cap:' + d.id, r.cap, T('Cap at')) : ''}
@@ -6711,6 +6747,7 @@ function pPools(ev, only){
         <select data-planfmt="${d.id}:${i}" aria-label="${T('Match format')}">${optsOf([['', T('General format')], ...PRESETS.filter(k => k !== d.fmt).map(k => [k, shortFmt(k)])], x.fmt && x.fmt !== d.fmt ? x.fmt : '')}</select>
         ${x.swiss ? `<select data-planrounds="${d.id}:${i}" aria-label="${T('Rounds')}">${optsOf(Array.from({ length: Math.max(1, Math.min(8, sz - 1)) }, (_, k) => [k + 1, k === 0 ? T('1 round') : T('{0} rounds', k + 1)]), Math.min(+x.rounds || 4, Math.max(1, sz - 1)))}</select>` : ''}
         <select data-planf="${d.id}:${i}" aria-label="${T('Games per team')}" ${x.swiss ? 'hidden' : ''}>${optsOf([[0, x.cross ? T('All of the other half ({0} games)', [7, 9].includes(sz) ? 4 : maxG) : T('Everyone ({0} games)', maxG)], ...Array.from({length: Math.max(0, maxG - 1)}, (_, k) => [k + 1, k === 0 ? T('1 game') : T('{0} games', k + 1)]).filter(o => !(x.cross && [7, 9].includes(sz) && o[0] === 4)), ...(x.cross && sz === 6 ? [[4, T('{0} games', 4)]] : [])], x.games && x.games !== maxG ? x.games : 0)}</select>
+        <label class="pstart"><span>${T('Length')}</span><input type="number" class="plen" min="5" max="240" step="5" inputmode="numeric" data-planlen="${d.id}:${i}" value="${x.len || ''}" placeholder="${scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt)}" aria-label="${T('Pool {0}', LET[i])} · ${T('Length of a match')}"><span>min</span></label>
         <label class="pstart"><span>${T('Starts at')}</span><input type="time" data-planstart="${d.id}:${i}" value="${x.startAt || ''}" aria-label="${T('Pool {0}', LET[i])} · ${T('Starts at')}"></label></div>`; }).join('')}</div>
      <div class="row between"><button class="btn sm" data-act="planAdd" data-d="${d.id}">+ ${T('Add a pool')}</button><span class="small ${tot === n ? 'good' : 'bad'}" style="font-weight:600">${tot === n ? '✓ ' + T('{0} / {1} teams', tot, n) + (gu && isFinite(gu.low) ? ' · ' + (gu.everyoneInPlayoffs ? T('at least {0} games per team ({1} in pools + 1 playoff game, since every team goes to a bracket)', gu.low, gu.low - 1) : T('at least {0} games per team', gu.low)) : '') : tot < n ? T('{0} / {1} teams · {2} without a pool', tot, n, n - tot) : T('{0} / {1} teams · {2} spots too many', tot, n, tot - n)}</span></div>
      ${(() => { const ps = d.pools.filter(p => p.teams.length); if (ps.length < 2) return ''; const big = ps.reduce((x, p) => p.teams.length > x.teams.length ? p : x), small = ps.reduce((x, p) => p.teams.length < x.teams.length ? p : x);
@@ -7941,7 +7978,9 @@ function onClick(e){
     case 'divMinReq': { const d = ODIV(); d.minReq = a.checked; if (d.minReq && d.min < 2) d.min = Math.max(2, +String(d.type)[0] || 2); render(); break; }
     case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v; if (['gender','type','level'].includes(f)) d.name = autoName(d);  render(); break; }
     case 'fkind': { const ev = OEV(), d = ODIV(), slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f), k = a.dataset.v, last = f.last !== f.pts ? f.last : 15;
-      const key = k === 'f1' ? fkey('f', 1, f.pts) : k === 'f2' ? fkey('f', 2, f.pts) : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
+      const key = k === 'f1' ? fkey('f', 1, f.pts) : k === 'f2' ? fkey('f', 2, f.pts) : k === 'f3' ? fkey('f', 3, f.pts, last) : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
+      /* 18.36: the length follows the format (Chris: "the time must also follow the length of the games") */
+      if (slot === 'pool' && key !== d.fmt){ const was = +d.mlen || ev.slot || 30, now = scaleLen(was, d.fmt, key); if (now !== was || d.mlen){ d.mlen = now; toast(T('Length of a match: {0} min. Change it below if needed.', now)); } if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; }
       setSlotFmt(d, slot, key); applyFormats(ev, d); render(); break; }
     case 'draw': { const ev = OEV(), d = ODIV(); d.drawMode = a.dataset.v; makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'redraw': { const ev = OEV(), d = ODIV(), go2 = () => { makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('New draw')); render(); };
@@ -8182,6 +8221,7 @@ function stepField(k, dv, exact){
     if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); poChanged(ev); }
     if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
+    if (f === 'mlen'){ d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240); structural(); }
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
     if (f === 'poolSize'){ const cur = d.poolCount > 0 && d.pools.length ? Math.max(...d.pools.map(p => p.teams.length)) : (d.poolSize || 4); d.poolSize = clamp(cur + dv, 2, Math.max(2, Math.min(16, d.teams.length || 16))); d.poolCount = 0; makePools(d); structural(); }
     if (f === 'poolCount'){ const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4))); d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2))); makePools(d); structural(); }
@@ -8221,7 +8261,9 @@ document.addEventListener('change', e => {
   if (t.dataset.planrounds){ const [did, i] = t.dataset.planrounds.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].rounds = +t.value || 4; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planstart){ const [did, i] = t.dataset.planstart.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : undefined;
     if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(P[+i].startAt ? T('Pool {0} starts at {1}.', LET[+i], P[+i].startAt.replace(/^0/, '').replace(':', ' h ')) : T('Pool {0} starts with its category.', LET[+i])); render(); return; }
-  if (t.dataset.planfmt){ const [did, i] = t.dataset.planfmt.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].fmt = t.value || undefined; applyFormats(ev, d); render(); return; }
+  if (t.dataset.planlen){ const [did, i] = t.dataset.planlen.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d), v = +t.value; if (v >= 5) P[+i].len = clamp(Math.round(v), 5, 240); else delete P[+i].len;
+    if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
+  if (t.dataset.planfmt){ const [did, i] = t.dataset.planfmt.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].fmt = t.value || undefined; applyFormats(ev, d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planf){ const [did, i] = t.dataset.planf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].games = +t.value || 0; P[+i].seq = null; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }
   if (t.id === 'org-ev'){ ui.orgEv = t.value; render(); return; }
