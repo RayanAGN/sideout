@@ -1,0 +1,104 @@
+# Sideout: working agreement and map of the code
+
+Read this before changing anything. It is the brief every session starts from, so that a change works the first time
+and nobody spends hours finding where things are.
+
+## What Sideout is
+
+A volleyball tournament web app (organizers create tournaments, teams register, the app builds the schedule, scores are
+entered on phones). No build step: `index.html` loads plain scripts from `js/`. Data lives in Supabase; with no server
+configured the app runs in demo mode on local data.
+
+- `main` branch = the test site. `live` branch = the real site.
+- People: the owner decides; an organizer tests it and sends requests in his own words; an auditing assistant tests the
+  test site and reports Pass / Fail.
+
+## Rules
+
+1. **Test site only.** Push to `main`. Never push to `live` unless the owner says so in the conversation, for that push.
+2. **Prove every change.** Run `python3 tests/regression.py` before committing.
+   - A reorganization or a cleanup must give "all identical to the reference" with `--ui` as well.
+   - A feature or a fix that changes behaviour on purpose: run with `--update` (add `--ui` when screens changed), commit
+     `tests/golden.json` with the code, and say in the commit what changed and why.
+3. **One version per published change.** `python3 tools/set_version.py 18.41` (never edit the number by hand). Tell the
+   owner which version is on the test site.
+4. **No dead code.** When something is replaced, its old actions, strings and styles leave in the same commit.
+5. **One mechanism per job.** Before writing a new one, look for the existing one in the table below and extend it.
+6. **Say what was not verified.** Demo mode proves the logic, not the server, a real phone or a real account. Report
+   that plainly every time.
+7. **Texts.** Code and comments in English. Every text shown goes through `T('English text', ...args)`; add the French
+   in `js/lang-fr.js` and the Spanish in `js/lang.js` (new lines go right after the `"Upcoming"` entry of each
+   dictionary). The organizer side says "vous".
+8. **Comments say why.** A comment names the request or the bug that led to the code, not what the next line does.
+
+## Map of the code
+
+Scripts are loaded in this order; everything declared at the top level of a file is visible in all the others (no
+modules, no imports). Code that runs while a file loads may only use what earlier files declare.
+
+| File | What is in it | Start here |
+|---|---|---|
+| `js/version.js` | Version number and date | `APP_VERSION` |
+| `js/lang-fr.js` | French dictionary | `FR` |
+| `js/utils.js` | `$`, `esc`, `uid`, `clamp`, time constants | |
+| `js/lang.js` | Spanish dictionary, `T()`, dates and times | `T`, `fTime`, `fDay` |
+| `js/model.js` | Match formats, defaults, demo data, migrations, lookups, standings | `F`, `fkey`, `evById`, `team`, `standings` |
+| `js/schedule.js` | Schedule generator and every change made to a schedule afterwards | `buildEvent`, `placePlayoffs`, `placeFree` |
+| `js/tournament.js` | Waiting list, copies and templates, saved state | `eventFrom`, `settingsOf`, `load`, `save` |
+| `js/views.js` | Player and visitor pages, modals | `render`, `vHome`, `vEvent`, `modal`, `ask` |
+| `js/organizer.js` | Organizer pages: creation, categories, capacity, courts, pools, playoffs, schedule | `newEvModal`, `pCats`, `pCat`, `schedSettings`, `capKick` |
+| `js/grid.js` | Schedule grid, rules for moving a match, drag and drop | `placeErrors` |
+| `js/account.js` | Sign-in, Google, installing on a phone | `doInstall` |
+| `js/cloud.js` | Supabase: read, write, live updates, notifications | `cloudPull`, `cloudPush`, `applyRemote` |
+| `js/actions.js` | Calendar export, every click and typed value, start of the app | `onClick` (switch on `data-act`), `setField`, `stepField` |
+
+Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline cache, push notifications).
+
+## How the app works
+
+- **State.** One object `S` (events, teams, matches, users), saved locally by `save()` and to the server by `cloudPush()`.
+  `ui` holds what is on screen (page, open tournament, open category).
+- **Drawing.** `render()` redraws the whole page from `S` and `ui`. It keeps the text and the cursor of the field being
+  typed in; an update from the server waits until the field is left (`applyRemote`).
+- **Actions.** Every button carries `data-act="name"`; `onClick` in `js/actions.js` has one `case` per name. Typed values
+  go through `setField` (inputs with `data-evf`, `data-divf`...) and `stepField` (the − / + steppers).
+- **Organizer pages.** `ui.op` picks the page (`home`, `info`, `cats`, `cat`, `courts`, `teams`, `schedule`, `scores`,
+  `announce`); the table of pages is in `js/organizer.js`.
+
+## One mechanism per job
+
+| Job | The one place |
+|---|---|
+| Build a whole schedule | `buildEvent(ev)` → `buildEvent0` (candidates, scoring) → `schedFrom` → `placePlayoffs` |
+| Length of a pool match | `poolLen(ev, d, pool)`: pool's own length, else the category's, scaled by the pool's format |
+| Length of a playoff match | `roundMin(d, round)`: the round's own length, else the tournament's best-of-3 length, else the format |
+| Place matches again in free court time | `placeFree(ev, d, list, frozen, options)`; used by `relayPlan` (one category, others frozen) and `absent3Plan` (a pool in 3 sets) |
+| A team is absent | `absentTeam` (keep everyone's times), `absent3Plan` (3 sets), `relayPlan` (redo the category) |
+| Is a manual move allowed | `placeErrors(m, t, court)` |
+| How many teams fit in the day | `capProbe` (one trial), `capKick` (search, in the background), `capCheck` (before opening registration) |
+| Try something without leaving a trace | Build on a scratch copy, then restore `S.matches` (see `capProbe`, `relayPlan`) |
+
+## Testing
+
+```
+python3 tests/regression.py          # compare with the reference
+python3 tests/regression.py --ui     # also the HTML of every organizer page
+python3 tests/regression.py --update # record a new reference (on purpose only)
+for f in js/*.js; do node --check "$f"; done
+```
+
+The check fixes the clock and the random numbers, loads two real tournament layouts from `tests/fixtures/`, builds
+their schedules and verifies: no court used twice at once, no team in two places, a referee on every pool match, the
+same schedule as the reference, one category redone without moving the others, an absent team, and capacity.
+
+Not covered by any automatic check: the server, two people editing at once, a real phone keyboard, dragging a match
+with a mouse or a finger, installing on an iPhone, payments. Those need a person.
+
+## Known debt, in the order to pay it
+
+1. `js/schedule.js` is 1,250 lines: the generator, the playoffs and the game-day changes should be three files.
+2. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
+3. Longer pools are handled twice at generation (`retimePools`, then `relayPlan` when it ends sooner): keep one.
+4. The three answers to an absent team are offered in two different places: one window for all three.
+5. No explicit lock on a category or a match; no time-proportional schedule grid; no cross-pool when a pool loses a team.
+6. Styles are still inside `index.html`.

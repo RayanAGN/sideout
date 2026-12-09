@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Sideout regression checks.
+
+    python3 tests/regression.py            compare with tests/golden.json
+    python3 tests/regression.py --update   record the current behaviour as the reference
+    python3 tests/regression.py --ui       also compare the HTML of every organizer page (strict: any text change shows)
+
+The app runs in demo mode from index.html (no server). The clock and the random numbers are fixed, so the same code
+always gives the same schedules and the same pages. Needs: pip install playwright && playwright install chromium
+"""
+import asyncio, hashlib, json, pathlib, sys
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+GOLDEN = ROOT / 'tests' / 'golden.json'
+FIX = ROOT / 'tests' / 'fixtures'
+md5 = lambda s: hashlib.md5(s.encode()).hexdigest()[:12]
+
+FREEZE = """(() => { const T0 = 1798812000000, D = Date; class FD extends D { constructor(...a){ if (a.length) super(...a); else super(T0); } static now(){ return T0; } }
+  window.Date = FD; let s = 12345; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()"""
+
+HELPERS = """() => { S.me = 'u1'; S.orgMode = { u1: true }; S.lang = 'fr'; LANG = 'fr';
+  window.RT = {
+    load(json){ const ev = JSON.parse(json); ev.org = (myOrgs()[0] || {}).id; S.events.push(ev);
+      ev.divs.forEach(d => d.teams.forEach((t, i) => { S.teams[t] = { id: t, name: d.name.split(' ')[0].slice(0, 3) + (i + 1), ev: ev.id, div: d.id, captain: 'u1', players: [], strength: .5, paid: true, at: 1 }; }));
+      ui.orgEv = ev.id; return ev; },
+    sig(ev, list){ const ms = list || S.matches.filter(m => m.ev === ev.id), di = {}, ti = {}, byId = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); });
+      S.matches.concat(list || []).forEach(m => { byId[m.id] = m; }); const day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start), seat = x => !x ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') : x;
+      return ms.map(m => [di[m.div], m.stage, m.pool || '', m.label || '', ti[m.home] || seat(m.hs), ti[m.away] || seat(m.as), ti[m.ref] || '', Math.round((m.start - day0) / 60000), m.court, mLen(m) / 60000].join(',')).sort().join(';'); },
+    stats(ev){ const ms = S.matches.filter(m => m.ev === ev.id), ov = (a, b) => a.start < mEnd(b) && b.start < mEnd(a), day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start);
+      return { matches: ms.length, courtClash: ms.filter(a => ms.some(b => a !== b && a.court === b.court && ov(a, b))).length,
+        teamClash: ms.filter(a => ms.some(b => a !== b && ov(a, b) && [a.home, a.away].filter(Boolean).some(t => [b.home, b.away, b.ref].includes(t)))).length,
+        poolNoRef: ms.filter(m => m.stage === 'pool' && !m.ref).length, endMin: Math.round((Math.max(...ms.map(mEnd)) - day0) / 60000) }; } }; }"""
+
+async def page_for(pw):
+    b = await pw.chromium.launch(); pg = await b.new_page(viewport={'width': 1280, 'height': 900}); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)[:300])); await pg.add_init_script(FREEZE)
+    await pg.goto('file://' + str(ROOT / 'index.html')); await pg.wait_for_timeout(700); await pg.evaluate(HELPERS)
+    return b, pg, errs
+
+async def run(ui):
+    out = {}
+    async with async_playwright() as pw:
+        # 1. the app starts and every page of the demo data draws
+        b, pg, errs = await page_for(pw)
+        out['version'] = await pg.evaluate('APP_VERSION')
+        out['pages'] = await pg.evaluate("""() => { const r = {}, ev = S.events.find(e => isAdmin(e.org) && !e.started) || S.events.find(e => isAdmin(e.org)); ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
+          ['home','info','cats','cat','courts','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
+          ['home','me'].forEach(v => { try { go(v); r[v] = document.querySelector('#app').innerText.length > 20 ? 'ok' : 'empty'; } catch (e) { r[v] = 'error: ' + e.message; } }); return r; }""")
+        out['bootErrors'] = errs[:]; await b.close()
+        # 2. schedules of the fixtures
+        out['schedule'] = {}
+        for f in sorted(FIX.glob('*.json')):
+            b, pg, errs = await page_for(pw)
+            r = await pg.evaluate("([j]) => { const ev = RT.load(j); buildEvent(ev); return Object.assign(RT.stats(ev), { sig: RT.sig(ev) }); }", [f.read_text()])
+            r['sig'] = md5(r['sig']); r['errors'] = errs[:]; out['schedule'][f.stem] = r
+            if f.stem == 'big-10-courts':
+                if ui:
+                    out['ui'] = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
+                    out['ui'] = {k: md5(v) for k, v in out['ui'].items()}
+                # 3. one category redone, the others frozen
+                out['redoCategory'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[0], others = () => RT.sig(ev, S.matches.filter(m => m.ev === ev.id && m.div !== d.id)), before = others();
+                  d.plan[2].games = 5; const p = relayApply(ev, d); return Object.assign(RT.stats(ev), { placed: p.n, othersUntouched: others() === before, sig: RT.sig(ev) }); }""")
+                out['redoCategory']['sig'] = md5(out['redoCategory']['sig'])
+                # 4. an absent team: adjust, then the 3-set option on another pool
+                out['absent'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[2], pool = d.pools[2], X = pool.teams[5]; absentTeam(ev, d, X);
+                  const left = ev.divs[2].pools[2].teams, games = left.map(t => S.matches.filter(m => m.ev === ev.id && m.stage === 'pool' && (m.home === t || m.away === t)).length);
+                  return Object.assign(RT.stats(ev), { gamesPerTeam: [...new Set(games)].sort().join('/'), sig: RT.sig(ev) }); }""")
+                out['absent']['sig'] = md5(out['absent']['sig'])
+                out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[1], X = d.pools[0].teams[4], p = absent3Plan(ev, d, X, true);
+                  return p ? Object.assign(RT.stats(ev), { format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }""")
+                if 'sig' in out['absent3Sets']: out['absent3Sets']['sig'] = md5(out['absent3Sets']['sig'])
+            await b.close()
+        # 5. capacity: what fits in 4 courts from 9:00 to 21:00
+        b, pg, errs = await page_for(pw)
+        out['capacity'] = await pg.evaluate("""() => { ui.nev = { name: 'cap', date: '2027-03-06', start: '09:00', end: '21:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: ['Coed', 'Men'],
+            cats: ['Coed', 'Men'].map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
+          const r = {}; [9, 10, 11, 12].forEach(n => { const p = capProbe(() => neBuild(ui.nev), [n, n]); r[n] = p ? Math.round((p.end - p.closeT) / 60000) : null; }); return r; }""")
+        out['capacityErrors'] = errs[:]; await b.close()
+    return out
+
+def main():
+    ui = '--ui' in sys.argv; out = asyncio.run(run(ui))
+    if '--update' in sys.argv or not GOLDEN.exists():
+        keep = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
+        if not ui and 'ui' in keep: out['ui'] = keep['ui']
+        GOLDEN.write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n'); print('reference recorded for version', out['version']); return 0
+    gold = json.loads(GOLDEN.read_text()); bad = []
+    for k in sorted(set(gold) | set(out)):
+        if k == 'version' or (k == 'ui' and not ui): continue
+        if gold.get(k) != out.get(k): bad.append(k)
+    for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
+    hard = [k for k in ('bootErrors', 'capacityErrors') if out.get(k)] + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    for k in hard: print('BROKEN:', k)
+    print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
+    return 1 if bad or hard else 0
+
+if __name__ == '__main__': sys.exit(main())

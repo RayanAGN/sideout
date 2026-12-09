@@ -1,0 +1,83 @@
+{
+ "version": "18.39",
+ "pages": {
+  "organize/home": "ok",
+  "organize/info": "ok",
+  "organize/cats": "ok",
+  "organize/cat": "ok",
+  "organize/courts": "ok",
+  "organize/teams": "ok",
+  "organize/schedule": "ok",
+  "organize/scores": "ok",
+  "organize/announce": "ok",
+  "home": "ok",
+  "me": "ok"
+ },
+ "bootErrors": [],
+ "schedule": {
+  "big-10-courts": {
+   "matches": 130,
+   "courtClash": 0,
+   "teamClash": 0,
+   "poolNoRef": 0,
+   "endMin": 720,
+   "sig": "e464d21c12d4",
+   "errors": []
+  },
+  "sequences-45-min": {
+   "matches": 117,
+   "courtClash": 0,
+   "teamClash": 0,
+   "poolNoRef": 0,
+   "endMin": 630,
+   "sig": "7314a6c1a3b3",
+   "errors": []
+  }
+ },
+ "ui": {
+  "home": "da56aeecf502",
+  "info": "66b197c1f47d",
+  "cats": "f844d5979696",
+  "cat": "b61ddb902594",
+  "courts": "4727c54bcc31",
+  "teams": "db8cbaa1789f",
+  "schedule": "288b713cc293"
+ },
+ "redoCategory": {
+  "matches": 134,
+  "courtClash": 0,
+  "teamClash": 0,
+  "poolNoRef": 0,
+  "endMin": 720,
+  "placed": 53,
+  "othersUntouched": true,
+  "sig": "2048b4cf48b9"
+ },
+ "absent": {
+  "matches": 132,
+  "courtClash": 0,
+  "teamClash": 0,
+  "poolNoRef": 0,
+  "endMin": 720,
+  "gamesPerTeam": "4",
+  "sig": "54fb9134b8bb"
+ },
+ "absent3Sets": {
+  "matches": 128,
+  "courtClash": 0,
+  "teamClash": 0,
+  "poolNoRef": 0,
+  "endMin": 720,
+  "format": "f3-25-15",
+  "minutes": 60,
+  "placed": 6,
+  "sig": "2d1fe49662d5"
+ },
+ "capacity": {
+  "9": 0,
+  "10": -120,
+  "11": 0,
+  "12": 120
+ },
+ "capacityErrors": []
+}
