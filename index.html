@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.38">
+<meta name="sideout-version" content="18.39">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2270,6 +2270,20 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "New schedule for {0}. The other categories did not move.": "Nouvel horaire pour {0}. Les autres catégories n’ont pas bougé.",
+  "Schedule modified: new times for {0}. Check your matches.": "Horaire modifié : nouvelles heures pour {0}. Vérifiez vos matchs.",
+  "{0} matches change time or court.": "{0} matchs changent d’heure ou de terrain.",
+  "That is after closing time ({0}).": "C’est après la fermeture ({0}).",
+  "Last match ends at {0} (now: {1}).": "Le dernier match finit à {0} (maintenant : {1}).",
+  "Pools end at {0} (now: {1}).": "Les poules finissent à {0} (maintenant : {1}).",
+  "The {0} other matches of the tournament do not move.": "Les {0} autres matchs du tournoi ne bougent pas.",
+  "The {0} matches of the category are made again from its current settings.": "Les {0} matchs de la catégorie sont refaits à partir de ses réglages actuels.",
+  "The {0} matches to come are placed again from now on. Played matches stay.": "Les {0} matchs à venir sont replacés à partir de maintenant. Les matchs joués restent.",
+  "New schedule of {0}": "Nouvel horaire de {0}",
+  "Nothing to place again in this category.": "Rien à replacer dans cette catégorie.",
+  "See the new schedule of {0}": "Voir le nouvel horaire de {0}",
+  "After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.": "Après un changement dans cette catégorie (poules, formats, durées, une équipe partie). Ses matchs sont replacés dans le temps de terrain libre; les autres catégories ne bougent pas. Vous voyez le résultat avant d’accepter.",
+  "Redo the schedule of this category only": "Refaire l’horaire de cette catégorie seulement",
   "On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.": "Sur iPhone : dans Safari ou Chrome. Si vous ne voyez pas le bouton Partager, touchez d’abord ···. Ça ne fonctionne pas à l’intérieur de Messenger ou d’Instagram.",
   "Pool {0} now plays in 3 sets.": "La poule {0} joue maintenant en 3 manches.",
   "Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.": "Horaire modifié : votre poule joue maintenant en 3 manches ({0} est absente). Vérifiez vos nouvelles heures.",
@@ -2546,7 +2560,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.38', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.39', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3804,6 +3818,20 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "New schedule for {0}. The other categories did not move.": "Nuevo horario para {0}. Las demás categorías no se movieron.",
+  "Schedule modified: new times for {0}. Check your matches.": "Horario modificado: nuevos horarios para {0}. Revisa tus partidos.",
+  "{0} matches change time or court.": "{0} partidos cambian de hora o de cancha.",
+  "That is after closing time ({0}).": "Es después del cierre ({0}).",
+  "Last match ends at {0} (now: {1}).": "El último partido termina a las {0} (ahora: {1}).",
+  "Pools end at {0} (now: {1}).": "Los grupos terminan a las {0} (ahora: {1}).",
+  "The {0} other matches of the tournament do not move.": "Los otros {0} partidos del torneo no se mueven.",
+  "The {0} matches of the category are made again from its current settings.": "Los {0} partidos de la categoría se rehacen con sus ajustes actuales.",
+  "The {0} matches to come are placed again from now on. Played matches stay.": "Los {0} partidos por jugar se recolocan desde ahora. Los jugados se quedan.",
+  "New schedule of {0}": "Nuevo horario de {0}",
+  "Nothing to place again in this category.": "Nada que recolocar en esta categoría.",
+  "See the new schedule of {0}": "Ver el nuevo horario de {0}",
+  "After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.": "Tras un cambio en esta categoría (grupos, formatos, duraciones, un equipo que se fue). Sus partidos se recolocan en el tiempo de cancha libre; las demás categorías no se mueven. Ves el resultado antes de aceptar.",
+  "Redo the schedule of this category only": "Rehacer el horario solo de esta categoría",
   "On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.": "En iPhone: en Safari o Chrome. Si no ves el botón Compartir, toca primero ···. No funciona dentro de Messenger o Instagram.",
   "Pool {0} now plays in 3 sets.": "El grupo {0} ahora juega a 3 sets.",
   "Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.": "Horario modificado: tu grupo ahora juega a 3 sets ({0} está ausente). Revisa tus nuevos horarios.",
@@ -5188,23 +5216,76 @@ function absent3Plan(ev, div, X, apply){
   const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev); let out = null;
   try { absentTeam(ev, div, X);
     const d2 = ev.divs.find(x => x.id === div.id), p2 = d2 && d2.pools.find(p => p.id === pid);
-    if (p2){ const all = S.matches.filter(m => m.ev === ev.id), mine = all.filter(m => inPool(m) && !played(m)).sort((a, b) => a.start - b.start), others = all.filter(m => !mine.includes(m));
-      const courts = [...new Set(W.map(w => w.c))], t0 = Math.max(Math.min(...W.map(w => w.s)), ev.started ? Math.ceil(Date.now() / (5 * MIN)) * 5 * MIN : 0), tEnd = Math.max(...W.map(w => w.e)), placed = [];
-      const hit = (s, o) => o.start < s + Lm && s < mEnd(o), hitP = (s, q) => q.start < s + Lm && s < q.start + Lm;
-      const courtFree = (c, s) => !others.some(o => o.court === c && hit(s, o)) && !placed.some(q => q.court === c && hitP(s, q));
-      const busy = (t, s) => !!t && (others.some(o => (o.home === t || o.away === t || o.ref === t) && hit(s, o)) || placed.some(q => (q.home === t || q.away === t || q.ref === t) && hitP(s, q)));
-      const times = () => [...new Set([t0, ...W.map(w => w.s), ...placed.map(q => q.start + Lm), ...others.filter(o => courts.includes(o.court)).map(o => mEnd(o))].filter(t => t >= t0 && t + Lm <= tEnd))].sort((a, b) => a - b);
-      let ok = mine.length > 0;
-      for (const m of mine){ let done = false;
-        for (const s of times()){ if (busy(m.home, s) || busy(m.away, s)) continue; const c = [m.court, ...courts.filter(x => x !== m.court)].find(x => courtFree(x, s)); if (!c) continue;
-          const ref = [m.ref, ...p2.teams].find(t => t && t !== m.home && t !== m.away && !busy(t, s)) || null;
-          placed.push({ id: m.id, home: m.home, away: m.away, ref, court: c, start: s }); done = true; break; }
-        if (!done){ ok = false; break; } }
+    if (p2){ const all = S.matches.filter(m => m.ev === ev.id), mine = all.filter(m => inPool(m) && !played(m)), others = all.filter(m => !mine.includes(m));
+      const tEnd = Math.max(...W.map(w => w.e)), t0 = Math.max(Math.min(...W.map(w => w.s)), ev.started ? Math.ceil(Date.now() / (5 * MIN)) * 5 * MIN : 0);
+      const trial = JSON.parse(JSON.stringify(mine)); trial.forEach(m => { m.fmt = key; m.dur = L; });
+      const ok = trial.length > 0 && placeFree(ev, d2, trial, others, { from: t0, until: tEnd, courts: [...new Set(W.map(w => w.c))], pools: d2.pools });
+      const placed = trial.map(m => ({ id: m.id, home: m.home, away: m.away, ref: m.ref, court: m.court, start: m.start }));
       if (ok){ out = { key, L, letter, n: p2.teams.length, nWas, placed, endWas: tEnd, end: Math.max(...placed.map(q => q.start + Lm)), teams: p2.teams.slice() };
         if (apply){ placed.forEach(q => { const m = S.matches.find(x => x.id === q.id); m.start = q.start; m.court = q.court; m.ref = q.ref; m.fmt = key; m.dur = L; });
           const P = ensurePlan(d2), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; } } } } }
   finally { if (!apply || !out){ S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); } }
   return out; }
+/* The one placer behind "redo this category" and "play this pool in 3 sets": each match of the list, in order, takes the earliest
+   time when a court and its teams are free. frozen: matches that do not move. o.from: not before; o.courts: only these courts;
+   o.until: must end by then (returns false when it does not fit); o.pools: the pools the referees come from. */
+function placeFree(ev, d, list, frozen, o){ o = o || {};
+  const isPool = m => m.stage === 'pool', num = m => +String(m.court).replace(/\D/g, '') || 0;
+  list.sort((a, b) => (isPool(a) ? 0 : 1) - (isPool(b) ? 0 : 1) || a.start - b.start || num(a) - num(b));
+  const now = o.from || (ev.started ? Math.ceil(Date.now() / (5 * MIN)) * 5 * MIN : 0), maxRow = Math.max(1, +(ev.rules || {}).maxPlay || 2);
+  const used = {}; list.forEach(m => { used[m.court] = (used[m.court] || 0) + 1; });
+  const pref = (d.prefCourts || []).map(c => 'Court ' + (c + 1)), byUse = Object.keys(used).sort((a, b) => used[b] - used[a]);
+  const endOf = {}, busyList = frozen.map(o => ({ s: o.start, e: mEnd(o), c: o.court, who: [o.home, o.away, o.ref], play: [o.home, o.away] }));
+  const hitC = (c, s, e) => busyList.some(q => q.c === c && q.s < e && s < q.e);
+  const hitT = (t, s, e) => !!t && busyList.some(q => q.who.includes(t) && q.s < e && s < q.e);
+  const row = (t, s) => { let n = 0, at0 = s; for (;;){ const q = busyList.find(x => x.play.includes(t) && Math.abs(x.e - at0) < 5 * MIN); if (!q) break; n++; at0 = q.s; } return n; };
+  let poolEnd = 0; const feed = x => { const k = /^[WL]:(.+)$/.exec(x || ''); return k ? k[1] : null; };
+  for (const m of list){ const di = Math.min(ev.days - 1, Math.max(0, dayIndex(ev, m.start))), cfg = dayCfg(ev, di), day0 = at(dayTs(ev, di), cfg.start), L = mLen(m) * 1, Lms = L;
+    let lo = Math.max(day0, now);
+    if (!isPool(m)){ lo = Math.max(lo, poolEnd, ...[m.hs, m.as, m.rs].map(feed).filter(Boolean).map(id => endOf[id] || 0)); }
+    else if (m.swiss > 1) lo = Math.max(lo, endOf['sw' + m.pool + (m.swiss - 1)] || 0);
+    const courts = [...new Set([m.court, ...pref, ...byUse, ...Array.from({ length: cfg.courts || 1 }, (_, c) => 'Court ' + (c + 1))])].filter(c => num({ court: c }) <= (cfg.courts || 1) && (!o.courts || o.courts.includes(c)));
+    const PZ = pausesOn(ev, di), cand = [...new Set([lo, ...busyList.map(q => q.e), ...PZ.map(q => q.e)].filter(t => t >= lo && t < day0 + DAY))].sort((a, b) => a - b);
+    let got = null, fb = null;
+    for (const s of cand){ const e = s + Lms; if (PZ.some(q => s < q.e && e > q.s)) continue; if (hitT(m.home, s, e) || hitT(m.away, s, e)) continue;
+      if (isPool(m) && [m.home, m.away].some(t => t && row(t, s) >= maxRow)) continue;
+      const c = courts.find(x => !hitC(x, s, e)); if (!c) continue;
+      /* a pool match waits up to one match length for a time when a team of its pool can referee */
+      if (isPool(m)){ const p = (o.pools || d.pools).find(q => q.id === m.pool), okRef = (m.ref && !hitT(m.ref, s, e)) || ((p && p.teams) || []).some(t => t !== m.home && t !== m.away && !hitT(t, s, e)); if (!okRef){ if (!fb) fb = { s, c }; if (s - fb.s > Lms) break; continue; } }
+      got = { s, c }; break; }
+    if (!got && fb) got = fb;
+    if (o.until && (!got || got.s + Lms > o.until)) return false;   /* asked to stay inside a window: it does not fit */
+    if (!got){ const s = Math.max(lo, ...busyList.filter(q => q.c === courts[0]).map(q => q.e)); got = { s, c: courts[0] }; }   /* never left out: after everything on its court */
+    let ref = m.ref; if (isPool(m) && (!ref || hitT(ref, got.s, got.s + Lms))){ const p = (o.pools || d.pools).find(q => q.id === m.pool); ref = ((p && p.teams) || []).find(t => t !== m.home && t !== m.away && !hitT(t, got.s, got.s + Lms)) || null; }
+    m.start = got.s; m.court = got.c; if (isPool(m)) m.ref = ref; const e = got.s + Lms; endOf[m.id] = e; if (isPool(m)){ poolEnd = Math.max(poolEnd, e); if (m.swiss) endOf['sw' + m.pool + m.swiss] = Math.max(endOf['sw' + m.pool + m.swiss] || 0, e); }
+    busyList.push({ s: got.s, e, c: got.c, who: [m.home, m.away, m.ref], play: [m.home, m.away] }); }
+  return true; }
+
+/* 18.39 (Chris: "change one category and freeze the others, so it optimizes a new schedule without touching the rest... you can
+   see it before accepting"). The matches of one category are placed again in the court time left free by everything else:
+   - nothing played yet in the category: its matches are made again from its current settings (pools, formats, lengths, playoffs);
+   - something is played: the matches to come keep their teams and are placed again from now on.
+   Every other match of the day is an obstacle that does not move. Returns the plan without changing anything. */
+function relayPlan(ev, d){
+  const mine0 = S.matches.filter(m => m.ev === ev.id && m.div === d.id), anyPlayed = mine0.some(played), frozen = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || (anyPlayed && played(m))));
+  let list, pools = null, plan = null;
+  if (anyPlayed) list = JSON.parse(JSON.stringify(mine0.filter(m => !played(m))));
+  else { const sc = JSON.parse(JSON.stringify(ev)), keepM = S.matches; sc.id = ev.id + 'rl'; sc.divs = sc.divs.filter(x => x.id === d.id); S.events.push(sc); TE_MEMO = new Map();
+    try { syncDays(sc); buildEvent0(sc, undefined, null, null, true); list = JSON.parse(JSON.stringify(S.matches.filter(m => m.ev === sc.id))); pools = sc.divs[0].pools; plan = sc.divs[0].plan; }
+    catch (e) { list = null; }
+    finally { TE_MEMO = null; S.matches = keepM; S.events = S.events.filter(x => x !== sc); }
+    if (!list) return null; list.forEach(m => { m.ev = ev.id; }); }
+  if (!list.length) return null;
+  const isPool = m => m.stage === 'pool';
+  placeFree(ev, d, list, frozen, { pools: pools || d.pools }); const placed = list;
+  const endP = l => { const x = l.filter(isPool); return x.length ? Math.max(...x.map(mEnd)) : 0; }, endA = l => l.length ? Math.max(...l.map(mEnd)) : 0;
+  const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end), key = m => [m.home, m.away, m.hs, m.as, m.label].join('|'), was = new Map(mine0.filter(m => !played(m)).map(m => [key(m), m]));
+  return { placed, pools, plan, anyPlayed, frozen: frozen.length, poolEnd: endP(placed), end: endA(placed), poolEndWas: endP(mine0), endWas: endA(mine0), closeT,
+    moved: placed.filter(m => { const o = was.get(key(m)); return !o || o.start !== m.start || o.court !== m.court; }).length, n: placed.length, nWas: mine0.filter(m => !played(m)).length }; }
+function relayApply(ev, d){ const p = relayPlan(ev, d); if (!p) return null;
+  S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
+  if (p.pools){ d.pools = p.pools; if (p.plan) d.plan = p.plan; } ev.schedStale = false; ev.poStale = false; return p; }
+const relayCard = (ev, d) => !S.matches.some(m => m.ev === ev.id && m.div === d.id) || ev.finished ? '' : `<section class="card stack"><h2>${T('Redo the schedule of this category only')}</h2><span class="hint">${T('After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.')}</span><button class="btn" style="align-self:flex-start" data-act="relaySee" data-d="${d.id}">${T('See the new schedule of {0}', esc(d.name))}</button></section>`;
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
   const pool = div.pools.find(p => p.teams.includes(X)), mates = pool ? pool.teams.filter(t => t !== X) : [];
@@ -5373,6 +5454,10 @@ function breakTeams(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a]
 function buildEvent(ev, seedNum, pick){
   syncDays(ev); const DBG = window.SCHED_DEBUG ? (window.SCHED_DEBUG = { full: [] }) : null;   /* test harness only */
   TE_MEMO = new Map(); try { buildEvent0(ev, seedNum, DBG, pick); } finally { TE_MEMO = null; }
+  /* 18.39: a category that has pools with longer matches is then placed again on its own, the others frozen, and kept when it ends
+     sooner (on Chris's tournament, a pool at 60 min among pools at 45: pools end at 16:45 instead of 17:30) */
+  { const slot = ev.slot || 30; ev.divs.forEach(d => { if (!S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage === 'pool' && (m.dur || slot) > slot)) return;
+      const p = relayPlan(ev, d); if (p && !p.anyPlayed && p.end < p.endWas - MIN && p.poolEnd <= p.poolEndWas) relayApply(ev, d); }); }
   if (ev.report){ ev.report.delays = null; ev.report.delayState = null; }
 }
 const strSeed = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h % 100000; };
@@ -6915,7 +7000,7 @@ function catSched(ev, d0){ const nC = evCourts(ev), clash = prefClash(ev).filter
 function pCat(ev){
   const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pDivs(ev);
   ui.odiv = d.id;
-  return pageHead(esc(d.name), T('Everything about this category is on this page: registration, pools, playoffs and its place in the schedule.')) + pDivs(ev, d.id) + pPools(ev, d.id) + pPlayoffs(ev, d.id) + catSched(ev, d);
+  return pageHead(esc(d.name), T('Everything about this category is on this page: registration, pools, playoffs and its place in the schedule.')) + pDivs(ev, d.id) + pPools(ev, d.id) + pPlayoffs(ev, d.id) + catSched(ev, d) + relayCard(ev, d);
 }
 /* 18.31: step 2 of a new tournament. Simulated as an organizer: after naming the event, the next question is "which categories, and
    how many teams can I take?". Both are answered on one page: the list on the left, what fits in the day on the right. */
@@ -8073,6 +8158,17 @@ function onClick(e){
     case 'prefTog': { const ev = OEV(), d = ODIV(); if (!d || ev.started) break; const c = +a.dataset.c, l = new Set(d.prefCourts || []); if (l.has(c)) l.delete(c); else l.add(c);
       d.prefCourts = [...l].sort((x, y) => x - y); delete d.prefTxt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'etMine': { const ev = OEV(), em = (me() || {}).email; if (em){ ev.etTo = em; ev.etBad = false; render(); toast(T('Saved.')); } break; }
+    case 'relaySee': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayPlan(ev, d); if (!p){ toast(T('Nothing to place again in this category.')); break; }
+      const late = p.end > p.closeT, worse = p.end > p.endWas, hm = fTime;
+      modal(`${head(T('New schedule of {0}', esc(d.name)))}
+        <p style="margin:0">${p.anyPlayed ? T('The {0} matches to come are placed again from now on. Played matches stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)} ${T('The {0} other matches of the tournament do not move.', p.frozen)}</p>
+        <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${p.poolEnd ? T('Pools end at {0} (now: {1}).', hm(p.poolEnd), p.poolEndWas ? hm(p.poolEndWas) : '–') + ' ' : ''}${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
+        <p class="muted small" style="margin:0">${T('{0} matches change time or court.', p.moved)}</p>
+        <div class="olist">${p.placed.slice().sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true })).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span><span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs))} – ${esc(tName(q.away) || slotLabel(q.as))}</b><span class="tm2">${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
+        <div class="row"><button class="btn primary" data-act="relayGo" data-d="${d.id}">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`); break; }
+    case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; }
+      if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
+      toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
     case 'capFix': { close(); ui.op = 'cats'; render(); window.scrollTo(0, 0); break; }
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
