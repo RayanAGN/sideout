@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.32">
+<meta name="sideout-version" content="18.33">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2259,6 +2259,9 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.": "Recommandé : 1 heure. Une ronde jouée en un seul set garde sa propre durée; chaque catégorie peut encore fixer une durée par ronde dans ses réglages d’éliminatoires.",
+  "Length of a best-of-3 playoff match": "Durée d’un match 2 de 3 en éliminatoires",
+  "Length of a pool match": "Durée d’un match de poule",
   "Next: how many teams fit in the day, per category.": "Ensuite : combien d’équipes tiennent dans la journée, par catégorie.",
   "Pick one or more. Levels and team counts come at the next step.": "Choisissez-en une ou plusieurs. Les niveaux et le nombre d’équipes viennent à l’étape suivante.",
   "Next: your categories, and how many teams fit in the day.": "Ensuite : vos catégories, et combien d’équipes tiennent dans la journée.",
@@ -2503,7 +2506,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.32', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.33', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -3761,6 +3764,9 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.": "Recomendado: 1 hora. Una ronda de un solo set conserva su propia duración; cada categoría aún puede fijar una duración por ronda en sus ajustes de eliminatorias.",
+  "Length of a best-of-3 playoff match": "Duración de un partido al mejor de 3 en eliminatorias",
+  "Length of a pool match": "Duración de un partido de grupo",
   "Next: how many teams fit in the day, per category.": "Después: cuántos equipos caben en el día, por categoría.",
   "Pick one or more. Levels and team counts come at the next step.": "Elige una o varias. Los niveles y el número de equipos vienen en el siguiente paso.",
   "Next: your categories, and how many teams fit in the day.": "Después: tus categorías y cuántos equipos caben en el día.",
@@ -5359,7 +5365,15 @@ const overlap = (a, b) => a.start < mEnd(b) && b.start < mEnd(a);
 function fmtMinutes(fk){ const f = F(fk); if (f.fixed) return Math.max(10, Math.round(f.to.reduce((a, x) => a + x, 0) / 5) * 5);
   if (f.bestOf === 1) return Math.max(10, Math.round(f.to[0] / 5) * 5); return Math.max(20, Math.round(f.to[0] * (f.bestOf === 3 ? 2.4 : 4) / 5) * 5); }
 const rKey = (stage, label) => { if (stage === 'cons') return 'cons'; if (label === 'B') return 'f'; const l = leftOf(label); return l === 2 ? 'f' : l === 4 ? 'sf' : l === 8 ? 'qf' : 'early'; };
-const roundMin = (d, k) => clamp(+((d.rdur || {})[k]) || fmtMinutes((d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt), 5, 240);
+/* 18.33: a playoff round lasts, in this order: the length typed for that round of that category; the tournament's length for a
+   best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format. */
+const DIV_EV = new WeakMap();
+const evOfDiv = d => { let e = DIV_EV.get(d); if (!e || e.divs.indexOf(d) < 0 || S.events.indexOf(e) < 0){ e = S.events.find(x => x.divs.indexOf(d) >= 0); if (e) DIV_EV.set(d, e); } return e; };
+const isB3 = fk => { const f = F(fk); return !!f && !f.fixed && f.bestOf === 3; };
+const b3Of = ev => +(ev && ev.b3Min) || 0;
+const roundMin = (d, k) => { const fk = (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt; return clamp(+((d.rdur || {})[k]) || (isB3(fk) && b3Of(evOfDiv(d))) || fmtMinutes(fk), 5, 240); };
+/* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
+const b3Shown = ev => b3Of(ev) || (() => { const l = []; ev.divs.forEach(d => ['early','qf','sf','f'].forEach(k => { const fk = (d.rfmt || {})[k]; if (fk && isB3(fk)) l.push(fmtMinutes(fk)); })); return l.length ? Math.max(...l) : 60; })();
 /* Playoffs are placed after each division's last pool match, on the division's courts first (same net height next),
    one after the other in real time with the length of each round. They can be rebuilt alone: the pool matches never move. */
 function placePlayoffs(ev, divs, slots, occ, poolMs, base){
@@ -5566,10 +5580,10 @@ function sweepInvites(){
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
 function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.perRound = true; d.rfmtAuto = true; }
 const DIV_KEYS = ['poV2','prefCourts','minGames','minMode','third','rfmtAuto','perRound','name','level','gender','type','fmt','rfmt','max','price','min', 'minReq','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
-function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
+function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, b3Min: ev.b3Min || 0, online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
-  const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:true, autoListed:true, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
+  const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:true, autoListed:true, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, b3Min:60, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
   ev.date = day; ev.regEnd = day - 3 * DAY; ev.dayCfg = ev.dayCfg || [{ start:'09:00', end:'18:00', courts:4 }];
   ev.divs = (st.divs || []).map(dv => normDiv(Object.assign({ id: eid + 'd' + uid(), teams:[], wait:[], invites:[], pools:[] }, JSON.parse(JSON.stringify(dv)), { poV2: true })));   /* 18.4 (Muse): without it, the next load turned the playoff sizes of a copy into 16/16 */
   syncDays(ev); return ev; }
@@ -6699,7 +6713,8 @@ function pPools(ev, only){
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
 function schedSettings(ev){ const R = ev.rules;
   return `<section class="card stack"><span class="sh">${T('Days, courts and times')}</span>
-    ${stp('ev:slot', ev.slot, T('Time per match'), '', 'min')}
+    ${stp('ev:slot', ev.slot, T('Length of a pool match'), '', 'min')}
+    ${stp('ev:b3Min', b3Shown(ev), T('Length of a best-of-3 playoff match'), T('Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.'), 'min')}
     ${ev.dayCfg.map((c, i) => `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">${fDate(dayTs(ev, i))}</div></div>
       ${c.byCourt ? `<div class="field cwsum"><label>${T('Hours')}</label><span class="num">${fTime(at(dayTs(ev, i), c.start))} – ${fTime(at(dayTs(ev, i), c.end))}</span></div>` : `<div class="field"><label for="dc-s-${i}">${T('Start')}</label><input type="time" id="dc-s-${i}" data-dayf="${i}:start" value="${c.start}"></div>
       <div class="field"><label for="dc-e-${i}">${T('End')}</label><input type="time" id="dc-e-${i}" data-dayf="${i}:end" value="${c.end}"></div>`}
@@ -8111,7 +8126,7 @@ function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rf
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
-  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); structural(); return; }
+  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); } structural(); return; }
   if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
   if (p[0] === 'rules'){ const f = p[1]; if (f === 'refCourts') ev.rules.refSet = true; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
