@@ -14,7 +14,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.33">
+<meta name="sideout-version" content="18.34">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -2506,7 +2506,7 @@ const FR = {
 };
 
 /* App version shown in the profile. Bump on every published change. */
-const APP_VERSION = '18.33', APP_DATE = '2026-12-08';
+const APP_VERSION = '18.34', APP_DATE = '2026-12-08';
 /* ============ Utilities ============ */
 const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
 const $ = s => document.querySelector(s);
@@ -6244,12 +6244,21 @@ function render(){
   if (isGuest()) $('#avatar').innerHTML = ic('player', 20); else $('#avatar').innerHTML = avatarHtml(me()); $('#avatar').setAttribute('aria-label', T('My profile'));
   $('#subhead').innerHTML = '';
   const v = { home: vHome, organize: vOrganize, me: vMe, ev: vEvent }[ui.route] || vHome;
-  const fid = document.activeElement?.id;
-  $('#app').innerHTML = v(); setTimeout(pwResetGuard, 0);
+  /* 18.34 (Chris: "the cursor keeps going back to the start: you type Ceg, then ep, and you get epCeg"). The page is redrawn from the
+     saved data and the focus was given back without the cursor. Keep the field's text and cursor exactly as they were. */
+  const ae = document.activeElement, fid = ae?.id; let fk = null;
+  if (ae && ae.closest && ae.closest('#app') && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== 'checkbox' && ae.type !== 'radio'){
+    const dk = ['stpk','evf','divf','dayf','pzf','rulef','cwf','catf'].find(k => ae.dataset[k]);
+    fk = { type: ae.type, val: ae.value, sel: null, q: fid ? null : dk ? `[data-${dk}="${CSS.escape(ae.dataset[dk])}"]` : null };
+    try { if (ae.selectionStart != null) fk.sel = [ae.selectionStart, ae.selectionEnd, ae.selectionDirection || 'none']; } catch (e) {} }
+  render.busy = true; try { $('#app').innerHTML = v(); } finally { render.busy = false; } setTimeout(pwResetGuard, 0);
   const app = $('#app'), an = ui.anim; ui.anim = null;
   if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches){ app.classList.remove('page-in', 'tab-in'); void app.offsetWidth; app.classList.add(an === 'tab' ? 'tab-in' : 'page-in'); clearTimeout(render.at); render.at = setTimeout(() => app.classList.remove('page-in', 'tab-in'), 700); }
   render.ready = true;
-  if (fid && !$('#modal').innerHTML){ const el = document.getElementById(fid); if (el && el !== document.activeElement) el.focus({ preventScroll:true }); }
+  if ((fid || (fk && fk.q)) && !$('#modal').innerHTML){ const el = fid ? document.getElementById(fid) : document.querySelector(fk.q);
+    if (el){ render.refocus = true; try { if (el !== document.activeElement) el.focus({ preventScroll:true });
+        if (fk && el.type === fk.type){ if (fk.type !== 'time' && fk.type !== 'date' && el.value !== fk.val) el.value = fk.val; if (fk.sel) try { el.setSelectionRange(fk.sel[0], fk.sel[1], fk.sel[2]); } catch (e) {} } }
+      finally { render.refocus = false; } } }
   save();
 }
 function fromHash(){ const h = location.hash.slice(1);
@@ -6978,9 +6987,10 @@ function capDraw(){ const box = $('#capBox'), c = ui.cap; if (!box || !c) return
 
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
-function refMissing(ev, cap){
+function refMissing(ev, cap, known){
   const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
   if (key in simCache) return simCache[key];
+  if (known !== undefined){ if (known === true) return null; return (simCache[key] = known); }   /* true: only what is known; a number: what the real schedule just gave */
   /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */
   const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev); simRunning = true;
   try { ev.rules.refCourts = cap; buildEvent(ev, 3); return (simCache[key] = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); }
@@ -6988,9 +6998,9 @@ function refMissing(ev, cap){
 }
 function refAdvice(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
-  const m1 = refMissing(ev, 1), rec = m1 === 0 ? 1 : 2;
+  const m1 = refMissing(ev, 1, true); if (m1 === null) return ''; const rec = m1 === 0 ? 1 : 2;
   if (!ev.rules.refSet && !S.matches.some(m => m.ev === ev.id) && ev.rules.refCourts !== rec) ev.rules.refCourts = rec;   // start from the recommendation
-  const m2 = m1 ? refMissing(ev, 2) : 0;
+  let m2 = m1 ? refMissing(ev, 2, true) : 0; if (m2 === null) m2 = 0;
   const cur = refCap(ev), txt = m1 === 0 ? T('Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.') : m2 ? T('Not enough free teams: even when a team referees 2 courts at once, {0} matches have no referee. Use fewer courts at the same time or assign them by hand.', m2) : T('Recommended: a referee team may cover 2 courts at once. With 1 court each, {0} matches would have no referee.', m1);
   const more = cur > rec ? ' ' + T('Are you sure? With {0} courts, one team referees several matches at once while other teams sit free.', cur) : '';
   return `<div class="banner ${m2 ? 'bad' : (m1 && cur === 1) || cur > rec ? 'warn' : 'good'}">${txt}${more}</div>`;
@@ -7439,7 +7449,14 @@ async function cloudStart(){
   document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudPull().then(applyRemote); });
   setInterval(() => { if (!document.hidden) cloudPull().then(applyRemote); }, 60000);
 }
-function applyRemote(){ applyingRemote = true; try { save0(); if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML, keep = modalFields(); render(); $('#modal').innerHTML = m; keep(); } } finally { applyingRemote = false; } }
+document.addEventListener('change', e => { if (render.busy) e.stopImmediatePropagation(); }, true);
+const inField = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select') && a.closest('#app')); };
+let ptrHeld = false; document.addEventListener('pointerdown', () => { ptrHeld = true; }, true); ['pointerup','pointercancel'].forEach(k => document.addEventListener(k, () => { ptrHeld = false; }, true));
+document.addEventListener('focusout', () => { if (!applyRemote.pending) return; const go = () => { if (!applyRemote.pending) return; if (ptrHeld){ setTimeout(go, 200); return; } if (inField()) return; applyRemote.pending = false; applyRemote(); }; setTimeout(go, 300); });
+function applyRemote(){ applyingRemote = true; try { save0();
+    /* 18.34: every save comes back from the server a moment later; redrawing then, in the middle of a word or of a time, is what moved the cursor (never seen in demo mode, which has no server) */
+    if (!$('#modal').innerHTML && inField()){ applyRemote.pending = true; return; }
+    if (!$('#modal').innerHTML) render(); else { const m = $('#modal').innerHTML, keep = modalFields(); render(); $('#modal').innerHTML = m; keep(); } } finally { applyingRemote = false; } }
 /* 18.4 (Muse: "25-12" saved as "25-1"): an update from the server while a sheet is open redraws it from its HTML, which holds the values
    it was opened with, not what is being typed. Keep what was typed, and the cursor, in every field. */
 function modalFields(){ const vals = [...document.querySelectorAll('#modal input[id], #modal textarea[id], #modal select[id]')].map(el => [el.id, el.value, el.checked]), a = document.activeElement, fid = a && a.closest && a.closest('#modal') ? a.id : null;
@@ -8043,7 +8060,7 @@ function onClick(e){
     case 'build': { const ev = OEV(), scored = S.matches.some(x => x.ev === ev.id && played(x));
       if (poOnly(ev)){ doBuildPo(ev); break; }
       const run = () => { toast(T('Building the schedule…')); setTimeout(run0, 40); };   /* let the message show before the work (a few seconds for a big tournament) */
-      const run0 = () => { buildEvent(ev); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
+      const run0 = () => { buildEvent(ev); refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
         if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id);
         toast(miss ? T('Schedule built · {0} matches need a referee', miss) : T('Schedule built · every match has a referee')); render(); };
@@ -8270,9 +8287,10 @@ function doForfeit(mm, lose){ const f = F(mm.fmt), winSide = lose === mm.home ? 
 /* ============ Address suggestions (OpenStreetMap / Photon, free, no key) ============ */
 const addr = { t:null, q:'', items:[] };
 /* Tapping a number selects it, so what you type replaces it (also on phones, where the tap can undo a select made on focus). */
-const selNum = e => { const t = e.target; if (t.classList?.contains('stpin')){ t.select(); setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); } };
+const selNum = e => { if (render.refocus) return; const t = e.target; if (t.classList?.contains('stpin')){ t.select(); setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); } };
 /* 18.28 (Rayan): a click anywhere on a time or date field opens its picker, like its small icon does (typing the digits still works) */
-document.addEventListener('click', e => { const i = e.target; if (!i || i.tagName !== 'INPUT' || (i.type !== 'time' && i.type !== 'date') || i.disabled || i.readOnly || !i.showPicker) return; try { i.showPicker(); } catch (err) {} });
+let pickArm = null; document.addEventListener('pointerdown', e => { const i = e.target; pickArm = i && i.tagName === 'INPUT' && (i.type === 'time' || i.type === 'date') && document.activeElement === i ? i : null; }, true);
+document.addEventListener('click', e => { const i = e.target; if (!i || i !== pickArm || i.disabled || i.readOnly || !i.showPicker) return; try { i.showPicker(); } catch (err) {} });
 document.addEventListener('focusin', selNum); document.addEventListener('pointerup', e => { if (e.target.classList?.contains('stpin') && !e.target.dataset.sel){ e.target.dataset.sel = 1; selNum(e); } });
 document.addEventListener('focusout', e => { if (e.target.dataset?.sel) delete e.target.dataset.sel; });
 document.addEventListener('input', e => {
