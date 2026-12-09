@@ -85,9 +85,16 @@ function onClick(e){
     case 'match': matchModal(id); break;
     case 'score': if (!canScore(m)){ toast(T('Only the two teams, the referee team or the organizer can enter this score.')); break; } scoreModal(id); break;
     case 'quick': { const i = +a.dataset.i, sd = +a.dataset.side, f = F(S.matches.find(x => x.id === ui.draft.id).fmt), to = f.to[Math.min(i, f.to.length - 1)];
-      readDraft(); const s = ui.draft.sets[i]; s[sd] = to; const o = Number(s[1 - sd]); if (s[1 - sd] === '' || o > to - 2) s[1 - sd] = to - 2 - (o > to - 2 || s[1 - sd] === '' ? 5 : 0); drawScore(); if (finePointer()){ $('#s' + i + (1 - sd))?.focus(); $('#s' + i + (1 - sd))?.select(); } break; }
+      /* 18.48 (Muse, audit 18.47, critical: "the 25 button fills the opponent's score with a stale 18"). The button used to write a
+         made-up losing score (target − 7), so a score entered in the natural order, winner first, could be saved as 25–18 whatever
+         the real one was. It now writes the winner's points only: the target, or 2 more than the other team once the set went past
+         it (24 gives 26). The other team's points are typed, and a set with one side empty is refused. */
+      readDraft(); const s = ui.draft.sets[i], o = s[1 - sd] === '' ? null : Number(s[1 - sd]), r = divOf(S.matches.find(x => x.id === ui.draft.id))?.srules || {};
+      let w = o !== null && r.by2 !== false && o > to - 2 ? o + 2 : to; if (r.cap && w > r.cap) w = r.cap; s[sd] = w;
+      drawScore(); if (o === null && finePointer()) $('#s' + i + (1 - sd))?.focus(); break; }
     case 'step': { readDraft(); const s = ui.draft.sets[+a.dataset.i], k = +a.dataset.k; s[k] = Math.max(0, (Number(s[k]) || 0) + Number(a.dataset.v)); drawScore(); pushLive(); break; }
     case 'submitScore': { readDraft(); const d = ui.draft, mm = S.matches.find(x => x.id === d.id);
+      const half = d.sets.findIndex(s => (s[0] === '') !== (s[1] === '')); if (half >= 0){ const el = $('#scoreErr'); el.textContent = T('Set {0}: enter the points of both teams.', half + 1); el.hidden = false; $('#s' + half + (d.sets[half][0] === '' ? 0 : 1))?.focus(); break; }
       const sets = d.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]), Number(s[1])]);
       if (!canScore(mm)){ close(); toast(T('Only the two teams, the referee team or the organizer can enter this score.')); break; }
       const err = validate(mm.fmt, sets, mm.stage !== 'pool', divOf(mm)?.srules); if (err){ const el = $('#scoreErr'); el.textContent = err; el.hidden = false; break; }
@@ -592,12 +599,17 @@ document.addEventListener('click', e => { const i = e.target; if (!i || i !== pi
    picker (no key pressed) still counts at once. No delayed redraw runs while such a field has the focus (see renderSoon). */
 const isPick = t => !!t && t.tagName === 'INPUT' && (t.type === 'time' || t.type === 'date');
 const pk = { el: null, base: '', typed: false, done: false };
-function pickCommit(){ const t = pk.el; if (!t || !pk.typed) return; pk.typed = false; if (t.value === pk.base) return;
+function pickCommit(){ const t = pk.el; clearTimeout(pk.idle); if (!t || !pk.typed || !t.value) return; pk.typed = false; if (t.value === pk.base) return;
   pk.base = t.value; pk.done = true; try { t.dispatchEvent(new Event('change', { bubbles: true })); } finally { pk.done = false; } }
 document.addEventListener('focusin', e => { const t = e.target; if (!isPick(t)) return;
   if (pk.el && pk.el !== t && !pk.el.isConnected && t.id && pk.el.id === t.id){ pk.el = t; return; }   /* the same field after a redraw: what was typed is still to be saved */
   pk.el = t; pk.base = t.value; pk.typed = false; }, true);
-document.addEventListener('keydown', e => { if (e.target !== pk.el) return; if (e.key === 'Enter') pickCommit(); else if (!['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) pk.typed = true; }, true);
+/* 18.48 (Muse, audit 18.47: "a date typed then Tab is lost in silence"). Tab only moves to the field's own calendar button, so
+   the field was never "left" and a reload lost the value. What was typed now also counts on Tab, 2 seconds after the last key,
+   and when the page is closed or reloaded. The page is still not redrawn while the field has the focus. */
+document.addEventListener('keydown', e => { if (e.target !== pk.el) return; if (e.key === 'Enter' || e.key === 'Tab') pickCommit();
+  else if (!['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)){ pk.typed = true; clearTimeout(pk.idle); pk.idle = setTimeout(pickCommit, 2000); } }, true);
+window.addEventListener('pagehide', () => pickCommit());
 ['input', 'change'].forEach(k => document.addEventListener(k, e => { const t = e.target; if (!isPick(t) || pk.done) return; if (t === pk.el && pk.typed){ e.stopImmediatePropagation(); return; } if (t === pk.el) pk.base = t.value; pk.pickAt = Date.now(); }, true));
 document.addEventListener('focusout', e => { if (e.target !== pk.el || render.busy || !pk.el.isConnected) return; pickCommit(); pk.el = null; }, true);
 /* 18.47 (Muse, audit 18.42: "the clock picker closes and the field keeps the old time"): a value chosen in the picker comes in

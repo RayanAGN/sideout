@@ -109,6 +109,12 @@ async def run(ui):
           ev.divs.forEach((d, i) => { for (let k = 0; k < d.max; k++){ const id = 'gm' + i + '_' + k; S.teams[id] = { id, name: 'G' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } });
           buildEvent(ev); const ms = S.matches.filter(m => m.ev === ev.id);
           return Object.assign(r, { pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), realEnd: mins(Math.max(...ms.map(mEnd))), realSure: Math.min(...ev.divs.map(d => guarantee(d).low)), stats: RT.stats(ev) }); }""")
+        # 9. the score window (18.48): the quick button writes the winner's points only, and a set with one side empty is refused
+        out['scoreEntry'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv); ev.date = at(midnight(Date.now()), '00:00'); syncDays(ev); startEv(ev);
+          const m = S.matches.filter(x => x.ev === ev.id && x.home).sort((a, b) => a.start - b.start)[0]; scoreModal(m.id);
+          const q = (i, sd) => document.querySelector('[data-act="quick"][data-i="' + i + '"][data-side="' + sd + '"]').click(), v = () => [0, 1].map(i => [document.querySelector('#s' + i + '0').value, document.querySelector('#s' + i + '1').value].join('-')).join(' ');
+          const r = {}; q(0, 0); r.quickOnEmpty = v(); document.querySelector('[data-act="submitScore"]').click(); r.halfSetRefused = !played(m) && document.querySelector('#scoreErr').hidden === false;
+          document.querySelector('#s01').value = '20'; document.querySelector('#s11').value = '24'; q(1, 0); r.pastTheTarget = v(); document.querySelector('[data-act="submitScore"]').click(); r.saved = setsText(m.sets); return r; }""")
         out['guaranteedErrors'] = errs[:]; await b.close()
     return out
 
@@ -124,7 +130,7 @@ def main():
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0

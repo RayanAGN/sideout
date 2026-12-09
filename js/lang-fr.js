@@ -1267,6 +1267,8 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Ready": "Prêt",
+  "Set {0}: enter the points of both teams.": "Manche {0} : entrez les points des deux équipes.",
   "How they are guaranteed": "Comment les garantir",
   "Whichever ends first": "Ce qui finit le plus tôt",
   "{0} in pools + 1 playoff match": "{0} en poule + 1 d’éliminatoires",

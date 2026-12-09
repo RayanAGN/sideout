@@ -1,5 +1,5 @@
 {
- "version": "18.47",
+ "version": "18.48",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -35,7 +35,7 @@
   }
  },
  "ui": {
-  "home": "da56aeecf502",
+  "home": "d8f878c492b0",
   "info": "3a278e4b0513",
   "cats": "aae353cbb0e5",
   "cat": "c12082ad5e8d",
@@ -164,6 +164,12 @@
    "poolNoRef": 0,
    "endMin": 480
   }
+ },
+ "scoreEntry": {
+  "quickOnEmpty": "25- -",
+  "halfSetRefused": true,
+  "pastTheTarget": "25-20 26-24",
+  "saved": "25–20, 26–24"
  },
  "guaranteedErrors": []
 }

@@ -42,7 +42,10 @@ function autoPlan(ev, d, n){ const M = minOf(ev, d); if (!M || d.poolCount > 0) 
   return null; }
 function makePools(div){
   const teams = div.teams.slice(), n = teams.length; if (n < 2){ div.pools = []; return; }
-  if (!div.plan || !div.plan.length || div.planAuto){ const ev = evOfDiv(div), au = ev ? autoPlan(ev, div, n) : null;
+  /* 18.48 (Muse, audit 18.47: "1 pool of 6, 4 matches" chosen, a 7th team added: pools of 3 and 4 with 2 matches, and "1 without a
+     pool" in red). Pools chosen for another number of teams cannot be kept; with a promise they are worked out again the way that
+     was chosen (the chip clicked set d.minMode), instead of falling back to the plain pools of 4. */
+  if (!div.plan || !div.plan.length || div.planAuto || (!planOk(div) && minOf(evOfDiv(div), div))){ const ev = evOfDiv(div), au = ev ? autoPlan(ev, div, n) : null;
     if (au){ div.plan = au.plan; div.planAuto = true; if (au.mode === 'po') coverAll(div);
       else if (div.advPut != null && div.advAll === div.advPut){ div.advAll = div.advWant; delete div.advPut; } }   /* the promise is kept in the pools: the main bracket goes back to the size wanted */
     else if (div.planAuto){ delete div.plan; delete div.planAuto; } }
