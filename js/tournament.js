@@ -21,11 +21,11 @@ function sweepInvites(){
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
 function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.perRound = true; d.rfmtAuto = true; }
-const DIV_KEYS = ['poV2','prefCourts','minGames','minMode','third','rfmtAuto','perRound','name','level','gender','type','fmt','rfmt','max','price','min', 'minReq','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll'];
-function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, b3Min: ev.b3Min || 0, online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
+const DIV_KEYS = ['poV2','prefCourts','minMode','planAuto','third','rfmtAuto','perRound','name','level','gender','type','fmt','rfmt','max','price','min', 'minReq','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll','advWant','advPut'];
+function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, b3Min: ev.b3Min || 0, minGames: ev.minGames || 0, online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
-  const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:true, autoListed:true, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, b3Min:60, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
+  const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:true, autoListed:true, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, b3Min:60, minGames:4, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
   ev.date = day; ev.regEnd = day - 3 * DAY; ev.dayCfg = ev.dayCfg || [{ start:'09:00', end:'18:00', courts:4 }];
   ev.divs = (st.divs || []).map(dv => normDiv(Object.assign({ id: eid + 'd' + uid(), teams:[], wait:[], invites:[], pools:[] }, JSON.parse(JSON.stringify(dv)), { poV2: true })));   /* 18.4 (Muse): without it, the next load turned the playoff sizes of a copy into 16/16 */
   syncDays(ev); return ev; }

@@ -76,6 +76,9 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | A team is absent | `absentTeam` (keep everyone's times), `absent3Plan` (3 sets), `relayPlan` (redo the category) |
 | Is a manual move allowed | `placeErrors(m, t, court)` |
 | How many teams fit in the day | `capProbe` (one trial), `capKick` (search, in the background), `capCheck` (before opening registration) |
+| Matches every team is sure to play | `ev.minGames` (the promise, 4 on a new tournament). `makePools` gives a category whose pools nobody chose the format that keeps it (`autoPlan`: `'pool'` = that many pool matches, `'po'` = one less and every team in a bracket, `coverAll`). The capacity card and the real schedule both go through it. `guarantee(d)` says what a category really gives |
+| Which day of the tournament a time belongs to | `schedDay(ev, t)` (a last day that runs past midnight is still that day) |
+| A typed time or date | Counts once, when the field is left or on Enter (`pickCommit`); no delayed redraw while such a field has the focus (`renderSoon`) |
 | Try something without leaving a trace | Build on a scratch copy, then restore `S.matches` (see `capProbe`, `relayPlan`) |
 
 ## Testing
@@ -90,7 +93,8 @@ for f in js/*.js; do node --check "$f"; done
 The check fixes the clock and the random numbers, loads two real tournament layouts from `tests/fixtures/`, builds
 their schedules and verifies: no court used twice at once, no team in two places, a referee on every pool match, the
 same schedule as the reference, one category redone without moving the others, an absent team, capacity, a last day that
-runs past midnight (every match is in the grid) and a time typed on the keyboard at human pace.
+runs past midnight (every match is in the grid), a time typed on the keyboard at human pace, and the guaranteed matches (the real
+schedule of the option the capacity card picked ends when announced and gives every team the promised matches).
 
 Not covered by any automatic check: the server, two people editing at once, a real phone keyboard, dragging a match
 with a mouse or a finger, installing on an iPhone, payments. Those need a person.

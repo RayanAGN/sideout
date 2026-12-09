@@ -207,7 +207,7 @@ function onClick(e){
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
-      else { const ev = evById(c.key); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
+      else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
@@ -291,7 +291,7 @@ function onClick(e){
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
     case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i;
-      if (act === 'planSet' && a.dataset.mode){ d.minMode = a.dataset.mode; d.minGames = 4; }
+      if (act === 'planSet' && a.dataset.mode) d.minMode = a.dataset.mode;
       if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => { const [sz, g] = x.split(':'); return { size: parseInt(sz, 10), cross: /x/.test(sz), games: +g || 0 }; });
       if (act === 'planSize') P[i].size = clamp((+P[i].size || 0) + Number(a.dataset.v), 2, 16);
       if (act === 'planType'){ P[i].cross = a.dataset.v === '1'; P[i].swiss = a.dataset.v === '2'; if (P[i].swiss && !P[i].rounds) P[i].rounds = 4; P[i].games = 0; P[i].seq = null; }
@@ -299,8 +299,6 @@ function onClick(e){
       if (act === 'planAdd') P.push({ size: Math.max(2, d.teams.length - P.reduce((x, y) => x + (+y.size || 0), 0)) || 4, cross: false, games: 0 });
       if (act !== 'planType') d.plan.forEach(x => x.seq = null);
       if (planOk(d)) makePools(d); if (d.minMode === 'po') coverAll(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
-    case 'minG': { const ev = OEV(), d = ODIV(); d.minGames = clamp((d.minGames || 4) + Number(a.dataset.v), 2, 10); render(); break; }
-    case 'minMode': { const ev = OEV(), d = ODIV(); d.minMode = a.dataset.v; if (d.minMode === 'po'){ coverAll(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; } render(); break; }
     case 'allPlayoffs': { const ev = OEV(), d = ODIV(), mx = Math.max(...d.pools.map(p => p.teams.length));
       void mx; coverAll(d);
       poChanged(ev); toast(T('Every team now goes to the playoffs (main bracket or consolation).')); render(); break; }
@@ -428,7 +426,9 @@ function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rf
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
-  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); } structural(); return; }
+  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); }
+    if (p[1] === 'minGames'){ ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6); ev.divs.forEach(d => { if (d.teams.length >= 2 && !d.manual && (d.planAuto || !d.plan || !d.plan.length)) makePools(d); }); }   /* the pools nobody chose follow the promise */
+    structural(); return; }
   if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
   if (p[0] === 'rules'){ const f = p[1]; if (f === 'refCourts') ev.rules.refSet = true; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
@@ -649,9 +649,9 @@ document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
   pdDrop(pdOver(e.clientX, e.clientY)); });
 document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
-function ensurePlan(d){ if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
+function ensurePlan(d){ delete d.planAuto;   /* asked for in order to change it: the pools are now the organizer's */
+  if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
-function coverAll(d){ const n = d.teams.length; if (!n) return; d.advAll = clamp(d.advAll || 8, 2, n); const rest = n - d.advAll; if (rest === 1) d.advAll = n; d.consAll = Math.max(0, n - d.advAll); }
 
 /* Remember which sequence lists are open, so editing never closes them. */
 document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);

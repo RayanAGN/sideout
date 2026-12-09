@@ -76,7 +76,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         out['capacity'] = await pg.evaluate("""() => { ui.nev = { name: 'cap', date: '2027-03-06', start: '09:00', end: '21:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: ['Coed', 'Men'],
             cats: ['Coed', 'Men'].map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
-          const r = {}; [9, 10, 11, 12].forEach(n => { const p = capProbe(() => neBuild(ui.nev), [n, n]); r[n] = p ? Math.round((p.end - p.closeT) / 60000) : null; }); return r; }""")
+          const r = {}; [9, 10, 11, 12].forEach(n => { r[n] = {}; ['po', 'pool'].forEach(mode => { const p = capProbe(() => neBuild(ui.nev), [n, n], false, mode); r[n][mode] = p ? [Math.round((p.end - p.closeT) / 60000), Math.min(...p.gu.map(g => g[0]))] : null; }); }); return r; }""")   # per way of keeping the promise: [minutes after closing, matches every team is sure to play]
         out['capacityErrors'] = errs[:]; await b.close()
         # 6. a last day that runs past midnight: every match is in the grid (18.41: the matches after midnight were left out)
         b, pg, errs = await page_for(pw)
@@ -95,6 +95,21 @@ async def run(ui):
         await pg.mouse.click(5, 300); await pg.wait_for_timeout(700)
         out['typedTime'] = await pg.evaluate("() => ({ typed: '10:30 AM', saved: evById(ui.orgEv).dayCfg[0].start, shown: (document.querySelector('#dc-s-0') || {}).value })")
         out['lateErrors'] = errs[:]; await b.close()
+        # 8. guaranteed matches (18.42): the capacity card only offers what gives every team 4 matches, and the real schedule of the
+        #    option it picked ends when the card said and keeps the promise
+        b, pg, errs = await page_for(pw)
+        await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men'];
+          ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
+          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")
+        for _ in range(120):
+            await pg.wait_for_timeout(250)
+            if await pg.evaluate("() => !!ui.cap && !ui.cap.run && !!ui.cap.opts.length"): break
+        out['guaranteed'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), c = ui.cap, day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start), mins = t => Math.round((t - day0) / 60000);
+          const r = { promise: ev.minGames, options: c.opts.map(o => [o.nPer, o.mode, mins(o.end), Math.min(...o.gu.map(g => g[0]))]), maximums: ev.divs.map(d => d.max) };
+          ev.divs.forEach((d, i) => { for (let k = 0; k < d.max; k++){ const id = 'gm' + i + '_' + k; S.teams[id] = { id, name: 'G' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } });
+          buildEvent(ev); const ms = S.matches.filter(m => m.ev === ev.id);
+          return Object.assign(r, { pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), realEnd: mins(Math.max(...ms.map(mEnd))), realSure: Math.min(...ev.divs.map(d => guarantee(d).low)), stats: RT.stats(ev) }); }""")
+        out['guaranteedErrors'] = errs[:]; await b.close()
     return out
 
 def main():
@@ -108,7 +123,8 @@ def main():
         if k == 'version' or (k == 'ui' and not ui): continue
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors') if out.get(k)] + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    g = out['guaranteed']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0

@@ -71,7 +71,7 @@ function normDiv(d){
   d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4'); d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0; d.poolSize = d.poolSize || 4; d.adv = d.adv ?? 2; d.cons = d.cons ?? true; d.consAdv = d.consAdv ?? 2;
   d.tb = d.tb || DEF_TB.slice(); d.split = d.split || 'points';
-  d.minGames = d.minGames || 4; d.minMode = d.minMode || 'pool';
+  d.minMode = d.minMode || 'pool';
   d.poMode = d.poMode || 'pool'; if (!d.poV2 && d.advAll === undefined){ d.advAll = 8; d.consAll = 0; d.poV2 = true; } d.advAll = d.advAll || 8; d.consAll = d.consAll > 1 ? d.consAll : 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
   d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);

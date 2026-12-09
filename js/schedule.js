@@ -12,8 +12,39 @@
    3. Playoffs: main + consolation brackets (byes when not a power of 2), placed slot by slot after pools;
       each bracket match gets a referee "seat" (an eliminated team or a team waiting for its next match). */
 function mkMatch(o){ return Object.assign({ id: 'm' + uid(), sets: [], status: 'scheduled', log: [], live: null, ref: null, refSpec: null }, o); }
+/* Pool combinations that add up to n teams, where every team plays exactly G pool games:
+   a pool of G+1 (everyone plays everyone), a cross pool of 2G (each half plays the other), or a bigger pool with G games. */
+function specFor(s, G){ if (s - 1 < G) return null; if (s - 1 === G || (s % 2 && G % 2 && s - 1 === G + 1)) return { size: s, cross: false, games: 0 }; if (s % 2 && G % 2) return null; /* odd pool × odd games: one team would play fewer */ if (s === 2 * G) return { size: s, cross: true, games: 0 }; return { size: s, cross: false, games: G }; }
+function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
+  /* 18.27 (Chris, 8 Dec.: "never propose 1 pool of 10, it is 2 pools of 5"): no pool larger than 9 */
+  for (let s = 4; s <= 9; s++) if (ok(s) && n % s === 0 && n / s <= 8) out.push([[n / s, s]]);
+  for (let s1 = 4; s1 <= 8; s1++) for (let s2 = s1 + 1; s2 <= Math.min(9, s1 + 2); s2++){ if (!ok(s1) || !ok(s2)) continue; for (let a = 1; a * s1 < n; a++){ const r = n - a * s1; if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8) out.push([[a, s1], [r / s2, s2]]); } }
+  const exact = s => specFor(s, G) && (specFor(s, G).games === 0) ? 0 : 1;
+  const score = c => c.length * 10 + c.reduce((x, [k, s]) => x + exact(s) * 3, 0) + Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
+  return out.sort((a, b) => score(a) - score(b)).slice(0, 6); }
+/* 18.42 (Rayan: "2 matches per team in a pool is not acceptable... for 4 teams: 3 pool matches + 1 playoff match; or 4 pool
+   matches"). A tournament promises a number of matches to every team (ev.minGames: 4 on a new tournament, absent on the older ones,
+   where nothing changes). A category whose pools nobody chose gets the pool format that keeps the promise, one of two ways
+   (d.minMode): 'pool' = that many pool matches; 'po' = one pool match less and every team in a bracket, main or consolation.
+   The capacity card and the real schedule both go through here, so what was announced is what gets played. */
+const minOf = ev => { const g = +(ev && ev.minGames) || 0; return g >= 3 ? g : 0; };
+/* Every team in a bracket: the main one keeps the size the organizer wants (8 unless changed by hand), the others go to the consolation;
+   a team that would be alone there joins the main bracket. Called again each time the number of teams changes, so the wish is kept
+   apart (advWant) from what was last written (advPut): 6 teams then 12 gives 8 + 4, not 6 + 6. */
+function coverAll(d){ const n = d.teams.length; if (!n) return;
+  if (d.advAll !== d.advPut) d.advWant = d.advAll || 8;
+  let A = clamp(d.advWant || 8, 2, n); if (n - A === 1) A = n;
+  d.advAll = d.advPut = A; d.consAll = n - A; }
+function autoPlan(ev, d, n){ const M = minOf(ev); if (!M || d.poolCount > 0) return null;
+  for (const mode of (d.minMode === 'po' ? ['po', 'pool'] : ['pool', 'po'])){ const G = mode === 'po' ? M - 1 : M, c = planIdeas(n, G)[0];
+    if (c) return { mode, plan: c.flatMap(([k, sz]) => Array.from({ length: k }, () => Object.assign({}, specFor(sz, G)))) }; }
+  return null; }
 function makePools(div){
   const teams = div.teams.slice(), n = teams.length; if (n < 2){ div.pools = []; return; }
+  if (!div.plan || !div.plan.length || div.planAuto){ const ev = evOfDiv(div), au = ev ? autoPlan(ev, div, n) : null;
+    if (au){ div.plan = au.plan; div.planAuto = true; if (au.mode === 'po') coverAll(div);
+      else if (div.advPut != null && div.advAll === div.advPut){ div.advAll = div.advWant; delete div.advPut; } }   /* the promise is kept in the pools: the main bracket goes back to the size wanted */
+    else if (div.planAuto){ delete div.plan; delete div.planAuto; } }
   const plan = planOk(div) ? div.plan : null;
   let P = plan ? plan.length : div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));   // pools come from the plan, else the pool size
   if (!plan) P = clamp(P, 1, Math.floor(n / 2));
@@ -679,11 +710,11 @@ function guarantee(d){
   let inBr;
   if (ov){ const m = Math.min(nT, d.advAll || 0), c = Math.min(Math.max(0, nT - m), d.consAll || 0); inBr = r => (r <= m && m >= 2) || (r > m && r <= m + c && c >= 2); }
   else { const { qm, qc } = poQuotas(d), mS = qm.reduce((a, x) => a + x, 0), cS = qc.reduce((a, x) => a + x, 0); inBr = (r, pi) => (r <= qm[pi] && mS >= 2) || (r > qm[pi] && r <= qm[pi] + qc[pi] && cS >= 2); }
-  let low = Infinity, short = 0, every = true;
+  let low = Infinity, every = true;
   d.pools.forEach(p => { const c = {}; if (isSwiss(d, p)){ const R = swissRounds(d, p); p.teams.forEach(t => c[t] = p.teams.length % 2 ? R - 1 : R); } else poolMatches(d, p).forEach(([a, b]) => { c[a] = (c[a] || 0) + 1; c[b] = (c[b] || 0) + 1; });
     const pi = d.pools.indexOf(p), all = ov ? Array.from({length: nT}, (_, i) => i + 1).every(r => inBr(r)) : Array.from({length: p.teams.length}, (_, i) => i + 1).every(r => inBr(r, pi)); if (!all) every = false;
-    p.teams.forEach(t => { const g = (c[t] || 0) + (all ? 1 : 0); if (g < low) low = g; if (g < (d.minGames || 4)) short++; }); });
-  return { low, short, everyoneInPlayoffs: every };
+    p.teams.forEach(t => { const g = (c[t] || 0) + (all ? 1 : 0); if (g < low) low = g; }); });
+  return { low, everyoneInPlayoffs: every };
 }
 function syncPlan(d){ if (!d.plan) return; d.plan.length = d.pools.length; d.pools.forEach((p, i) => { d.plan[i] = d.plan[i] || { size: 0, cross: false, games: 0 }; d.plan[i].size = p.teams.length; }); }
 /* 18.37 (Chris: "a pool of 5 and a team does not show up: you give 3 matches of 3 sets for the same play time... it suggests the

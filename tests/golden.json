@@ -1,5 +1,5 @@
 {
- "version": "18.41",
+ "version": "18.42",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -34,6 +34,15 @@
    "errors": []
   }
  },
+ "ui": {
+  "home": "da56aeecf502",
+  "info": "66b197c1f47d",
+  "cats": "85e815fc46c9",
+  "cat": "8540d4327d25",
+  "courts": "4727c54bcc31",
+  "teams": "db8cbaa1789f",
+  "schedule": "288b713cc293"
+ },
  "redoCategory": {
   "matches": 134,
   "courtClash": 0,
@@ -65,10 +74,46 @@
   "sig": "2d1fe49662d5"
  },
  "capacity": {
-  "9": 0,
-  "10": -120,
-  "11": 0,
-  "12": 120
+  "9": {
+   "po": [
+    25,
+    4
+   ],
+   "pool": [
+    60,
+    4
+   ]
+  },
+  "10": {
+   "po": [
+    180,
+    5
+   ],
+   "pool": [
+    120,
+    4
+   ]
+  },
+  "11": {
+   "po": [
+    180,
+    4
+   ],
+   "pool": [
+    180,
+    4
+   ]
+  },
+  "12": {
+   "po": [
+    180,
+    4
+   ],
+   "pool": [
+    240,
+    4
+   ]
+  }
  },
  "capacityErrors": [],
  "pastMidnight": {
@@ -82,13 +127,43 @@
   "shown": "10:30"
  },
  "lateErrors": [],
- "ui": {
-  "home": "da56aeecf502",
-  "info": "66b197c1f47d",
-  "cats": "f844d5979696",
-  "cat": "b61ddb902594",
-  "courts": "4727c54bcc31",
-  "teams": "db8cbaa1789f",
-  "schedule": "288b713cc293"
- }
+ "guaranteed": {
+  "promise": 4,
+  "options": [
+   [
+    6,
+    "po",
+    480,
+    4
+   ],
+   [
+    4,
+    "po",
+    540,
+    4
+   ]
+  ],
+  "maximums": [
+   6,
+   6
+  ],
+  "pools": [
+   [
+    6
+   ],
+   [
+    6
+   ]
+  ],
+  "realEnd": 480,
+  "realSure": 4,
+  "stats": {
+   "matches": 28,
+   "courtClash": 0,
+   "teamClash": 0,
+   "poolNoRef": 0,
+   "endMin": 480
+  }
+ },
+ "guaranteedErrors": []
 }
