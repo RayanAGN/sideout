@@ -1,0 +1,33 @@
+# Rayan (Dec 9): "a way for another AI, or something, to make sure everything is done right".
+# Every push to the test site (main) and every pull request runs the same check as CLAUDE.md rule 2. A red cross on the commit in
+# GitHub means the version broke a schedule, a page or a fixed bug: do not send it to Muse or to Chris.
+name: Regression check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Toronto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Every script parses
+        run: for f in js/*.js; do node --check "$f"; done
+      - name: Install the browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Same schedules and pages as the reference
+        run: python3 tests/regression.py --ui

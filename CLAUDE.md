@@ -20,6 +20,11 @@ configured the app runs in demo mode on local data.
    - A reorganization or a cleanup must give "all identical to the reference" with `--ui` as well.
    - A feature or a fix that changes behaviour on purpose: run with `--update` (add `--ui` when screens changed), commit
      `tests/golden.json` with the code, and say in the commit what changed and why.
+   - GitHub runs the same check on every push to `main` (`.github/workflows/regression.yml`). A red cross on the commit means
+     the version is broken: fix it before anyone tests it.
+   - Before pushing a change to behaviour, an independent reviewer reads the diff: a fresh agent that did not write the code,
+     on another model, told to find what is wrong, what breaks these rules and what is dead. Push only once each of its
+     findings is fixed or answered in the commit message.
 3. **One version per published change.** `python3 tools/set_version.py 18.41` (never edit the number by hand). Tell the
    owner which version is on the test site.
 4. **No dead code.** When something is replaced, its old actions, strings and styles leave in the same commit.
