@@ -16,7 +16,7 @@ const poolTint = (d, pid) => { const n = Math.max(1, d.pools.length), i = Math.m
 const cellTint = (d, m) => { const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length]; return `--pc:hsl(${h} ${s}% 45%);--pt:${m.stage === 'pool' ? poolTint(d, m.pool) : 54}%`; };
 const teamColor = t => { const T0 = team(t); if (!T0) return 'var(--muted)'; const d = evById(T0.ev)?.divs.find(x => x.id === T0.div); const i = d ? d.teams.concat(d.wait).indexOf(t) : 0; return TEAM_COL[Math.max(0, i) % TEAM_COL.length]; };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
-function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`; }
+function gTeam(m, k){ const t = m[k]; return t ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>` : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`; }
 /* legend: tap a team to see its matches (grid: highlighted; list: only its matches) */
 function hlTeamOf(ev, ro){ const mineT = ev.divs.flatMap(d => d.teams).find(onTeam); return ui.hlTeam === undefined || (ui.hlTeam && team(ui.hlTeam)?.ev !== ev.id) ? (ro ? mineT : null) : ui.hlTeam; }
 function teamLegend(ev, divId, hlT, list){
@@ -54,7 +54,7 @@ function gridHtml(ev, divId, ro){
           ${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
           <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
           <span class="gmeta">${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}</span>
-          <span class="gmeta">${ic('whistle', 12)} ${m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
+          <span class="gmeta">${ic('whistle', 12)} ${m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec, m)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`; } });
     h += g + `</div></div>`;
   }
   return h;
@@ -96,7 +96,7 @@ function placeErrors(m, t, court){
 /* Rule breaks (matches in a row, breaks in a row, referee load) that a move would ADD, checked before anything is saved. */
 function issueText(ev, x){ const R = ev.rules, m = x.m && S.matches.find(y => y.id === x.m), who = x.t ? tName(x.t) : '';
   if (x.kind === 'porun') return (m ? mTag(m) + ' · ' : '') + T('the winner plays {0} matches in a row (max {1})', x.n, R.maxPlay);
-  if (x.kind === 'refcoi') return (m ? mTag(m) + ' · ' : '') + T('{0} referees the match that decides its next opponent', who || slotLabel(m && m.refSpec));
+  if (x.kind === 'refcoi') return (m ? mTag(m) + ' · ' : '') + T('{0} referees the match that decides its next opponent', who || slotLabel(m && m.refSpec, m));
   return who + ' · ' + (x.kind === 'play' ? T('{0} matches in a row (max {1})', x.n, R.maxPlay) : x.kind === 'break' ? T('{0} breaks in a row (refereeing counts)', x.n) : x.kind === 'refplay' ? T('referees while playing at {0}', fTime(x.at)) : T('referees {0} courts at {1} (max {2})', x.n, fTime(x.at), refCap(ev))); }
 function newIssues(ev, moves){
   const key = x => x.t + '|' + x.kind + '|' + (x.at || ''), ok = x => x.kind !== 'refplay', before = new Set(fairness(ev).filter(ok).map(key));
@@ -112,8 +112,8 @@ function applyPlace(m, t, court, other){
   let reref = 0; [m, other].filter(Boolean).forEach(x => { if (x.ref && busyAt(x).has(x.ref) && !x.refSpec){ x.ref = null; reref++; } });
   if (reref) fillMissingRefs(ev);
   if (ev.started) [m, other].filter(Boolean).forEach(x => notifyTeams([x.home, x.away, x.ref], 'Schedule modified: {0} vs {1} moved from {2} to {3}.', [tName(x.home), tName(x.away), x === m ? from : `${fTime(was[1][1])}, ${cName(was[1][2])}`, `${fDay(x.start)} ${fTime(x.start)}, ${cName(x.court)}`], '#ev-' + ev.id));
-  const what = (m.home ? tName(m.home) : slotLabel(m.hs)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as));
-  ui.undo = { ev: ev.id, was, msg: (other ? T('Swapped: {0} ↔ {1}', what, (other.home ? tName(other.home) : slotLabel(other.hs)) + ' ' + T('vs') + ' ' + (other.away ? tName(other.away) : slotLabel(other.as))) : T('Moved: {0} → {1}', what, `${fTime(t)}, ${cName(court)}`)) + (reref ? ' · ' + T('referee reassigned') : '') };
+  const what = (m.home ? tName(m.home) : slotLabel(m.hs, m)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as, m));
+  ui.undo = { ev: ev.id, was, msg: (other ? T('Swapped: {0} ↔ {1}', what, (other.home ? tName(other.home) : slotLabel(other.hs, other)) + ' ' + T('vs') + ' ' + (other.away ? tName(other.away) : slotLabel(other.as, other))) : T('Moved: {0} → {1}', what, `${fTime(t)}, ${cName(court)}`)) + (reref ? ' · ' + T('referee reassigned') : '') };
 }
 
 /* ---------- Drag & drop (mouse and touch). A refused drop keeps the match in your hand. ---------- */
@@ -136,7 +136,7 @@ function dndEnd(){ cancelAnimationFrame(dnd.raf); dnd.ghost?.remove(); dnd.ghost
   document.body.classList.remove('dragging', 'holding'); $('#holdbar')?.remove(); document.querySelectorAll('.gc.lifted').forEach(x => x.classList.remove('lifted')); }
 function dndHold(msg){ dnd.held = true; cancelAnimationFrame(dnd.raf); document.body.classList.add('holding');
   let bar = $('#holdbar'); if (!bar){ bar = document.createElement('div'); bar.id = 'holdbar'; document.body.appendChild(bar); }
-  const m = dnd.m, what = (m.home ? tName(m.home) : slotLabel(m.hs)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as));
+  const m = dnd.m, what = (m.home ? tName(m.home) : slotLabel(m.hs, m)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as, m));
   bar.innerHTML = `${msg ? `<div class="hb-err">${esc(msg)}</div>` : ''}<div class="hb-row"><span class="grow"><b>${esc(what)}</b><br><span class="small">${T('Tap the cell where you want to put it.')}</span></span><button class="btn sm" data-act="dndCancel">${T('Cancel')}</button></div>`;
   if (dnd.ghost && matchMedia('(pointer: coarse)').matches) dnd.ghost.style.opacity = '.0'; }
 function dndDrop(cell){

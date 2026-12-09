@@ -369,9 +369,12 @@ function resolveSlot(ev, div, spec){
 }
 function lab(l){ if (l === 'B') return T('3rd place'); const m = /^(R\d+?|QF|SF|F)-?(\d*)$/.exec(l || ''); if (!m) return l || '';
   const base = m[1] === 'F' ? T('Final') : m[1] === 'SF' ? T('SF') : m[1] === 'QF' ? T('QF') : LANG !== 'en' && m[1] === 'R16' ? T('R16') : LANG !== 'en' && m[1] === 'R32' ? T('R32') : T('Round of {0}', m[1].slice(1)); return base + (m[2] ? ' ' + m[2] : ''); }
-function slotLabel(spec){ if (!spec) return T('TBD');
+/* 18.44 (Rayan: "the details of a match are strange"): with a single pool in the category, a seed is simply a rank of that pool
+   ("3rd of the pool"), not "best 3rd of the pools". m: the match the label is written for. */
+function slotLabel(spec, m){ if (!spec) return T('TBD');
   if (spec.startsWith('SW')) return T('Paired after round {0}', +spec.slice(2) - 1);
   if (spec[0] === '@'){ const mm = /^@([mc])(\d+)\.(\d+)$/.exec(spec) || []; const r = +mm[2], k = +mm[3];
+    const one = m && (divOf(m) || { pools: [] }).pools.length === 1; if (mm[1] === 'm' && one && k === 1) return T('{0} of the pool', ord(r));
     if (mm[1] === 'c') return r === 1 ? T('Consolation seed: {0} best team out of the main bracket', ord(k)) : T('Consolation seed: {0} best of tier {1} out of the main bracket', ord(k), r); return k === 1 ? T('Best {0} of the pools', ord(r)) : T('{0} best {1} of the pools', ord(k), ord(r)); }
   if (spec.startsWith('W:') || spec.startsWith('L:')){ const m = S.matches.find(x => x.id === spec.slice(2)); const l = (m?.stage === 'cons' ? T('Consolation') + ' ' : '') + lab(m?.label);
     return spec[0] === 'W' ? T('Winner {0}', l) : T('Loser {0}', l); }

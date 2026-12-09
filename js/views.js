@@ -52,9 +52,9 @@ function navAfterClose(){ setTimeout(navTrim, 0); }
 function go(route, id){ const before = NAV.before || navSnap(); NAV.before = null; ui.anim = 'page'; ui.route = route; ui.id = id || null; const h = route === 'ev' ? 'ev-' + id : route; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h); render(); window.scrollTo(0, 0); navStep(before); }
 /* Team names are links to the team's schedule everywhere. */
 const tl = (id, cls = '') => id && S.teams[id] ? `<span class="tl ${cls}" data-act="team" data-t="${id}">${tdot(id)}${esc(tName(id))}</span>` : `<span class="${cls}">${esc(tName(id))}</span>`;
-const side = (m, k, cls = '') => m[k] ? tl(m[k], cls) : `<span class="muted ${cls}">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
-const refHtml = m => m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? `<span class="muted">${T('TBD')} · ${esc(slotLabel(m.refSpec))}</span>` : `<span class="chip bad">${T('No referee')}</span>`;
-const refText = m => m.ref && !refBad(m) ? tName(m.ref) : m.refSpec && !m.ref ? T('TBD') + ' · ' + slotLabel(m.refSpec) : T('No referee');
+const side = (m, k, cls = '') => m[k] ? tl(m[k], cls) : `<span class="muted ${cls}">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`;
+const refHtml = m => m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? `<span class="muted">${T('TBD')} · ${esc(slotLabel(m.refSpec, m))}</span>` : `<span class="chip bad">${T('No referee')}</span>`;
+const refText = m => m.ref && !refBad(m) ? tName(m.ref) : m.refSpec && !m.ref ? T('TBD') + ' · ' + slotLabel(m.refSpec, m) : T('No referee');
 
 /* ---------- Home: my schedule ---------- */
 function confirmer(m){ if (m.status !== 'posted') return false; const by = m.postedTeam, other = by === m.home ? m.away : by === m.away ? m.home : null; return other ? onTeam(other) : false; }
@@ -112,7 +112,7 @@ const playsNow = m => new Set(S.matches.filter(x => x.ev === m.ev && x.id !== m.
 function refSelect(m){
   const d = divOf(m), busy = busyAt(m), auto = m.refSpec && !m.refManual;
   const opts = [`<option value="">${T('— No referee —')}</option>`];
-  if (m.refSpec) opts.push(`<option value="spec" ${auto ? 'selected' : ''}>${esc(slotLabel(m.refSpec))}${m.ref ? ' = ' + esc(tName(m.ref)) : ''} (${T('auto')})</option>`);
+  if (m.refSpec) opts.push(`<option value="spec" ${auto ? 'selected' : ''}>${esc(slotLabel(m.refSpec, m))}${m.ref ? ' = ' + esc(tName(m.ref)) : ''} (${T('auto')})</option>`);
   const maybe = maybeIn(m), sure = new Set([m.home, m.away].filter(Boolean)), now = playsNow(m);   /* plays this match, or another match at the same time */
   [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''} ${sure.has(t) || now.has(t) || maybe.has(t) ? 'disabled' : ''}>${esc(tName(t))}${sure.has(t) ? ' · ' + T('plays this match') : now.has(t) ? ' · ' + T('plays at this time') : maybe.has(t) ? ' · ' + T('may play this match') : busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
   return `<select data-ref="${m.id}" aria-label="${T('Referee')}" ${noRefM(m) ? 'style="border-color:var(--bad)"' : ''}>${opts.join('')}</select>`;
@@ -138,8 +138,8 @@ function teamStrip(t){
 /* One match of a team, seen from that team: the time first, then who and where, then how it went. */
 function myRow(m, t, next){
   const r = res(m), ref = m.ref === t && m.home !== t && m.away !== t, ok = m.home === t ? 'away' : 'home', done = played(m);
-  const nm = k => m[k] ? esc(tName(m[k])) : esc(slotLabel(m[k === 'home' ? 'hs' : 'as']));
-  const opp = m[ok] ? tdot(m[ok]) + esc(tName(m[ok])) : `<i>${esc(slotLabel(m[ok === 'home' ? 'hs' : 'as']))}</i>`;
+  const nm = k => m[k] ? esc(tName(m[k])) : esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m));
+  const opp = m[ok] ? tdot(m[ok]) + esc(tName(m[ok])) : `<i>${esc(slotLabel(m[ok === 'home' ? 'hs' : 'as'], m))}</i>`;
   const tag = done && !ref ? (r.winner === t ? ['won', T('Won')] : r.winner ? ['lost', T('Lost')] : ['', T('Tie')]) : m.live ? ['live', T('LIVE')] : next ? ['next', T('Next')] : ref ? ['', T('Ref')] : ['', ''];
   const sub = [esc(cName(m.court)), esc(mTag(m, false)), ref ? `${nm('home')} ${T('vs')} ${nm('away')}` : '', ref && m.stage !== 'pool' && !done ? T('Cannot referee? Your team finds its own replacement.') : '', done ? setsText(m.sets) : m.live ? setsText(m.live) : next ? until(m.start) : '', m.status === 'posted' ? T('To confirm') : ''].filter(Boolean).join(' · ');
   return `<button class="trw ${next ? 'next' : ''}" data-act="match" data-id="${m.id}"><span class="trw-t num">${fTime(m.start)}</span><span class="grow"><b>${ref ? T('Referee duty') : `<span class="vsw">${T('vs')}</span>` + opp}</b><span class="tm2">${sub}</span></span>${tag[1] ? `<span class="trw-r ${tag[0]}">${tag[1]}</span>` : ''}</button>`;
@@ -172,7 +172,7 @@ function bracketHtml(ev, div, stage){
 /* Live courts: scoreboard cards. Order on every card: court + status, phase · time, the two teams with set scores,
    referee, main action, then a footer with the next match and the last result (editable by the allowed people). */
 function lcTeam(m, k, sets, lead){ const t = m[k], idx = k === 'home' ? 0 : 1;
-  const name = t ? `${tdot(t)}<span class="lc-n tl" data-act="team" data-t="${t}">${esc(tName(t))}</span>` : `<i class="tdot" style="background:var(--line)"></i><span class="lc-n tbd">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</span>`;
+  const name = t ? `${tdot(t)}<span class="lc-n tl" data-act="team" data-t="${t}">${esc(tName(t))}</span>` : `<i class="tdot" style="background:var(--line)"></i><span class="lc-n tbd">${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`;
   return `<div class="lc-row ${lead === idx ? 'lead' : ''}">${name}<span class="lc-sets num">${(sets || []).map((st, si) => `<b class="${st[idx] > st[1 - idx] && si < sets.length - (m.live && !played(m) ? 1 : 0) ? 'won' : ''}">${st[idx]}</b>`).join('')}</span></div>`; }
 function liveHtml(ev){
   const now = Date.now(), today = midnight(now), ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
@@ -182,7 +182,7 @@ function liveHtml(ev){
   const mineOf = m => onTeam(m.home) || onTeam(m.away) || onTeam(m.ref);
   const myM = ms.filter(m => !played(m) && mineOf(m)).sort((x, y) => x.start - y.start)[0], myCourt = myM ? myM.court : null;
   let h = `<section class="lv"><div class="lv-h"><h2 class="sh">${T('All courts')}</h2><span class="small num"><b>${done}/${ms.length}</b> ${T('played')} · ${behind > 1 ? `<b class="badt">${T('{0} behind schedule', behind)}</b>` : lateN ? `<b class="badt">${lateN === 1 ? T('1 court running late') : T('{0} courts running late', lateN)}</b>` : T('on time')}</span></div>`;
-  const nm = (m, k) => m[k] ? `<span>${tdot(m[k])}<span>${esc(tName(m[k]))}</span></span>` : `<span><i class="tdot" style="background:var(--line)"></i><span><i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as']))}</i></span></span>`;
+  const nm = (m, k) => m[k] ? `<span>${tdot(m[k])}<span>${esc(tName(m[k]))}</span></span>` : `<span><i class="tdot" style="background:var(--line)"></i><span><i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</i></span></span>`;
   courts.forEach(c => { const cm = ms.filter(m => m.court === c).sort((x, y) => x.start - y.start), cur = cm.find(m => !played(m)), last = cm.filter(played).slice(-1)[0], shown = cur || last;
     const num = /^Court (\d+)$/.exec(c || ''), late = cur && !cur.live && cur.start <= now - 5 * MIN && cur.home && cur.away;
     let sc = '– –', st = ['', ''];
@@ -192,7 +192,7 @@ function liveHtml(ev){
     else if (last){ const r = res(last); sc = r.hw + '–' + r.aw; st = ['', T('Done')]; }
     const mine = c === myCourt, due = cur && canScore(cur), canEd = last && canScore(last) && canEditScore(last);
     const you = !mine ? '' : `<span class="lv-you"><span class="yours">${T('Your court')}</span>${myM === cur && cur.live && !onTeam(myM.ref) ? T('You are playing here now') : onTeam(myM.home) || onTeam(myM.away) ? T('You play next here · {0}', fTime(myM.start)) : T('You referee next here · {0}', fTime(myM.start))}</span>`;
-    const row = m => `<button class="lc-li ${m === cur ? 'cur' : ''} ${played(m) ? 'done' : ''}" data-act="match" data-id="${m.id}"><span class="num lc-t">${fTime(m.start)}</span><span class="lc-mt">${m.home ? tl(m.home) : `<i>${esc(slotLabel(m.hs))}</i>`} ${T('vs')} ${m.away ? tl(m.away) : `<i>${esc(slotLabel(m.as))}</i>`}</span><span class="num lc-s">${played(m) ? setsText(m.sets) : m === cur ? (m.live ? T('LIVE') : T('Now')) : ''}</span></button>`;
+    const row = m => `<button class="lc-li ${m === cur ? 'cur' : ''} ${played(m) ? 'done' : ''}" data-act="match" data-id="${m.id}"><span class="num lc-t">${fTime(m.start)}</span><span class="lc-mt">${m.home ? tl(m.home) : `<i>${esc(slotLabel(m.hs, m))}</i>`} ${T('vs')} ${m.away ? tl(m.away) : `<i>${esc(slotLabel(m.as, m))}</i>`}</span><span class="num lc-s">${played(m) ? setsText(m.sets) : m === cur ? (m.live ? T('LIVE') : T('Now')) : ''}</span></button>`;
     const act = due ? `<button class="btn ${cur.live ? 'primary' : 'lime'} lc-act" data-act="score" data-id="${cur.id}">${cur.live ? T('Keep score') : T('Enter score')}</button>` : canEd ? `<button class="btn lc-act" data-act="score" data-id="${last.id}">${T('Edit score')}</button>` : '';
     const open = ui.openCourt === c;
     h += `<details class="lvr ${mine ? 'mine' : ''} ${num ? '' : 'named'}" ${open ? 'open' : ''} data-court="${esc(c)}"><summary>${you}${num ? `<span class="lv-c num">${T('C{0}', num[1])}</span>` : ''}<span class="lv-tm">${num ? '' : `<span class="lv-cn">${esc(c)}</span>`}${shown ? nm(shown, 'home') + nm(shown, 'away') : `<span><span class="muted">${T('No more matches on this court today.')}</span></span>`}</span><span class="lv-sc"><b class="num">${sc}</b><span class="${st[0]}">${st[1]}</span></span></summary>
@@ -433,11 +433,11 @@ function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; ui.askS = S;
 
 function matchModal(id){
   syncBrackets(); const m = S.matches.find(x => x.id === id); if (!m) return; const ev = evById(m.ev), r = res(m);
-  const hn = m.home ? tName(m.home) : slotLabel(m.hs), an = m.away ? tName(m.away) : slotLabel(m.as);
+  const hn = m.home ? tName(m.home) : slotLabel(m.hs, m), an = m.away ? tName(m.away) : slotLabel(m.as, m);
   const roster = t => t ? team(t).players.map(pl).join('') : '';
   modal(`${head(side(m, 'home') + ' ' + T('vs') + ' ' + side(m, 'away'))}
    <span class="kind tourney">${esc(ev.name)} · ${esc(stageLabel(m))}</span>
-   ${tiles([[T('When'), fDay(m.start) + ' ' + fTime(m.start)], [T('Court'), esc(cName(m.court))], [T('Referee'), refHtml(m)], [T('Format'), shortFmt(m.fmt)]])}
+   ${tiles([[T('When'), fDay(m.start) + ' · ' + fTime(m.start) + ' – ' + fTime(mEnd(m)) + ' (' + T('{0} min', Math.round(mLen(m) / MIN)) + ')'], [T('Court'), esc(cName(m.court))], [T('Referee'), refHtml(m)], [T('Format'), shortFmt(m.fmt)]])}
    ${orgView(ev) ? `<div class="field"><label>${T('Referee team')}</label>${refSelect(m)}</div>` : ''}
    ${played(m) ? `<div class="card" style="background:var(--soft)"><div class="row between"><b>${side(m, 'home')}</b><b class="num" style="font-size:22px">${r.hw}</b></div><div class="row between"><b>${side(m, 'away')}</b><b class="num" style="font-size:22px">${r.aw}</b></div><div class="muted small num">${setsText(m.sets)} · ${m.status === 'confirmed' ? T('Confirmed') : T('Awaiting confirmation')}${r.winner && r.hw === r.aw ? ' · ' + T('{0} wins on points ({1}–{2})', esc(tName(r.winner)), r.hp, r.ap) : r.tie ? ' · ' + T('Tie') : ''}</div></div>` : ''}
    ${m.live && !played(m) ? `<div class="banner warn"><span class="live">${T('LIVE')}</span><span class="num"><b>${setsText(m.live)}</b></span></div>` : ''}
@@ -449,7 +449,7 @@ function matchModal(id){
     ${orgView(ev) ? `<button class="btn" data-act="move" data-id="${m.id}">${T('Move')}</button>` : ''}
    </div>
    ${m.home && m.away && m.start > Date.now() ? `<div class="stack" style="gap:6px"><span class="label">${T('Teams')}</span><div class="roster"><div class="rrow"><button class="rteam" data-act="team" data-t="${m.home}">${esc(hn)}</button><div class="rplayers">${roster(m.home)}</div></div><div class="rrow"><button class="rteam" data-act="team" data-t="${m.away}">${esc(an)}</button><div class="rplayers">${roster(m.away)}</div></div></div></div>` : ''}
-   ${m.log.length ? `<div class="stack" style="gap:4px"><span class="label">${T('Score log')}</span><div class="log">${m.log.map(l => `<span>${esc(logLine(l))}</span>`).join('')}</div></div>` : ''}`);
+   ${m.log.length ? `<div class="stack" style="gap:4px"><span class="label">${T('History')}</span><div class="log">${m.log.map(l => `<span>${esc(logLine(l))}</span>`).join('')}</div></div>` : ''}`);
 }
 /* Score entry starts from: an unsent draft for this match, else the score already entered, else the live score. */
 function scoreModal(id){ const m = S.matches.find(x => x.id === id), f = F(m.fmt), kept = (ui.drafts || {})[id], init = (kept || (m.sets.length ? m.sets : (m.live || []))).map(s => s.slice());
@@ -495,7 +495,7 @@ function moveModal(id){
 function moveIssues(m, t, c){ const ev = evById(m.ev), out = [];
   const clash = S.matches.find(x => x.id !== m.id && x.ev === m.ev && x.court === c && x.start < t + mLen(m) && t < mEnd(x));
   const busy = S.matches.find(x => x.id !== m.id && x.ev === m.ev && x.start === t && [x.home, x.away, x.ref].some(z => z && [m.home, m.away, m.ref].includes(z)));
-  if (clash) out.push(T('{0} already has {1} vs {2} at {3}.', esc(cName(c)), esc(clash.home ? tName(clash.home) : slotLabel(clash.hs)), esc(clash.away ? tName(clash.away) : slotLabel(clash.as)), fTime(clash.start)));
+  if (clash) out.push(T('{0} already has {1} vs {2} at {3}.', esc(cName(c)), esc(clash.home ? tName(clash.home) : slotLabel(clash.hs, clash)), esc(clash.away ? tName(clash.away) : slotLabel(clash.as, clash)), fTime(clash.start)));
   if (t && t !== m.start) out.push(...newIssues(ev, [[m, t, c]]).map(esc));
   [m.home, m.away].forEach(x => { if (x && t && tooEarly(x, t)) out.push(esc(T('{0} asked not to play before {1}.', tName(x), team(x).notBefore.replace(':', ' h ')))); });
   { const pz = t && pauseHit(ev, t, mLen(m)); if (pz) out.push(esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pz.s), fTime(pz.e)))); }

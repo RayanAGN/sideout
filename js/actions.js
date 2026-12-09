@@ -8,7 +8,7 @@ function ics(ms, name){
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sideout//Tournaments//' + LANG.toUpperCase(), 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + e(name)];
   ms.forEach(m => { const ev = evById(m.ev), reff = name && m.ref && (onTeam(m.ref) || ms.pov === m.ref);
     lines.push('BEGIN:VEVENT', 'UID:' + m.id + '@sideout', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(m.start), 'DTEND:' + z(mEnd(m)),
-      'SUMMARY:' + e((reff ? T('Ref') + ': ' : '') + (m.home ? tName(m.home) : slotLabel(m.hs)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as)) + ' · ' + cName(m.court)),
+      'SUMMARY:' + e((reff ? T('Ref') + ': ' : '') + (m.home ? tName(m.home) : slotLabel(m.hs, m)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as, m)) + ' · ' + cName(m.court)),
       'LOCATION:' + e(ev.venue + ', ' + ev.city), 'DESCRIPTION:' + e(ev.name + ' · ' + stageLabel(m) + ' · ' + T('Referee') + ': ' + refText(m)), 'END:VEVENT'); });
   lines.push('END:VCALENDAR'); return lines.join('\r\n') + '\r\n';
 }
@@ -198,7 +198,7 @@ function onClick(e){
         <p style="margin:0">${p.anyPlayed ? T('The {0} matches to come are placed again from now on. Played matches stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)} ${T('The {0} other matches of the tournament do not move.', p.frozen)}</p>
         <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${p.poolEnd ? T('Pools end at {0} (now: {1}).', hm(p.poolEnd), p.poolEndWas ? hm(p.poolEndWas) : '–') + ' ' : ''}${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
         <p class="muted small" style="margin:0">${T('{0} matches change time or court.', p.moved)}</p>
-        <div class="olist">${p.placed.slice().sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true })).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span><span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs))} – ${esc(tName(q.away) || slotLabel(q.as))}</b><span class="tm2">${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
+        <div class="olist">${p.placed.slice().sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true })).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span><span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs, q))} – ${esc(tName(q.away) || slotLabel(q.as, q))}</b><span class="tm2">${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
         <div class="row"><button class="btn primary" data-act="relayGo" data-d="${d.id}">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`); break; }
     case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; }
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
@@ -235,7 +235,7 @@ function onClick(e){
       download(ev.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + T('teams') + '.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8', T('Teams exported.')); break; }
     case 'exportSched': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Day'), T('Time'), T('Court'), T('Division'), T('Stage'), T('Team') + ' A', T('Team') + ' B', T('Referee'), T('Score')].map(q).join(',')];
-      S.matches.filter(m => m.ev === ev.id).sort((a2, b2) => a2.start - b2.start || a2.court.localeCompare(b2.court, undefined, { numeric:true })).forEach(m => rows.push([fDate(m.start), hm(m.start), cName(m.court), divOf(m)?.name, m.stage === 'pool' ? T('Pool {0}', m.pool) : lab(m.label), m.home ? tName(m.home) : slotLabel(m.hs), m.away ? tName(m.away) : slotLabel(m.as), refText(m), setsText(m.sets)].map(q).join(',')));
+      S.matches.filter(m => m.ev === ev.id).sort((a2, b2) => a2.start - b2.start || a2.court.localeCompare(b2.court, undefined, { numeric:true })).forEach(m => rows.push([fDate(m.start), hm(m.start), cName(m.court), divOf(m)?.name, m.stage === 'pool' ? T('Pool {0}', m.pool) : lab(m.label), m.home ? tName(m.home) : slotLabel(m.hs, m), m.away ? tName(m.away) : slotLabel(m.as, m), refText(m), setsText(m.sets)].map(q).join(',')));
       download(ev.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + T('schedule') + '.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8', T('Schedule exported.')); break; }
     case 'print': window.print(); break;
     case 'divOpen': ui.openDiv = ui.openDiv || {}; ui.openDiv[a.dataset.d] = a.dataset.o ? a.dataset.o !== '1' : !ui.openDiv[a.dataset.d]; ui.justOpen = ui.openDiv[a.dataset.d] ? a.dataset.d : null; render(); ui.justOpen = null; break;
@@ -380,7 +380,7 @@ function onClick(e){
     case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
       const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
       r.changes.filter(c => !c.cancel && !c.forfeit).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
-      (r.moved || []).forEach(m => notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs), tName(m.away) || slotLabel(m.as), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + ev.id));
+      (r.moved || []).forEach(m => notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs, m), tName(m.away) || slotLabel(m.as, m), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + ev.id));
       r.changes.filter(c => c.lost).forEach(c => notifyTeams([c.lost], 'Schedule modified: your match at {0} is cancelled ({1} is absent).', [`${fDay(c.m.start)} ${fTime(c.m.start)}`, name], '#ev-' + ev.id));
       modal(`${head(T('{0} removed', esc(name)))}
        <p style="margin:0">${T('Every other team keeps its times.')}</p>
@@ -499,7 +499,7 @@ document.addEventListener('change', e => {
       m.ref = t.value || null; m.refSpec = null; m.refManual = true; m.refCoi = false; m.refDouble = false; }
     m.log.push({ at: Date.now(), who: S.me, k:'set the referee to {0}', a:[refText(m)] });
     const clash = m.ref && busyAt(m).has(m.ref);
-    if (evById(m.ev).started && m.ref) notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs), tName(m.away) || slotLabel(m.as), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + m.ev);
+    if (evById(m.ev).started && m.ref) notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs, m), tName(m.away) || slotLabel(m.as, m), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + m.ev);
     toast(!m.ref ? T('Referee removed. This match is flagged.') : maybeIn(m).has(m.ref) ? T('{0} may play this match. If it does, another referee is chosen automatically.', tName(m.ref)) : clash ? T('{0} also plays or refs at this time.', tName(m.ref)) : T('Referee: {0}', tName(m.ref)));
     if ($('#modal').innerHTML) matchModal(m.id); render(); return; }
   if (t.dataset.fmt){ const [did, slot] = t.dataset.fmt.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did);
