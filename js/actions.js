@@ -471,6 +471,7 @@ function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0,
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
   const t = e.target; pinSlot(t);
+  if (t.dataset && t.dataset.set !== undefined){ const er = $('#scoreErr'); if (er) er.hidden = true; }   /* 18.50 (Muse): the refusal stayed after the missing points were typed */
   if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); clearTimeout(ui.liveT); ui.liveT = setTimeout(pushLive, 500); }   /* typed points are live too, not only the +/− buttons */
   if (t.id === 'd-q'){ ui.disc.q = t.value; if (ui.route === 'home'){ /* refresh results only, so the field keeps focus and the keyboard stays open */
     const tmp = document.createElement('div'); tmp.innerHTML = vHome(); const fc = $('#app .fchips'), nf = tmp.querySelector('.fchips'), hr = $('#hres'), nr = tmp.querySelector('#hres');
@@ -602,7 +603,10 @@ document.addEventListener('click', e => { const i = e.target; if (!i || i !== pi
 const isPick = t => !!t && t.tagName === 'INPUT' && (t.type === 'time' || t.type === 'date');
 const pk = { el: null, base: '', typed: false, done: false };
 function pickCommit(){ const t = pk.el; clearTimeout(pk.idle); if (!t || !pk.typed || !t.value) return; pk.typed = false; if (t.value === pk.base) return;
-  pk.base = t.value; pk.done = true; try { t.dispatchEvent(new Event('change', { bubbles: true })); } finally { pk.done = false; } }
+  /* 18.50 (Muse, audit 18.49: a time typed then Tab, Enter or a click elsewhere came back after a reload). Only "change" was sent,
+     but the organizer fields are saved on "input": the value reached the screen and never the saved data. Both are sent now, then
+     the tournament is saved at once (the redraw that usually saves waits while the field has the focus). */
+  pk.base = t.value; pk.done = true; try { ['input', 'change'].forEach(k => t.dispatchEvent(new Event(k, { bubbles: true }))); } finally { pk.done = false; } save(); }
 document.addEventListener('focusin', e => { const t = e.target; if (!isPick(t)) return;
   if (pk.el && pk.el !== t && !pk.el.isConnected && t.id && pk.el.id === t.id){ pk.el = t; return; }   /* the same field after a redraw: what was typed is still to be saved */
   pk.el = t; pk.base = t.value; pk.typed = false; }, true);

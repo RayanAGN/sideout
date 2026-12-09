@@ -92,8 +92,11 @@ async def run(ui):
         await pg.evaluate("() => { ui.op = 'courts'; go('organize'); }"); await pg.wait_for_timeout(300)
         await pg.click('#dc-s-0'); await pg.wait_for_timeout(150)
         for k in '1030a': await pg.keyboard.press(k); await pg.wait_for_timeout(450)
+        await pg.keyboard.press('Tab'); await pg.wait_for_timeout(200)
+        stored_on_tab = await pg.evaluate("() => JSON.parse(localStorage.getItem(KEY)).events.find(e => e.id === ui.orgEv).dayCfg[0].start")   # Tab keeps the focus in the field: nothing redraws, so this is what a reload would show
         await pg.mouse.click(5, 300); await pg.wait_for_timeout(700)
-        out['typedTime'] = await pg.evaluate("() => ({ typed: '10:30 AM', saved: evById(ui.orgEv).dayCfg[0].start, shown: (document.querySelector('#dc-s-0') || {}).value })")
+        out['typedTime'] = await pg.evaluate("() => ({ typed: '10:30 AM', saved: evById(ui.orgEv).dayCfg[0].start, shown: (document.querySelector('#dc-s-0') || {}).value, stored: JSON.parse(localStorage.getItem(KEY)).events.find(e => e.id === ui.orgEv).dayCfg[0].start })")
+        out['typedTime']['storedOnTab'] = stored_on_tab   # 18.50: a time typed then Tab was lost on reload
         out['lateErrors'] = errs[:]; await b.close()
         # 8. guaranteed matches (18.42): the capacity card only offers what gives every team 4 matches, and the real schedule of the
         #    option it picked ends when the card said and keeps the promise
@@ -131,7 +134,7 @@ def main():
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0
