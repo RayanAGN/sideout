@@ -27,7 +27,8 @@ function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
    where nothing changes). A category whose pools nobody chose gets the pool format that keeps the promise, one of two ways
    (d.minMode): 'pool' = that many pool matches; 'po' = one pool match less and every team in a bracket, main or consolation.
    The capacity card and the real schedule both go through here, so what was announced is what gets played. */
-const minOf = ev => { const g = +(ev && ev.minGames) || 0; return g >= 3 ? g : 0; };
+/* 18.46 (Rayan: "an advanced option to change the minimum for one category"): d.minOwn replaces the tournament's number for that category. */
+const minOf = (ev, d) => { const g = +(d && d.minOwn) || +(ev && ev.minGames) || 0; return g >= 3 ? g : 0; };
 /* Every team in a bracket: the main one keeps the size the organizer wants (8 unless changed by hand), the others go to the consolation;
    a team that would be alone there joins the main bracket. Called again each time the number of teams changes, so the wish is kept
    apart (advWant) from what was last written (advPut): 6 teams then 12 gives 8 + 4, not 6 + 6. */
@@ -35,7 +36,7 @@ function coverAll(d){ const n = d.teams.length; if (!n) return;
   if (d.advAll !== d.advPut) d.advWant = d.advAll || 8;
   let A = clamp(d.advWant || 8, 2, n); if (n - A === 1) A = n;
   d.advAll = d.advPut = A; d.consAll = n - A; }
-function autoPlan(ev, d, n){ const M = minOf(ev); if (!M || d.poolCount > 0) return null;
+function autoPlan(ev, d, n){ const M = minOf(ev, d); if (!M || d.poolCount > 0) return null;
   for (const mode of (d.minMode === 'po' ? ['po', 'pool'] : ['pool', 'po'])){ const G = mode === 'po' ? M - 1 : M, c = planIdeas(n, G)[0];
     if (c) return { mode, plan: c.flatMap(([k, sz]) => Array.from({ length: k }, () => Object.assign({}, specFor(sz, G)))) }; }
   return null; }
@@ -1252,7 +1253,11 @@ function fillMissingRefs(ev){
     const evT = evById(m.ev).divs.flatMap(d => d.teams).filter(t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
     const cands = [...new Set([...(pool ? pool.teams : []), ...div.teams, ...evT])].filter(t => !busyT.has(t) && !maybeIn(m).has(t) && !tooEarly(t, m.start, true));
     if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length, free = cands.filter(t => !refsNow(t));   /* a team already refereeing at this time only as a last resort */
-      m.ref = (free.length ? free : cands).sort((a, b) => cnt(a) - cnt(b))[0]; m.refDouble = !free.length; n++; return; }
+      /* 18.46 (Rayan: "if needed, the referees can come from the other categories"): only if needed. A team of the pool first, then of
+         the category, then of another category; among equals, the one with the fewest duties. (It used to take the fewest duties
+         of the whole tournament, so another category could referee while a team of the pool was free.) */
+      const tier = t => pool && pool.teams.includes(t) ? 0 : div.teams.includes(t) ? 1 : 2;
+      m.ref = (free.length ? free : cands).sort((a, b) => tier(a) - tier(b) || cnt(a) - cnt(b))[0]; m.refDouble = !free.length; n++; return; }
     if (m.stage !== 'pool'){ const prior = ms.filter(x => x.div === m.div && x.stage !== 'pool' && mEnd(x) <= m.start).map(x => 'L:' + x.id).filter(sp => !busyS.has(sp) && sp !== m.hs && sp !== m.as);
       if (prior.length){ m.refSpec = prior[prior.length - 1]; n++; } }
   });

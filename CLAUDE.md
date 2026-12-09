@@ -76,9 +76,11 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | A team is absent | `absentTeam` (keep everyone's times), `absent3Plan` (3 sets), `relayPlan` (redo the category) |
 | Is a manual move allowed | `placeErrors(m, t, court)` |
 | How many teams fit in the day | `capProbe` (one trial), `capKick` (search, in the background), `capCheck` (before opening registration) |
-| Matches every team is sure to play | `ev.minGames` (the promise, 4 on a new tournament). `makePools` gives a category whose pools nobody chose the format that keeps it (`autoPlan`: `'pool'` = that many pool matches, `'po'` = one less and every team in a bracket, `coverAll`). The capacity card and the real schedule both go through it. `guarantee(d)` says what a category really gives |
+| Matches every team is sure to play | `ev.minGames` (the promise, 4 on a new tournament). `makePools` gives a category whose pools nobody chose the format that keeps it (`autoPlan`: `'pool'` = that many pool matches, `'po'` = one less and every team in a bracket, `coverAll`). The capacity card and the real schedule both go through it. The organizer decides in the capacity card: the number, the way (`ev.minWay`: whichever ends first, or one way for all) and, under Advanced, another number for one category (`d.minOwn`); `promiseChanged(ev)` applies it. `guarantee(d)` says what a category really gives |
 | Which day of the tournament a time belongs to | `schedDay(ev, t)` (a last day that runs past midnight is still that day) |
 | A typed time or date | Counts once, when the field is left or on Enter (`pickCommit`); no delayed redraw while such a field has the focus (`renderSoon`) |
+| A folded section (`<details>`) across a redraw | `keepFolds(root, where, swap)`: `render` and `modal` keep each section the way the person left it; only a section just opened by a click fades in |
+| Fill a match that has no referee | `fillMissingRefs(ev)`: a team of the pool, then of the category, then of another category (only if needed); the picker of the match window (`refSelect`) always shows the referee in place |
 | Try something without leaving a trace | Build on a scratch copy, then restore `S.matches` (see `capProbe`, `relayPlan`) |
 
 ## Testing

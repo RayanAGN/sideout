@@ -204,6 +204,7 @@ function onClick(e){
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
       toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
     case 'capFix': { close(); ui.op = 'cats'; render(); window.scrollTo(0, 0); break; }
+    case 'minWay': { const ev = OEV(); ev.minWay = a.dataset.v || ''; promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
@@ -424,15 +425,18 @@ function onClick(e){
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30);  d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
+/* The promise changed (its number, the way to keep it, or one category's own number): the pools nobody chose follow it. */
+function promiseChanged(ev){ ev.divs.forEach(d => { if (d.manual || !(d.planAuto || !d.plan || !d.plan.length)) return; if (ev.minWay) d.minMode = ev.minWay; if (d.teams.length >= 2) makePools(d); }); }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
   if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); }
-    if (p[1] === 'minGames'){ ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6); ev.divs.forEach(d => { if (d.teams.length >= 2 && !d.manual && (d.planAuto || !d.plan || !d.plan.length)) makePools(d); }); }   /* the pools nobody chose follow the promise */
+    if (p[1] === 'minGames'){ ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6); promiseChanged(ev); }
     structural(); return; }
   if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
   if (p[0] === 'rules'){ const f = p[1]; if (f === 'refCourts') ev.rules.refSet = true; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
+  if (p[0] === 'div' && p[2] === 'minOwn'){ const v = clamp((minOf(ev, d) || 2) + dv, 2, 6); if (v === (minOf(ev) || 2)) delete d.minOwn; else d.minOwn = v; promiseChanged(ev); structural(); return; }
   if (p[0] === 'div'){ const f = p[2];
     if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
     if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); poChanged(ev); }

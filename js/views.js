@@ -115,6 +115,13 @@ function refSelect(m){
   if (m.refSpec) opts.push(`<option value="spec" ${auto ? 'selected' : ''}>${esc(slotLabel(m.refSpec, m))}${m.ref ? ' = ' + esc(tName(m.ref)) : ''} (${T('auto')})</option>`);
   const maybe = maybeIn(m), sure = new Set([m.home, m.away].filter(Boolean)), now = playsNow(m);   /* plays this match, or another match at the same time */
   [...d.teams].sort((a, b) => tName(a).localeCompare(tName(b))).forEach(t => opts.push(`<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''} ${sure.has(t) || now.has(t) || maybe.has(t) ? 'disabled' : ''}>${esc(tName(t))}${sure.has(t) ? ' · ' + T('plays this match') : now.has(t) ? ' · ' + T('plays at this time') : maybe.has(t) ? ' · ' + T('may play this match') : busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`));
+  /* 18.46 (Muse, audit 18.42: a match showed "No referee" under a banner saying every match has one). After an absence a free
+     team of another category can referee (Rayan: "if needed, the referees can come from the other categories"), but this list only
+     knew the match's own category, so it showed nothing selected. The referee in place is always listed; for a pool match, the
+     free teams of the other categories are offered too (in the playoffs the referees stay in the category). */
+  const ev = evById(m.ev), mine = new Set(d.teams), others = ev.divs.filter(x => x.id !== d.id).flatMap(x => x.teams).filter(t => (m.stage === 'pool' && !now.has(t)) || (!auto && m.ref === t));
+  if (others.length) opts.push(`<optgroup label="${T('Other categories')}">${others.sort((a, b) => tName(a).localeCompare(tName(b))).map(t => `<option value="${t}" ${!auto && m.ref === t ? 'selected' : ''}>${esc(tName(t))}${busy.has(t) && m.ref !== t ? ' · ' + T('busy') : ''}</option>`).join('')}</optgroup>`);
+  if (!auto && m.ref && !mine.has(m.ref) && !others.includes(m.ref) && S.teams[m.ref]) opts.push(`<option value="${m.ref}" selected>${esc(tName(m.ref))}</option>`);
   return `<select data-ref="${m.id}" aria-label="${T('Referee')}" ${noRefM(m) ? 'style="border-color:var(--bad)"' : ''}>${opts.join('')}</select>`;
 }
 function teamSub(t){

@@ -1,5 +1,5 @@
 {
- "version": "18.45",
+ "version": "18.46",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -37,8 +37,8 @@
  "ui": {
   "home": "da56aeecf502",
   "info": "3a278e4b0513",
-  "cats": "85e815fc46c9",
-  "cat": "fabd536e6952",
+  "cats": "aae353cbb0e5",
+  "cat": "c12082ad5e8d",
   "courts": "4727c54bcc31",
   "teams": "db8cbaa1789f",
   "schedule": "a629bb7f2cf9"
