@@ -215,7 +215,7 @@ function onClick(e){
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
-      else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); if ($('#modal').innerHTML) close(); toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
+      else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; if ($('#modal').innerHTML) close();   /* what was announced is what gets played (review, 18.49) */ toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       if (d.date < dIn(Date.now())){ const el = $('#neErr'); el.textContent = T('The date is in the past. Choose today or a later day.'); el.hidden = false; break; }   /* 18.43 (Rayan: "we cannot create a tournament in the past"): nothing refused it, and a mistyped year was saved as is */
@@ -432,7 +432,9 @@ function onClick(e){
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30);  d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
 function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
-/* The promise changed (its number, the way to keep it, or one category's own number): the pools nobody chose follow it. */
+/* 18.46 (Rayan: "it should be in Capacity that we decide between 3 pool matches + 1 and 4 pool matches"): the pools nobody chose
+   follow the number, the way and one category's own number set in the capacity card. "Whichever ends first" leaves each category's
+   way to the option the card picked (capUse, or the automatic maximums). */
 function promiseChanged(ev){ ev.divs.forEach(d => { if (d.manual || !(d.planAuto || !d.plan || !d.plan.length)) return; if (ev.minWay) d.minMode = ev.minWay; if (d.teams.length >= 2) makePools(d); }); }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
@@ -608,7 +610,8 @@ document.addEventListener('focusin', e => { const t = e.target; if (!isPick(t)) 
    the field was never "left" and a reload lost the value. What was typed now also counts on Tab, 2 seconds after the last key,
    and when the page is closed or reloaded. The page is still not redrawn while the field has the focus. */
 document.addEventListener('keydown', e => { if (e.target !== pk.el) return; if (e.key === 'Enter' || e.key === 'Tab') pickCommit();
-  else if (!['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)){ pk.typed = true; clearTimeout(pk.idle); pk.idle = setTimeout(pickCommit, 2000); } }, true);
+  else if (!['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)){   /* moving between the parts of the field is not typing (review, 18.49) */
+    pk.typed = true; clearTimeout(pk.idle); pk.idle = setTimeout(pickCommit, 2000); } }, true);
 window.addEventListener('pagehide', () => pickCommit());
 ['input', 'change'].forEach(k => document.addEventListener(k, e => { const t = e.target; if (!isPick(t) || pk.done) return; if (t === pk.el && pk.typed){ e.stopImmediatePropagation(); return; } if (t === pk.el) pk.base = t.value; pk.pickAt = Date.now(); }, true));
 document.addEventListener('focusout', e => { if (e.target !== pk.el || render.busy || !pk.el.isConnected) return; pickCommit(); pk.el = null; }, true);
@@ -671,7 +674,9 @@ document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
   pdDrop(pdOver(e.clientX, e.clientY)); });
 document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
-function ensurePlan(d){ delete d.planAuto;   /* asked for in order to change it: the pools are now the organizer's */
+/* own: the organizer is changing the pools, so they are his from now on and no longer follow the promise. The 3-set answer to an
+   absent team changes a pool's format, not its teams: the pools stay the app's (independent review, 18.49). */
+function ensurePlan(d, own = true){ if (own) delete d.planAuto;
   if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
 

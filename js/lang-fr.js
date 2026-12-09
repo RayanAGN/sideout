@@ -1267,6 +1267,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.": "Désactivé : à 2, les poules ne sont pas réglées par un nombre de matchs garantis. Montez à 3 ou plus pour l’activer.",
   "Ready": "Prêt",
   "Set {0}: enter the points of both teams.": "Manche {0} : entrez les points des deux équipes.",
   "How they are guaranteed": "Comment les garantir",

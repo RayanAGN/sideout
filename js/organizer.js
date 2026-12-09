@@ -99,7 +99,7 @@ function pInfo(ev){
   return pageHead(T('Details and registration')) + `<section class="card stack">
     <div class="field"><label for="ef-name">${T('Tournament name')}</label><input type="text" id="ef-name" data-evf="name" value="${esc(ev.name)}"></div>
     <div class="grid2">
-     <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" min="${dIn(Math.min(Date.now(), ev.start))}" value="${dIn(ev.start)}"></div>
+     <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" min="${dIn(Date.now())}" value="${dIn(ev.start)}"></div>
      <div class="field"><label for="ef-mail">${T('Contact email')}</label><input type="email" id="ef-mail" data-orgmail="${ev.org}" value="${esc(S.orgs.find(o => o.id === ev.org)?.email || '')}" placeholder="${esc(S.users[S.orgs.find(o => o.id === ev.org)?.admins?.[0]]?.email || 'info@club.ca')}"><span class="hint">${T('Shown to players who tap the organizer’s name.')}</span></div>
      <div class="field"><label for="ef-names">${T('Team names')}</label><select id="ef-names" data-evf="teamNames">${optsOf([['name', T('Teams choose a name')], ['surnames', T('Players’ last names')]], ev.teamNames || 'name')}</select></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label><input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
@@ -310,7 +310,7 @@ function pCats(ev){
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
     + `<div class="catcols"><div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
       ${ev.started ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('What fits in the day with your courts and hours. Optional: you can also type your own maximums.')}</span>
-        ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.'))}
+        ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
         ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
         ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>`}</div>
     ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}

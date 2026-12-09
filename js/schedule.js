@@ -31,11 +31,14 @@ function planIdeas(n, G){ const out = [], ok = s => !!specFor(s, G);
 const minOf = (ev, d) => { const g = +(d && d.minOwn) || +(ev && ev.minGames) || 0; return g >= 3 ? g : 0; };
 /* Every team in a bracket: the main one keeps the size the organizer wants (8 unless changed by hand), the others go to the consolation;
    a team that would be alone there joins the main bracket. Called again each time the number of teams changes, so the wish is kept
-   apart (advWant) from what was last written (advPut): 6 teams then 12 gives 8 + 4, not 6 + 6. */
+   apart (advWant, consWant) from what was last written (advPut): 6 teams then 12 gives 8 + 4, not 6 + 6. */
 function coverAll(d){ const n = d.teams.length; if (!n) return;
-  if (d.advAll !== d.advPut) d.advWant = d.advAll || 8;
+  if (d.advPut == null || d.advAll !== d.advPut){ d.advWant = d.advAll || 8; d.consWant = d.consAll || 0; }
   let A = clamp(d.advWant || 8, 2, n); if (n - A === 1) A = n;
   d.advAll = d.advPut = A; d.consAll = n - A; }
+/* 18.49 (independent review of 18.41–18.48): when the promise is kept in the pools, or turned off, the brackets go back to what the
+   organizer had (the main bracket AND the consolation), unless he changed them by hand in the meantime. */
+function uncoverAll(d){ if (d.advPut == null) return; if (d.advAll === d.advPut){ d.advAll = d.advWant || 8; d.consAll = d.consWant || 0; } delete d.advPut; delete d.advWant; delete d.consWant; }
 function autoPlan(ev, d, n){ const M = minOf(ev, d); if (!M || d.poolCount > 0) return null;
   for (const mode of (d.minMode === 'po' ? ['po', 'pool'] : ['pool', 'po'])){ const G = mode === 'po' ? M - 1 : M, c = planIdeas(n, G)[0];
     if (c) return { mode, plan: c.flatMap(([k, sz]) => Array.from({ length: k }, () => Object.assign({}, specFor(sz, G)))) }; }
@@ -46,9 +49,8 @@ function makePools(div){
      pool" in red). Pools chosen for another number of teams cannot be kept; with a promise they are worked out again the way that
      was chosen (the chip clicked set d.minMode), instead of falling back to the plain pools of 4. */
   if (!div.plan || !div.plan.length || div.planAuto || (!planOk(div) && minOf(evOfDiv(div), div))){ const ev = evOfDiv(div), au = ev ? autoPlan(ev, div, n) : null;
-    if (au){ div.plan = au.plan; div.planAuto = true; if (au.mode === 'po') coverAll(div);
-      else if (div.advPut != null && div.advAll === div.advPut){ div.advAll = div.advWant; delete div.advPut; } }   /* the promise is kept in the pools: the main bracket goes back to the size wanted */
-    else if (div.planAuto){ delete div.plan; delete div.planAuto; } }
+    if (au){ div.plan = au.plan; div.planAuto = true; if (au.mode === 'po') coverAll(div); else uncoverAll(div); }
+    else { uncoverAll(div); if (div.planAuto){ delete div.plan; delete div.planAuto; } } }
   const plan = planOk(div) ? div.plan : null;
   let P = plan ? plan.length : div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));   // pools come from the plan, else the pool size
   if (!plan) P = clamp(P, 1, Math.floor(n / 2));
@@ -742,7 +744,7 @@ function absent3Plan(ev, div, X, apply){
       const placed = trial.map(m => ({ id: m.id, home: m.home, away: m.away, ref: m.ref, court: m.court, start: m.start }));
       if (ok){ out = { key, L, letter, n: p2.teams.length, nWas, placed, endWas: tEnd, end: Math.max(...placed.map(q => q.start + Lm)), teams: p2.teams.slice() };
         if (apply){ placed.forEach(q => { const m = S.matches.find(x => x.id === q.id); m.start = q.start; m.court = q.court; m.ref = q.ref; m.fmt = key; m.dur = L; });
-          const P = ensurePlan(d2), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; }
+          const P = ensurePlan(d2, false), i2 = d2.pools.indexOf(p2); if (P[i2]){ P[i2].fmt = key; P[i2].len = L; }
           fillMissingRefs(ev); } } } }   /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
   finally { if (!apply || !out){ S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); } }
   return out; }
@@ -1253,7 +1255,8 @@ function fillMissingRefs(ev){
     const busyT = new Set([...same.flatMap(x => [x.home, x.away]).filter(Boolean), ...div.teams.filter(t => refsNow(t) >= cap)]), busyS = new Set(same.flatMap(x => [x.hs, x.as, x.refSpec]).filter(Boolean));
     [m.home, m.away].forEach(t => t && busyT.add(t));
     const pool = div.pools.find(p => p.id === m.pool);
-    const evT = evById(m.ev).divs.flatMap(d => d.teams).filter(t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
+    const evT = m.stage !== 'pool' ? [] : evById(m.ev).divs.flatMap(d => d.teams).filter(   /* playoffs: the referees stay in the category (Rayan, Dec 9) */
+      t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
     const cands = [...new Set([...(pool ? pool.teams : []), ...div.teams, ...evT])].filter(t => !busyT.has(t) && !maybeIn(m).has(t) && !tooEarly(t, m.start, true));
     if (cands.length){ const cnt = t => ms.filter(x => x.ref === t).length, free = cands.filter(t => !refsNow(t));   /* a team already refereeing at this time only as a last resort */
       /* 18.46 (Rayan: "if needed, the referees can come from the other categories"): only if needed. A team of the pool first, then of
