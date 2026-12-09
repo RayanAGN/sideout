@@ -275,7 +275,7 @@ async function enablePush(){
   const st = pushState(); if (st === 'install'){ installHelp(); toast(T('On iPhone, install Sideout on your home screen first, then turn notifications on.')); return; }
   if (st === 'unsupported'){ toast(T('This browser cannot receive notifications.')); return; }
   try {
-    if (await Notification.requestPermission() !== 'granted'){ toast(T('Notifications are blocked. Allow them in your phone settings for this site.')); render(); return; }
+    if (await Notification.requestPermission() !== 'granted'){ (S.pushNo = S.pushNo || {})[S.me] = true; save0(); toast(T('Notifications are blocked. Allow them in your phone settings for this site.')); render(); return; }   /* a No in the phone's own prompt counts as a No: never asked again */
     const { data, error } = await sbc.functions.invoke('notify', { body: { op: 'vapid' } }); if (error || !data?.key) throw error || new Error('key');
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.key) });
@@ -287,6 +287,15 @@ async function disablePush(){
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub){ await sbc.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch(e){}
   if (S.pushOn) delete S.pushOn[S.me]; save0(); toast(T('Notifications are off for this phone.')); render();
 }
+/* 18.51 (Rayan: "a nudge to turn on notifications if they are off; if the user clicks X or No, never ask again, just say they can
+   always turn them on in the settings"). Asked once per phone and account, after sign-in, only where turning them on can work now. */
+function showPushBar(){
+  if (!LIVE || isGuest() || !cloudReady || pushState() !== 'off' || (S.pushNo || {})[S.me] || $('#pushbar') || $('#instbar') || $('#modal').innerHTML) return;
+  const el = document.createElement('div'); el.id = 'pushbar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', T('Turn on notifications?'));
+  el.innerHTML = `<span class="grow"><b>${T('Turn on notifications?')}</b><span class="hint">${T('Your matches, scores to confirm and schedule changes, even when the app is closed.')}</span></span>
+   <button class="btn primary sm" data-act="pushYes">${T('Turn on')}</button><button class="btn ghost sm" data-act="pushNo">${T('No thanks')}</button><button class="btn ghost sm ix" data-act="pushNo" aria-label="${T('Close')}">✕</button>`;
+  document.body.appendChild(el); }
+function pushNever(){ (S.pushNo = S.pushNo || {})[S.me] = true; save0(); $('#pushbar')?.remove(); toast(T('You can turn them on any time in your profile.')); }
 function pushCard(){
   if (!LIVE || isGuest()) return ''; const st = pushState();
   return `<section class="card stack"><h2>${T('Notifications on this phone')}</h2>

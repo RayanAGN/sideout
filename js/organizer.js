@@ -28,7 +28,7 @@ function vOrganize(){
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   const page = ui.op || 'home';
   const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}</div></div>`;
-  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
+  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e) + faOrgHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
   return wrap(manageHome(ev));
 }
 /* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
@@ -558,3 +558,8 @@ function seqWarn(d, p, ms, ev){
     if (bad) out.push(`${esc(tName(t))} · ${bad}`); });
   return out.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('This order breaks the rest rules:')}</b>${out.map(x => `<span class="small">${x}</span>`).join('')}</div>` : '';
 }
+/* Teams page: the solo players of each category, with their number, and a team to put each one in (18.51). */
+function faOrgHtml(ev){ if (ev.started) return ''; faKick(ev); const fs = faList(ev); if (!fs.length && !ev.regOpen) return '';
+  return `<section class="card stack"><h2>${T('Solo players')}</h2><span class="hint">${T('Players who signed up alone. Recruit one into a team of the same category: the player is notified.')}</span>
+   ${!fs.length ? `<div class="muted small">${T('No solo players yet.')}</div>` : ev.divs.map(d => { const L = fs.filter(f => f.div_id === d.id); if (!L.length) return '';
+     return `<div class="stack" style="gap:2px"><span class="lbl">${esc(d.name)}</span>${L.map(f => faRow(ev, f, d.teams.length ? `<select id="fat-${f.user_id}" aria-label="${T('Recruit into')}">${d.teams.map(t => `<option value="${t}">${esc(team(t).name)}</option>`).join('')}</select><button class="btn sm primary" data-act="faRec" data-ev="${ev.id}" data-u="${f.user_id}">${T('Recruit')}</button>` : `<span class="muted small">${T('No team in this category yet.')}</span>`)).join('')}</div>`; }).join('')}</section>`; }

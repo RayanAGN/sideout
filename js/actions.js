@@ -127,6 +127,15 @@ function onClick(e){
     case 'copyIcs': copy(ics(myMatches(), 'Sideout · ' + me().name), T('Calendar text copied.')); break;
     case 'shareReg': copy(location.href.split('#')[0] + '#reg-' + a.dataset.ev, T('Registration link copied')); break;
     case 'register': ui.reg = null; registerModal(a.dataset.ev); break;
+    case 'faOpen': if (isGuest()){ authModal(); break; } faModal(a.dataset.ev); break;
+    case 'faJoin': { const ev = evById(a.dataset.ev), div = $('#fa-div').value, phone = $('#fa-phone').value.trim(), nt = $('#fa-note').value.trim(), er = $('#faErr');
+      if (!phoneOk(phone)){ er.textContent = T('Enter a phone number with at least 10 digits.'); er.hidden = false; $('#fa-phone').focus(); break; }
+      a.disabled = true; S.faPhone = phone;
+      faJoin(ev, div, phone, nt).then(() => { close(); toast(T('You are on the list. The captains of {0} can now recruit you.', (ev.divs.find(d => d.id === div) || {}).name || '')); render(); })
+        .catch(e => { a.disabled = false; er.textContent = faErr(e); er.hidden = false; }); break; }
+    case 'faLeave': { const ev = evById(a.dataset.ev); faLeave(ev).then(() => { toast(T('You left the list.')); render(); }).catch(e => toast(faErr(e))); break; }
+    case 'faRec': { const ev = evById(a.dataset.ev), u = a.dataset.u, tid = a.dataset.t || ($('#fat-' + u) || {}).value; if (!tid) break; a.disabled = true;
+      faRecruit(ev, u, tid).then(f => { toast(T('{0} joined {1}.', (f && f.name) || T('Player'), team(tid).name)); render(); }).catch(e => { a.disabled = false; toast(faErr(e)); }); break; }
     case 'editTeam': ui.reg = null; registerModal(team(a.dataset.t).ev, a.dataset.t); break;
     case 'rdiv': ui.reg.div = a.value; ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
     case 'rmP': ui.reg.players = ui.reg.players.filter(p => p !== a.dataset.v); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
@@ -282,6 +291,8 @@ function onClick(e){
     case 'divStartClear': { const ev = OEV(), d = ev.divs.find(x => x.id === a.dataset.d); if (d){ d.startAt = ''; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; } render(); break; }
     case 'buildPo': doBuildPo(OEV()); break;
     case 'pushOn': enablePush(); break;
+    case 'pushYes': $('#pushbar')?.remove(); enablePush(); break;
+    case 'pushNo': pushNever(); break;
     case 'pushOff': disablePush(); break;
     case 'dataMode': if ((a.dataset.v === 'live') !== LIVE) setLive(a.dataset.v === 'live'); break;
     case 'rgMore': { ui.rgAll = true; const box = $('#rg-res'); if (box) box.innerHTML = playerResults($('#rg-q')?.value || ''); break; }

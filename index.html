@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.50">
+<meta name="sideout-version" content="18.51">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -583,16 +583,17 @@ body.holding .gcell{cursor:copy}
 [data-theme="dark"] .auth .abtn.apple{background:#fff;border-color:#fff;color:#000}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .auth .abtn.apple{background:#fff;border-color:#fff;color:#000}}
 .otp{font-size:26px!important;letter-spacing:.45em;text-align:center;padding-left:.45em!important}
-#instbar{position:fixed;z-index:90;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 10px 12px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:ibUp .35s ease-out}
+#instbar,#pushbar{position:fixed;z-index:90;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 10px 12px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:ibUp .35s ease-out}
 #instbar img{border-radius:11px;flex:none}
-#instbar .grow{display:flex;flex-direction:column;min-width:0;line-height:1.3}
-#instbar .ix{min-width:32px;color:var(--muted)}
+#instbar .grow,#pushbar .grow{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+#instbar .ix,#pushbar .ix{min-width:32px;color:var(--muted)}
+#pushbar{flex-wrap:wrap;row-gap:8px}#pushbar .grow{flex:1 1 100%}#pushbar .ix{margin-left:auto}   /* the sentence gets the full width on a phone; the buttons go under it */
 @keyframes ibUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#instbar{animation:none}}
+@media (prefers-reduced-motion:reduce){#instbar,#pushbar{animation:none}}
 .isteps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px;line-height:1.6}
 .ikey{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-weight:600;vertical-align:middle}
 #avatar svg{display:block;margin:auto}
-@media print{#instbar{display:none!important}}
+@media print{#instbar,#pushbar{display:none!important}}
 #avatar{overflow:hidden;padding:0}
 #avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .mehead{display:flex;align-items:center;gap:14px}
@@ -997,18 +998,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.50"></script>
-<script src="js/lang-fr.js?v=18.50"></script>
-<script src="js/utils.js?v=18.50"></script>
-<script src="js/lang.js?v=18.50"></script>
-<script src="js/model.js?v=18.50"></script>
-<script src="js/schedule.js?v=18.50"></script>
-<script src="js/tournament.js?v=18.50"></script>
-<script src="js/views.js?v=18.50"></script>
-<script src="js/organizer.js?v=18.50"></script>
-<script src="js/grid.js?v=18.50"></script>
-<script src="js/account.js?v=18.50"></script>
-<script src="js/cloud.js?v=18.50"></script>
-<script src="js/actions.js?v=18.50"></script>
+<script src="js/version.js?v=18.51"></script>
+<script src="js/lang-fr.js?v=18.51"></script>
+<script src="js/utils.js?v=18.51"></script>
+<script src="js/lang.js?v=18.51"></script>
+<script src="js/model.js?v=18.51"></script>
+<script src="js/schedule.js?v=18.51"></script>
+<script src="js/tournament.js?v=18.51"></script>
+<script src="js/views.js?v=18.51"></script>
+<script src="js/organizer.js?v=18.51"></script>
+<script src="js/grid.js?v=18.51"></script>
+<script src="js/account.js?v=18.51"></script>
+<script src="js/cloud.js?v=18.51"></script>
+<script src="js/actions.js?v=18.51"></script>
 </body>
 </html>

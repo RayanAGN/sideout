@@ -121,3 +121,35 @@ window.addEventListener('storage', e => {
 });
 const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
 const isOrgUser = () => myOrgs().length > 0;
+
+/* ---- solo players ----
+   18.51 (Rayan: "a player can register alone as a 'solo player' and get recruited by teams to complete them"; "he has to enter his
+   phone number... the team captain will use it to contact him"). The list lives on the server in its own table (free_agents), never
+   in the tournament data that every visitor can read: a player sees his own line, the organizers and the captains of the category
+   see the others. Demo mode keeps the same rules on this phone (S.free). */
+const FA = { at: {} };   /* event id -> the lines the server lets this account see; at: when they were last loaded */
+const faCaptainOf = (ev, divId) => (ev.divs.find(d => d.id === divId)?.teams || []).find(t => S.teams[t]?.captain === S.me) || null;
+function faList(ev){ if (LIVE) return FA[ev.id] || [];
+  return (S.free || []).filter(f => f.event_id === ev.id && (f.user_id === S.me || isAdmin(ev.org) || faCaptainOf(ev, f.div_id))); }
+const faMine = ev => faList(ev).find(f => f.user_id === S.me) || null;
+const phoneOk = p => /^[0-9 +().-]+$/.test(p || '') && p.replace(/\D/g, '').length >= 10;
+const faOpen = ev => ev.regOpen && !ev.started;
+function faKick(ev){ if (!LIVE || isGuest() || Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
+async function faLoad(ev){ const { data, error } = await sbc.from('free_agents').select('*').eq('event_id', ev.id).order('created_at');
+  if (error) return; const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
+const FA_ERR = { closed: 'Registration is closed for this tournament.', already: 'You are already on a team in this tournament.', phone: 'Enter a phone number with at least 10 digits.', gone: 'This player is no longer on the list.' };
+const faErr = e => T(FA_ERR[Object.keys(FA_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
+async function faJoin(ev, divId, phone, note){
+  if (LIVE){ const { error } = await sbc.rpc('free_agent_join', { p_event: ev.id, p_div: divId, p_phone: phone, p_note: note }); if (error) throw error; FA.at[ev.id] = Date.now(); await faLoad(ev); return; }
+  if (ev.divs.some(d => d.teams.concat(d.wait || []).some(onTeam))) throw new Error('already');
+  S.free = (S.free || []).filter(f => !(f.event_id === ev.id && f.user_id === S.me));
+  S.free.push({ event_id: ev.id, div_id: divId, user_id: S.me, name: me().name || '', phone, note, created_at: new Date().toISOString() }); save(); }
+async function faLeave(ev){
+  if (LIVE){ const { error } = await sbc.rpc('free_agent_leave', { p_event: ev.id }); if (error) throw error; await faLoad(ev); return; }
+  S.free = (S.free || []).filter(f => !(f.event_id === ev.id && f.user_id === S.me)); save(); }
+async function faRecruit(ev, userId, teamId){ const f = faList(ev).find(x => x.user_id === userId), t = S.teams[teamId];
+  if (LIVE){ const { error } = await sbc.rpc('free_agent_recruit', { p_event: ev.id, p_user: userId, p_team: teamId }); if (error) throw error; await cloudPull(); applyRemote(); await faLoad(ev); }
+  else { if (!f) throw new Error('gone'); if (t.players.includes(userId) || ev.divs.some(d => d.teams.some(x => S.teams[x]?.players.includes(userId)))) throw new Error('already');
+    t.players.push(userId); S.users[userId] = S.users[userId] || { id: userId, name: f.name, first: f.name, last: '' }; S.free = S.free.filter(x => x !== f); save(); }
+  note(userId, '{0} recruited you for {1}. Your captain will contact you.', [t.name, ev.name], '#ev-' + ev.id);
+  return f; }

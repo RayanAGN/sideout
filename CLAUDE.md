@@ -86,6 +86,8 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | A typed time or date | Counts when the field is left, on Enter or Tab, 2 s after the last key, and when the page is closed (`pickCommit`); no delayed redraw while such a field has the focus (`renderSoon`) |
 | A folded section (`<details>`) across a redraw | `keepFolds(root, where, swap)`: `render` and `modal` keep each section the way the person left it; only a section just opened by a click fades in |
 | Fill a match that has no referee | `fillMissingRefs(ev)`: a team of the pool, then of the category, then of another category (only if needed); the picker of the match window (`refSelect`) always shows the referee in place |
+| Solo players ("joueurs seuls") | `faList`, `faJoin`, `faLeave`, `faRecruit` in `js/tournament.js`. Live: the `free_agents` table and its three functions (`supabase/006_joueurs_seuls.sql`; the phone number never goes in the tournament data, which every visitor reads). Demo: `S.free`, same visibility rules |
+| Ask once to turn notifications on | `showPushBar()` in `js/cloud.js`; a no (button, ✕ or the phone's prompt) is kept in `S.pushNo` and never asked again |
 | Try something without leaving a trace | Build on a scratch copy, then restore `S.matches` (see `capProbe`, `relayPlan`) |
 
 ## Testing
