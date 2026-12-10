@@ -36,6 +36,9 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   reproduces, settles disagreements, fixes, and mails `TO ALL` the version and the issues to re-test, plus any mistake it
   found in the testers' work. Stop rules: at most 8 hand-offs per scenario, then a summary `TO RAYAN`; no mail when there
   is nothing to do; an email that does not follow this format is ignored.
+- **The flow is switched by Rayan:** "start the flow" / "stop the flow", said in each chat. While on, everyone (the lead
+  included) checks the inbox and the Doc every 5 minutes; when stopped, finish the step in progress and stop checking.
+  An email `[SIDEOUT QA] FROM RAYAN TO ...` always wins.
 - **What the lead does with a report:**
   1. Reproduce every bug before touching code (demo mode with Playwright, or the test data in Supabase). Not reproduced:
      say what was tried and ask the tester for the missing detail; never fix a guess.
