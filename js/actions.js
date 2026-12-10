@@ -619,7 +619,10 @@ window.addEventListener('beforeunload', e => { if (ui.modalGuard && ui.modalDirt
 
 /* ============ Boot ============ */
 try { history.scrollRestoration = 'manual'; } catch(e){}
-load(); LANG = okLang(S.lang); migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); { const y0 = viewRestore(); render(); if (y0) requestAnimationFrame(() => window.scrollTo(0, y0)); } setTimeout(showInstallBar, 1200); cloudStart();
+load(); LANG = okLang(S.lang); migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); setTimeout(showInstallBar, 1200);
+/* 18.76 (#21, own QA): the first drawing threw for a signed-in player, which also skipped cloudStart: the tab then lived on its
+   local copy with no server at all (a solo sign-up failed before any request left). The server connection no longer depends on it. */
+try { const y0 = viewRestore(); render(); if (y0) requestAnimationFrame(() => window.scrollTo(0, y0)); } catch (e) { console.error('first render', e); } finally { cloudStart(); }
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });

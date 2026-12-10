@@ -1,5 +1,5 @@
 {
- "version": "18.75",
+ "version": "18.76",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -223,5 +223,10 @@
   "pastTheTarget": "25-20 26-24",
   "saved": "25–20, 26–24"
  },
- "guaranteedErrors": []
+ "guaranteedErrors": [],
+ "liveBoot": {
+  "drawn": true,
+  "errors": [],
+  "serverTriedAfterThrow": true
+ }
 }

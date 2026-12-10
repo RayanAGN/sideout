@@ -210,7 +210,8 @@ const faMine = ev => faFree(ev).find(f => f.user_id === S.me) || null;   /* once
 /* issue #17 (Muse, 18.71; Rayan: « of course »): a solo registration also shows under « My tournaments ». The tournaments this account
    is a solo player in, not yet recruited (once recruited, the team brings it there). Live: one small read of this account's own lines. */
 const faMineIds = () => isGuest() ? [] : LIVE ? (FA.me === S.me ? FA.mineIds || [] : []) : (S.free || []).filter(f => f.user_id === S.me && !f.team_id).map(f => f.event_id);
-function faKickMine(){ if (!LIVE || isGuest()) return; faOwner(); if (Date.now() - (FA.mineAt || 0) < 30000) return; FA.mineAt = Date.now(); const who = S.me;
+function faKickMine(){ if (!LIVE || isGuest() || !sbc) return;   /* 18.76 (own QA): the first drawing runs before the server client exists; it threw there and left the page blank. cloudStart draws again once connected */
+  faOwner(); if (Date.now() - (FA.mineAt || 0) < 30000) return; FA.mineAt = Date.now(); const who = S.me;
   sbc.from('free_agents').select('event_id,team_id').eq('user_id', who).then(({ data, error }) => { if (error || !data || S.me !== who) return;
     const ids = data.filter(x => !x.team_id).map(x => x.event_id).sort(); if (ids.join() !== (FA.mineIds || []).join()){ FA.mineIds = ids; render(); } }); }
 const inMine = e => e.divs.some(d => d.teams.concat(d.wait).some(onTeam)) || faMineIds().includes(e.id);
@@ -223,7 +224,7 @@ const fmtPhone = v => { const t = String(v || '').trim(); if (t.startsWith('+'))
 const faOpen = ev => ev.regOpen && !ev.started;
 /* review of 18.74: every line loaded belongs to one account; another account (sign-out, sign-in on a shared phone) starts from nothing */
 function faOwner(){ if (FA.me === S.me) return; Object.keys(FA).forEach(k => { if (!['at', 'me'].includes(k)) delete FA[k]; }); FA.at = {}; FA.me = S.me; }
-function faKick(ev){ if (!LIVE || isGuest()) return; faOwner(); if (Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
+function faKick(ev){ if (!LIVE || isGuest() || !sbc) return; faOwner(); if (Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
 async function faLoad(ev){ faOwner(); const who = S.me; const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
   if (error || S.me !== who) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }); if (S.me !== who) return; const by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
   (data || []).forEach(f => { f.phone = by.get(f.user_id) || ''; }); const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }

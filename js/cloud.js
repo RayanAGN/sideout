@@ -207,7 +207,7 @@ async function liveMatchSend(mid, snap){
   if (error){ Object.keys(snap).forEach(k => { m[k] = snap[k]; }); MATCH_KEYS.forEach(k => { if (!(k in snap)) delete m[k]; }); save0(); render(); toast(rpcErr(error)); }
 }
 let liveT = null;
-function liveScorePush(m){ clearTimeout(liveT); liveT = setTimeout(() => sbc.rpc('match_update', { p_event: m.ev, p_match: m.id, p_patch: { live: m.live } }).then(r => { if (r.error) console.warn('live', r.error); }), 400); }
+function liveScorePush(m){ clearTimeout(liveT); if (!sbc) return; liveT = setTimeout(() => sbc.rpc('match_update', { p_event: m.ev, p_match: m.id, p_patch: { live: m.live } }).then(r => { if (r.error) console.warn('live', r.error); }), 400); }
 function regPayload(players){ const users = {}, invites = [];
   players.filter(p => p !== S.me).forEach(p => { const u = S.users[p] || {}; users[p] = { first: u.first || '', last: u.last || '', name: u.name || '', guest: !isUuid(p) && !u.email ? true : undefined, invite: !isUuid(p) ? true : undefined };
     if (!isUuid(p) && u.email) invites.push({ id: p, email: u.email }); });
