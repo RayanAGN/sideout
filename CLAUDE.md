@@ -67,8 +67,10 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
   typed in; an update from the server waits until the field is left (`applyRemote`).
 - **Actions.** Every button carries `data-act="name"`; `onClick` in `js/actions.js` has one `case` per name. Typed values
   go through `setField` (inputs with `data-evf`, `data-divf`...) and `stepField` (the − / + steppers).
-- **Organizer pages.** `ui.op` picks the page (`home`, `info`, `cats`, `cat`, `courts`, `teams`, `schedule`, `scores`,
-  `announce`); the table of pages is in `js/organizer.js`.
+- **Organizer pages.** `ui.op` picks the page (`home`, `info`, `cats`, `cat`, `courts`, `cap`, `teams`, `schedule`, `scores`,
+  `announce`); the table of pages is in `js/organizer.js`. The preparation is 6 numbered steps (`PREP`: info, courts, cats,
+  cap, teams, schedule) in the side menu and on the overview; each step page ends with `stepNext`, and shows the status bar
+  `capStrip` (what the day holds now: the real schedule's end, else the capacity trial `capStatus`, cached in `CAPST`).
 
 ## One mechanism per job
 
@@ -81,7 +83,7 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | Place matches again in free court time | `placeFree(ev, d, list, frozen, options)`; used by `relayPlan` (one category, others frozen) and `absent3Plan` (a pool in 3 sets) |
 | A team is absent | `absentTeam` (keep everyone's times), `absent3Plan` (3 sets), `relayPlan` (redo the category) |
 | Is a manual move allowed | `placeErrors(m, t, court)` |
-| How many teams fit in the day | `capProbe` (one trial), `capKick` (search, in the background), `capCheck` (before opening registration) |
+| How many teams fit in the day | `capProbe` (one trial), `capKick` (search, in the background, on the Capacity page `pCap`), `capStatus`/`capStatusNow` (the trial of the current maximums, cached, for the status bar), `capCheck` (before opening registration, same cached trial) |
 | Matches every team is sure to play | `minOf(ev, d)` reads the promise: `ev.minGames` (4 on a new tournament; 2 = off), or `d.minOwn` for one category. `makePools` gives a category whose pools nobody chose the format that keeps it (`autoPlan`: `'pool'` = that many pool matches, `'po'` = one less and every team in a bracket, `coverAll`). The capacity card and the real schedule both go through it. The organizer decides in the capacity card: the number, the way (`ev.minWay`: whichever ends first, or one way for all) and, under Advanced, another number for one category (`d.minOwn`); `promiseChanged(ev)` applies it. `coverAll(d)` puts every team in a bracket and `uncoverAll(d)` gives the organizer's brackets back. `guarantee(d)` says what a category really gives |
 | Which day of the tournament a time belongs to | `schedDay(ev, t)` (a last day that runs past midnight is still that day) |
 | A typed time or date | Counts when the field is left, on Enter or Tab, 2 s after the last key, and when the page is closed (`pickCommit`); no delayed redraw while such a field has the focus (`renderSoon`) |

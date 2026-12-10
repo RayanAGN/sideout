@@ -30,7 +30,8 @@ function vOrganize(){
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   const page = ui.op || 'home';
   const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}</div></div>`;
-  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e) + faOrgHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
+  const si = PREP.findIndex(x => x[0] === (page === 'cat' ? 'cats' : page)), crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', si + 1, PREP.length) : '';
+  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}${crumb}</span></div>` + (si >= 0 && page !== 'cap' ? capStrip(ev) : '') + ({ cap: pCap, info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e) + faOrgHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev) + (si >= 0 ? stepNext(ev, si) : ''));
   return wrap(manageHome(ev));
 }
 /* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
@@ -41,9 +42,9 @@ function orgSide(ev, page){
   const grp = l => `<div class="os-g">${l}</div>`;
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0), max = ev.divs.reduce((n, d) => n + d.max, 0);
   return `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
-   <nav aria-label="${T('Sections')}">${it('home', 'dash', T('Overview'))}${it('info', 'info', T('Details and registration'))}
-   ${grp(T('Categories'))}${it('cats', 'cat', T('All categories'), ev.divs.length)}${ev.divs.map(cat).join('')}<button class="os-i add" data-act="addDiv">${ic('plus', 16)}<span class="os-l">${T('Add a category')}</span></button>
-   ${grp(T('Preparation'))}${it('teams', 'users', T('Teams'), max ? total + '/' + max : '')}${it('courts', 'clock', T('Courts and times'))}${it('schedule', 'cal', T('Schedule'))}
+   <nav aria-label="${T('Sections')}">${it('home', 'dash', T('Overview'))}
+   ${grp(T('Preparation'))}${PREP.map(([k, , l], i) => k === 'cats' ? it(k, 'cat', (i + 1) + '. ' + T(l), ev.divs.length) + ev.divs.map(cat).join('') + `<button class="os-i add" data-act="addDiv">${ic('plus', 16)}<span class="os-l">${T('Add a category')}</span></button>`
+     : it(k, PREP[i][1], (i + 1) + '. ' + T(l), k === 'teams' && max ? total + '/' + max : stepState(ev, k) === 'warn' ? '!' : '')).join('')}
    ${grp(T('Tournament day'))}${ev.started ? it('scores', 'score', T('Scores')) + it('announce', 'mega', T('Announcements')) : `<span class="os-x">${T('Opens when you start the tournament.')}</span>`}</nav>
    <button class="os-i pub" data-go="ev" data-id="${ev.id}"><span class="os-l">${T('Public page')} ↗</span></button></aside>`;
 }
@@ -67,35 +68,101 @@ function manageHome(ev){
   const paidOf = ev.divs.filter(d => d.price > 0).flatMap(d => d.teams), evMs = S.matches.filter(m => m.ev === ev.id), lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
   let h = `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button><button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button></div>
    <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>${esc(ev.name)}</h1><span class="muted small">${fRange(ev.start, lastDay(ev))} · ${esc(ev.venue || T('No venue yet'))}${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? ', ' + esc(ev.city) : ''}</span></div>`;
+  h += capStrip(ev);   /* 18.68: under the title, the status bar of the other pages */
   h += `<section class="sboard wide"><div><b class="lime num">${total}/${max}</b><span>${T('teams registered')}</span></div>${paidOf.length ? `<div><b class="num">${paidOf.filter(t => team(t).paid).length}/${paidOf.length}</b><span>${T('teams paid')}</span></div>` : ''}<div><b class="num">${pools || '–'}</b><span>${pools === 1 ? T('pool') : T('pools')}</span></div>${has ? `<div><b class="num">${evMs.length}</b><span>${T('matches on {0} courts', ev.courts.length)}</span></div><div><b class="num">${fTime(lastEnd)}</b><span>${T('last match ends')}</span></div>` : ''}</section>`;
   if (missing) h += `<div class="banner bad"><span class="grow">${missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)}</span><button class="btn sm primary" data-act="fillRefs">${T('Auto-assign')}</button></div>`;
   if (has && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span><button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button></div>`;
   if (has){ const o = overHours(ev); if (o) h += `<div class="banner bad"><span class="grow">${T('The schedule ends at {0}, after closing time ({1}).', overEnd(o), fTime(o.close))}</span><button class="btn sm" data-act="opage" data-v="schedule">${T('See')}</button></div>`; }
   if (has && poOnly(ev)) h += `<div class="banner warn"><span class="grow">${T('The playoffs changed. Updating them keeps every pool match where it is.')}</span><button class="btn sm primary" data-act="buildPo">${T('Update the playoffs')}</button></div>`;
+  const stepT = (n, t) => `<span class="stepn">${n}</span>${t}`;   /* 18.68: the steps of PREP, numbered as in the side menu */
+  const done6 = PREP.filter(x => stepState(ev, x[0]) === 'done').length;
+  if (!ev.started) h += `<div class="stepbar"><span class="grow small"><b>${T('Preparation')}</b> · ${T('{0} steps of {1}', done6, PREP.length)}</span><span class="stepmeter"><i style="width:${Math.round(done6 / PREP.length * 100)}%"></i></span></div>`;
   const sect = (title, body, done) => `<section class="phase ${done ? 'done' : ''}"><div class="ph-h"><span class="grow"><b>${title}</b></span>${done ? `<span class="spot good">${T('Ready')}</span>` : ''}</div><div class="ph-b">${body}</div></section>`;   /* "Tournoi · Terminé" read as a finished tournament (Muse, 18.47) */
   const crow = d => { const n = Math.min(d.advAll, d.teams.length || d.max), np = d.pools.length;
     return `<button class="orow" data-act="ocat" data-d="${d.id}"><span class="ok ${np ? 'on' : ''}">${np ? CHECK : ''}</span><span class="grow"><b>${esc(d.name)}</b><span class="tm2">${T('{0}/{1} teams', d.teams.length, d.max)} · ${np ? (np === 1 ? T('1 pool') : T('{0} pools', np)) : T('Not drawn yet')} · ${d.poMode === 'overall' ? T('Top {0} overall', n) : T('{0} teams to the main bracket', n)}</span></span>${CHEVR}</button>`; };
   const c0 = dayCfg(ev, 0), nPz = (c0.pauses || []).length;
   h += `<div class="phases">`;
-  h += sect(T('Tournament'), [
+  const sInfo = sect(stepT(1, T('Tournament')), [
       orow('info', T('Details and registration'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.autoListed && !ev.regOpen && !ev.started ? `<button class="btn primary" data-act="openReg">${T('Open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && !!ev.venue);
-  h += sect(T('Categories'), ev.divs.map(crow).join('') + `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button><button class="btn ghost" data-act="opage" data-v="cats">${T('All categories')} · ${T('Capacity')} ›</button></div>`, ev.divs.length > 0 && ev.divs.every(d => d.pools.length > 0));
-  h += sect(T('Teams'), orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : '') + (paidOf.length ? ' · ' + T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''), total >= 2), total >= 2);
-  h += sect(T('Courts and times'), orow('courts', T('Courts, times and pauses'), T('{0} courts · {1} min per match', c0.courts || ev.courts.length, ev.slot || 30) + ` · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}` + (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''), true), false);
-  h += sect(T('Schedule'), [
+  const sCats = sect(stepT(3, T('Categories')), ev.divs.map(crow).join('') + `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button><button class="btn ghost" data-act="opage" data-v="cats">${T('All categories')} ›</button></div>`, ev.divs.length > 0 && ev.divs.every(d => d.pools.length > 0));
+  const sTeams = sect(stepT(5, T('Teams')), orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : '') + (paidOf.length ? ' · ' + T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''), total >= 2), total >= 2);
+  const sCourts = sect(stepT(2, T('Courts and times')), orow('courts', T('Courts, times and pauses'), T('{0} courts · {1} min per match', c0.courts || ev.courts.length, ev.slot || 30) + ` · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}` + (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''), true), false);
+  const sSched = sect(stepT(6, T('Schedule')), [
       `<div class="ph-act"><button class="btn primary" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${has ? T('Rebuild schedule') : T('Generate schedule')}</button><button class="btn" data-act="opage" data-v="schedule" ${has ? '' : 'disabled'}>${T('See the schedule')}</button>${has ? `<span class="hint">${T('{0} matches · {1} courts', S.matches.filter(m => m.ev === ev.id).length, ev.courts.length)}</span>` : ''}${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`].join(''),
     has && !missing);
-  h += sect(T('Tournament day'), [
+  const sDay = sect(T('Tournament day'), [
       ...(champList(ev).map(([d, t, c]) => `<div class="orow" style="cursor:default"><span class="ok on" style="background:#e0a400;border-color:#e0a400">${ic('trophy', 13)}</span><span class="grow"><b>${tl(t)}</b><span class="tm2">${c ? T('Consolation champion') : T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span></span></div>`)),
       ...(ev.started ? [orow('scores', T('Scores'), T('{0}/{1} played', S.matches.filter(m => m.ev === ev.id && played(m)).length, S.matches.filter(m => m.ev === ev.id).length) + (() => { const n = S.matches.filter(m => m.ev === ev.id && m.live && !played(m)).length; return n ? ' · ' + T('{0} live', n) : ''; })(), false), orow('announce', T('Announcements'), T('Message every player'), false)] : []),
       `<div class="ph-act">${isFinished(ev) ? `<span class="hint">${T('The tournament is finished.')}</span><button class="btn" data-act="reopenEv">${T('Reopen the tournament')}</button>` : ev.started ? `<button class="btn primary" data-go="ev" data-id="${ev.id}" data-tabto="live">${T('Live courts')}</button><button class="btn" data-act="finishEv">${T('End the tournament')}</button><button class="btn ghost" data-act="unstart">${T('Back to configuration')}</button>` : `<button class="btn primary" data-act="start" ${total >= 2 ? '' : 'disabled'}>${T('Start the tournament')}</button><span class="hint">${T('Creates the pools and playoffs, publishes the schedule and locks rosters. Settings stay editable.')}</span>`}</div>`].join(''),
     ev.started);
+  const cs = stepState(ev, 'cap'), cst = capStatus(ev), sCap = sect(stepT(4, T('Capacity')), orow('cap', T('Capacity'), cst && !cst.wait && !cst.none ? (cst.far ? T('Far too many matches for the day') : cst.over ? T('The final would end at {0}, {1} after closing time', fTime(cst.end), capDur(cst.over)) : T('Final over at {0}', fTime(cst.end))) : T('Guaranteed matches, consolation, what fits in the day'), cs === 'done'), cs === 'done');
+  h += sInfo + sCourts + sCats + sCap + sTeams + sSched + sDay;
   h += `</div>`;
   h += `<div class="row"><button class="btn" data-act="dupEv">${T('Duplicate this tournament')}</button><button class="btn" data-act="saveTpl">${T('Save as a template')}</button><button class="btn ghost danger rm-ev" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button></div>`;
   return h;
 }
+/* 18.68 (Rayan chose mockup A with the status bar of B: « en ordre, la capacité devrait être plus tôt »). The organizer prepares a
+   tournament in 6 numbered steps, each using the ones before it: the capacity needs the courts and the categories, the schedule needs
+   everything. [page, icon, title]. */
+const PREP = [['info', 'info', 'Details and registration'], ['courts', 'clock', 'Courts and times'], ['cats', 'cat', 'Categories'], ['cap', 'dash', 'Capacity'], ['teams', 'users', 'Teams'], ['schedule', 'cal', 'Schedule']];
+function stepState(ev, k){ const has = S.matches.some(m => m.ev === ev.id);
+  if (k === 'info') return ev.venue ? 'done' : '';
+  if (k === 'courts') return 'done';
+  if (k === 'cats') return ev.divs.length ? 'done' : '';
+  if (k === 'cap'){ const s = capStatus(ev); return !s || s.wait ? '' : s.far || s.over ? 'warn' : 'done'; }
+  if (k === 'teams') return ev.divs.reduce((n, d) => n + d.teams.length, 0) >= 2 ? 'done' : '';
+  return has ? (stale(ev) ? 'warn' : 'done') : ''; }
+const stepNext = (ev, si) => { const n = PREP[si + 1]; return n ? `<button class="btn primary stepnext" data-act="opage" data-v="${n[0]}">${T('Next step: {0}', T(n[2]))} ›</button>` : ''; };
+/* The status bar (mockup B): on every page of the preparation, what the day holds now. With a schedule built and up to date, its real
+   end; else the trial of the capacity card with the current maximums (capProbe), worked out after the page is drawn, once per change. */
+const CAPST = { key: '', val: null, t: 0 };
+/* the settings that change what fits (review of 18.68: the name or the venue typed on the Details page started a trial at each key) */
+function capStatusKey(ev){ if (!capSrc(ev.id) || !ev.divs.length) return ''; const st = settingsOf(ev); ['name', 'venue', 'city', 'online', 'pay', 'etTo', 'surface', 'teamNames'].forEach(k => delete st[k]);
+  return ev.id + '|' + JSON.stringify(st) + '|' + ev.divs.map(d => d.gender + ':' + Math.max(d.max, d.teams.length)).join(); }   /* the gender sets the net */
+function capStatusNow(ev){ const key = capStatusKey(ev); if (!key) return null; if (CAPST.key === key && CAPST.val) return CAPST.val;
+  const src = capSrc(ev.id), cur = ev.divs.map(d => Math.max(d.max, d.teams.length)), d = capProbe(src.mk, cur, true); let v;
+  if (!d) v = { none: true, cur }; else if (d.pool > d.room * 1.3) v = { far: true, pool: d.pool, room: Math.floor(d.room), cur };
+  else { const r = capProbe(src.mk, cur); v = r ? Object.assign(r, { cur }) : { none: true, cur }; }
+  CAPST.key = key; CAPST.val = v; return v; }
+function capStatus(ev){ const key = capStatusKey(ev); if (!key) return null; if (CAPST.key === key && CAPST.val) return CAPST.val;
+  clearTimeout(CAPST.t); const go = () => { if (capStatusKey(ev) !== key) return; const f = document.activeElement;
+    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)){ CAPST.t = setTimeout(go, 700); return; }   /* never while something is typed or picked: wait until the field is left */
+    capStatusNow(ev); if (ui.orgEv === ev.id && $('.oshell')) render(); };   /* render: the strip, the step list and the side menu show it */
+  CAPST.t = setTimeout(go, 700);   /* after the last change, never while a time is typed */
+  return { wait: true }; }
+function capStrip(ev){ if (ev.started || !ev.divs.length) return '';
+  const ms = S.matches.filter(m => m.ev === ev.id), built = ms.length && !stale(ev), close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
+  const cur = ev.divs.map(d => Math.max(d.max, d.teams.length)), who = cur.every(x => x === cur[0]) ? (cur.length === 1 ? T('{0} teams', cur[0]) : T('{0} teams per category', cur[0])) : T('{0} teams', cur.reduce((a, x) => a + x, 0));
+  let cls = '', txt;
+  if (built){ const end = Math.max(...ms.map(mEnd)), o = overHours(ev); cls = o ? 'bad' : 'good'; txt = o ? T('The schedule ends at {0}, after closing time ({1}).', overEnd(o), fTime(close)) : T('Schedule: final over at {0}', fTime(end)); }
+  else { const s = capStatus(ev); if (!s || s.none) return '';
+    if (s.wait){ cls = 'wait'; txt = loading(T('Working out what fits in the day…')); }
+    else if (s.far){ cls = 'bad'; txt = T('{0}: far too many matches for the day', who); }
+    else if (s.over){ cls = 'bad'; txt = T('{0}: the final would end at {1}, {2} after closing time', who, fTime(s.end), capDur(s.over)); }
+    else { cls = 'good'; txt = T('{0} · final over at {1}', who, fTime(s.end)); } }
+  return `<button id="capStrip" class="capstrip ${cls}" data-act="opage" data-v="cap"><span class="grow">${txt}</span><b>${cls === 'bad' ? T('Fix') : T('Capacity')} ›</b></button>`; }
+/* Step 4: the capacity, everything that changes how many teams fit, in one place (it was split between Categories and a window on
+   the Courts page that lacked the guaranteed matches and the consolation). */
+function pCap(ev){
+  setTimeout(() => { if (ui.op === 'cap' && $('#capBox')) capKick(ev.id); }, 0);
+  if (ev.started) return pageHead(T('Capacity')) + `<div class="card empty">${T('The tournament has started: the number of teams no longer changes.')}</div>`;
+  if (!ev.divs.length) return pageHead(T('Capacity')) + `<div class="card empty">${T('Add a category first.')}</div>`;
+  const nC = courtsOf(ev), c0 = dayCfg(ev, 0), R = ev.rules;
+  const open = ev.regOpen ? `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button>` : `<button class="btn" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
+  return pageHead(T('Capacity'), T('How many teams fit in the day, with the courts, the times and the categories of this tournament.'))
+    + `<section class="card stack"><span class="sh">${T('Set in steps 2 and 3')}</span>
+      <div class="row"><span class="grow small">${T('{0} courts · {1} min per match', nC, ev.slot || 30)} · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}</span><button class="btn ghost sm" data-act="opage" data-v="courts">${T('Change')}</button></div>
+      <div class="row"><span class="grow small">${ev.divs.map(d => esc(d.name)).join(' · ')}</span><button class="btn ghost sm" data-act="opage" data-v="cats">${T('Change')}</button></div></section>
+    <section class="card stack"><span class="sh">${T('What each team gets')}</span>
+      ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
+      ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
+      ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}</section>
+    <section class="card stack">${capCons(ev)}</section>
+    <section class="card stack"><span class="sh">${T('Referees')}</span>${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category, so no court stays empty. Off: each pool referees itself.'))}</section>
+    <section class="card stack"><span class="sh">${T('Options that fit')}</span><div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${open}</div>`; }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
 function pInfo(ev){
   return pageHead(T('Details and registration')) + `<section class="card stack">
@@ -341,24 +408,16 @@ function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = D
   return `<section class="card stack"><div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
     <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${netCard(ev)}${prefStale(ev)}</section>`; }
 function pCats(ev){
-  setTimeout(() => { if (ui.op === 'cats' && $('#capBox')) capKick(ev.id); }, 0);
   const row = d => `<section class="card stack catrow"><div class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b><button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
     <div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label><select id="cl-lv-${d.id}" data-catf="${d.id}:level">${LEVELS.map(l => `<option value="${l}" ${d.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}</select></div>
       <div class="field"><label for="cl-ty-${d.id}">${T('Format')}</label><select id="cl-ty-${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}
     <details class="fmtbox" data-fold="cf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details></section>`;   /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the pool scoring is changed right here, « More settings » opens the page */
-  const next = ev.started ? '' : ev.regOpen ? `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button>` : `<button class="btn primary" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
-    + `<div class="catcols"><div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
-      ${ev.started ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('What fits in the day with your courts and hours. Optional: you can also type your own maximums.')}</span>
-        ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
-        ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
-        ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}${capCons(ev)}<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>`}</div>
-    ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">${next}<button class="btn" data-act="opage" data-v="courts">${T('Courts and times')} ›</button><button class="btn ghost" data-act="opage" data-v="home">${T('Overview')}</button></div>`; }
-function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev)
-  + (ev.started || !ev.divs.length ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</span><button class="btn" style="align-self:flex-start" data-act="capOpen">${T('How many teams fit in the day?')}</button></section>`); }
+    + `<div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
+    ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}`; }
+function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev); }
 function pSchedule(ev){
   const R = ev.rules;
   let h = pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
@@ -499,9 +558,7 @@ const capSrc = key => key === 'ne' ? (ui.nev && !srcOf(ui.nev.from) ? { mk: () =
    More teams nearly always means a later end, so the largest size that fits is found by halving (a few schedules), then the two sizes
    above it are tried too (11 teams in pools of 3-4-4 can fit where 12 does not, and 10 in 3-3-4 ends sooner than 9 in 4-5), then smaller ones. */
 /* Do the maximums fit in the day? null when they do. Asked before registration opens: after that, the teams know the format. */
-function capCheck(ev){ const src = capSrc(ev.id); if (!src || !ev.divs.length) return null; const cur = ev.divs.map(d => Math.max(d.max, d.teams.length));
-  const d = capProbe(src.mk, cur, true); if (!d) return null; if (d.pool > d.room * 1.3) return { far: true, pool: d.pool, room: Math.floor(d.room), cur };
-  const r = capProbe(src.mk, cur); return r && r.over ? Object.assign(r, { cur }) : null; }
+function capCheck(ev){ const s = capStatusNow(ev); return s && (s.far || s.over) ? s : null; }   /* 18.68: the same trial as the status bar, kept until the settings change */
 function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return; }
   let c = ui.cap; const curKey = src.cur.join();
   if (c && c.key === key && c.sig === src.sig && !c.halted){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; c.t0 = Date.now(); }   /* only the maximums changed: the options stay */
@@ -534,7 +591,8 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
         if (tr.length === modes.length){ c.res[n] = tr.filter(Boolean).sort((x, y) => (x.holes > 0) - (y.holes > 0) || x.end - y.end)[0] || false;
           const all = c.todo.filter(k => c.res[k]).map(k => c.res[k]), full = all.filter(x => !x.holes); c.opts = (full.length ? full : all).slice(0, 3); } }
       else if (!c.curDone){ c.curDone = true; const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
-        if (!same){ const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } }
+        if (!same){ const ev0 = key === 'ne' ? null : evById(key), st = ev0 ? capStatusNow(ev0) : null;   /* one trial of the current maximums, shared with the status bar (review of 18.68) */
+          if (st) c.curR = st.none ? null : st; else { const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } } }
       else { c.run = false; c.was = null; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
         /* maximums nobody typed yet follow what fits in the day (the organizer sees it and can change them) */
         if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); if (best.ro) ev.rules.refOther = true; c.auto = best.nPer; render(); return; }   /* what is announced is what gets played: the switch too (review of 18.67) */
@@ -561,7 +619,7 @@ const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cel
    number of teams shown already pays for it. The same switch as on the category page. */
 /* 18.66 (Rayan: « j'aimerais pouvoir cliquer ici et changer le nombre d'équipes dans la consolation »): the same − / + as on the
    Brackets page, under the switch once it is on. */
-const capCons = ev => ev.started ? '' : `<span class="lbl">${T('Consolation bracket')}</span>${ev.divs.map(d => { const n = Math.min(d.consAll || 0, Math.max(0, (d.teams.length || d.max) - d.advAll));   /* what the bracket really gets (review of 18.66) */
+const capCons = ev => ev.started ? '' : `<span class="sh">${T('Consolation bracket')}</span>${ev.divs.map(d => { const n = Math.min(d.consAll || 0, Math.max(0, (d.teams.length || d.max) - d.advAll));   /* what the bracket really gets (review of 18.66) */
   return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : T('Off'), `data-d="${d.id}"`) + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join('')}`;
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */

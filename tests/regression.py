@@ -45,7 +45,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         out['version'] = await pg.evaluate('APP_VERSION')
         out['pages'] = await pg.evaluate("""() => { const r = {}, ev = S.events.find(e => isAdmin(e.org) && !e.started) || S.events.find(e => isAdmin(e.org)); ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
-          ['home','info','cats','cat','courts','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
+          ['home','info','cats','cat','courts','cap','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
           ['home','me'].forEach(v => { try { go(v); r[v] = document.querySelector('#app').innerText.length > 20 ? 'ok' : 'empty'; } catch (e) { r[v] = 'error: ' + e.message; } }); return r; }""")
         out['bootErrors'] = errs[:]; await b.close()
         # 2. schedules of the fixtures
@@ -57,7 +57,7 @@ async def run(ui):
             if f.stem == 'big-10-courts':
                 # the pages are always drawn (drawing a page settles a few things, so the checks below see the same state with or without --ui);
                 # their HTML is compared only with --ui
-                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
+                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','cap','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
                 if ui: out['ui'] = {k: md5(v) for k, v in pages.items()}
                 # 3. one category redone, the others frozen
                 out['redoCategory'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[0], others = () => RT.sig(ev, S.matches.filter(m => m.ev === ev.id && m.div !== d.id)), before = others();
@@ -103,7 +103,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men'];
           ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
-          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")
+          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cap'; go('organize'); }""")   # 18.68: the capacity card is step 4, its own page
         # up to 3 minutes: the search runs in the background, and a slow machine (GitHub's) needed more than the 30 s first allowed
         for _ in range(720):
             await pg.wait_for_timeout(250)

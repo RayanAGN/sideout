@@ -225,13 +225,12 @@ function onClick(e){
     case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; }
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
       toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
-    case 'capFix': { close(); ui.op = 'cats'; render(); window.scrollTo(0, 0); break; }
+    case 'capFix': { close(); ui.op = 'cap';   /* 18.68: the capacity is step 4 */ render(); window.scrollTo(0, 0); break; }
     case 'minWay': { const ev = OEV(); ev.minWay = a.dataset.v || ''; promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
       else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); if (o && o.ro) ev.rules.refOther = true;   /* 18.67: the option was found with referees from another pool */ promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; if ($('#modal').innerHTML) close();   /* what was announced is what gets played (review, 18.49) */ toast(o && o.ro ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', n) : T('Maximums updated: {0} teams per category.', n)); render(); } break; }
-    case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       if (d.date < dIn(Date.now())){ const el = $('#neErr'); el.textContent = T('The date is in the past. Choose today or a later day.'); el.hidden = false; break; }   /* 18.43 (Rayan: "we cannot create a tournament in the past"): nothing refused it, and a mistyped year was saved as is */
       const cats = d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level:'Intermediate', max: d.max || 16 }];
@@ -253,7 +252,7 @@ function onClick(e){
     case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.consAll > 0; d.poMode = a.dataset.v; const hasCons = d.consAll > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); poChanged(ev); render(); break; }
     case 'consTogAll': { const ev = OEV(), d = ODIV(), rest = (d.teams.length || d.max) - d.advAll; if (a.checked && rest < 2){ a.checked = false; toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.')); break; } d.consAll = a.checked ? clamp(Math.min(8, rest), 2, rest) : 0; poChanged(ev); render();
       /* 18.61 (Rayan: « si le tableau de consolation rentre en conflit avec l'horaire, l'organisateur doit le savoir »): checked at once on the capacity trial */
-      if (a.checked && !ev.started && ui.op !== 'cats') setTimeout(() => { const r = capCheck(ev); if (r && r.over) ask(T('With this consolation, the day would end at {0}, {1} after closing time. Find how to make it fit?', fTime(r.end), capDur(r.over)), T('Find how to make it fit'), () => fitStart({ key: ev.id, counts: ev.divs.map(x => Math.max(x.max, x.teams.length)) })); }, 60);
+      if (a.checked && !ev.started && ui.op !== 'cap') setTimeout(() => { const r = capCheck(ev); if (r && r.over) ask(T('With this consolation, the day would end at {0}, {1} after closing time. Find how to make it fit?', fTime(r.end), capDur(r.over)), T('Find how to make it fit'), () => fitStart({ key: ev.id, counts: ev.divs.map(x => Math.max(x.max, x.teams.length)) })); }, 60);
       break; }
     case 'exportTeams': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Division'), T('Team'), T('Player'), 'Email', T('Status'), T('Paid')].map(q).join(',')];

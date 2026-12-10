@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.67">
+<meta name="sideout-version" content="18.68">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -374,8 +374,6 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .cpchips{display:flex;flex-wrap:wrap;gap:6px}
 .cpchips button{min-width:40px;height:40px;padding:0 6px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer}
 .cpchips button[aria-pressed=true]{background:var(--pc);border-color:var(--pc);color:#fff}
-.catcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
-@media(max-width:900px){.catcols{grid-template-columns:minmax(0,1fr)}}
 .catrow .nerow{display:flex;gap:10px}.catrow .nerow .field{flex:1 1 0;min-width:0;margin:0}
 .capg{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:6px 8px 4px;overflow:hidden}
 .capg-h{display:flex;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -691,6 +689,15 @@ tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
 .favn{display:inline-block;font-family:var(--body);font-size:13px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .favsum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .fmtbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+/* 18.68: steps of the preparation and the status bar (mockups A and B) */
+.capstrip{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;text-align:left;cursor:pointer;background:var(--soft);color:var(--ink)}
+.capstrip b{flex:none;font-weight:700;white-space:nowrap}.capstrip .loading{margin:0}
+.capstrip.good{background:var(--good-soft);border-color:color-mix(in srgb,var(--good) 30%,transparent)}.capstrip.good b{color:var(--good)}
+.capstrip.bad{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}.capstrip.bad b{color:var(--warn)}
+.stepn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy,#14315E);color:#fff;font-size:12px;font-weight:700;margin-right:8px;vertical-align:1px}
+.phase.done .stepn{background:var(--good)}
+.stepbar{display:flex;align-items:center;gap:12px}.stepmeter{flex:0 0 38%;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.stepmeter i{display:block;height:100%;background:var(--good)}
+.stepnext{align-self:flex-start;margin-top:6px}
 .fmtbox>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;list-style:none}
 .fmtbox>summary::-webkit-details-marker{display:none}
 .fmtbox>summary::after{content:'›';margin-left:auto;transform:rotate(90deg);color:var(--muted);font-weight:700}
@@ -1027,18 +1034,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.67"></script>
-<script src="js/lang-fr.js?v=18.67"></script>
-<script src="js/utils.js?v=18.67"></script>
-<script src="js/lang.js?v=18.67"></script>
-<script src="js/model.js?v=18.67"></script>
-<script src="js/schedule.js?v=18.67"></script>
-<script src="js/tournament.js?v=18.67"></script>
-<script src="js/views.js?v=18.67"></script>
-<script src="js/organizer.js?v=18.67"></script>
-<script src="js/grid.js?v=18.67"></script>
-<script src="js/account.js?v=18.67"></script>
-<script src="js/cloud.js?v=18.67"></script>
-<script src="js/actions.js?v=18.67"></script>
+<script src="js/version.js?v=18.68"></script>
+<script src="js/lang-fr.js?v=18.68"></script>
+<script src="js/utils.js?v=18.68"></script>
+<script src="js/lang.js?v=18.68"></script>
+<script src="js/model.js?v=18.68"></script>
+<script src="js/schedule.js?v=18.68"></script>
+<script src="js/tournament.js?v=18.68"></script>
+<script src="js/views.js?v=18.68"></script>
+<script src="js/organizer.js?v=18.68"></script>
+<script src="js/grid.js?v=18.68"></script>
+<script src="js/account.js?v=18.68"></script>
+<script src="js/cloud.js?v=18.68"></script>
+<script src="js/actions.js?v=18.68"></script>
 </body>
 </html>

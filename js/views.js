@@ -340,7 +340,6 @@ const divSelect = ev => (ui.schedDiv && !ev.divs.some(d => d.id === ui.schedDiv)
 
 /* ---------- Organize (console) ----------
    Order: configure (any time, never locked) → registration → start (creates pools + playoffs, publishes, locks rosters) → game day. */
-const STEPS = ['Configure', 'Registration', 'Start', 'Game day'];
 function stage(ev){ if (ev.started) return 3; if (ev.listed === false) return 0; if (ev.regOpen) return 1; return 2; }
 const dIn = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const optsOf = (arr, v) => arr.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('');

@@ -1,11 +1,12 @@
 {
- "version": "18.67",
+ "version": "18.68",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
   "organize/cats": "ok",
   "organize/cat": "ok",
   "organize/courts": "ok",
+  "organize/cap": "ok",
   "organize/teams": "ok",
   "organize/schedule": "ok",
   "organize/scores": "ok",
@@ -35,13 +36,14 @@
   }
  },
  "ui": {
-  "home": "d8f878c492b0",
-  "info": "32ce358e00fa",
-  "cats": "4c75961952c3",
-  "cat": "406424a6842f",
-  "courts": "a1b046919a9f",
-  "teams": "db8cbaa1789f",
-  "schedule": "80abb4cb1314"
+  "home": "a41c8fe93071",
+  "info": "4e009c57cc90",
+  "cats": "498c7602bc52",
+  "cat": "601b26893c7c",
+  "courts": "7bb2241bcbd8",
+  "cap": "41ad2111d0fd",
+  "teams": "ee27ab56a7e6",
+  "schedule": "487fbafcb57e"
  },
  "redoCategory": {
   "matches": 134,
