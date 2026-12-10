@@ -514,23 +514,23 @@ function drawScore(){
    ${played(m) ? '' : isAdmin(evById(m.ev).org) ? `<div class="row" style="gap:6px">${['home', 'away'].map(k => `<button class="btn sm ghost danger" data-act="forfeitT" data-t="${m[k]}">${T('Forfeit by {0}', esc(tName(m[k])))}</button>`).join('')}</div>` : (onTeam(m.home) || onTeam(m.away)) ? `<button class="btn ghost danger" data-act="forfeit">${T('Forfeit')}</button>` : ''}`);
 }
 function faModal(evId){ const ev = evById(evId), mine = faMine(ev), divs = ev.divs;
-  modal(`${head(T('Solo player'))}<p class="muted small" style="margin:0">${T('Teams in this category can recruit you to complete their roster. Your phone number is shown only to their captains and to the organizers.')}</p>
+  modal(`${head(T('Solo player'))}<p class="muted small" style="margin:0">${T('Teams in this category can recruit you to complete their roster. A captain sees your phone number only once he recruits you. The organizers see it too.')}</p>
    ${divs.length > 1 ? `<label class="lbl" for="fa-div">${T('Category')}</label><select id="fa-div">${divs.map(d => `<option value="${d.id}" ${(mine ? mine.div_id : divs[0].id) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : `<input type="hidden" id="fa-div" value="${divs[0].id}">`}
-   <label class="lbl" for="fa-phone">${T('Phone number')}</label><input type="tel" id="fa-phone" inputmode="tel" autocomplete="tel" value="${esc(mine ? mine.phone : (S.faPhone || ''))}" placeholder="514 555-0123">
+   <label class="lbl" for="fa-phone">${T('Phone number')}</label><input type="tel" id="fa-phone" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(mine ? mine.phone : (S.faPhone || '')))}" placeholder="(514) - 555 - 0123" data-phone>
    <span class="hint">${T('Required: the captain who recruits you will call or text you.')}</span>
-   <label class="lbl" for="fa-note">${T('Position, level (optional)')}</label><input id="fa-note" maxlength="140" value="${esc(mine ? mine.note : '')}">
+   <label class="lbl" for="fa-note">${T('Position, level (optional)')}</label><input id="fa-note" maxlength="140" value="${esc(mine ? mine.note : '')}"><span class="hint">${T('Every captain of the category reads this. Do not put your number here.')}</span>
    <div id="faErr" class="banner bad" hidden></div>
    <button class="btn primary" data-act="faJoin" data-ev="${ev.id}">${T('Sign up as a solo player')}</button>`); }
 /* The tournament page, for a player: sign up alone, or, for a captain, the solo players of the category (18.51). */
 function faBox(ev){ if (!faOpen(ev) || isGuest() || isAdmin(ev.org) || !ev.divs.length) return ''; faKick(ev);
   const myT = ev.divs.flatMap(d => d.teams.concat(d.wait || [])).find(onTeam);
   if (!myT){ const f = faMine(ev), dn = f && (ev.divs.find(d => d.id === f.div_id) || {}).name;
-    return f ? `<div class="banner good"><span class="grow">${T('You are listed as a solo player in {0}. Its captains can see your number.', esc(dn || ''))}</span><button class="btn sm" data-act="faOpen" data-ev="${ev.id}">${T('Edit')}</button><button class="btn sm ghost" data-act="faLeave" data-ev="${ev.id}">${T('Leave the list')}</button></div>`
+    return f ? `<div class="banner good"><span class="grow">${T('You are listed as a solo player in {0}. A captain sees your number once he recruits you.', esc(dn || ''))}</span><button class="btn sm" data-act="faOpen" data-ev="${ev.id}">${T('Edit')}</button><button class="btn sm ghost" data-act="faLeave" data-ev="${ev.id}">${T('Leave the list')}</button></div>`
       : `<button class="btn" data-act="faOpen" data-ev="${ev.id}">${T('Looking for a team? Sign up as a solo player')}</button>`; }
   const t = S.teams[myT]; if (t.captain !== S.me) return '';
-  const fs = faList(ev).filter(f => f.div_id === t.div && f.user_id !== S.me); if (!fs.length) return '';
-  return `<section class="card stack"><h2>${T('Solo players · {0}', esc((ev.divs.find(d => d.id === t.div) || {}).name || ''))}</h2>${fs.map(f => faRow(ev, f, `<button class="btn sm primary" data-act="faRec" data-ev="${ev.id}" data-u="${f.user_id}" data-t="${myT}">${T('Recruit')}</button>`)).join('')}</section>`; }
-const faRow = (ev, f, act) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="grow"><b>${esc(f.name || T('Player'))}</b>${f.note ? `<span class="hint" style="display:block">${esc(f.note)}</span>` : ''}</span><a class="btn sm ghost" href="tel:${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(f.phone)}</a>${act}</div>`;
+  const fs = faFree(ev).filter(f => f.div_id === t.div && f.user_id !== S.me), mineR = faList(ev).filter(f => f.team_id === myT); if (!fs.length && !mineR.length) return '';
+  return `<section class="card stack"><h2>${T('Solo players · {0}', esc((ev.divs.find(d => d.id === t.div) || {}).name || ''))}</h2>${mineR.length ? `<span class="lbl">${T('Recruited by your team')}</span>${mineR.map(f => faRow(ev, f, '')).join('')}` : ''}${fs.length ? `<span class="hint">${T('Their number is shown once you recruit them.')}</span>` : ''}${fs.map(f => faRow(ev, f, `<button class="btn sm primary" data-act="faRec" data-ev="${ev.id}" data-u="${f.user_id}" data-t="${myT}">${T('Recruit')}</button>`)).join('')}</section>`; }
+const faRow = (ev, f, act) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="grow"><b>${esc(f.name || T('Player'))}</b>${f.note ? `<span class="hint" style="display:block">${esc(f.note)}</span>` : ''}</span>${f.phone ? `<a class="btn sm ghost" href="tel:${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(fmtPhone(f.phone))}</a>` : ''}${act}</div>`;
 function registerModal(evId, editT){
   const ev = evById(evId), favs = (S.favs[S.me] || []).map(u => S.users[u]).filter(Boolean), t = editT ? team(editT) : null;
   ui.reg = ui.reg && ui.reg.ev === evId && ui.reg.edit === (editT || null) ? ui.reg : { ev: evId, edit: editT || null, div: t ? t.div : (ev.divs.find(d => d.teams.length < d.max) || ev.divs[0]).id, name: t ? t.name : '', players: t ? t.players.slice() : [S.me] };

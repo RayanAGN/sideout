@@ -195,17 +195,27 @@ const isOrgUser = () => myOrgs().length > 0;
    18.51 (Rayan: "a player can register alone as a 'solo player' and get recruited by teams to complete them"; "he has to enter his
    phone number... the team captain will use it to contact him"). The list lives on the server in its own table (free_agents), never
    in the tournament data that every visitor can read: a player sees his own line, the organizers and the captains of the category
-   see the others. Demo mode keeps the same rules on this phone (S.free). */
+   see the others. Demo mode keeps the same rules on this phone (S.free).
+   18.62 (Rayan: « quand un capitaine accepte la demande, c'est là qu'il voit le # de téléphone »): a captain sees the name and the note,
+   and the number only of the players he recruited. The line stays after recruiting, with the team (team_id), so he finds it again.
+   Live: the phone column is not readable; free_agent_phones() gives what this account may see (supabase/007). */
 const FA = { at: {} };   /* event id -> the lines the server lets this account see; at: when they were last loaded */
 const faCaptainOf = (ev, divId) => (ev.divs.find(d => d.id === divId)?.teams || []).find(t => S.teams[t]?.captain === S.me) || null;
 function faList(ev){ if (LIVE) return FA[ev.id] || [];
-  return (S.free || []).filter(f => f.event_id === ev.id && (f.user_id === S.me || isAdmin(ev.org) || faCaptainOf(ev, f.div_id))); }
-const faMine = ev => faList(ev).find(f => f.user_id === S.me) || null;
+  const sees = f => f.user_id === S.me || isAdmin(ev.org) || (f.team_id && S.teams[f.team_id]?.captain === S.me && S.teams[f.team_id].players.includes(f.user_id));
+  return (S.free || []).filter(f => f.event_id === ev.id && (f.user_id === S.me || isAdmin(ev.org) || faCaptainOf(ev, f.div_id))).map(f => sees(f) ? f : Object.assign({}, f, { phone: '' })); }
+const faFree = ev => faList(ev).filter(f => !f.team_id);   /* still looking for a team */
+const faMine = ev => faFree(ev).find(f => f.user_id === S.me) || null;   /* once recruited, no longer « on the list » */
 const phoneOk = p => /^[0-9 +().-]+$/.test(p || '') && p.replace(/\D/g, '').length >= 10;
+/* 18.62 (Rayan: « le format (514) - xxx - xxxx, et que les personnes voient ce format en écrivant leur numéro »). A leading 1 is dropped;
+   more than 10 digits are kept as typed after the last group. */
+const fmtPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); if (!d) return '';
+  return '(' + d.slice(0, 3) + (d.length > 3 ? ') - ' + d.slice(3, 6) : '') + (d.length > 6 ? ' - ' + d.slice(6) : ''); };
 const faOpen = ev => ev.regOpen && !ev.started;
 function faKick(ev){ if (!LIVE || isGuest() || Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
-async function faLoad(ev){ const { data, error } = await sbc.from('free_agents').select('*').eq('event_id', ev.id).order('created_at');
-  if (error) return; const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
+async function faLoad(ev){ const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
+  if (error) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }), by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
+  (data || []).forEach(f => { f.phone = by.get(f.user_id) || ''; }); const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
 const FA_ERR = { closed: 'Registration is closed for this tournament.', already: 'You are already on a team in this tournament.', phone: 'Enter a phone number with at least 10 digits.', gone: 'This player is no longer on the list.' };
 const faErr = e => T(FA_ERR[Object.keys(FA_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
 async function faJoin(ev, divId, phone, note){
@@ -217,8 +227,10 @@ async function faLeave(ev){
   if (LIVE){ const { error } = await sbc.rpc('free_agent_leave', { p_event: ev.id }); if (error) throw error; await faLoad(ev); return; }
   S.free = (S.free || []).filter(f => !(f.event_id === ev.id && f.user_id === S.me)); save(); }
 async function faRecruit(ev, userId, teamId){ const f = faList(ev).find(x => x.user_id === userId), t = S.teams[teamId];
-  if (LIVE){ const { error } = await sbc.rpc('free_agent_recruit', { p_event: ev.id, p_user: userId, p_team: teamId }); if (error) throw error; await cloudPull(); applyRemote(); await faLoad(ev); }
+  let phone = f && f.phone;
+  if (LIVE){ const { data, error } = await sbc.rpc('free_agent_recruit', { p_event: ev.id, p_user: userId, p_team: teamId }); if (error) throw error; phone = (data && data.phone) || phone; await cloudPull(); applyRemote(); await faLoad(ev); }
   else { if (!f) throw new Error('gone'); if (t.players.includes(userId) || ev.divs.some(d => d.teams.some(x => S.teams[x]?.players.includes(userId)))) throw new Error('already');
-    t.players.push(userId); S.users[userId] = S.users[userId] || { id: userId, name: f.name, first: f.name, last: '' }; S.free = S.free.filter(x => x !== f); save(); }
+    const row = S.free.find(x => x.event_id === ev.id && x.user_id === userId); if (!row || row.team_id) throw new Error('gone'); phone = row.phone;
+    t.players.push(userId); S.users[userId] = S.users[userId] || { id: userId, name: f.name, first: f.name, last: '' }; row.team_id = teamId; row.recruited_at = new Date().toISOString(); save(); }
   note(userId, '{0} recruited you for {1}. Your captain will contact you.', [t.name, ev.name], '#ev-' + ev.id);
-  return f; }
+  return Object.assign({}, f, { phone }); }

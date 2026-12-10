@@ -128,14 +128,17 @@ function onClick(e){
     case 'shareReg': copy(location.href.split('#')[0] + '#reg-' + a.dataset.ev, T('Registration link copied')); break;
     case 'register': ui.reg = null; registerModal(a.dataset.ev); break;
     case 'faOpen': if (isGuest()){ authModal(); break; } faModal(a.dataset.ev); break;
-    case 'faJoin': { const ev = evById(a.dataset.ev), div = $('#fa-div').value, phone = $('#fa-phone').value.trim(), nt = $('#fa-note').value.trim(), er = $('#faErr');
+    case 'faJoin': { const ev = evById(a.dataset.ev), div = $('#fa-div').value, phone = $('#fa-phone').value.trim().startsWith('+') ? $('#fa-phone').value.trim() : fmtPhone($('#fa-phone').value), nt = $('#fa-note').value.trim(), er = $('#faErr');
       if (!phoneOk(phone)){ er.textContent = T('Enter a phone number with at least 10 digits.'); er.hidden = false; $('#fa-phone').focus(); break; }
       a.disabled = true; S.faPhone = phone;
       faJoin(ev, div, phone, nt).then(() => { close(); toast(T('You are on the list. The captains of {0} can now recruit you.', (ev.divs.find(d => d.id === div) || {}).name || '')); render(); })
         .catch(e => { a.disabled = false; er.textContent = faErr(e); er.hidden = false; }); break; }
     case 'faLeave': { const ev = evById(a.dataset.ev); faLeave(ev).then(() => { toast(T('You left the list.')); render(); }).catch(e => toast(faErr(e))); break; }
     case 'faRec': { const ev = evById(a.dataset.ev), u = a.dataset.u, tid = a.dataset.t || ($('#fat-' + u) || {}).value; if (!tid) break; a.disabled = true;
-      faRecruit(ev, u, tid).then(f => { toast(T('{0} joined {1}.', (f && f.name) || T('Player'), team(tid).name)); render(); }).catch(e => { a.disabled = false; toast(faErr(e)); }); break; }
+      faRecruit(ev, u, tid).then(f => { render(); const nm = (f && f.name) || T('Player');
+        /* 18.62: the number is shown now, the moment the captain accepts the player */
+        if (f && f.phone && !isAdmin(ev.org)) modal(`${head(T('{0} joined {1}', esc(nm), esc(team(tid).name)))}<p style="margin:0">${T('Call or text {0} to welcome them to the team.', esc(nm))}</p><a class="btn primary" href="tel:${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(fmtPhone(f.phone))}</a><span class="hint">${T('You will find this number again on the tournament page.')}</span>`);
+        else toast(T('{0} joined {1}.', nm, team(tid).name)); }).catch(e => { a.disabled = false; toast(faErr(e)); }); break; }
     case 'editTeam': ui.reg = null; registerModal(team(a.dataset.t).ev, a.dataset.t); break;
     case 'rdiv': ui.reg.div = a.value; ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
     case 'rmP': ui.reg.players = ui.reg.players.filter(p => p !== a.dataset.v); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
@@ -491,10 +494,18 @@ function stepField(k, dv, exact){
 /* While a match is being played, the score typed in the sheet is the live score everyone sees. */
 function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m)) return;   /* also a match that starts a bit early: typing a score means it is being played */
   const sets = ui.draft.sets.filter(s => s[0] !== '' || s[1] !== '').map(s => [Number(s[0]) || 0, Number(s[1]) || 0]); if (!sets.length) return; m.live = sets; save(); if (LIVE && sbc && !isGuest() && !isAdmin(evById(m.ev)?.org)) liveScorePush(m); }
+/* (514) - xxx - xxxx while typing (18.62). Erasing a « ) » or a « - » erases the digit before it, otherwise the mask would put it back.
+   A number that starts with « + » (outside North America) is left as typed. The cursor stays after the same digit when editing inside. */
+function phoneMask(t, e){ if (t.value.trim().startsWith('+')){ t._digits = 0; return; }
+  const v = t.value, at = t.selectionStart ?? v.length, before = v.slice(0, at).replace(/\D/g, '').length, n = v.replace(/\D/g, '').length, was = t._digits || 0;
+  let d = v.replace(/\D/g, ''), keep = before; if (e.inputType === 'deleteContentBackward' && n === was && before){ d = d.slice(0, before - 1) + d.slice(before); keep = before - 1; }
+  t.value = fmtPhone(d); t._digits = t.value.replace(/\D/g, '').length;
+  let pos = 0, seen = 0; while (pos < t.value.length && seen < keep){ if (/\d/.test(t.value[pos])) seen++; pos++; } if (document.activeElement === t) t.setSelectionRange(pos, pos); }
 function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0, 1].forEach(k => { const el = $('#s' + i + k); if (el) s[k] = el.value === '' ? '' : Number(el.value); })); }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
   const t = e.target; pinSlot(t);
+  if (t.dataset && t.dataset.phone !== undefined){ phoneMask(t, e); return; }
   if (t.dataset && t.dataset.set !== undefined){ const er = $('#scoreErr'); if (er) er.hidden = true; }   /* 18.50 (Muse): the refusal stayed after the missing points were typed */
   if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); clearTimeout(ui.liveT); ui.liveT = setTimeout(pushLive, 500); }   /* typed points are live too, not only the +/− buttons */
   if (t.id === 'd-q'){ ui.disc.q = t.value; if (ui.route === 'home'){ /* refresh results only, so the field keeps focus and the keyboard stays open */
