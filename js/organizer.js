@@ -548,7 +548,10 @@ function capGrid(r, names){ names = names && names.length === r.names.length ? n
 const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cells.reduce((a, x) => a + x.e - x.s, 0) < .4 * r.days.reduce((a, d) => a + (d.e - d.s) * d.courts, 0));
 /* 18.61 (Rayan: « mettre la consolation au début dans capacité, 1 bouton par catégorie »): the capacity is worked out with it, so the
    number of teams shown already pays for it. The same switch as on the category page. */
-const capCons = ev => ev.started ? '' : `<span class="lbl">${T('Consolation bracket')}</span>${ev.divs.map(d => tog('consTogAll', (d.consAll || 0) >= 2, esc(d.name), (d.consAll || 0) >= 2 ? T('Consolation: {0} teams', d.consAll) : T('Off'), `data-d="${d.id}"`)).join('')}`;
+/* 18.66 (Rayan: « j'aimerais pouvoir cliquer ici et changer le nombre d'équipes dans la consolation »): the same − / + as on the
+   Brackets page, under the switch once it is on. */
+const capCons = ev => ev.started ? '' : `<span class="lbl">${T('Consolation bracket')}</span>${ev.divs.map(d => { const n = Math.min(d.consAll || 0, Math.max(0, (d.teams.length || d.max) - d.advAll));   /* what the bracket really gets (review of 18.66) */
+  return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : T('Off'), `data-d="${d.id}"`) + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join('')}`;
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
   if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;
