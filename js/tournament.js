@@ -202,11 +202,18 @@ const isOrgUser = () => myOrgs().length > 0;
    Live: the phone column is not readable; free_agent_phones() gives what this account may see (supabase/007). */
 const FA = { at: {} };   /* event id -> the lines the server lets this account see; at: when they were last loaded */
 const faCaptainOf = (ev, divId) => (ev.divs.find(d => d.id === divId)?.teams || []).find(t => S.teams[t]?.captain === S.me) || null;
-function faList(ev){ if (LIVE) return FA[ev.id] || [];
+function faList(ev){ if (LIVE) return FA.me === S.me ? FA[ev.id] || [] : [];
   const sees = f => f.user_id === S.me || isAdmin(ev.org) || (f.team_id && S.teams[f.team_id]?.captain === S.me && S.teams[f.team_id].players.includes(f.user_id));
   return (S.free || []).filter(f => f.event_id === ev.id && (f.user_id === S.me || isAdmin(ev.org) || faCaptainOf(ev, f.div_id))).map(f => sees(f) ? f : Object.assign({}, f, { phone: '' })); }
 const faFree = ev => faList(ev).filter(f => !f.team_id);   /* still looking for a team */
 const faMine = ev => faFree(ev).find(f => f.user_id === S.me) || null;   /* once recruited, no longer « on the list » */
+/* issue #17 (Muse, 18.71; Rayan: « of course »): a solo registration also shows under « My tournaments ». The tournaments this account
+   is a solo player in, not yet recruited (once recruited, the team brings it there). Live: one small read of this account's own lines. */
+const faMineIds = () => isGuest() ? [] : LIVE ? (FA.me === S.me ? FA.mineIds || [] : []) : (S.free || []).filter(f => f.user_id === S.me && !f.team_id).map(f => f.event_id);
+function faKickMine(){ if (!LIVE || isGuest()) return; faOwner(); if (Date.now() - (FA.mineAt || 0) < 30000) return; FA.mineAt = Date.now(); const who = S.me;
+  sbc.from('free_agents').select('event_id,team_id').eq('user_id', who).then(({ data, error }) => { if (error || !data || S.me !== who) return;
+    const ids = data.filter(x => !x.team_id).map(x => x.event_id).sort(); if (ids.join() !== (FA.mineIds || []).join()){ FA.mineIds = ids; render(); } }); }
+const inMine = e => e.divs.some(d => d.teams.concat(d.wait).some(onTeam)) || faMineIds().includes(e.id);
 const phoneOk = p => /^[0-9 +().-]+$/.test(p || '') && p.replace(/\D/g, '').length >= 10;
 /* 18.62 (Rayan: « le format (514) - xxx - xxxx, et que les personnes voient ce format en écrivant leur numéro »; 18.64: « 514 était un
    exemple », any area code). A leading 1 is dropped; more than 10 digits are kept after the last group. A number that starts with
@@ -214,19 +221,21 @@ const phoneOk = p => /^[0-9 +().-]+$/.test(p || '') && p.replace(/\D/g, '').leng
 const fmtPhone = v => { const t = String(v || '').trim(); if (t.startsWith('+')) return t; let d = t.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); if (!d) return '';
   return '(' + d.slice(0, 3) + (d.length > 3 ? ') - ' + d.slice(3, 6) : '') + (d.length > 6 ? ' - ' + d.slice(6) : ''); };
 const faOpen = ev => ev.regOpen && !ev.started;
-function faKick(ev){ if (!LIVE || isGuest() || Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
-async function faLoad(ev){ const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
-  if (error) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }), by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
+/* review of 18.74: every line loaded belongs to one account; another account (sign-out, sign-in on a shared phone) starts from nothing */
+function faOwner(){ if (FA.me === S.me) return; Object.keys(FA).forEach(k => { if (!['at', 'me'].includes(k)) delete FA[k]; }); FA.at = {}; FA.me = S.me; }
+function faKick(ev){ if (!LIVE || isGuest()) return; faOwner(); if (Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }
+async function faLoad(ev){ faOwner(); const who = S.me; const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
+  if (error || S.me !== who) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }); if (S.me !== who) return; const by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
   (data || []).forEach(f => { f.phone = by.get(f.user_id) || ''; }); const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
 const FA_ERR = { closed: 'Registration is closed for this tournament.', already: 'You are already on a team in this tournament.', phone: 'Enter a phone number with at least 10 digits.', gone: 'This player is no longer on the list.' };
 const faErr = e => T(FA_ERR[Object.keys(FA_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
-async function faJoin(ev, divId, phone, note){
-  if (LIVE){ const { error } = await sbc.rpc('free_agent_join', { p_event: ev.id, p_div: divId, p_phone: phone, p_note: note }); if (error) throw error; FA.at[ev.id] = Date.now(); await faLoad(ev); return; }
+async function faJoin(ev, divId, phone, note){ if (LIVE) faOwner();
+  if (LIVE){ const { error } = await sbc.rpc('free_agent_join', { p_event: ev.id, p_div: divId, p_phone: phone, p_note: note }); if (error) throw error; FA.at[ev.id] = Date.now(); FA.mineAt = 0; await faLoad(ev); return; }
   if (ev.divs.some(d => d.teams.concat(d.wait || []).some(onTeam))) throw new Error('already');
   S.free = (S.free || []).filter(f => !(f.event_id === ev.id && f.user_id === S.me));
   S.free.push({ event_id: ev.id, div_id: divId, user_id: S.me, name: me().name || '', phone, note, created_at: new Date().toISOString() }); save(); }
-async function faLeave(ev){
-  if (LIVE){ const { error } = await sbc.rpc('free_agent_leave', { p_event: ev.id }); if (error) throw error; await faLoad(ev); return; }
+async function faLeave(ev){ if (LIVE) faOwner();
+  if (LIVE){ const { error } = await sbc.rpc('free_agent_leave', { p_event: ev.id }); if (error) throw error; FA.mineAt = 0; await faLoad(ev); return; }
   S.free = (S.free || []).filter(f => !(f.event_id === ev.id && f.user_id === S.me)); save(); }
 async function faRecruit(ev, userId, teamId){ const f = faList(ev).find(x => x.user_id === userId), t = S.teams[teamId];
   let phone = f && f.phone;

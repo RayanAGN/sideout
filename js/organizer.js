@@ -22,7 +22,7 @@ function orgRow(e){ const st = evState(e), n = e.divs.reduce((s, x) => s + x.tea
   /* registration open: the pill shows how full it is, like the players' list */
   const pill = st[0] === 'good' && e.listed !== false ? (n >= max ? `<span class="spot bad">${T('Full')}</span>` : `<span class="spot cap ${max - n <= 2 ? 'warn' : 'good'}" style="--p:${Math.round(n / Math.max(1, max) * 100)}%">${T('{0}/{1} teams', n, max)}</span>`) : `<span class="spot ${st[0]}">${st[1]}</span>`;
   return `<button class="trow ${lastDay(e) < midnight(Date.now()) ? 'is-past' : ''}" data-act="openConsole" data-ev="${e.id}">${timeBlock(e.start, isLiveEv(e) ? 'is-live' : '')}
-   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city || '—')}</span></span>${pill}</button>`; }
+   <span class="tb"><span class="tn2">${esc(e.name)}</span><span class="tm2">${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city || e.venue || '—')}</span></span>${pill}</button>`; }
 
 function vOrganize(){
   if (!orgOn()) return `<div class="evtop"><button class="back" data-go="me" aria-label="${T('Back')}">${CHEV}</button></div><div class="card empty">${T('Turn on organizer mode in your profile to create and manage tournaments.')}</div>`;
@@ -158,7 +158,7 @@ function capStrip(ev){ if (ev.started || !ev.divs.length) return '';
 /* Step 4: the capacity, everything that changes how many teams fit, in one place (it was split between Categories and a window on
    the Courts page that lacked the guaranteed matches and the consolation). */
 function pCap(ev){
-  setTimeout(() => { if (ui.op === 'cap' && $('#capBox')) capKick(ev.id); }, 0);
+  setTimeout(() => { if (ui.op === 'cap' && $('#capBox')){ capKick(ev.id); if (ui.cap) ui.cap.bg = false; } }, 0);
   if (ev.started) return pageHead(T('Capacity')) + `<div class="card empty">${T('The tournament has started: the number of teams no longer changes.')}</div>`;
   if (!ev.divs.length) return pageHead(T('Capacity')) + `<div class="card empty">${T('Add a category first.')}</div>`;
   const nC = courtsOf(ev), c0 = dayCfg(ev, 0), R = ev.rules;
@@ -501,15 +501,16 @@ function newEvModal(){
   /* 18.25 (Chris, 1 Dec.: "the house template is the default"): the starred template, else the organization's only template */
   const mineT = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org));
   const defT = mineT.find(t => (S.tplDefault || {})[t.org] === t.id) || (mineT.length === 1 && (S.tplDefault || {})[mineT[0].org] === undefined ? mineT[0] : null);
-  if (!ui.nev && defT){ ui.nev = { from:'tpl:' + defT.id, name:'', date: dIn(satAhead()), start: defT.data.dayCfg?.[0]?.start || '09:00', city: defT.data.city || 'Montréal', venue: defT.data.venue || '', type:'6x6', gender:'Coed', max:16, days: defT.data.days || 1, naming: defT.data.teamNames || 'name' }; }
-  const d = ui.nev = ui.nev || { from:'', name:'', preset:'indoor', date: dIn(satAhead()), start:'09:00', city:'Montréal', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
+  if (!ui.nev && defT){ ui.nev = { from:'tpl:' + defT.id, name:'', date: dIn(satAhead()), start: defT.data.dayCfg?.[0]?.start || '09:00', city: defT.data.city || '', venue: defT.data.venue || '', type:'6x6', gender:'Coed', max:16, days: defT.data.days || 1, naming: defT.data.teamNames || 'name' }; }
+  /* issue #5 (Rayan: no default « Montréal »): the city comes from the address picked in the suggestions, else stays empty */
+  const d = ui.nev = ui.nev || { from:'', name:'', preset:'indoor', date: dIn(satAhead()), start:'09:00', city:'', venue:'', type:'6x6', gender:'Coed', max:16, days:1, naming:'name' };
   const tpls = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)), past = S.events.filter(e => isAdmin(e.org)).sort((a, b) => b.start - a.start), src = srcOf(d.from);
   /* 18.29 (Rayan: "an organizer who wants 3 categories, what does he do here?"): the categories are listed and added right here */
   if (!EV_PRESETS.some(x => x.id === d.preset)){ d.preset = 'indoor'; d.type = d.type || '6x6'; }
   d.genders = d.genders && d.genders.length ? d.genders : ['Coed'];
   d.cats = ['Coed','Men','Women'].filter(g => d.genders.includes(g)).map(g => ({ gender: g, level:'Intermediate', type: d.type || '6x6', max: 16 }));   /* 18.31: one starting category; the others are added at step 2 (Categories) */
   d.courts = d.courts || 4;
-  modal(`${head(T('New tournament'))}
+  modal(`${head(T('New tournament'))}<i hidden data-guard="org"></i>
    ${tpls.length || past.length ? `<div class="field"><label for="ne-from">${T('Start from')}</label><select id="ne-from"><option value="">${T('A blank tournament')}</option>
      ${tpls.length ? `<optgroup label="${T('Templates')}">${tpls.map(t => `<option value="tpl:${t.id}" ${d.from === 'tpl:' + t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>` : ''}
      ${past.length ? `<optgroup label="${T('Copy a tournament')}">${past.map(e => `<option value="ev:${e.id}" ${d.from === 'ev:' + e.id ? 'selected' : ''}>${esc(e.name)} · ${fDate(e.start)}</option>`).join('')}</optgroup>` : ''}</select>
@@ -590,7 +591,7 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
     if (L.filter(n => c.res[n]).length >= 3) return null;
     for (let i = b.lo + 1; i < L.length; i++) if (fit(i) === undefined) return L[i];
     return null; };
-  const step = () => { if (ui.cap !== c) return; if (!$('#capBox')){ c.halted = true; return; }   /* left the page mid-search: the next visit starts it again */ const s2 = capSrc(key); if (!s2 || s2.sig !== c.sig || s2.cur.join() !== c.curKey) return; const nC = c.cur.length;
+  const step = () => { if (ui.cap !== c) return; if (!$('#capBox') && !c.bg){ c.halted = true; return; }   /* left the page mid-search: the next visit starts it again */ const s2 = capSrc(key); if (!s2) return; if (s2.sig !== c.sig || s2.cur.join() !== c.curKey){ if (c.bg && !$('#capBox')){ capKick(key); if (ui.cap) ui.cap.bg = true; } return; }   /* review of 18.74: the organizer edits Categories right after creating; the background search starts over instead of ending */ const nC = c.cur.length;
     if (!c.todo){ const d0 = capProbe(s2.mk, c.cur.map(() => 3), true); if (!d0){ c.run = false; c.was = null; capDraw(); return; } c.info = d0; c.todo = [];
       for (let n = Math.min(40, Math.max(3, Math.floor(d0.room / nC))); n >= 3; n--){ const d = capProbe(s2.mk, c.cur.map(() => n), true, modes[0]); if (d && d.pool <= d.room) c.todo.push(n); } }
     else { const n = next();
@@ -608,9 +609,9 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
           if (st) c.curR = st.none ? null : st; else { const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } } }
       else { c.run = false; c.was = null; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
         /* maximums nobody typed yet follow what fits in the day (the organizer sees it and can change them) */
-        if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); if (best.ro) ev.rules.refOther = true; c.auto = best.nPer; render(); return; }   /* what is announced is what gets played: the switch too (review of 18.67) */
+        if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); if (best.ro) ev.rules.refOther = true; c.auto = best.nPer; if (c.bg && !$('#capBox')){ renderSoon(); toast(T('Team maximum set to {0} per category: what fits in the day. You can change it on Categories or Capacity.', best.nPer)); return; } render(); return; }   /* what is announced is what gets played: the switch too (review of 18.67) */
         capDraw(); return; } }
-    capDraw(); capKick.t = setTimeout(step, 0); };
+    capDraw(); capKick.t = setTimeout(step, c.bg && !$('#capBox') ? 120 : 0); };   /* in the background, leave room for typing between two trials */
   capKick.t = setTimeout(step, 300); }
 const capDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
 /* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number and the key says what the numbers are. */

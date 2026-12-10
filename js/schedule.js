@@ -48,7 +48,12 @@ function makePools(div){
   /* 18.48 (Muse, audit 18.47: "1 pool of 6, 4 matches" chosen, a 7th team added: pools of 3 and 4 with 2 matches, and "1 without a
      pool" in red). Pools chosen for another number of teams cannot be kept; with a promise they are worked out again the way that
      was chosen (the chip clicked set d.minMode), instead of falling back to the plain pools of 4. */
-  if (!div.plan || !div.plan.length || div.planAuto || (!planOk(div) && minOf(evOfDiv(div), div))){ const ev = evOfDiv(div), au = ev ? autoPlan(ev, div, n) : null;
+  if (!div.plan || !div.plan.length || div.planAuto || (!planOk(div) && minOf(evOfDiv(div), div))){ const ev = evOfDiv(div);
+    /* issue #14 (Duo, 18.73): pools picked on the category page for 8 teams, a 9th team joins: the category goes back to the way chosen
+       on Capacity (it was still playing the way of the old pick, while Capacity no longer named it as having its own pools). Also runs on
+       the scratch copies of capProbe, which are thrown away. */
+    if (ev && ev.minWay && div.plan && div.plan.length && !div.planAuto) div.minMode = ev.minWay;
+    const au = ev ? autoPlan(ev, div, n) : null;
     if (au){ div.plan = au.plan; div.planAuto = true; if (au.mode === 'po') coverAll(div); else uncoverAll(div); }
     else { uncoverAll(div); if (div.planAuto){ delete div.plan; delete div.planAuto; } } }
   const plan = planOk(div) ? div.plan : null;

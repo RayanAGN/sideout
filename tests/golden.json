@@ -1,5 +1,5 @@
 {
- "version": "18.73",
+ "version": "18.74",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -37,12 +37,12 @@
  },
  "ui": {
   "home": "a41c8fe93071",
-  "info": "4e009c57cc90",
+  "info": "9c23a5b4396e",
   "cats": "498c7602bc52",
   "cat": "098aed677406",
   "courts": "b18f03e8c6a1",
   "cap": "f50d14ab93b7",
-  "teams": "d99cd00fdb34",
+  "teams": "112af5cd0009",
   "schedule": "10a602b2e183"
  },
  "redoCategory": {
@@ -152,6 +152,24 @@
   "keptMode": "po",
   "named": true,
   "otherNamed": false
+ },
+ "bgMax": {
+  "max": [
+   6,
+   6
+  ],
+  "bg": true
+ },
+ "leaveGuard": {
+  "untouched": true,
+  "asked": true,
+  "kept": "Half done",
+  "stayGone": true,
+  "stillOpen": true,
+  "flags": [
+   "",
+   false
+  ]
  },
  "capacityErrors": [],
  "pastMidnight": {

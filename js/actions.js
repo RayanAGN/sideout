@@ -9,7 +9,7 @@ function ics(ms, name){
   ms.forEach(m => { const ev = evById(m.ev), reff = name && m.ref && (onTeam(m.ref) || ms.pov === m.ref);
     lines.push('BEGIN:VEVENT', 'UID:' + m.id + '@sideout', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(m.start), 'DTEND:' + z(mEnd(m)),
       'SUMMARY:' + e((reff ? T('Ref') + ': ' : '') + (m.home ? tName(m.home) : slotLabel(m.hs, m)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as, m)) + ' · ' + cName(m.court)),
-      'LOCATION:' + e(ev.venue + ', ' + ev.city), 'DESCRIPTION:' + e(ev.name + ' · ' + stageLabel(m) + ' · ' + T('Referee') + ': ' + refText(m)), 'END:VEVENT'); });
+      'LOCATION:' + e([ev.venue, ev.city].filter(Boolean).join(', ')), 'DESCRIPTION:' + e(ev.name + ' · ' + stageLabel(m) + ' · ' + T('Referee') + ': ' + refText(m)), 'END:VEVENT'); });
   lines.push('END:VCALENDAR'); return lines.join('\r\n') + '\r\n';
 }
 function download(filename, text, type, msg){
@@ -73,8 +73,10 @@ function onClick(e){
   const m = id ? S.matches.find(x => x.id === id) : null;
   const OEV = () => evById(ui.orgEv), ODIV = () => OEV().divs.find(x => x.id === a.dataset.d);
   switch (act){
-    case 'close': close(); break;
-    case 'closeScrim': if (Date.now() - (ui.modalAt || 0) < 450) break; /* the 2nd tap of a double tap must not close the sheet it just opened */ close(); break;
+    case 'close': leaveModal(); break;
+    case 'guardLeave': close(); break;
+    case 'guardStay': { const b = $('#modal .guardbar'); if (b) b.remove(); break; }
+    case 'closeScrim': if (Date.now() - (ui.modalAt || 0) < 450) break; /* the 2nd tap of a double tap must not close the sheet it just opened */ leaveModal(); break;
     case 'okAsk': { const f = ui.onOk, sameData = ui.askS === S; ui.onOk = null; close();
       if (f && !sameData && !f.byId){ toast(T('Another tab changed the data meanwhile: nothing was changed. Do it again.')); render(); break; }   /* never a silent success on outdated data */
       if (f) f(); break; }
@@ -238,7 +240,9 @@ function onClick(e){
       if (!srcOf(d.from)){ const nm = cats.map(autoName), dup = nm.find((x, i) => nm.indexOf(x) !== i); if (dup){ const el = $('#neErr'); el.textContent = T('Two categories are the same ({0}). Change the category, the level or the format of one of them.', dup); el.hidden = false; break; } }
       if (!myOrgs().length) S.orgs.push({ id:'o' + uid(), name: me().name, admins:[S.me] });
       const ev = neBuild(d); ui.cap = null;
-      S.events.push(ev); ui.orgEv = ev.id; ui.op = srcOf(d.from) ? 'home' : 'cats'; close(); toast(T('Tournament created')); go('organize'); break; }
+      S.events.push(ev); ui.orgEv = ev.id; ui.op = srcOf(d.from) ? 'home' : 'cats'; close(); toast(T('Tournament created')); go('organize');
+      if (!srcOf(d.from)){ capKick(ev.id); if (ui.cap) ui.cap.bg = true; }   /* issue #6 (Rayan: « always »): the maximums fit the day from the start, not only once Capacity is opened */
+      break; }
     case 'useTpl': { ui.nev = null; newEvModal(); ui.nev.from = 'tpl:' + a.dataset.v; const tp = srcOf(ui.nev.from); Object.assign(ui.nev, { city: tp.city || ui.nev.city, venue: tp.venue || '', days: tp.days || 1 }); newEvModal(); break; }
     case 'rmTpl': { const t = S.templates.find(x => x.id === a.dataset.v); ask(T('Delete the template {0}?', esc(t.name)), T('Delete'), () => { S.templates = S.templates.filter(x => x !== t); toast(T('Template deleted')); render(); }, true); break; }
     case 'saveTpl': { const ev = OEV(); S.templates = S.templates || []; S.templates.push({ id:'tp' + uid(), org: ev.org, name: ev.name, at: Date.now(), data: settingsOf(ev) }); toast(T('Saved as a template: {0}', ev.name)); render(); break; }
@@ -604,10 +608,14 @@ function setField(t){
   }
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.court !== undefined) ui.openCourt = d.open ? d.dataset.court : (ui.openCourt === d.dataset.court ? null : ui.openCourt); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').innerHTML) close(); if (e.key === 'Enter' && e.target.id === 'rg-email'){ e.preventDefault(); $('[data-act=addEmail]').click(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').innerHTML) leaveModal(); if (e.key === 'Enter' && e.target.id === 'rg-email'){ e.preventDefault(); $('[data-act=addEmail]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tl')){ e.preventDefault(); e.target.click(); } });
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 window.addEventListener('popstate', navBack);
+/* the « leave without finishing? » question (leaveModal): typing, picking or tapping an option in a marked form makes it worth asking */
+['input', 'change'].forEach(t => document.addEventListener(t, e => { if (ui.modalGuard && $('#modal').contains(e.target)) ui.modalDirty = true; }, true));
+document.addEventListener('click', e => { const a = e.target.closest?.('#modal .sheet [data-act]'); if (ui.modalGuard && a && !['close', 'closeScrim', 'guardLeave', 'guardStay'].includes(a.dataset.act)) ui.modalDirty = true; }, true);
+window.addEventListener('beforeunload', e => { if (ui.modalGuard && ui.modalDirty){ e.preventDefault(); e.returnValue = ''; } });   /* closing or reloading the page */
 
 /* ============ Boot ============ */
 try { history.scrollRestoration = 'manual'; } catch(e){}

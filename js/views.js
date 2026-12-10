@@ -54,7 +54,7 @@ const navHash = () => '#' + (ui.route === 'ev' ? 'ev-' + ui.id : ui.route);
 function navTrim(){ if (NAV.armed && !NAV.stack.length && !$('#modal').innerHTML){ NAV.eat = true; NAV.armed = false; history.back(); } }
 function navBack(){ NAV.armed = false;
   if (NAV.eat){ NAV.eat = false; history.replaceState(null, '', navHash()); return; }
-  if ($('#modal').innerHTML){ close(); if (NAV.stack.length) navArm(); return; }
+  if ($('#modal').innerHTML){ if (ui.modalGuard && ui.modalDirty && !$('.guardbar')){ navArm(); leaveModal(); return; } close(); if (NAV.stack.length) navArm(); return; }   /* a 2nd back while asked: leave (review of 18.74: no stacked entries) */
   const s = NAV.stack.pop(); if (!s) return;
   ui.anim = 'page'; ui.route = s.route; ui.id = s.id; ui.orgEv = s.orgEv; ui.op = s.op; ui.backTo = s.backTo;
   const h = s.route === 'ev' ? 'ev-' + s.id : s.route; history.replaceState(null, '', '#' + h); render(); window.scrollTo(0, s.y || 0);
@@ -418,7 +418,7 @@ function keepView(root, where, swap, fresh){
 keepView.at = new Map();
 document.addEventListener('pointerdown', e => { const el = e.target.closest?.('.seg'); keepView.tap = el ? { el, at: Date.now() } : null; }, true);
 function modal(html){
-  const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen){ ui.modalAt = Date.now(); navArm(); } const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
+  const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen){ ui.modalAt = Date.now(); navArm(); ui.modalDirty = false; } ui.modalGuard = (/data-guard="(\w+)"/.exec(html) || [])[1] || '';   /* a form marked data-guard asks before closing (leaveModal) */ const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
   const typing = wasOpen && ae && box.contains(ae) && ae.id && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
   const title = (/<h2[^>]*>(.*?)<\/h2>/.exec(html) || [])[1] || '';   /* the same window redrawn keeps its folded sections; another window starts fresh */
   keepView(box, title, () => { box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`; }, !wasOpen);
@@ -426,7 +426,7 @@ function modal(html){
   if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
-const close = () => { navAfterClose(); const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
+const close = () => { ui.modalGuard = ''; ui.modalDirty = false; navAfterClose(); const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
 /* 18.56: the one loading look (see .loading in index.html): a sweeping bar and a short line, shown after 0.4 s. */
 /* since: when the wait began. A part of the page redrawn during a long wait shows the bar at once, its sweep where it was (review 18.56). */
 const loading = (txt, since) => `<div class="loading${since && Date.now() - since > 400 ? ' on' : ''}" role="status" style="--ph:${-(Date.now() % 1150) / 1000}s"><div class="loadbar"></div>${txt ? `<span class="muted small">${txt}</span>` : ''}</div>`;
@@ -463,6 +463,13 @@ function undoDel(){ if (!delPend) return; const { snap } = delPend; clearTimeout
   ui.orgEv = snap.ev.id; ui.op = 'home'; go('organize'); toast(T('Tournament restored')); }
 addEventListener('pagehide', flushDel);
 const head = t => `<div class="row between"><h2>${t}</h2><button class="btn ghost" data-act="close" aria-label="${T('Close')}">${T('Close')}</button></div>`;
+/* Rayan (10 Dec., video: a tap beside « New tournament » closed it and the typing was gone): a form that is only kept once sent asks
+   before it closes (Close, a tap beside it, Escape, the back gesture). The question sits at the top of the form, so nothing typed is lost. */
+function leaveModal(){ if (!ui.modalGuard || !ui.modalDirty){ close(); return; } const sheet = $('#modal .sheet'); if (!sheet) { close(); return; }
+  if (!sheet.querySelector('.guardbar')){ const b = document.createElement('div'); b.className = 'banner warn guardbar'; b.setAttribute('role', 'alert');
+    b.innerHTML = `<span class="grow">${ui.modalGuard === 'org' ? T('Leave without finishing? What you entered will be lost.') : T('Leave without finishing? What you typed will be lost.')}</span><button class="btn sm danger" data-act="guardLeave">${T('Leave')}</button><button class="btn sm" data-act="guardStay">${T('Stay')}</button>`;
+    sheet.prepend(b); }
+  sheet.scrollTop = 0; sheet.querySelector('[data-act=guardStay]').focus(); }
 function ask(text, okLabel, fn, danger, cancelLabel){ ui.onOk = fn; ui.askS = S; modal(`${head(T('Confirm'))}<p style="margin:0">${text}</p><div class="row"><button class="btn ${danger ? 'danger' : 'primary'}" data-act="okAsk">${okLabel}</button><button class="btn" data-act="close">${cancelLabel || T('Cancel')}</button></div>`); }
 
 function matchModal(id){
@@ -503,7 +510,7 @@ function drawScore(){
    ${played(m) ? '' : isAdmin(evById(m.ev).org) ? `<div class="row" style="gap:6px">${['home', 'away'].map(k => `<button class="btn sm ghost danger" data-act="forfeitT" data-t="${m[k]}">${T('Forfeit by {0}', esc(tName(m[k])))}</button>`).join('')}</div>` : (onTeam(m.home) || onTeam(m.away)) ? `<button class="btn ghost danger" data-act="forfeit">${T('Forfeit')}</button>` : ''}`);
 }
 function faModal(evId){ const ev = evById(evId), mine = faMine(ev), divs = ev.divs;
-  modal(`${head(T('Solo player'))}<p class="muted small" style="margin:0">${T('Teams in this category can recruit you to complete their roster. A captain sees your phone number only once he recruits you. The organizers see it too.')}</p>
+  modal(`${head(T('Solo player'))}<i hidden data-guard="player"></i><p class="muted small" style="margin:0">${T('Teams in this category can recruit you to complete their roster. A captain sees your phone number only once he recruits you. The organizers see it too.')}</p>
    ${divs.length > 1 ? `<label class="lbl" for="fa-div">${T('Category')}</label><select id="fa-div">${divs.map(d => `<option value="${d.id}" ${(mine ? mine.div_id : divs[0].id) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : `<input type="hidden" id="fa-div" value="${divs[0].id}">`}
    <label class="lbl" for="fa-phone">${T('Phone number')}</label><input type="tel" id="fa-phone" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(mine ? mine.phone : (S.faPhone || '')))}" placeholder="(xxx) - xxx - xxxx" data-phone>
    <span class="hint">${T('Required: the captain who recruits you will call or text you.')}</span>
@@ -524,7 +531,7 @@ function registerModal(evId, editT){
   const ev = evById(evId), favs = (S.favs[S.me] || []).map(u => S.users[u]).filter(Boolean), t = editT ? team(editT) : null;
   ui.reg = ui.reg && ui.reg.ev === evId && ui.reg.edit === (editT || null) ? ui.reg : { ev: evId, edit: editT || null, div: t ? t.div : (ev.divs.find(d => d.teams.length < d.max) || ev.divs[0]).id, name: t ? t.name : '', players: t ? t.players.slice() : [S.me] };
   const R = ui.reg, div = ev.divs.find(d => d.id === R.div), full = div.teams.length >= div.max, admin = isAdmin(ev.org);
-  modal(`${head(editT ? T('Edit roster') : T('Register a team'))}<span class="muted small">${esc(ev.name)}</span>
+  modal(`${head(editT ? T('Edit roster') : T('Register a team'))}<i hidden data-guard="player"></i><span class="muted small">${esc(ev.name)}</span>
    ${!editT ? `<div class="field"><label>${T('Division')}</label><div class="stack" style="gap:6px">${ev.divs.map(d => { const s = divStatus(d), dfull = d.teams.length >= d.max; return `<label class="row card" style="padding:10px;cursor:pointer;${d.id === R.div ? 'border-color:var(--accent)' : ''}"><input type="radio" name="rdiv" value="${d.id}" ${d.id === R.div ? 'checked' : ''} data-act="rdiv"><span class="grow"><b>${esc(d.name)}</b> <span class="muted small">${d.type}${d.price ? ' · ' + d.price + ' $' : ''}</span></span><span class="num small">${d.teams.length}/${d.max}</span><span class="chip ${s.cls}">${dfull ? T('Full · waiting list') : s.txt}</span></label>`; }).join('')}</div></div>` : ''}
    ${full && !editT ? `<div class="banner warn">${T('{0} is full. Register anyway to join the waiting list (#{1}). If a spot opens you are invited automatically.', esc(div.name), div.wait.length + 1)}</div>` : ''}
    <div class="field"><label>${div.minReq ? T('Players · {0} of {1} min', R.players.length, div.min) : T('Players · {0}', R.players.length)}</label><div class="row" style="gap:6px">${R.players.map(p => `<span class="chip acc">${esc(S.users[p].name)}${S.users[p].invite ? ' · ' + T('guest') : ''}${p !== S.me || admin ? ` <button data-act="rmP" data-v="${p}" style="border:0;background:none;cursor:pointer;color:inherit" aria-label="${T('Remove')}">×</button>` : ''}</span>`).join('')}</div></div>
@@ -647,6 +654,7 @@ function myStatus(e){
     if ((d.invites || []).some(v => v.t === t)) return ['good', T('Spot open')];
     const w = d.wait.indexOf(t); if (w >= 0) return ['warn', T('Waiting list #{0}', w + 1)];
     return team(t).paid ? ['good', T('Registered')] : ['warn', T('Unpaid')]; }
+  if (faMineIds().includes(e.id)) return ['good', T('Solo player')];
   return ['', ''];
 }
 function tRow(e, mine, grouped){
@@ -657,7 +665,7 @@ function tRow(e, mine, grouped){
   const types = [...new Set(e.divs.map(x => x.type))].join(' · '), lv = [...new Set(e.divs.map(x => T(x.level)))].join(', ');
   return `<button class="trow ${past ? 'is-past' : ''}" data-go="ev" data-id="${e.id}">
    ${timeBlock(e.start, live ? 'is-live' : '', grouped)}
-   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2">${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city)}</span></span>
+   <span class="tb"><span class="tn2">${esc(e.name)} ${favBadge(favIn(e).length)}</span><span class="tm2">${[types ? `<b class="fmtt">${esc(types)}</b>` : '', esc(e.city || e.venue || '')].filter(Boolean).join(' · ')}</span></span>
    ${st[1] ? `<span class="spot ${st[0]}"${st[2] !== undefined ? ` style="--p:${st[2]}%"` : ''}>${st[1]}</span>` : '<span></span>'}</button>`;
 }
 
@@ -674,7 +682,7 @@ function vHome(){
   const next = all.find(m => !played(m) && m.start + 60 * MIN > now && m.start < now + 24 * HOUR);
   if (next) h += nextStrip(next);
   // my tournaments
-  const mine = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
+  faKickMine(); const mine = S.events.filter(e => lastDay(e) >= today && inMine(e)).sort((a, b) => a.start - b.start);
   const orgN = S.events.filter(e => lastDay(e) >= today && isAdmin(e.org)).length;
   if (mine.length || pastMine().length) h += myTourSection(mine, '');
   if (orgOn()){ const nx = S.events.filter(e => isAdmin(e.org) && lastDay(e) >= today && !isFinished(e)).sort((a, b) => a.start - b.start)[0];
@@ -694,7 +702,7 @@ function vHome(){
     if (D.gender && !e.divs.some(d => d.gender === D.gender)) return false;
     if (D.spots && !(e.regOpen && spotsLeft(e) > 0)) return false;
     return true; });
-  const cities = [...new Set(publicEvents().map(e => e.city))].sort((a, b) => a.localeCompare(b));
+  const cities = [...new Set(publicEvents().map(e => e.city).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const chip = (key, label, opts) => `<label class="fchip ${D[key] && D[key] !== 'any' ? 'on' : ''}"><select data-disc="${key}" aria-label="${label}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(D[key]) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const distOn = !!(S.loc && (S.radius ?? 250) > 0);
   const filtered = distOn || D.org || D.days !== 'any' || D.level || D.type || D.gender || D.spots || D.q;
@@ -841,7 +849,7 @@ function vMe(){
 
 /* Signed-in profile: the player's upcoming tournaments and teams (same data as the home page). */
 function myProfileLists(){ const today = midnight(Date.now());
-  const evs = S.events.filter(e => lastDay(e) >= today && e.divs.some(d => d.teams.concat(d.wait).some(onTeam))).sort((a, b) => a.start - b.start);
+  faKickMine(); const evs = S.events.filter(e => lastDay(e) >= today && inMine(e)).sort((a, b) => a.start - b.start);
   const teams = evs.flatMap(e => e.divs.flatMap(d => d.teams.concat(d.wait).filter(onTeam).map(t => ({ e, d, t, wait: d.wait.includes(t) }))));
   return `${myTourSection(evs, `<div class="card empty">${T('No upcoming tournament yet.')} <button class="btn sm" data-go="home">${T('Find a tournament')}</button></div>`)}
    ${teams.length ? `<section class="stack" style="gap:8px"><h2 class="sh">${T('My teams')}</h2><div class="tlist">${teams.map(({ e, d, t, wait }) => `<button class="orow" data-go="ev" data-id="${e.id}" data-tabto="myteam">${tdot(t)}<span class="grow"><b>${esc(tName(t))}</b><span class="tm2">${esc(e.name)} · ${esc(d.name)}${wait ? ' · ' + T('Waiting list') : ''}</span></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>` : ''}`; }

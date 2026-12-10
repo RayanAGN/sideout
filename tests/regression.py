@@ -97,6 +97,20 @@ async def run(ui):
           a.plan = [{ size: 4, games: 0, cross: false, seq: null }, { size: 4, games: 0, cross: false, seq: null }]; delete a.planAuto; a.minMode = 'po'; ev.minWay = 'pool'; promiseChanged(ev);
           ui.orgEv = ev.id; const html = pCap(ev); S.events = S.events.filter(x => x !== ev);
           return { own: [ownPools(a), ownPools(b)], keptMode: a.minMode, named: html.includes(esc(a.name) + ' : ') || html.includes(esc(a.name) + ':'), otherNamed: html.includes(esc(b.name) + ' : ') }; }""")
+        # issue #6 (Rayan: always): a blank tournament fits its maximums in the background right after creation, even if edited meanwhile
+        await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'bg', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
+            cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 16 })) }); S.events.push(ev); ui.orgEv = ev.id; ui.op = 'cats'; go('organize');
+          capKick(ev.id); ui.cap.bg = true; window.BGEV = ev; }""")
+        await pg.wait_for_timeout(800); await pg.evaluate("() => { BGEV.name = 'bg edited'; }")
+        for _ in range(60):
+            await pg.wait_for_timeout(500)
+            if await pg.evaluate("() => BGEV.divs.every(d => d.max !== 16)"): break
+        out['bgMax'] = await pg.evaluate("() => { const r = { max: BGEV.divs.map(d => d.max), bg: !!(ui.cap && ui.cap.bg) }; S.events = S.events.filter(x => x !== BGEV); return r; }")
+        # Rayan (10 Dec.): a half-filled form asks before closing (leaveModal), an untouched one closes at once
+        out['leaveGuard'] = await pg.evaluate("""() => { ui.nev = null; newEvModal(); const r = {}; leaveModal(); r.untouched = !$('#modal').innerHTML;
+          ui.nev = null; newEvModal(); const n = $('#ne-name'); n.value = 'Half done'; n.dispatchEvent(new Event('input', { bubbles: true })); leaveModal();
+          r.asked = !!$('.guardbar'); r.kept = $('#ne-name') && $('#ne-name').value; $('[data-act=guardStay]').click(); r.stayGone = !$('.guardbar'); r.stillOpen = !!$('#modal').innerHTML;
+          close(); r.flags = [ui.modalGuard, ui.modalDirty]; return r; }""")
         out['capacityErrors'] = errs[:]; await b.close()
         # 6. a last day that runs past midnight: every match is in the grid (18.41: the matches after midnight were left out)
         b, pg, errs = await page_for(pw)
@@ -154,7 +168,7 @@ def main():
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['ownPools'] if out['ownPools']['own'] != [True, False] or out['ownPools']['keptMode'] != 'po' or not out['ownPools']['named'] or out['ownPools']['otherNamed'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['leaveGuard'] if out['leaveGuard'] != {'untouched': True, 'asked': True, 'kept': 'Half done', 'stayGone': True, 'stillOpen': True, 'flags': ['', False]} else []) + (['bgMax'] if 16 in out['bgMax']['max'] else []) + (['ownPools'] if out['ownPools']['own'] != [True, False] or out['ownPools']['keptMode'] != 'po' or not out['ownPools']['named'] or out['ownPools']['otherNamed'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0
