@@ -207,6 +207,7 @@ function onClick(e){
     case 'neSet': { const d = ui.nev; readNe(); if (a.dataset.f === 'max') d.max = clamp(d.max + Number(a.dataset.v), 2, 128); else if (a.dataset.f === 'courts') d.courts = clamp((d.courts || 4) + Number(a.dataset.v), 1, 30); else if (a.dataset.f === 'days') d.days = clamp((d.days || 1) + Number(a.dataset.v), 1, 7); else d[a.dataset.f] = a.dataset.v; newEvModal(); break; }
     case 'nePreset': { const d = ui.nev; readNe(); const pr = EV_PRESETS.find(x => x.id === a.dataset.v); d.preset = pr.id; d.type = pr.type; (d.cats || []).forEach(c => { c.type = pr.type; }); newEvModal(); break; }
     case 'neGen': { const d = ui.nev; readNe(); const g = a.dataset.v, on = d.genders.includes(g); if (on && d.genders.length > 1) d.genders = d.genders.filter(x => x !== g); else if (!on) d.genders = d.genders.concat(g); newEvModal(); break; }
+    case 'prefReset': { const ev = OEV(); if (ev.started) break; ev.divs.forEach(d => { delete d.prefCourts; delete d.prefTxt; }); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'prefTog': { const ev = OEV(), d = ODIV(); if (!d || ev.started) break; const c = +a.dataset.c, l = new Set(d.prefCourts || []); if (l.has(c)) l.delete(c); else l.add(c);
       d.prefCourts = [...l].sort((x, y) => x - y); delete d.prefTxt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'etMine': { const ev = OEV(), em = (me() || {}).email; if (em){ ev.etTo = em; ev.etBad = false; render(); toast(T('Saved.')); } break; }

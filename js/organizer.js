@@ -304,7 +304,8 @@ const prefStale = ev => !ev.started && ev.schedStale && S.matches.some(m => m.ev
 /* 18.54 (Rayan, video: « je ne peux pas utiliser les terrains prioritaires »). On a phone the table showed two courts, had to be scrolled
    sideways and jumped back to court 1 after each tap. Each category now has a row of numbered courts that wraps: every court is in view. */
 function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; };
-  return `<section class="card stack"><h2>${T('Preferred courts')}</h2><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
+  const any = ev.divs.some(d => (d.prefCourts || []).length);   /* 18.57 (Rayan: « rajoute un bouton réinitialiser »): clears every category's courts at once */
+  return `<section class="card stack"><div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
     <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${prefStale(ev)}</section>`; }
 function pCats(ev){
   setTimeout(() => { if (ui.op === 'cats' && $('#capBox')) capKick(ev.id); }, 0);
