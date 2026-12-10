@@ -270,6 +270,7 @@ function schedSettings(ev){ const R = ev.rules;
    <section class="card stack"><span class="sh">${T('Referees')}</span>
     <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
+    ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category, so no court stays empty. Off: each pool referees itself.'))}
     <details class="fmtbox"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
      ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
      ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
@@ -485,7 +486,10 @@ function capProbe(mk, counts, dry, mode){
       out = { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, mode: mode || '', mins: ev.divs.map(d => minOf(ev, d)), idle: days.reduce((a, x, di) => a + Math.max(0, x.courts - new Set(ms.filter(m => schedDay(ev, m.start) === di).map(m => m.court)).size), 0),
         gu: ev.divs.map(d => { const g = guarantee(d); return g && isFinite(g.low) ? [g.low, g.everyoneInPlayoffs ? 1 : 0, (d.consAll || 0) > 1 ? 1 : 0] : [0, 0, 0]; }), pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), names: ev.divs.map(d => d.name),
         per: ev.divs.map(d => { const c = {}; ms.forEach(m => { if (m.div === d.id && m.stage === 'pool'){ c[m.home] = (c[m.home] || 0) + 1; c[m.away] = (c[m.away] || 0) + 1; } }); const v = Object.values(c); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; }),
-        cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; } }
+        cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })),
+        /* 18.67 (Rayan: « ne plus proposer de terrain vide »): courts open on a pool day with no pool match at all */
+        holes: days.reduce((a, x, di) => { const pl = ms.filter(m => m.stage === 'pool' && schedDay(ev, m.start) === di); return a + (pl.length >= x.courts ? Math.max(0, x.courts - new Set(pl.map(m => m.court)).size) : 0); }, 0),   /* a day with fewer pool matches than courts (a few left over from the day before) is a playoff day (review of 18.67) */
+        noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length, ro: refWide(ev) }; } }
   catch (e) { out = null; }
   finally { TE_MEMO = null; S.matches = keepM; S.events = S.events.filter(x => x !== ev); ids.forEach(id => delete S.teams[id]); }
   return out; }
@@ -520,13 +524,20 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
     if (!c.todo){ const d0 = capProbe(s2.mk, c.cur.map(() => 3), true); if (!d0){ c.run = false; c.was = null; capDraw(); return; } c.info = d0; c.todo = [];
       for (let n = Math.min(40, Math.max(3, Math.floor(d0.room / nC))); n >= 3; n--){ const d = capProbe(s2.mk, c.cur.map(() => n), true, modes[0]); if (d && d.pool <= d.room) c.todo.push(n); } }
     else { const n = next();
-      if (n !== null){ const tr = c.part[n] = c.part[n] || [], r = capProbe(s2.mk, c.cur.map(() => n), false, modes[tr.length]); c.built++; tr.push(keeps(r) ? Object.assign(r, { nPer: n }) : false);
-        if (tr.length === modes.length){ c.res[n] = tr.filter(Boolean).sort((x, y) => x.end - y.end)[0] || false; c.opts = c.todo.filter(k => c.res[k]).map(k => c.res[k]).slice(0, 3); } }
+      if (n !== null){ const tr = c.part[n] = c.part[n] || [], md = modes[tr.length]; let r = capProbe(s2.mk, c.cur.map(() => n), false, md); c.built++;
+        /* 18.67 (Rayan: « si une option laisse des terrains vides, active les arbitres d'une autre poule; et ne plus proposer de terrain
+           vide »): an option with courts empty during the pools is tried again with referees from another pool, kept when it fills them
+           without ending later. */
+        if (key !== 'ne' && keeps(r) && r.holes && !r.ro){ const r2 = capProbe(() => { const e = s2.mk(); e.rules = Object.assign({}, e.rules, { refOther: true }); return e; }, c.cur.map(() => n), false, md);   /* not for a draft: « Use » could not carry the switch; not counted in the search budget (review of 18.67) */
+          if (keeps(r2) && r2.holes < r.holes && r2.end <= r.end && r2.noRef <= r.noRef) r = r2; }
+        tr.push(keeps(r) ? Object.assign(r, { nPer: n }) : false);
+        if (tr.length === modes.length){ c.res[n] = tr.filter(Boolean).sort((x, y) => (x.holes > 0) - (y.holes > 0) || x.end - y.end)[0] || false;
+          const all = c.todo.filter(k => c.res[k]).map(k => c.res[k]), full = all.filter(x => !x.holes); c.opts = (full.length ? full : all).slice(0, 3); } }
       else if (!c.curDone){ c.curDone = true; const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
         if (!same){ const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } }
       else { c.run = false; c.was = null; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
         /* maximums nobody typed yet follow what fits in the day (the organizer sees it and can change them) */
-        if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); c.auto = best.nPer; render(); return; }
+        if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); if (best.ro) ev.rules.refOther = true; c.auto = best.nPer; render(); return; }   /* what is announced is what gets played: the switch too (review of 18.67) */
         capDraw(); return; } }
     capDraw(); capKick.t = setTimeout(step, 0); };
   capKick.t = setTimeout(step, 300); }
@@ -558,7 +569,7 @@ function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options a
   const inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
   const line = r => { const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null, mn = Math.min(...r.per.map(x => x[0])), mx = Math.max(...r.per.map(x => x[1]));
     return [pl ? (pl.length === 1 ? T('One pool of {0}', pl[0]) : T('Pools of {0}', pl.slice().sort((a, b) => a - b).join('-'))) : '', r.gu.every(g => g[1]) ? (mn === mx ? T('{0} pool matches + 1 playoff match', mn) : T('{0} to {1} pool matches + 1 playoff match', mn, mx)) + ' (' + (r.gu.some(g => g[2]) ? T('with consolation') : T('no consolation')) + ')'
-      : mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
+      : mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), r.ro && !refWide(evById(c.key)) ? T('referees from another pool') : '', T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
   const per = n => nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n);
   let h = inf ? `<div class="muted small">${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')} · ${T('{0}-minute matches', inf.slot)}</div>` : '';
   const consOn = c.key !== 'ne' && ((evById(c.key) || {}).divs || []).some(d => (d.consAll || 0) > 1);   /* 18.61 (Test 5): the consolation was the real cause, the message blamed the guaranteed matches */
@@ -569,7 +580,8 @@ function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options a
     /* 18.50 (Muse, audit 18.49: "Use 6" on a category with 10 teams said "Maximums updated" and changed nothing). Registered teams are
        never removed, so an option smaller than a category's teams cannot be used: say so instead of offering the button. */
     const regd = c.key === 'ne' ? 0 : Math.max(0, ...((evById(c.key) || {}).divs || []).map(d => d.teams.length));
-    h += c.cur.every(x => x === o.nPer) ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>` : regd > o.nPer ? `<div class="muted small">${T('{0} teams are already registered in a category: this option is for fewer teams.', regd)}</div>` : `<button class="btn" data-act="capUse" data-n="${o.nPer}">${nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}</button>`; }
+    const roOff = o.ro && c.key !== 'ne' && !refWide(evById(c.key));   /* 18.67: the option needs referees from another pool: the button turns them on */
+    h += c.cur.every(x => x === o.nPer) && !roOff ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>` : regd > o.nPer ? `<div class="muted small">${T('{0} teams are already registered in a category: this option is for fewer teams.', regd)}</div>` : `<button class="btn" data-act="capUse" data-n="${o.nPer}">${roOff && c.cur.every(x => x === o.nPer) ? T('Use this option') : nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}</button>`; }
   if (c.auto && c.cur.every(x => x === c.auto)) h += `<div class="banner">${T('The maximums were set to {0} per category: that is what fits in your day. Change them if you want.', c.auto)}</div>`;
   const cr = c.curR, curTxt = c.cur.join(' + ');
   if (cr && cr.far) h += `<div class="banner bad">${T('With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).', curTxt, cr.pool, cr.room)}</div>`;
@@ -605,7 +617,7 @@ function fitModal(){ const f = ui.fit, ev = f && evById(f.key); if (!ev) return;
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
 function refMissing(ev, cap, known){
-  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
+  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, !!ev.rules.refOther, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
   if (key in simCache) return simCache[key];
   if (known !== undefined){ if (known === true) return null; return (simCache[key] = known); }   /* true: only what is known; a number: what the real schedule just gave */
   /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */

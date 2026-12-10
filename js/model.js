@@ -53,6 +53,10 @@ const setsText = s => (s || []).map(([a, b]) => a + '–' + b).join(', ');
 const MAX_BREAK = 2;   /* 3 breaks in a row (refereeing included) is flagged */
 const DEF_RULES = { maxPlay:2, maxBreak:2, refCourts:2, refPreferBreak:true };
 const refCap = ev => clamp(+(ev.rules?.refCourts) || 1, 1, 3);
+/* 18.67 (Rayan: « les arbitres d'une autre poule, une option dans l'arbitrage »): a pool may then play one more match at once, its
+   referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,
+   10 courts: 2 courts were empty all morning). Off by default: a pool referees itself, as Chris's grids do. */
+const refWide = ev => !!(ev && ev.rules && ev.rules.refOther);
 const DEF_TB = ['pts','setDiff','pointDiff','h2h'];
 const NEW_TB = ['setPct','h2hSets','h2hPts','pointRatio'];
 const SWISS_TB = ['wins','owp','setPct','pointRatio'];   /* Swiss: record, then strength of the opponents faced */   /* default for new tournaments (like MyTeamClick) */

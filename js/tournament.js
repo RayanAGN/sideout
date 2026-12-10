@@ -100,6 +100,7 @@ function fitLevers(ev){
   const per = L.slice(); ['cons', 'third', 'fmt', 'adv'].forEach(fam => { const ls = per.filter(l => l.g.startsWith(fam + ':')); const byDiv = {}; ls.forEach(l => { const i = l.g.split(':')[1]; (byDiv[i] = byDiv[i] || []).push(l); });
     const ix = Object.keys(byDiv); if (ix.length < 2) return; [0, 1].forEach(v => { const pick = ix.map(i => byDiv[i][Math.min(v, byDiv[i].length - 1)]); if (v && pick.every((l, k) => l === byDiv[ix[k]][0])) return;
       L.push({ g: fam + ':*', cost: Math.max(...pick.map(l => l.cost)) + 0.5, say: () => pick.map(l => l.say()).join(' · '), apply: e => pick.forEach(l => l.apply(e)) }); }); });
+  if (!R.refOther) L.push({ g: 'refOther', cost: 1.5, say: () => T('Referees from another pool, so no court stays empty'), apply: e => { e.rules.refOther = true; } });   /* 18.67: costs the teams nothing, before shorter matches */
   if ((R.maxPlay || 2) < 3) L.push({ g: 'maxPlay', cost: 3, say: () => T('Up to {0} matches in a row instead of {1}', 3, R.maxPlay || 2), apply: e => { e.rules.maxPlay = 3; } });
   if ((R.refCourts || 1) < 2) L.push({ g: 'ref', cost: 3, say: () => T('One referee team for 2 courts when needed'), apply: e => { e.rules.refCourts = 2; e.rules.refSet = true; } });
   const b3 = b3Shown(ev); if (b3 > 40 && ev.divs.some(d => ['early', 'qf', 'sf', 'f', 'cons'].some(k => isB3((d.rfmt || {})[k] || (d.rfmt || {}).f || ''))))

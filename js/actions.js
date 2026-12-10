@@ -189,6 +189,7 @@ function onClick(e){
       stepField(k, dv); render(); break; }
     case 'listedTog': OEV().listed = !a.checked; render(); break;
     case 'forfeitPtsTog': { const ev = OEV(); ev.rules.forfeitPts = a.checked; toast(a.checked ? T('Forfeit points now count in the point difference.') : T('Forfeit points no longer count in the point difference.')); render(); break; }
+    case 'refOther': { const ev = OEV(); ev.rules.refOther = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.67 */
     case 'refPrefTog': { const ev = OEV(); ev.rules.refPreferBreak = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'by2': ODIV().srules.by2 = a.checked; render(); break;
     case 'capTog': { const d = ODIV(), f = F(d.fmt); d.srules.cap = a.checked ? Math.max(f.pts + 5, 30) : 0; render(); break; }
@@ -229,7 +230,7 @@ function onClick(e){
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
       if (c.key === 'ne'){ readNe(); ui.nev.cats.forEach(x => { x.max = n; }); newEvModal(); }
-      else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; if ($('#modal').innerHTML) close();   /* what was announced is what gets played (review, 18.49) */ toast(T('Maximums updated: {0} teams per category.', n)); render(); } break; }
+      else { const ev = evById(c.key), o = c.opts.find(x => x.nPer === n); ev.divs.forEach(d => { d.max = Math.max(n, d.teams.length); d.maxAuto = false; if (o && o.mode) d.minMode = o.mode; }); if (o && o.ro) ev.rules.refOther = true;   /* 18.67: the option was found with referees from another pool */ promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; if ($('#modal').innerHTML) close();   /* what was announced is what gets played (review, 18.49) */ toast(o && o.ro ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', n) : T('Maximums updated: {0} teams per category.', n)); render(); } break; }
     case 'capOpen': { const ev = OEV(); ui.cap = null; modal(`${head(T('Capacity'))}<p class="muted small" style="margin:0">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p><div id="capBox" class="necap"></div>`); capKick(ev.id); break; }
     case 'neCreate': { const d = ui.nev; readNe(); if (!d.name.trim()){ const el = $('#neErr'); el.textContent = T('Give the tournament a name.'); el.hidden = false; break; }
       if (d.date < dIn(Date.now())){ const el = $('#neErr'); el.textContent = T('The date is in the past. Choose today or a later day.'); el.hidden = false; break; }   /* 18.43 (Rayan: "we cannot create a tournament in the past"): nothing refused it, and a mistyped year was saved as is */
