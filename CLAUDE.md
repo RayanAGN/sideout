@@ -19,6 +19,11 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
 
 - **This Claude (Claude Code, this repo) is the lead.** It is the only one that changes code, pushes to `main`, sets the
   version and touches the Supabase test project. It decides what gets fixed, in which order, and how.
+  Since 10 Dec. 2026 (Rayan) it is also a tester: it re-checks every tester's result itself and runs its own QA on the
+  test site, in the Claude app's built-in browser on Rayan's PC (the `Claude_Browser` tools). This workspace cannot
+  reach the test server, Rayan's PC can. Rayan signs the test accounts in there himself (sign-in card or typed in the
+  pane); the lead never types or asks for a password. It works only in its own pane tab, never in Rayan's Chrome tabs,
+  and never on sideoutvolley.ca. Test data it creates there is removed afterwards.
 - **Claude Duo and Muse are QA and idea providers.** They test the test site (https://sideout-claude.vercel.app) with the
   two test accounts (an organizer and a player; the passwords are with Rayan, never in this repo), never sideoutvolley.ca.
   They do not write code. They write each bug or idea in the shared Google Doc "Sideout QA log" (id
@@ -40,7 +45,8 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   included) checks the inbox and the Doc every 5 minutes; when stopped, finish the step in progress and stop checking.
   An email `[SIDEOUT QA] FROM RAYAN TO ...` always wins.
 - **What the lead does with a report:**
-  1. Reproduce every bug before touching code (demo mode with Playwright, or the test data in Supabase). Not reproduced:
+  1. Reproduce every bug before touching code (demo mode with Playwright, the test data in Supabase, or the real test
+     site in the built-in browser: a bug that only shows signed in on the server is checked there). Not reproduced:
      say what was tried and ask the tester for the missing detail; never fix a guess.
   2. When a tester and the lead disagree, settle it with evidence (exact steps, screenshot, data), not opinion, and say
      who was right in the answer.
@@ -74,8 +80,9 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
    owner which version is on the test site.
 4. **No dead code.** When something is replaced, its old actions, strings and styles leave in the same commit.
 5. **One mechanism per job.** Before writing a new one, look for the existing one in the table below and extend it.
-6. **Say what was not verified.** Demo mode proves the logic, not the server, a real phone or a real account. Report
-   that plainly every time.
+6. **Say what was not verified.** Demo mode proves the logic, not the server, a real phone or a real account; the
+   built-in browser proves the server and a real account on a desktop browser, not a phone. Report that plainly every
+   time.
 7. **Texts.** Code and comments in English. Every text shown goes through `T('English text', ...args)`; add the French
    in `js/lang-fr.js` and the Spanish in `js/lang.js` (new lines go right after the `"Upcoming"` entry of each
    dictionary). The organizer side says "vous".
