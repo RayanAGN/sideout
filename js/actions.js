@@ -267,6 +267,7 @@ function onClick(e){
     case 'player': playerModal(a.dataset.u); break;
     case 'fav': { const u = a.dataset.u, l = S.favs[S.me] = S.favs[S.me] || []; if (l.includes(u)){ S.favs[S.me] = l.filter(x => x !== u); toast(T('Removed from favorites')); } else { l.push(u); toast(T('{0} added to favorites', S.users[u].name)); } playerModal(u); render(); break; }
     case 'pickAddr': pickAddr(a.dataset.i, a.dataset.for); break;
+    case 'addrOsm': { const inp = document.getElementById(a.dataset.for), q = inp && inp.value.trim(); if (!q || q.length < 3 || addr.osmBusy || Date.now() - (addr.osmAt || 0) < 1000) break; addr.osmBusy = true; addr.osmAt = Date.now();   /* OpenStreetMap's rule: at most one request a second (review of 18.69) */ const box = $('#sg-' + a.dataset.for); if (box) box.innerHTML = `<div class="sgnone">${T('Searching…')}</div>`; findAddr(q, a.dataset.for, true); break; }
     case 'pzAdd': { const ev = OEV(), c = ev.dayCfg[+a.dataset.day], l = c.pauses || [], a0 = hmMin(c.start), b0 = hmMin(c.end);
       const from = l.length ? hmMin(l[l.length - 1].end) + 60 : 720, s0 = Math.max(a0, Math.min(from, b0 - 60)), e0 = Math.min(b0, s0 + 60);
       if (e0 <= s0){ toast(T('The end must be after the start.')); break; }
@@ -664,20 +665,38 @@ document.addEventListener('input', e => {
 });
 /* 18.65 (Rayan: « ça ne remplit plus les endroits »): the box stayed empty and silent whether nothing matched or the free address
    service (Photon) did not answer; it now says which, and gives up after 6 s. */
-async function findAddr(q, id){
-  addr.q = q; let items = [], down = false;
-  try { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6000);
-    let j; try { const r = await fetch('https://photon.komoot.io/api/?limit=5&lang=fr&lat=45.5&lon=-73.6&q=' + encodeURIComponent(q), { signal: ac.signal }); if (!r.ok) throw new Error(r.status); j = await r.json(); } finally { clearTimeout(to); }
-    items = (j.features || []).filter(f => !f.properties.countrycode || ['CA','US'].includes(f.properties.countrycode)).map(f => { const p = f.properties;
-      const street = [p.housenumber, p.street].filter(Boolean).join(' '), city = p.city || p.town || p.village || p.locality || p.county || '';
-      const name = p.name && p.name !== street ? p.name : (street || city);
-      return { name, city, line: [name !== street ? street : '', city, p.state].filter(Boolean).join(', '), full: [p.name !== street ? p.name : '', street, city, p.state, p.postcode].filter(Boolean).join(', '), geo: f.geometry?.coordinates }; }); }
-  catch(e){ items = []; down = true; }
+/* 18.69 (Rayan, screenshot: « Qu'est-ce qui a brisé? »). The free service of the suggestions as you type (Photon, komoot's public
+   server) stopped answering on 10 December 2026, for others too. OpenStreetMap's own search (Nominatim) still answers, but its rules
+   forbid suggestions as you type: it is asked once, when the organizer taps « Search this address ». After a failure the typing
+   no longer waits on Photon for 2 minutes. */
+const fromPhoton = j => (j.features || []).filter(f => !f.properties.countrycode || ['CA','US'].includes(f.properties.countrycode)).map(f => { const p = f.properties;
+  const street = [p.housenumber, p.street].filter(Boolean).join(' '), city = p.city || p.town || p.village || p.locality || p.county || '';
+  const name = p.name && p.name !== street ? p.name : (street || city);
+  return { name, city, line: [name !== street ? street : '', city, p.state].filter(Boolean).join(', '), full: [p.name !== street ? p.name : '', street, city, p.state, p.postcode].filter(Boolean).join(', '), geo: f.geometry?.coordinates }; });
+const fromOsm = j => (Array.isArray(j) ? j : []).map(r => { const a = r.address || {};
+  const street = [a.house_number, a.road].filter(Boolean).join(' '), city = a.city || a.town || a.village || a.municipality || a.county || '';
+  const name = r.name && r.name !== street ? r.name : (street || city || String(r.display_name || '').split(',')[0]);
+  return { name, city, line: [name !== street ? street : '', city, a.state].filter(Boolean).join(', '), full: [r.name && r.name !== street ? r.name : '', street, city, a.state, a.postcode].filter(Boolean).join(', '), geo: [+r.lon, +r.lat] }; });
+async function findAddr(q, id, osm){
+  if (!osm && addr.osmBusy) return;   /* a search asked by tapping is running: typing does not bring the button back (review of 18.69) */
+  addr.q = q; let items = [], down = false; const ck = (osm ? 'o:' : 'p:') + q; addr.cache = addr.cache || {};
+  if (addr.cache[ck]) items = addr.cache[ck];   /* the same words twice: no second request */
+  else if (!osm && Date.now() - (addr.down || 0) < 120000) down = true;
+  else try { const ac = new AbortController(), to = setTimeout(() => ac.abort(), osm ? 10000 : 6000);
+    const url = osm ? 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=ca,us&accept-language=fr&q=' + encodeURIComponent(q)
+      : 'https://photon.komoot.io/api/?limit=5&lang=fr&lat=45.5&lon=-73.6&q=' + encodeURIComponent(q);
+    let j; try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error(r.status); j = await r.json(); } finally { clearTimeout(to); }
+    items = osm ? fromOsm(j) : fromPhoton(j); if (!osm) addr.down = 0; addr.cache[ck] = items; }
+  catch(e){ items = []; down = true; if (!osm) addr.down = Date.now(); }
+  finally { if (osm) addr.osmBusy = false; }
   items = items.filter((x, i, l) => l.findIndex(y => y.name === x.name && y.line === x.line) === i);
   if (addr.q !== q) return; addr.items = items; const box = $('#sg-' + id); if (!box) return;
-  box.innerHTML = items.length ? items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('')
-    : `<div class="sgnone">${down ? T('Address suggestions are not available right now. Type the full address, it will be kept as typed.') : T('No address found. Try the street and the city.')}</div>`;
-  box.hidden = document.activeElement !== document.getElementById(id);   /* left the field while the service answered: nothing pops up under it */
+  const h = items.length ? items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('') + `<div class="sgnone sgosmc">© ${T('OpenStreetMap contributors')}</div>`
+    : osm ? `<div class="sgnone">${down ? T('The address search does not answer either. Type the full address, it will be kept as typed.') : T('No address found. Try the street and the city.')}</div>`
+    : down ? `<div class="sgnone">${T('Suggestions as you type are not available right now.')}</div><button type="button" class="sg sgosm" data-act="addrOsm" data-for="${id}"><b>${T('Search this address')}</b></button>`
+    : `<div class="sgnone">${T('No address found. Try the street and the city.')}</div>`;
+  if (box.innerHTML !== h) box.innerHTML = h;   /* the same message again: left in place, so a tap on its button is not lost */
+  box.hidden = !osm && document.activeElement !== document.getElementById(id);   /* left the field while the service answered: nothing pops up under it (a search asked by tapping shows its answer) */
 }
 /* 18.59 (Rayan, video): a tap anywhere else hides the address suggestions; closing the keyboard (no tap) leaves them, and coming back to
    the field shows them again. */
