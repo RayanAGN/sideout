@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.62">
+<meta name="sideout-version" content="18.63">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -489,7 +489,20 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gh{position:sticky;top:0;z-index:2;background:var(--soft);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);text-align:center}
 .gsticky{position:sticky;left:0;z-index:3;background:var(--soft)}
 .gh.gsticky{z-index:4}
-.rdur{display:flex;flex-direction:column;gap:8px}.rdrow{display:flex;align-items:center;gap:8px}.rdrow input{width:78px;text-align:right}
+/* 18.62: the playoffs as a path, one fold per round, a line through the dots */
+.rpath{display:flex;flex-direction:column;position:relative}
+.rpath::before{content:'';position:absolute;left:9px;top:22px;bottom:22px;width:2px;background:var(--line)}
+.rstep{position:relative;padding:8px 0}
+.rstep>summary,.rstep:not(details){display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
+.rstep>summary::-webkit-details-marker{display:none}
+.rstep>summary::after{content:'›';color:var(--muted);font-weight:700;transform:rotate(90deg)}
+.rstep[open]>summary::after{transform:rotate(-90deg)}
+.rstep .rdot{position:relative;z-index:1}
+.rstep[open] .rdot{border:6px solid var(--accent)}
+.rstep>div{padding-left:30px}
+.rstep.first,.rstep.done{cursor:default}
+.rtxt{display:flex;flex-direction:column;min-width:0;gap:2px}.rtxt .chip{align-self:flex-start;margin-top:2px}
+.rstep.done{opacity:.55}.rstep.done .rdot{background:var(--line)}
 .gtime{font-size:13px;font-weight:700;padding:8px 4px;white-space:nowrap;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
 .gcell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:0;transition:background .1s}
 .gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
@@ -1016,18 +1029,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.62"></script>
-<script src="js/lang-fr.js?v=18.62"></script>
-<script src="js/utils.js?v=18.62"></script>
-<script src="js/lang.js?v=18.62"></script>
-<script src="js/model.js?v=18.62"></script>
-<script src="js/schedule.js?v=18.62"></script>
-<script src="js/tournament.js?v=18.62"></script>
-<script src="js/views.js?v=18.62"></script>
-<script src="js/organizer.js?v=18.62"></script>
-<script src="js/grid.js?v=18.62"></script>
-<script src="js/account.js?v=18.62"></script>
-<script src="js/cloud.js?v=18.62"></script>
-<script src="js/actions.js?v=18.62"></script>
+<script src="js/version.js?v=18.63"></script>
+<script src="js/lang-fr.js?v=18.63"></script>
+<script src="js/utils.js?v=18.63"></script>
+<script src="js/lang.js?v=18.63"></script>
+<script src="js/model.js?v=18.63"></script>
+<script src="js/schedule.js?v=18.63"></script>
+<script src="js/tournament.js?v=18.63"></script>
+<script src="js/views.js?v=18.63"></script>
+<script src="js/organizer.js?v=18.63"></script>
+<script src="js/grid.js?v=18.63"></script>
+<script src="js/account.js?v=18.63"></script>
+<script src="js/cloud.js?v=18.63"></script>
+<script src="js/actions.js?v=18.63"></script>
 </body>
 </html>

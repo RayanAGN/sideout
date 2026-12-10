@@ -20,8 +20,8 @@ function sweepInvites(){
 
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
-function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.perRound = true; d.rfmtAuto = true; }
-const DIV_KEYS = ['poV2','prefCourts','net','minMode','minOwn','planAuto','third','rfmtAuto','perRound','name','level','gender','type','fmt','rfmt','max','price','min', 'minReq','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll','advWant','advPut','consWant'];
+function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.rfmtAuto = true; }
+const DIV_KEYS = ['poV2','prefCourts','net','minMode','minOwn','planAuto','third','rfmtAuto','name','level','gender','type','fmt','rfmt','max','price','min', 'minReq','poolCount','poolSize','plan','adv','cons','consAdv','tb','split','srules','drawMode','gamesPer','poMode','advAll','consAll','advWant','advPut','consWant'];
 function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue: ev.venue, city: ev.city, days: ev.days, dayCfg: ev.dayCfg, slot: ev.slot, b3Min: ev.b3Min || 0, minGames: ev.minGames || 0, minWay: ev.minWay || '', netMode: ev.netMode || '', online: ev.online, pay: ev.pay, etTo: ev.etTo, poDay: ev.poDay, rules: ev.rules, teamNames: ev.teamNames || 'name', surface: ev.surface,
   divs: ev.divs.map(d => Object.fromEntries(DIV_KEYS.map(k => [k, d[k]]))) })); }
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
@@ -91,7 +91,7 @@ function fitLevers(ev){
     const rf = d.rfmt || {}, early = ['early', 'qf'].filter(k => isB3(rf[k] || rf.f || d.fmt));
     if (early.length){ const pts = (F(rf.qf || rf.f || d.fmt) || {}).pts || 21;
       L.push({ g: 'fmt:' + i, cost: 3, say: () => T('Rounds before the semifinals of {0} in 1 set to {1} instead of 2 out of 3', nm(d), pts),
-        apply: e => { const x = e.divs[i], r0 = x.rfmt || {}; x.rfmtAuto = false; x.perRound = true; x.rfmt = Object.assign({}, r0); ['f', 'sf', 'cons'].forEach(k => { x.rfmt[k] = x.rfmt[k] || r0.f || x.fmt; }); early.forEach(k => { x.rfmt[k] = 'f1-' + pts; }); } }); }
+        apply: e => { const x = e.divs[i], r0 = x.rfmt || {}; x.rfmtAuto = false; x.rfmt = Object.assign({}, r0); ['f', 'sf', 'cons'].forEach(k => { x.rfmt[k] = x.rfmt[k] || r0.f || x.fmt; }); early.forEach(k => { x.rfmt[k] = 'f1-' + pts; }); } }); }
     const a = Math.min(d.advAll || 0, n(d)), lower = a > 4 ? Math.pow(2, Math.floor(Math.log2(a - 1))) : a > 2 ? 2 : 0;
     if (lower >= 2) L.push({ g: 'adv:' + i, cost: 4, say: () => T('Main bracket of {0}: {1} teams instead of {2}', nm(d), lower, a), apply: e => { const x = e.divs[i]; x.advAll = lower; if (x.advPut != null) x.advWant = lower; } });
   });
@@ -188,7 +188,7 @@ window.addEventListener('storage', e => {
     if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
     S = n; LANG = okLang(S.lang); applyingRemote = true; try { const box = $('#modal'); if (!box.innerHTML) render(); else { const kids = [...box.childNodes]; render(); box.replaceChildren(...kids); } }   /* keep the open form itself (typed values, focus), not a copy of its HTML */ finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
 });
-const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, custom:{} };
+const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false };
 const isOrgUser = () => myOrgs().length > 0;
 
 /* ---- solo players ----

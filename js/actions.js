@@ -53,8 +53,7 @@ function startEv(ev){
 
 /* ============ Events ============ */
 /* A match-format editor edits the pool format or the playoff format. On a category page both are on screen, so the slot comes from the box the control sits in. */
-const pinSlot = t => { const fb = t && t.closest && t.closest('[data-fmtbox]'); if (fb) ui.oslot = /:pool$/.test(fb.dataset.fmtbox) ? 'pool' : 'playoffs'; };
-document.addEventListener('click', e => { pinSlot(e.target); NAV.before = navSnap(); try { onClick(e); } finally { NAV.before = null; } });
+document.addEventListener('click', e => { NAV.before = navSnap(); try { onClick(e); } finally { NAV.before = null; } });
 function onClick(e){
   if (!e.target.closest('#stalebar') && checkStale()){ e.preventDefault(); e.stopPropagation(); return; }
   { const la = e.target.closest('[data-act]'); if (la && liveBlocked(la)) return; }
@@ -186,8 +185,6 @@ function onClick(e){
     case 'ocat': { const before = NAV.before || navSnap(), box = a.dataset.open && a.dataset.d + ':' + a.dataset.open; ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; if (box) (ui.fmtOpen = ui.fmtOpen || {})[box] = true; render(); window.scrollTo(0, 0);
       if (box){ const el = document.querySelector(`[data-fmtbox="${box}"]`); if (el) el.scrollIntoView({ block: 'start' }); }   /* opened from « Pool match format » on the list: land on that box, open */
       navStep(before); break; }
-    case 'oslot': ui.oslot = a.dataset.v; render(); break;
-    case 'fmtPlayoffs': ui.odiv = a.dataset.d; ui.oslot = 'playoffs'; ui.op = 'format'; render(); window.scrollTo(0, 0); break;
     case 'stp': { const ev = OEV0(), k = a.dataset.k, dv = +a.dataset.v;
       if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2){ const miss = refMissing(ev, 1); if (miss){ ask(T('Are you sure? {0} matches would have no referee with 1 court per referee team.', miss), T('Yes, 1 court'), () => { stepField(k, dv); render(); }, false, T('Keep 2 courts')); break; } }
       stepField(k, dv); render(); break; }
@@ -199,11 +196,11 @@ function onClick(e){
     case 'consTog': { const ev = OEV(), d = ODIV(); d.cons = a.checked; if (a.checked && !d.consAdv) d.consAdv = 2; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'divMinReq': { const d = ODIV(); d.minReq = a.checked; if (d.minReq && d.min < 2) d.min = Math.max(2, +String(d.type)[0] || 2); render(); break; }
     case 'divSet': { const d = ODIV(), f = a.dataset.f; d[f] = a.dataset.v; if (['gender','type','level'].includes(f)) d.name = autoName(d);  render(); break; }
-    case 'fkind': { const ev = OEV(), d = ODIV(), slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f), k = a.dataset.v, last = f.last !== f.pts ? f.last : 15;
+    case 'fkind': { const ev = OEV(), d = ODIV(), f = F(d.fmt), k = a.dataset.v, last = f.last !== f.pts ? f.last : 15;
       const key = k === 'f1' ? fkey('f', 1, f.pts) : k === 'f2' ? fkey('f', 2, f.pts) : k === 'f3' ? fkey('f', 3, f.pts, last) : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
       /* 18.36: the length follows the format (Chris: "the time must also follow the length of the games") */
-      if (slot === 'pool' && key !== d.fmt){ const was = +d.mlen || ev.slot || 30, now = scaleLen(was, d.fmt, key); if (now !== was || d.mlen){ d.mlen = now; toast(T('Length of a match: {0} min. Change it below if needed.', now)); } if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; }
-      setSlotFmt(d, slot, key); applyFormats(ev, d); render(); break; }
+      if (key !== d.fmt){ const was = +d.mlen || ev.slot || 30, now = scaleLen(was, d.fmt, key); if (now !== was || d.mlen){ d.mlen = now; toast(T('Length of a match: {0} min. Change it below if needed.', now)); } if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; }
+      d.fmt = key; applyFormats(ev, d); render(); break; }
     case 'draw': { const ev = OEV(), d = ODIV(); d.drawMode = a.dataset.v; makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'redraw': { const ev = OEV(), d = ODIV(), go2 = () => { makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('New draw')); render(); };
       if (S.matches.some(m => m.ev === ev.id)) ask(T('Redo the draw for {0}? The pools change and the schedule must be generated again.', esc(d.name)), T('Redo the draw'), go2); else go2(); break; }
@@ -315,7 +312,6 @@ function onClick(e){
     case 'orgSet': ui.disc.org = a.dataset.o || ''; close(); render(); break;
     case 'tbExplain': tbExplain(a.dataset.ev, a.dataset.d, a.dataset.p); break;
     case 'thirdTog': { const ev = OEV(), d = ODIV(); d.third = a.checked; poChanged(ev); render(); break; }
-    case 'perRound': { const ev = OEV(), d = ODIV(); d.perRound = a.checked; d.rfmtAuto = false; if (!a.checked){ d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.cons = d.rfmt.f; applyFormats(ev, d); } render(); break; }
     case 'theme': S.theme = a.dataset.v; render(); break;
     case 'pubView': ui.pubView = a.dataset.v; render(); break;
     case 'schedView': ui.schedView = a.dataset.v; render(); break;
@@ -457,7 +453,6 @@ function onClick(e){
 }
 const OEV0 = () => evById(ui.orgEv);
 function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-days')?.value, 10); if (dy) d.days = clamp(dy, 1, 7); const ct = parseInt($('#ne-courts')?.value, 10); if (ct) d.courts = clamp(ct, 1, 30);  d.name = $('#ne-name')?.value ?? d.name; d.date = $('#ne-date')?.value || d.date; d.start = $('#ne-start')?.value || d.start || '09:00'; d.end = $('#ne-end')?.value || d.end || '18:00'; d.city = $('#ne-city')?.value || d.city; d.venue = $('#ne-venue')?.value ?? d.venue; }
-function setSlotFmt(d, slot, key){ if (slot === 'pool') d.fmt = key; else { d.rfmtAuto = false; d.rfmt.early = d.rfmt.qf = d.rfmt.sf = d.rfmt.f = key; d.rfmt.cons = key; } }
 /* 18.46 (Rayan: "it should be in Capacity that we decide between 3 pool matches + 1 and 4 pool matches"): the pools nobody chose
    follow the number, the way and one category's own number set in the capacity card. "Whichever ends first" leaves each category's
    way to the option the card picked (capUse, or the automatic maximums). */
@@ -485,10 +480,18 @@ function stepField(k, dv, exact){
     if (f === 'consAdv'){ d.consAdv = clamp(d.consAdv + dv, 1, 8); structural(); }
     return; }
   if (p[0] === 'plen'){ const P = ensurePlan(d), x = P[+p[2]]; if (!x) return; const auto = scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt), v = (+x.len || auto) + dv * (exact ? 1 : 5), n = clamp(v, 5, 240); if ((exact && v < 5) || n === auto) delete x.len; else x.len = n; structural(); return; }   /* emptied, or back at the category's length: follows the category again (review 18.60) */   /* a pool's own match length (18.60: a stepper) */
-  if (p[0] === 'fmt'){ const slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f);
+  if (p[0] === 'fmt'){ const f = F(d.fmt);
     const pts = p[2] === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts, last = p[2] === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
-    setSlotFmt(d, slot, fkey(f.kind, f.n, pts, f.bestOf ? last : pts)); applyFormats(ev, d);
+    d.fmt = fkey(f.kind, f.n, pts, f.bestOf ? last : pts); applyFormats(ev, d);
     if (d.srules.cap && d.srules.cap <= pts) d.srules.cap = pts + 5; return; }
+  if (p[0] === 'rf'){ const k = p[2], part = p[3], f = F(rFmt(d, k)); if (roundsDone(ev, d).has(k)) return; d.rfmt = d.rfmt || {}; d.rfmtAuto = false;   /* a playoff round (18.63, roundPath); not one already played, even if scored meanwhile on another phone */
+    if (part === 'len'){ const auto = kk => { const o = (d.rdur || {})[kk]; if (d.rdur) delete d.rdur[kk]; const a = roundMin(d, kk); if (o != null) d.rdur[kk] = o; return a; };
+      const v = clamp(roundMin(d, k) + dv * (exact ? 1 : 5), 5, 240);
+      setRound(ev, d, k, kk => { d.rdur = d.rdur || {}; if (v === auto(kk)) delete d.rdur[kk]; else d.rdur[kk] = v; }, kk => rFmt(d, kk) + '|' + roundMin(d, kk)); poChanged(ev); return; }
+    let key; if (part === 'shape'){ const s = RSHAPES[clamp(RSHAPES.indexOf(kindOf(f)) + Math.sign(dv), 0, RSHAPES.length - 1)]; key = fkey(s[0], +s[1], f.pts, f.last !== f.pts ? f.last : 15); }
+    else { const pts = part === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts, last = part === 'last' ? clamp(f.last + dv, 5, 50) : f.last; key = fkey(f.kind, f.n, pts, f.n > 1 ? last : pts); }
+    setRound(ev, d, k, kk => { d.rfmt[kk] = key; if (part === 'shape' && d.rdur) delete d.rdur[kk]; }, kk => rFmt(d, kk));   /* another number of sets: a length typed for the old one no longer fits */
+    applyFormats(ev, d); poChanged(ev); return; }
   if (p[0] === 'cap'){ const f = F(d.fmt); d.srules.cap = clamp(d.srules.cap + dv, f.pts + 1, 60); }
 }
 /* While a match is being played, the score typed in the sheet is the live score everyone sees. */
@@ -504,7 +507,7 @@ function phoneMask(t, e){ if (t.value.trim().startsWith('+')){ t._digits = 0; re
 function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0, 1].forEach(k => { const el = $('#s' + i + k); if (el) s[k] = el.value === '' ? '' : Number(el.value); })); }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
-  const t = e.target; pinSlot(t);
+  const t = e.target;
   if (t.dataset && t.dataset.phone !== undefined){ phoneMask(t, e); return; }
   if (t.dataset && t.dataset.set !== undefined){ const er = $('#scoreErr'); if (er) er.hidden = true; }   /* 18.50 (Muse): the refusal stayed after the missing points were typed */
   if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); clearTimeout(ui.liveT); ui.liveT = setTimeout(pushLive, 500); }   /* typed points are live too, not only the +/− buttons */
@@ -518,7 +521,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.catf) return; const ev = OEV0(); if (!ev) return; const [id, f] = t.dataset.catf.split(':'), d = ev.divs.find(x => x.id === id); if (!d) return;
   d[f] = t.value; if (f === 'type' && !d.teams.length){ d.fmt = d.type === '6x6' ? 'f2-25' : 'f2-21'; defaultRfmt(d); } d.name = autoName(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; save(); render(); });
 document.addEventListener('change', e => {
-  const t = e.target; pinSlot(t);
+  const t = e.target;
   if (t.dataset.seqf){ const [did, i, k, side] = t.dataset.seqf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), p = d.pools[+i], P = ensurePlan(d); if (!p || !P[+i]) return;
     const pos = x => p.teams.indexOf(x) + 1, L = P[+i].seq && P[+i].seq.length ? P[+i].seq.map(x => x.slice()) : poolMatches(d, p).map(([x, y]) => [pos(x), pos(y)]);
     L[+k][+side] = +t.value; if (L[+k][0] === L[+k][1]) toast(T('Pick two different teams.')); else if (L.some(([u, v], j) => j !== +k && ((u === L[+k][0] && v === L[+k][1]) || (u === L[+k][1] && v === L[+k][0])))) toast(T('These two teams already play each other in this pool.'));
@@ -549,12 +552,6 @@ document.addEventListener('change', e => {
     if (evById(m.ev).started && m.ref) notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs, m), tName(m.away) || slotLabel(m.as, m), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + m.ev);
     toast(!m.ref ? T('Referee removed. This match is flagged.') : maybeIn(m).has(m.ref) ? T('{0} may play this match. If it does, another referee is chosen automatically.', tName(m.ref)) : clash ? T('{0} also plays or refs at this time.', tName(m.ref)) : T('Referee: {0}', tName(m.ref)));
     if ($('#modal').innerHTML) matchModal(m.id); render(); return; }
-  if (t.dataset.fmt){ const [did, slot] = t.dataset.fmt.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did);
-    if (t.value === 'custom'){ ui.custom[t.dataset.fmt] = true; } else { ui.custom[t.dataset.fmt] = false; slot === 'pool' ? d.fmt = t.value : (d.rfmt[slot] = t.value, d.rfmtAuto = false); applyFormats(ev, d); }
-    render(); return; }
-  if (t.dataset.fmtc){ const [did, slot, part] = t.dataset.fmtc.split(':'), ev = evById(ui.orgEv), d = ev.divs.find(x => x.id === did), f = F(slot === 'pool' ? d.fmt : d.rfmt[slot]);
-    const v = { kind: f.kind, n: f.n, to: f.pts, last: f.last }; v[part] = part === 'kind' ? t.value : +t.value; if (part === 'to' && f.last === f.pts) v.last = v.to;
-    const k = fkey(v.kind, v.n, v.to, v.last); slot === 'pool' ? d.fmt = k : (d.rfmt[slot] = k, d.rfmtAuto = false); ui.custom[did + ':' + slot] = true; applyFormats(ev, d); render(); return; }
   if (t.dataset.evf || t.dataset.divf || t.dataset.dayf || t.dataset.cwf || t.dataset.pzf || t.dataset.rulef){ setField(t); if (t.tagName === 'INPUT' && t.type !== 'checkbox') renderSoon(); else render(); }
 });
 /* A text/number field commits on blur; if that blur came from tapping a button, re-render after the tap so the tap is not lost. */
@@ -594,7 +591,6 @@ function setField(t){
   } else { const [id, f] = t.dataset.divf.split(':'), d = ev.divs.find(x => x.id === id); if (!d) return;
     if (['max','price','min'].includes(f)){ d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0); if (f === 'max') d.maxAuto = false; }
     else if (['poolCount','poolSize','adv','gamesPer'].includes(f)){ d[f] = +t.value || 0; structural(); }
-    else if (f.startsWith('rdur.')){ const k = f.slice(5); d.rdur = d.rdur || {}; const v = +t.value; if (v >= 5) d.rdur[k] = clamp(Math.round(v), 5, 240); else delete d.rdur[k]; poChanged(ev); }
     else if (f === 'startAt'){ d.startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : ''; structural(); }
     else if (f === 'prefCourts'){ d.prefTxt = t.value; const l = parseCourts(t.value); if (l.join() !== (d.prefCourts || []).join()){ d.prefCourts = l; structural();
         const ev0 = OEV0(); if (ev0 && !ev0.started && S.matches.some(m => m.ev === ev0.id)) ask(T('The schedule on screen was made before this change. Regenerate it now so {0} plays on the courts you asked for? Matches you moved by hand will be placed again.', esc(d.name)), T('Regenerate now'), () => { buildEvent(ev0); toast(T('Schedule regenerated.')); render(); }, false, T('Later')); } }

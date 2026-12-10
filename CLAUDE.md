@@ -77,6 +77,7 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | Build a whole schedule | `buildEvent(ev)` → `buildEvent0` (candidates, scoring) → `schedFrom` → `placePlayoffs` |
 | Length of a pool match | `poolLen(ev, d, pool)`: pool's own length, else the category's, scaled by the pool's format |
 | Length of a playoff match | `roundMin(d, round)`: the round's own length, else the tournament's best-of-3 length, else the format |
+| Format of a playoff round | `rFmt(d, round)` (the round's own, else the final's), read by `fmtForRound` for the matches and by `roundPath` (Brackets page: one fold per round with − / + for sets, points and length, keys `rf:` in `stepField`); `setRound` carries a change to the next unplayed rounds that had the same value; `rKey(stage, label)` names the round of a match |
 | Place matches again in free court time | `placeFree(ev, d, list, frozen, options)`; used by `relayPlan` (one category, others frozen) and `absent3Plan` (a pool in 3 sets) |
 | A team is absent | `absentTeam` (keep everyone's times), `absent3Plan` (3 sets), `relayPlan` (redo the category) |
 | Is a manual move allowed | `placeErrors(m, t, court)` |

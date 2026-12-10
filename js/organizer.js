@@ -30,14 +30,14 @@ function vOrganize(){
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   const page = ui.op || 'home';
   const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}</div></div>`;
-  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e) + faOrgHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), format: pFormat, pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
+  if (page !== 'home') return wrap(`<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}</button><span class="muted small">${esc(ev.name)}</span></div>` + ({ info: pInfo, cat: pCat, cats: pCats, courts: pCourts, divs: e => pDivs(e), teams: e => pageHead(T('Teams and waiting list'), T('Late: the team plays and referees only after the time you set. Absent: the team is removed and the schedule is adjusted with as few changes as possible.')) + teamsHtml(e) + faOrgHtml(e), absent: e => pageHead(T('Absences and late arrivals')) + absentHtml(e), pools: e => pPools(e), schedule: pSchedule, playoffs: e => pPlayoffs(e), scores: pScores, announce: pAnnounce }[page] || (() => ''))(ev));
   return wrap(manageHome(ev));
 }
 /* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
    would hold a single link has no title. */
 function orgSide(ev, page){
   const it = (k, i, l, r) => `<button class="os-i ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ${page === k ? 'aria-current="page"' : ''}>${ic(i, 18)}<span class="os-l">${l}</span>${r ? `<span class="os-r num">${r}</span>` : ''}</button>`;
-  const cat = d => { const on = (page === 'cat' || page === 'format') && ui.odiv === d.id; return `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>`; };
+  const cat = d => { const on = page === 'cat' && ui.odiv === d.id; return `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>`; };
   const grp = l => `<div class="os-g">${l}</div>`;
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0), max = ev.divs.reduce((n, d) => n + d.max, 0);
   return `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b><span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
@@ -131,48 +131,66 @@ function pDivs(ev, only){
 /* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
 const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['f3', '3 sets, all played', 'The 3rd set is always played, to fewer points: more play time when a pool has fewer matches'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
 const kindOf = f => f.kind === 'f' ? 'f' + Math.min(f.n, 3) : f.n >= 5 ? 'b5' : 'b3';
-function pFormat(ev){
-  const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pageHead(T('Match format and rules')) + `<div class="card empty">${T('Add a division first')}</div>`;
-  const slot = ui.oslot || 'pool';
-  let h = pageHead(T('Match format and rules'));
-  if (ev.divs.length > 1) h += `<div class="fchips">${ev.divs.map(x => `<button class="fchip ${x === d ? 'on' : ''}" data-act="odiv" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
-  h += `<div class="seg"><button data-act="oslot" data-v="pool" aria-pressed="${slot === 'pool'}">${T('Pool matches')}</button><button data-act="oslot" data-v="playoffs" aria-pressed="${slot !== 'pool'}">${T('Playoff matches')}</button></div>`;
-  return h + fmtEditor(ev, d, slot);
-}
-/* Match format editor of one division (pools or playoffs). Shown inside the Pools and Brackets pages. */
+/* Match format editor of one category: the pools (Pools page) or the playoffs (Brackets page). */
 function fmtEditor(ev, d, slot){
-  const key = slot === 'pool' ? d.fmt : d.rfmt.f, f = F(key), kind = kindOf(f), r = d.srules;
-  let h = `
+  const r = d.srules, rules = `${tog('by2', r.by2 !== false, T('Must win by 2'), T('Deuce rule'), `data-d="${d.id}"`)}
+    ${tog('capTog', !!r.cap, T('Point cap'), r.cap ? T('First team to {0} wins the set', r.cap) : T('No cap'), `data-d="${d.id}"`)}
+    ${r.cap ? stp('cap:' + d.id, r.cap, T('Cap at')) : ''}`;
+  if (slot !== 'pool') return roundPath(ev, d) + `<section class="card stack"><span class="sh">${T('Every round')}</span>${rules}</section>`;
+  const f = F(d.fmt), kind = kindOf(f);
+  return `
    <section class="stack" style="gap:8px"><span class="sh">${T('Match rules')}</span>
     ${FKINDS.map(([k, l, hint]) => `<button class="rcard ${kind === k ? 'on' : ''}" data-act="fkind" data-d="${d.id}" data-v="${k}"><span class="rdot"></span><span class="grow"><b>${T(l)}${k === 'b3' ? ` <span class="chip acc">${T('Popular')}</span>` : ''}</b><span class="tm2">${T(hint)}</span></span></button>`).join('')}
    </section>
    <section class="card stack"><span class="sh">${T('Points')}</span>
     ${stp('fmt:' + d.id + ':pts', f.pts, T('Points per set'))}
     ${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : f.n > 2 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the last set')) : ''}
-    ${slot === 'pool' ? stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.'), 'min') : ''}
-    ${tog('by2', r.by2 !== false, T('Must win by 2'), T('Deuce rule'), `data-d="${d.id}"`)}
-    ${tog('capTog', !!r.cap, T('Point cap'), r.cap ? T('First team to {0} wins the set', r.cap) : T('No cap'), `data-d="${d.id}"`)}
-    ${r.cap ? stp('cap:' + d.id, r.cap, T('Cap at')) : ''}
+    ${stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.'), 'min')}
+    ${rules}
    </section>
-   <div class="banner">${esc(shortFmt(key))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
-   ${slot !== 'pool' ? `<section class="card stack">${tog('perRound', perRound(d), T('Different format for each round'), T('Otherwise every playoff match uses the format above.'), `data-d="${d.id}"`)}
-     ${perRound(d) ? `<div class="stack" style="gap:10px">${fmtPicker(d, 'early', T('Round of 16 and earlier'))}${fmtPicker(d, 'qf', T('Quarterfinals'))}${fmtPicker(d, 'sf', T('Semifinals'))}${fmtPicker(d, 'f', T('Final'))}${fmtPicker(d, 'cons', T('Consolation bracket'))}</div>` : ''}</section>
-   <section class="card stack"><span class="sh">${T('Length of the playoff matches')}</span>
-    <span class="hint">${T('Used to place the playoffs in the schedule. By default: best of 3 = 1 h, 1 set to 25 = 25 min.')}</span>
-    <div class="rdur">${[['early', T('Round of 16 and earlier')], ['qf', T('Quarterfinals')], ['sf', T('Semifinals')], ['f', T('Final')], ...((d.consAll || 0) > 0 ? [['cons', T('Consolation bracket')]] : [])].map(([k, l]) => `<label class="rdrow"><span class="grow">${l} <span class="muted small">· ${esc(shortFmt(d.rfmt[k] || d.rfmt.f))}</span></span><input type="number" min="5" max="240" step="5" inputmode="numeric" data-divf="${d.id}:rdur.${k}" value="${roundMin(d, k)}" aria-label="${l} · ${T('minutes')}"><span class="muted small">min</span></label>`).join('')}</div>
-   </section>` : `
+   <div class="banner">${esc(shortFmt(d.fmt))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
    <details class="card"><summary class="small" style="cursor:pointer;font-weight:600">${T('More options')}</summary><div class="stack" style="margin-top:12px">
     <div class="field"><label for="df-sp-${d.id}">${T('Split result (1–1)')}</label><select id="df-sp-${d.id}" data-divf="${d.id}:split">${optsOf([['points', T('Win to the team with more points (default)')], ['tie', T('Counts as a tie')]], d.split)}</select></div>
     <span class="label">${T('Tie breakers, in order')}</span>
     <ol class="tbl">${d.tb.map((k, i) => `<li><span class="n num">${i + 1}</span><span class="tbn">${T(TBN[k])}</span><span class="tbc"><button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="-1" ${i ? '' : 'disabled'} aria-label="${T('Move up')}">${ic('up', 16)}</button><button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="1" ${i < d.tb.length - 1 ? '' : 'disabled'} aria-label="${T('Move down')}">${ic('down', 16)}</button><button class="btn sm ghost danger" data-act="tbRm" data-d="${d.id}" data-i="${i}" ${d.tb.length > 1 ? '' : 'disabled'} aria-label="${T('Remove')}">✕</button></span></li>`).join('')}</ol>
     ${ALL_TB.filter(k => !d.tb.includes(k)).length ? `<div class="row" style="gap:6px">${ALL_TB.filter(k => !d.tb.includes(k)).map(k => `<button class="btn sm" data-act="tbAdd" data-d="${d.id}" data-v="${k}">+ ${T(TBN[k])}</button>`).join('')}</div>` : ''}
     ${tog('forfeitPtsTog', !!ev.rules.forfeitPts, T('Count forfeit points in the point difference'), T('Off: a forfeit counts as a win and in the sets, but its points (e.g. 21–0) do not change the point difference. Applies to the whole tournament.'))}
-   </div></details>`}`;
-  return h;
+   </div></details>`;
 }
+/* 18.62 (Rayan: « Pourquoi est-ce que le format selon la ronde n'est pas un compteur comme ceux des points par manche plus haut? »;
+   option 2 chosen). The playoffs are a path, pools → … → final (→ consolation): each round folds open on the same − / + as the
+   points, with its match length. A change carries on to the next rounds that had the same format (so « 21 points » set on the
+   quarterfinals reaches the final), and stops at the first round set otherwise. A round with a played match is greyed: its
+   remaining matches keep the format the others were played in. */
+const RSHAPES = ['f1', 'f2', 'b3', 'f3', 'b5'], RSHAPE_L = { f1: '1 set', f2: '2 sets', b3: 'Best of 3', f3: '3 sets', b5: 'Best of 5' };
+/* the rounds of the schedule, or of the settings while the schedule is out of date (review of 18.63: a bracket made smaller) */
+function roundsOf(ev, d){ const ms = S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool');
+  if (ms.length && !ev.schedStale && !ev.poStale){ const have = new Set(ms.map(m => rKey(m.stage, m.label))); return ['early', 'qf', 'sf', 'f', 'cons'].filter(k => have.has(k)); }
+  const nT = d.teams.length || d.max, main = Math.min(d.advAll || 0, nT); let P = 2; while (P < main) P *= 2; const L = [];
+  if (main >= 2){ if (P >= 16) L.push('early'); if (P >= 8) L.push('qf'); if (P >= 4) L.push('sf'); L.push('f'); }
+  if (Math.min(d.consAll || 0, Math.max(0, nT - main)) >= 2) L.push('cons'); return L; }
+const roundsDone = (ev, d) => new Set(S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool' && played(m)).map(m => rKey(m.stage, m.label)));
+function roundPath(ev, d){ const L = roundsOf(ev, d), done = roundsDone(ev, d);
+  const name = k => ({ early: T('Round of 16 and earlier'), qf: T('Quarterfinals'), sf: T('Semifinals'), f: d.third ? T('Final and 3rd place') : T('Final'), cons: T('Consolation bracket') })[k];
+  const sum = k => `${esc(shortFmt(rFmt(d, k)))} · ${T('{0} min', roundMin(d, k))}`, head = (k, extra) => `<span class="rdot"></span><span class="grow rtxt"><b>${name(k)}</b><span class="small muted">${sum(k)}</span>${extra}</span>`;
+  const step = (k, i) => { const f = F(rFmt(d, k)), same = i && rFmt(d, L[i - 1]) === rFmt(d, k), key = p => `rf:${d.id}:${k}:${p}`;
+    if (done.has(k)) return `<div class="rstep done">${head(k, `<span class="chip">${T('Played')}</span>`)}</div>`;
+    return `<details class="rstep" data-fold="r:${d.id}:${k}"><summary>${head(k, same ? `<span class="chip">${T('Same as before')}</span>` : '')}</summary><div class="stack" style="margin-top:8px">
+      ${stp(key('shape'), T(RSHAPE_L[kindOf(f)]), T('Sets'))}
+      ${stp(key('pts'), f.pts, T('Points per set'))}
+      ${f.n > 1 ? stp(key('last'), f.last, f.bestOf ? T('Points in the tiebreak set') : T('Points in the last set')) : ''}
+      ${stp(key('len'), roundMin(d, k), T('Length of a match'), T('Used to place this round in the schedule.'), 'min')}</div></details>`; };
+  return `<section class="card stack"><span class="sh">${T('Format by round')}</span><span class="hint">${T('Tap a round to change it. A change also goes to the next rounds that had the same format.')}</span>
+    <div class="rpath"><div class="rstep first"><span class="rdot"></span><span class="grow rtxt"><b>${T('Pools')}</b><span class="small muted">${esc(shortFmt(d.fmt))}</span></span></div>${L.map(step).join('')}</div>
+    ${L.length ? '' : `<span class="hint">${T('No bracket in this category.')}</span>`}</section>`; }
+/* One round changed: it and the next unplayed rounds that had the same value follow (see roundPath).
+   The consolation is its own bracket: it follows only a change of the first round of the main bracket. */
+function setRound(ev, d, k, put, get){ const all = roundsOf(ev, d), L = all.filter(x => x !== 'cons'), done = roundsDone(ev, d), old = get(k);
+  if (k === 'cons'){ put(k); return; }
+  for (let i = L.indexOf(k); i >= 0 && i < L.length; i++){ const kk = L[i]; if (kk !== k && (done.has(kk) || get(kk) !== old)) break; put(kk); }
+  if (k === L[0] && all.includes('cons') && !done.has('cons') && get('cons') === old) put('cons'); }
 const ideaText = (c, G) => { const gs = [...new Set(c.map(([, s]) => { const sp = specFor(s, G); return sp.games || (sp.cross ? s / 2 : s - 1); }))].sort((a, b) => a - b); return c.map(([k, s]) => { const sp = specFor(s, G); return (k === 1 ? T('1 pool of {0}', s) : T('{0} pools of {1}', k, s)) + (sp.cross ? ' ' + (k === 1 ? T('crossed') : T('crossed (pl)')) : ''); }).join(' + ') + ' · ' + T('{0} games', gs.join('–')); };
 function pPools(ev, only){
-  if (!only) ui.oslot = 'pool';
   let h = only ? '' : pageHead(T('Pools'), T('Choose the pool formats that add up to your teams. Each pool has its own type and number of games. Drag a team (⠿) to move it.'));
   ev.divs.filter(d => !only || d.id === only).forEach(d => {
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
@@ -366,7 +384,6 @@ function pSchedule(ev){
 }
 const bracketName = n => { let s = 2; while (s < n) s *= 2; const nm = s === 2 ? T('Final') : s === 4 ? T('Semifinals') : s === 8 ? T('Quarterfinals') : s === 16 ? T('Round of 16') : T('Round of {0}', s); return nm + (s > n ? ' · ' + T('{0} byes', s - n) : ''); };
 function pPlayoffs(ev, only){
-  if (!only) ui.oslot = 'playoffs';
   let h = only ? '' : pageHead(T('Brackets'));
   ev.divs.filter(d => !only || d.id === only).forEach(d => { const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'), ov = d.poMode === 'overall', nT = d.teams.length || d.max;
     const mainN = Math.min(d.advAll, nT), consN = Math.min(d.consAll || 0, Math.max(0, nT - mainN)), qs = !ov && d.pools.length ? poQuotas(d) : null;
@@ -380,7 +397,7 @@ function pPlayoffs(ev, only){
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
-     <details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':po'] ? 'open' : ''} data-fmtbox="${d.id}:po"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(perRound(d) ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
+     <details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':po'] ? 'open' : ''} data-fmtbox="${d.id}:po"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
      <span class="hint">${T('Referees in the playoffs: a team with a bye referees the first round, then a team that has just been eliminated referees the next match. A team that cannot referee finds its own replacement.')}</span>
     </section>`; });
@@ -606,7 +623,6 @@ function refAdvice(ev){
 function srcOf(from){ if (!from) return null; const [k, id] = from.split(':');
   if (k === 'tpl') return (S.templates || []).find(t => t.id === id)?.data || null; const e = evById(id); return e ? settingsOf(e) : null; }
 
-const perRound = d => !!d.perRound || !(d.rfmt.early === d.rfmt.f && (d.rfmt.qf || d.rfmt.f) === d.rfmt.f && d.rfmt.sf === d.rfmt.f && d.rfmt.cons === d.rfmt.f);
 
 /* Morning-of page: every team with the two actions an organizer needs when someone is late or missing. */
 function absentHtml(ev){ const sched = S.matches.some(m => m.ev === ev.id);

@@ -345,16 +345,6 @@ function stage(ev){ if (ev.started) return 3; if (ev.listed === false) return 0;
 const dIn = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const optsOf = (arr, v) => arr.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('');
 const numIn = (id, attr, v, min, max) => `<input type="number" id="${id}" ${attr} value="${v}" min="${min}" max="${max}" inputmode="numeric">`;
-function fmtPicker(div, slot, label){
-  const key = slot === 'pool' ? div.fmt : div.rfmt[slot], f = F(key), ck = div.id + ':' + slot, custom = ui.custom[ck] || !PRESETS.includes(f.key), id = 'fm-' + div.id + '-' + slot;
-  return `<div class="field"><label for="${id}">${label}</label><select id="${id}" data-fmt="${ck}">${PRESETS.map(k => `<option value="${k}" ${!custom && k === f.key ? 'selected' : ''}>${esc(shortFmt(k))}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>${T('Custom…')}</option></select>
-   ${custom ? `<div class="fmtrow" style="margin-top:6px">
-     <select data-fmtc="${ck}:kind" aria-label="${T('Type')}">${optsOf([['b', T('Best of')], ['f', T('Fixed sets')]], f.kind)}</select>
-     <select data-fmtc="${ck}:n" aria-label="${T('Number of sets')}">${optsOf([1, 2, 3, 4, 5].map(n => [n, T('{0} sets', n)]), f.n)}</select>
-     <select data-fmtc="${ck}:to" aria-label="${T('Points per set')}">${optsOf([11, 15, 21, 25, 30].map(n => [n, T('to {0}', n)]), f.pts)}</select>
-     <select data-fmtc="${ck}:last" aria-label="${T('Final set')}" ${f.n < 2 ? 'disabled' : ''}>${optsOf([11, 15, 21, 25, 30].map(n => [n, T('final set to {0}', n)]), f.last)}</select></div>
-     <span class="hint">${esc(shortFmt(f.key))}</span>` : ''}</div>`;
-}
 /* Payment. ev.online = PayPal; otherwise ev.pay says « etransfer » (Interac, to ev.etTo: the organizer's email or phone) or the door. */
 const payMode = ev => ev.online ? 'paypal' : ev.pay === 'etransfer' ? 'etransfer' : 'door';
 const etOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || (/^[\d\s().+-]+$/.test(v) && v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 11);
@@ -415,7 +405,7 @@ const finePointer = () => { try { return matchMedia('(pointer: fine)').matches; 
    keeps its position, known by its kind and its rank on the page, and a choice row shows the option that is now chosen. */
 const SIDEWAYS = ['seg', 'fchips', 'utabs', 'scroll', 'bracket', 'gscroll'];
 function keepView(root, where, swap, fresh){
-  const folds = () => { const n = {}; return [...root.querySelectorAll('details')].map(d => { const t = (d.querySelector('summary')?.textContent || '').trim().slice(0, 60), k = t + '|' + (n[t] = (n[t] || 0) + 1); return [k, d]; }); };
+  const folds = () => { const n = {}; return [...root.querySelectorAll('details')].map(d => { const t = (d.querySelector('summary')?.textContent || '').trim().slice(0, 60), k = d.dataset.fold || t + '|' + (n[t] = (n[t] || 0) + 1); return [k, d]; }); };   /* data-fold: a fold whose title changes as it is edited (18.62, the playoff rounds) */
   const rows = () => SIDEWAYS.flatMap(c => [...root.getElementsByClassName(c)].map((el, i) => [c + '|' + i, el]));
   const same = !fresh && keepView.at.get(root) === where;
   const was = same ? new Map(folds().map(([k, d]) => [k, d.open])) : null, x = same ? new Map(rows().filter(([, el]) => el.scrollLeft).map(([k, el]) => [k, el.scrollLeft])) : null;

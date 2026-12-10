@@ -711,7 +711,9 @@ function poolBreaks(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a]
   Object.values(P).forEach(l => { l.sort((a, b) => a - b); for (let i = 1; i < l.length; i++){ const g = l[i] - l[i - 1] - 1; if (slots[l[i]].day === slots[l[i - 1]].day && g >= 3) n += g - 2; } }); return n; }   /* each round beyond 2 in a row without playing */
 function refSpread(placed){ const c = {}; placed.forEach(x => { if (x.ref) c[x.ref] = (c[x.ref] || 0) + 1; }); const v = Object.values(c); return v.length ? Math.max(...v) - Math.min(...v) + placed.filter(x => !x.ref).length * 20 : 0; }
 function seedOrder(N){ let a = [0, 1]; while (a.length < N){ const L = a.length * 2, n = []; a.forEach(x => n.push(x, L - 1 - x)); a = n; } return a; }
-function fmtForRound(div, stage, left){ return stage === 'cons' ? div.rfmt.cons : left === 2 ? div.rfmt.f : left === 4 ? div.rfmt.sf : left === 8 ? (div.rfmt.qf || div.rfmt.early) : div.rfmt.early; }
+/* The format of a playoff round; a round with no format of its own plays the final's (review of 18.63: the path and the matches read the same). */
+const rFmt = (d, k) => (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt;
+function fmtForRound(div, stage, left){ return stage === 'cons' ? rFmt(div, 'cons') : left === 2 ? rFmt(div, 'f') : left === 4 ? rFmt(div, 'sf') : left === 8 ? ((div.rfmt || {}).qf || rFmt(div, 'early')) : rFmt(div, 'early'); }
 const leftOf = label => { const m = /^(R(\d+)|QF|SF|F)/.exec(label || ''); return !m ? 2 : m[1] === 'F' ? 2 : m[1] === 'SF' ? 4 : m[1] === 'QF' ? 8 : +m[2]; };
 /* Both playoff modes use a TOTAL number of teams (advAll in the main bracket, consAll in consolation).
    "Best of each pool": the total is shared between the pools in proportion to their size (largest remainders), so
