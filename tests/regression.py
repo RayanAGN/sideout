@@ -84,6 +84,13 @@ async def run(ui):
           const forced = capProbe(capSrc(ev.id).mk, [8, 8], false, 'pool');
           CAPST.key = ''; const v = capStatusNow(ev), before = ev.divs.map(x => x.minMode); takeWay(ev); const after = ev.divs.map(x => x.minMode);
           S.events = S.events.filter(x => x !== ev); return { end: v && v.end ? fTime(v.end) : null, poolEnd: forced ? fTime(forced.end) : null, earlier: !!(v && forced && v.end < forced.end), way: v && v.way || null, before, after }; }""")
+        # issue #11 (18.70): the « Same as before » chip of a round also needs the same length as the round before
+        out['sameChip'] = await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'chip', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
+            cats: [{ gender: 'Coed', type: '4x4', level: 'Intermediate', max: 8 }] }); const d = ev.divs[0]; d.advAll = 4; S.events.push(ev);
+          d.rfmt = Object.assign({}, d.rfmt, { f: d.rfmt.sf }); d.rdur = Object.assign({}, d.rdur, { f: roundMin(d, 'sf') });
+          const chips = () => { const box = document.createElement('div'); box.innerHTML = roundPath(ev, d); return Object.fromEntries([...box.querySelectorAll('details.rstep[data-fold^="r:"]')].map(x => [x.dataset.fold.split(':').pop(), /Comme la précédente|Same as before/.test(x.querySelector('summary').textContent)])); };
+          const same = chips(); d.rdur.f = roundMin(d, 'sf') + 5; const longer = chips();
+          S.events = S.events.filter(x => x !== ev); return { same, longer }; }""")
         out['capacityErrors'] = errs[:]; await b.close()
         # 6. a last day that runs past midnight: every match is in the grid (18.41: the matches after midnight were left out)
         b, pg, errs = await page_for(pw)
@@ -141,7 +148,7 @@ def main():
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0

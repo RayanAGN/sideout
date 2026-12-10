@@ -1,5 +1,5 @@
 {
- "version": "18.71",
+ "version": "18.72",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -39,11 +39,11 @@
   "home": "a41c8fe93071",
   "info": "4e009c57cc90",
   "cats": "498c7602bc52",
-  "cat": "601b26893c7c",
+  "cat": "098aed677406",
   "courts": "b18f03e8c6a1",
   "cap": "f50d14ab93b7",
-  "teams": "ee27ab56a7e6",
-  "schedule": "487fbafcb57e"
+  "teams": "d99cd00fdb34",
+  "schedule": "10a602b2e183"
  },
  "redoCategory": {
   "matches": 134,
@@ -133,6 +133,16 @@
    "po",
    "po"
   ]
+ },
+ "sameChip": {
+  "same": {
+   "sf": false,
+   "f": true
+  },
+  "longer": {
+   "sf": false,
+   "f": false
+  }
  },
  "capacityErrors": [],
  "pastMidnight": {

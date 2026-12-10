@@ -252,7 +252,8 @@ const roundsDone = (ev, d) => new Set(S.matches.filter(m => m.ev === ev.id && m.
 function roundPath(ev, d){ const L = roundsOf(ev, d), done = roundsDone(ev, d);
   const name = k => ({ early: T('Round of 16 and earlier'), qf: T('Quarterfinals'), sf: T('Semifinals'), f: d.third ? T('Final and 3rd place') : T('Final'), cons: T('Consolation bracket') })[k];
   const sum = k => `${esc(shortFmt(rFmt(d, k)))} · ${T('{0} min', roundMin(d, k))}`, head = (k, extra) => `<span class="rdot"></span><span class="grow rtxt"><b>${name(k)}</b><span class="small muted">${sum(k)}</span>${extra}</span>`;
-  const step = (k, i) => { const f = F(rFmt(d, k)), same = i && rFmt(d, L[i - 1]) === rFmt(d, k), key = p => `rf:${d.id}:${k}:${p}`;
+  /* issue #11 (Duo, 18.70): a Final of 65 min after 60 min semifinals still said « Same as before »: the length counts too */
+  const step = (k, i) => { const f = F(rFmt(d, k)), same = i && rFmt(d, L[i - 1]) === rFmt(d, k) && roundMin(d, L[i - 1]) === roundMin(d, k), key = p => `rf:${d.id}:${k}:${p}`;
     if (done.has(k)) return `<div class="rstep done">${head(k, `<span class="chip">${T('Played')}</span>`)}</div>`;
     return `<details class="rstep" data-fold="r:${d.id}:${k}"><summary>${head(k, same ? `<span class="chip">${T('Same as before')}</span>` : '')}</summary><div class="stack" style="margin-top:8px">
       ${stp(key('shape'), T(RSHAPE_L[kindOf(f)]), T('Sets'))}
