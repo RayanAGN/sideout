@@ -134,7 +134,7 @@ function onClick(e){
       if (!phoneOk(phone)){ er.textContent = T('Enter a phone number with at least 10 digits.'); er.hidden = false; $('#fa-phone').focus(); break; }
       a.disabled = true; S.faPhone = phone;
       faJoin(ev, div, phone, nt).then(() => { close(); toast(T('You are on the list. The captains of {0} can now recruit you.', (ev.divs.find(d => d.id === div) || {}).name || '')); render(); })
-        .catch(e => { a.disabled = false; er.textContent = faErr(e); er.hidden = false; }); break; }
+        .catch(e => { console.warn('faJoin', e); a.disabled = false; er.textContent = faErr(e); er.hidden = false; }); break; }   /* 18.75 (#21): the real error, for a report from a browser where the save fails before any request leaves */
     case 'faLeave': { const ev = evById(a.dataset.ev); faLeave(ev).then(() => { toast(T('You left the list.')); render(); }).catch(e => toast(faErr(e))); break; }
     case 'faRec': { const ev = evById(a.dataset.ev), u = a.dataset.u, tid = a.dataset.t || ($('#fat-' + u) || {}).value; if (!tid) break; a.disabled = true;
       faRecruit(ev, u, tid).then(f => { render(); const nm = (f && f.name) || T('Player');
