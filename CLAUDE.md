@@ -21,7 +21,10 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   version and touches the Supabase test project. It decides what gets fixed, in which order, and how.
 - **Claude Duo and Muse are QA and idea providers.** They test the test site (https://sideout-claude.vercel.app) with the
   two test accounts (an organizer and a player; the passwords are with Rayan, never in this repo), never sideoutvolley.ca.
-  They do not write code. They send their findings and ideas to the lead, through Rayan, as reports.
+  They do not write code. Each bug or idea is one GitHub issue on this repo (title starts with the severity, e.g.
+  `[major]`, or `[idea]`); when a tester cannot open issues, Rayan pastes the report into one. The two testers plan
+  who tests what in a shared Google Doc, "Sideout QA log", not by email. Read issues with
+  `gh api "repos/RayanAGN/sideout/issues?state=open"` (the GraphQL `gh issue` commands are refused here).
 - **What the lead does with a report:**
   1. Reproduce every bug before touching code (demo mode with Playwright, or the test data in Supabase). Not reproduced:
      say what was tried and ask the tester for the missing detail; never fix a guess.
@@ -30,9 +33,11 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   3. Find when it happens (the smallest case, the boundary) and why (the code), then fix it under the rules below.
   4. Ideas: the lead judges them. A clear win that changes nothing Rayan chose is done; a product choice (what the
      organizer sees, a new feature, anything Rayan asked for differently) goes to Rayan as a short question with options.
-  5. Answer every report item: fixed (version), not a bug (why), not reproduced (what was tried), or waiting for Rayan.
+  5. Answer every report item, as a comment on its issue: fixed (version), not a bug (why), not reproduced (what was
+     tried), or waiting for Rayan. Close an issue only once a tester has marked it FIXED.
 - **After each published version**, the lead gives Rayan a short note for the testers: the version on the test site,
-  what to re-test (the exact items), and what is new to test. A tester marks each item FIXED, STILL BROKEN or REGRESSED.
+  what to re-test (the issue numbers), and what is new to test. A tester comments FIXED, STILL BROKEN or REGRESSED on
+  each issue.
 - **A report from a tester** has, per item: title, severity (blocker, major, minor, cosmetic), role and screen size, the
   version shown in the app, numbered steps, expected and actual, evidence, and when it does or does not happen.
 - **Ask Rayan only for:** a push to `live` or anything on sideoutvolley.ca, data that is not a test's, real payments or
