@@ -469,7 +469,7 @@ function stepField(k, dv, exact){
   if (p[0] === 'div' && p[2] === 'minOwn'){ const v = clamp((minOf(ev, d) || 2) + dv, 2, 6); if (v === (minOf(ev) || 2)) delete d.minOwn; else d.minOwn = v; promiseChanged(ev); structural(); return; }
   if (p[0] === 'div'){ const f = p[2];
     if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
-    if (f === 'advAll'){ d.advAll = clamp(d.advAll + dv, 2, Math.max(2, d.teams.length || d.max)); poChanged(ev); }
+    if (f === 'advAll'){ const all = d.teams.length || d.max; d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all)); poChanged(ev); }   /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
     if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'mlen'){ d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240); structural(); }

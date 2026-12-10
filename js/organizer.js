@@ -160,7 +160,7 @@ function pCap(ev){
       ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}</section>
     <section class="card stack">${capCons(ev)}</section>
-    <section class="card stack"><span class="sh">${T('Referees')}</span>${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category, so no court stays empty. Off: each pool referees itself.'))}</section>
+    <section class="card stack"><span class="sh">${T('Referees')}</span>${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}</section>
     <section class="card stack"><span class="sh">${T('Options that fit')}</span><div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>
     <div class="row" style="gap:8px;flex-wrap:wrap">${open}</div>`; }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
@@ -337,7 +337,7 @@ function schedSettings(ev){ const R = ev.rules;
    <section class="card stack"><span class="sh">${T('Referees')}</span>
     <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
-    ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category, so no court stays empty. Off: each pool referees itself.'))}
+    ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
     <details class="fmtbox"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
      ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
      ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
@@ -423,6 +423,7 @@ function pSchedule(ev){
   let h = pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
   { const out = ((ev.report || {}).parts || {}).netOut || 0; if (netMode(ev) === 'never' && out) h += `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>`; const sh = netShort(ev); if (sh) h += `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', sh.n, sh.c)}</div>`; }
   h += `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
+  if (!ev.divs.some(d => d.teams.length >= 2)) h += `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span><button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`;   /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
   if (S.matches.some(m => m.ev === ev.id) && stale(ev)) h += `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')} ${T('The times below are the old ones until you rebuild.')}</span></div>`;
   if (S.matches.some(m => m.ev === ev.id) && !stale(ev)) h += choicesCard(ev);
   if (S.matches.some(m => m.ev === ev.id)){
@@ -453,7 +454,7 @@ function pPlayoffs(ev, only){
       <button class="rcard ${!ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="pool"><span class="rdot"></span><span class="grow"><b>${T('Best of each pool')}</b><span class="tm2">${T('The top teams of every pool go to the bracket')}</span></span></button>
       <button class="rcard ${ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="overall"><span class="rdot"></span><span class="grow"><b>${T('Overall ranking')}</b><span class="tm2">${T('Every team ranked 1 to {0} across all pools; you take the top ones', nT)}</span></span></button>
      </div>
-     ${stp('div:' + d.id + ':advAll', d.advAll, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
+     ${stp('div:' + d.id + ':advAll', mainN, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
@@ -512,8 +513,7 @@ function newEvModal(){
    <span class="label">${T('Categories')}</span><div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="neGen" data-v="${x}" aria-pressed="${d.genders.includes(x)}">${T(x)}</button>`).join('')}</div>
    <span class="hint">${T('Pick one or more. Levels and team counts come at the next step.')}</span>`}
    <div id="neErr" class="banner bad" hidden></div>
-   <button class="btn primary big" data-act="neCreate">${T('Create the tournament')}</button>
-   <span class="hint" style="text-align:center">${T('Next: how many teams fit in the day, per category.')}</span>`);
+   <button class="btn primary big" data-act="neCreate">${T('Create the tournament')}</button>`);
   ui.cap = null;
 }
 /* The tournament the creation window would create (not saved): also used to work out how many teams fit in the day. */
@@ -619,8 +619,9 @@ const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cel
    number of teams shown already pays for it. The same switch as on the category page. */
 /* 18.66 (Rayan: « j'aimerais pouvoir cliquer ici et changer le nombre d'équipes dans la consolation »): the same − / + as on the
    Brackets page, under the switch once it is on. */
-const capCons = ev => ev.started ? '' : `<span class="sh">${T('Consolation bracket')}</span>${ev.divs.map(d => { const n = Math.min(d.consAll || 0, Math.max(0, (d.teams.length || d.max) - d.advAll));   /* what the bracket really gets (review of 18.66) */
-  return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : T('Off'), `data-d="${d.id}"`) + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join('')}`;
+const capCons = ev => ev.started ? '' : `<span class="sh">${T('Consolation bracket')}</span>${ev.divs.map(d => { const all = d.teams.length || d.max, rest = all - d.advAll, n = Math.min(d.consAll || 0, Math.max(0, rest));   /* what the bracket really gets (review of 18.66) */
+  return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : rest < 2 && all >= 4 ? T('Not enough teams left for a consolation. Lower the main bracket below to make room.') : T('Off'), `data-d="${d.id}"`)
+    + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : rest < 2 && all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : ''); }).join('')}`;   /* issue #2 (Duo, 18.69): the switch refused and this page had no way to lower the main bracket */
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
   if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;
