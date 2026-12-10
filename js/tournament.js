@@ -156,7 +156,7 @@ function fitResults(f){ const all = f.single.concat(f.combos).filter(r => !r.ove
 const overEnd = o => o.nextDay ? T('{0} at {1}', fDate(o.lastEnd - 1), fTime(o.lastEnd)) : fTime(o.lastEnd);
 
 /* ============ State ============ */
-const LIVE = (() => { try { return localStorage.getItem('sideout-mode') === 'live'; } catch(e){ return false; } })();
+const LIVE = window.LIVE_SITE || (() => { try { return localStorage.getItem('sideout-mode') === 'live'; } catch(e){ return false; } })();   /* issue #10 (Rayan, 10 Dec.): the real site has no demo mode, so a shared tournament link always shows the real tournament */
 const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7', KEY6 = 'sideout-claude-v6', KEY5 = 'sideout-claude-v5';
 function load(){
   const get = k => { try { return JSON.parse(store.get(k) || 'null'); } catch(e){ return null; } };

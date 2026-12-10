@@ -832,7 +832,7 @@ function vMe(){
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    ${installCard()}
    ${pushCard()}
-   ${dataCard()}
+   ${window.LIVE_SITE ? '' : dataCard()}
    ${LIVE ? '' : `<section class="card stack"><h2>${T('Demo: switch person')}</h2><span class="hint">${T('To present the app, pick who you are. Each person can register one team per tournament.')}</span>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
     <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>`}

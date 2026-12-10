@@ -44,6 +44,7 @@ function rmTest(ev, div){
 }
 function startEv(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)){ toast(T('A division needs at least 2 teams. Add teams or generate test teams.')); return; }
+  takeWay(ev);   /* issue #8: a start with no schedule yet builds it here */
   if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) buildEvent(ev); else if (ev.poStale) rebuildPlayoffs(ev);
   ev.started = true; ev.published = true; ev.startedAt = Date.now(); ev.regOpen = false; if (ev.listed === false) ev.listed = true;
   ev.divs.forEach(d => d.invites = []);
@@ -362,6 +363,7 @@ function onClick(e){
       ask(scored ? T('Scores are already entered. Going back hides the schedule from players and unlocks rosters; scores are kept until you rebuild.') : T('Go back to configuration? Players will no longer see the schedule and rosters unlock.'), T('Back to configuration'), () => { ev.started = false; toast(T('Back to configuration')); render(); }); break; }
     case 'build': { const ev = OEV(), scored = S.matches.some(x => x.ev === ev.id && played(x));
       if (poOnly(ev)){ doBuildPo(ev); break; }
+      takeWay(ev);   /* issue #8: the schedule follows the way the status bar announced */
       const run = () => { toast(T('Building the schedule…'), null, true); setTimeout(run0, 40); };   /* let the message show before the work (a few seconds for a big tournament) */
       const run0 = () => { buildEvent(ev); refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
@@ -445,6 +447,7 @@ function onClick(e){
       if (!ev.venue.trim() || !ev.divs.length){ ui.op = ev.divs.length ? 'info' : 'home'; render(); window.scrollTo(0, 0); if (!ev.divs.length) {} else setTimeout(() => { const el = $('#ef-venue'); if (el){ el.classList.add('need'); el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); } }, 0); toast(!ev.divs.length ? T('Add a division first') : T('Add a venue first')); break; }
       if (a.dataset.force){ if ($('#modal').innerHTML) close(); } else { const c = capCheck(ev);
         if (c){ modal(`${head(T('The day does not fit yet'))}<p style="margin:0">${c.far ? T('With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).', c.cur.join(' + '), c.pool, c.room) : T('With your maximums ({0}), the final would end at {1}, {2} after closing time.', c.cur.join(' + '), fTime(c.end), capDur(c.over))}</p><p class="muted small" style="margin:0">${T('Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.')}</p><div class="row"><button class="btn primary" data-act="capFix">${T('See what fits')}</button><button class="btn" data-act="openReg" data-force="1">${T('Open anyway')}</button></div>`); break; } }
+      takeWay(ev);   /* issue #8: the way the status bar announced */
       const wasHidden = ev.listed === false; ev.listed = true; ev.autoListed = false; ev.regOpen = true; if (ev.regEnd < Date.now()) ev.regEnd = ev.start - DAY; toast(wasHidden ? T('Published. Registration is open.') : T('Registration is open.')); render(); break; }
     case 'tbMove': { const d = ODIV(), i = +a.dataset.i, j = i + Number(a.dataset.v); [d.tb[i], d.tb[j]] = [d.tb[j], d.tb[i]]; render(); break; }
     case 'tbRm': { const d = ODIV(); d.tb.splice(+a.dataset.i, 1); render(); break; }
@@ -470,7 +473,7 @@ function stepField(k, dv, exact){
   if (p[0] === 'div'){ const f = p[2];
     if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
     if (f === 'advAll'){ const all = d.teams.length || d.max; d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all)); poChanged(ev); }   /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
-    if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }
+    if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.')); d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }   /* Duo (18.70): + at the limit did nothing, with no word */
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'mlen'){ d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240); structural(); }
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);

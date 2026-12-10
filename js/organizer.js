@@ -124,8 +124,20 @@ function capStatusKey(ev){ if (!capSrc(ev.id) || !ev.divs.length) return ''; con
 function capStatusNow(ev){ const key = capStatusKey(ev); if (!key) return null; if (CAPST.key === key && CAPST.val) return CAPST.val;
   const src = capSrc(ev.id), cur = ev.divs.map(d => Math.max(d.max, d.teams.length)), d = capProbe(src.mk, cur, true); let v;
   if (!d) v = { none: true, cur }; else if (d.pool > d.room * 1.3) v = { far: true, pool: d.pool, room: Math.floor(d.room), cur };
-  else { const r = capProbe(src.mk, cur); v = r ? Object.assign(r, { cur }) : { none: true, cur }; }
+  else { let r = capProbe(src.mk, cur);
+    /* issue #8 (Duo, 18.70): with « Whichever ends first », 8 + 8 teams ended at 19:00 while 20 + 20 ended at 18:00, because the
+       way chosen for an earlier maximum stayed on the categories. The trial also tries the other way for the categories whose
+       pools follow the promise, and keeps the earlier end; takeWay applies it when the organizer generates or opens registration. */
+    const free = ev.divs.map(d => !d.manual && (d.planAuto || !d.plan || !d.plan.length) && (minOf(ev, d) || 0) > 2);
+    if (r && !ev.minWay && free.some(Boolean) && !ev.started && !S.matches.some(m => m.ev === ev.id)){
+      const way = ev.divs.map((d, i) => free[i] ? (d.minMode === 'po' ? 'pool' : 'po') : undefined), r2 = capProbe(src.mk, cur, false, way);
+      if (r2 && r2.end < r.end) r = Object.assign(r2, { way }); }
+    v = r ? Object.assign(r, { cur }) : { none: true, cur }; }
   CAPST.key = key; CAPST.val = v; return v; }
+function takeWay(ev){ const v = capStatusNow(ev); if (!v || !v.way || ev.started || S.matches.some(m => m.ev === ev.id)) return;
+  const names = ev.divs.filter((d, i) => v.way[i] && d.minMode !== v.way[i]).map(d => d.name); if (!names.length) return;
+  ev.divs.forEach((d, i) => { if (!v.way[i]) return; d.minMode = v.way[i]; if (d.teams.length >= 2) makePools(d); });
+  CAPST.key = ''; toast(T('« Whichever ends first »: the pools and brackets of {0} now follow the way that ends earliest.', names.join(', '))); }
 function capStatus(ev){ const key = capStatusKey(ev); if (!key) return null; if (CAPST.key === key && CAPST.val) return CAPST.val;
   clearTimeout(CAPST.t); const go = () => { if (capStatusKey(ev) !== key) return; const f = document.activeElement;
     if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)){ CAPST.t = setTimeout(go, 700); return; }   /* never while something is typed or picked: wait until the field is left */
@@ -536,13 +548,13 @@ function capProbe(mk, counts, dry, mode){
   const ev = mk(), keepM = S.matches, ids = []; let out = null;
   ev.divs.forEach((d, i) => { d.teams = []; d.pools = []; d.wait = []; for (let k = 0; k < counts[i]; k++){ const id = 'cap' + ev.id + i + '_' + k; S.teams[id] = { id, name: '', ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; ids.push(id); d.teams.push(id); } });
   S.events.push(ev); TE_MEMO = new Map();
-  if (ev.divs.some(d => minOf(ev, d))) ev.divs.forEach(d => { if (mode) d.minMode = mode; if (d.plan && !planOk(d)){ delete d.plan; delete d.planAuto; } });   /* pools chosen for another number of teams do not apply to this trial */
+  if (ev.divs.some(d => minOf(ev, d))) ev.divs.forEach((d, i) => { const md = Array.isArray(mode) ? mode[i] : mode; if (md) d.minMode = md; if (d.plan && !planOk(d)){ delete d.plan; delete d.planAuto; } });   /* pools chosen for another number of teams do not apply to this trial */
   try { syncDays(ev);
     const days = Array.from({ length: ev.days }, (_, i) => ({ s: at(dayTs(ev, i), dayCfg(ev, i).start), e: at(dayTs(ev, i), dayCfg(ev, i).end), courts: dayCfg(ev, i).courts || 1 }));
     const room = days.reduce((a, x) => a + Math.max(0, x.e - x.s) / MIN * x.courts, 0) / (ev.slot || 30);   /* pool matches the courts can hold */
     if (dry){ ev.divs.forEach(d => makePools(d)); out = { pool: ev.divs.reduce((a, d) => a + d.pools.reduce((b, p) => b + poolMatches(d, p).length, 0), 0), room, slot: ev.slot || 30, days }; }
     else { buildEvent0(ev, undefined, null, null, true); const ms = S.matches.filter(m => m.ev === ev.id), closeT = days[days.length - 1].e, end = ms.length ? Math.max(...ms.map(mEnd)) : 0;
-      out = { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, mode: mode || '', mins: ev.divs.map(d => minOf(ev, d)), idle: days.reduce((a, x, di) => a + Math.max(0, x.courts - new Set(ms.filter(m => schedDay(ev, m.start) === di).map(m => m.court)).size), 0),
+      out = { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, mode: Array.isArray(mode) ? '' : mode || '', mins: ev.divs.map(d => minOf(ev, d)), idle: days.reduce((a, x, di) => a + Math.max(0, x.courts - new Set(ms.filter(m => schedDay(ev, m.start) === di).map(m => m.court)).size), 0),
         gu: ev.divs.map(d => { const g = guarantee(d); return g && isFinite(g.low) ? [g.low, g.everyoneInPlayoffs ? 1 : 0, (d.consAll || 0) > 1 ? 1 : 0] : [0, 0, 0]; }), pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), names: ev.divs.map(d => d.name),
         per: ev.divs.map(d => { const c = {}; ms.forEach(m => { if (m.div === d.id && m.stage === 'pool'){ c[m.home] = (c[m.home] || 0) + 1; c[m.away] = (c[m.away] || 0) + 1; } }); const v = Object.values(c); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; }),
         cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })),
@@ -621,7 +633,7 @@ const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cel
    Brackets page, under the switch once it is on. */
 const capCons = ev => ev.started ? '' : `<span class="sh">${T('Consolation bracket')}</span>${ev.divs.map(d => { const all = d.teams.length || d.max, rest = all - d.advAll, n = Math.min(d.consAll || 0, Math.max(0, rest));   /* what the bracket really gets (review of 18.66) */
   return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : rest < 2 && all >= 4 ? T('Not enough teams left for a consolation. Lower the main bracket below to make room.') : T('Off'), `data-d="${d.id}"`)
-    + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : rest < 2 && all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : ''); }).join('')}`;   /* issue #2 (Duo, 18.69): the switch refused and this page had no way to lower the main bracket */
+    + (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : '') + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join('')}`;   /* issue #2 (Duo, 18.69 and 18.70): the switch refused, and this page had no way to lower the main bracket or raise it back */
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
   if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;

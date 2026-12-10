@@ -1,5 +1,5 @@
 {
- "version": "18.70",
+ "version": "18.71",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -41,7 +41,7 @@
   "cats": "498c7602bc52",
   "cat": "601b26893c7c",
   "courts": "b18f03e8c6a1",
-  "cap": "200df4c45402",
+  "cap": "f50d14ab93b7",
   "teams": "ee27ab56a7e6",
   "schedule": "487fbafcb57e"
  },
@@ -116,6 +116,23 @@
     4
    ]
   }
+ },
+ "wayFirst": {
+  "end": "17 h 30",
+  "poolEnd": "19 h 00",
+  "earlier": true,
+  "way": [
+   "po",
+   "po"
+  ],
+  "before": [
+   "pool",
+   "pool"
+  ],
+  "after": [
+   "po",
+   "po"
+  ]
  },
  "capacityErrors": [],
  "pastMidnight": {
