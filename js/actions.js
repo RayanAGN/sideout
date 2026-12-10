@@ -353,7 +353,7 @@ function onClick(e){
       ask(scored ? T('Scores are already entered. Going back hides the schedule from players and unlocks rosters; scores are kept until you rebuild.') : T('Go back to configuration? Players will no longer see the schedule and rosters unlock.'), T('Back to configuration'), () => { ev.started = false; toast(T('Back to configuration')); render(); }); break; }
     case 'build': { const ev = OEV(), scored = S.matches.some(x => x.ev === ev.id && played(x));
       if (poOnly(ev)){ doBuildPo(ev); break; }
-      const run = () => { toast(T('Building the schedule…')); setTimeout(run0, 40); };   /* let the message show before the work (a few seconds for a big tournament) */
+      const run = () => { toast(T('Building the schedule…'), null, true); setTimeout(run0, 40); };   /* let the message show before the work (a few seconds for a big tournament) */
       const run0 = () => { buildEvent(ev); refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
         if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id);

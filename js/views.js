@@ -426,7 +426,11 @@ function modal(html){
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
 const close = () => { navAfterClose(); const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
-function toast(t, undo){ const el = $('#toast'); el.textContent = t;
+/* 18.56: the one loading look (see .loading in index.html): a sweeping bar and a short line, shown after 0.4 s. */
+/* since: when the wait began. A part of the page redrawn during a long wait shows the bar at once, its sweep where it was (review 18.56). */
+const loading = (txt, since) => `<div class="loading${since && Date.now() - since > 400 ? ' on' : ''}" role="status" style="--ph:${-(Date.now() % 1150) / 1000}s"><div class="loadbar"></div>${txt ? `<span class="muted small">${txt}</span>` : ''}</div>`;
+const skel = n => `<div class="stack" style="gap:6px" aria-hidden="true">${'<div class="skel"></div>'.repeat(n)}</div>`;
+function toast(t, undo, busy){ const el = $('#toast'); el.textContent = t; el.classList.toggle('busy', !!busy); if (busy) el.insertAdjacentHTML('beforeend', '<div class="loadbar"></div>');
   if (undo){ const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = T('Undo'); b.onclick = () => { clearTimeout(toast.t); el.hidden = true; undo(); }; el.append(b); }
   el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, undo ? DEL_UNDO : 2800); }
 

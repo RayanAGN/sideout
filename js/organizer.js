@@ -6,7 +6,9 @@
    →  Phase 3 · Playoffs (brackets, start, scores, announcements). Every row opens one simple screen. */
 const CHEVR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-const stp = (key, v, label, hint, unit) => `<div class="srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<span class="stpbox"><input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">${unit ? `<span class="unit">${unit}</span>` : ''}</span>` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div></div>`;
+/* 18.56 (Rayan: « what is this even supposed to be? vertical text? »): a long hint beside the − / + became a column one word wide;
+   the hint now goes under the label and the stepper, across the whole row. */
+const stp = (key, v, label, hint, unit) => `<div class="srow2 stprow"><b class="grow">${label}</b><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<span class="stpbox"><input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">${unit ? `<span class="unit">${unit}</span>` : ''}</span>` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div>${hint ? `<span class="hint stph">${hint}</span>` : ''}</div>`;
 const tog = (act, on, label, hint, extra = '') => `<label class="switch srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><input type="checkbox" data-act="${act}" ${extra} ${on ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>`;
 const orow = (page, title, sub, done) => `<button class="orow" data-act="opage" data-v="${page}"><span class="ok ${done ? 'on' : ''}">${done ? CHECK : ''}</span><span class="grow"><b>${title}</b><span class="tm2">${sub}</span></span>${CHEVR}</button>`;
 function evState(ev){ const today = midnight(Date.now());
@@ -277,7 +279,7 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
   const hmT = x => x ? x.replace(/^0/, '').replace(':', '\u00a0h\u00a0') : '';
   if (r.undo && ev.divs.some(d => d.id === r.undo.div)) items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('{0} now starts at {1} instead of {2}.', div(r.undo.div), hmT(r.undo.to), hmT(r.undo.from))}</b><span class="small">${T('Tell the teams of this category their new arrival time.')}</span><button class="btn sm" data-act="undoDelay">${T('Back to {0}', hmT(r.undo.from))}</button></div>`);
   (r.delays || []).forEach((p, i) => items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('Start {0} at {1} instead of {2}?', div(p.div), hmT(p.to), hmT(p.from))}</b><span class="small">${diff(p.m)}${p.m.end === me.end ? ' · ' + T('same end time') : ''}</span><span class="small muted">${T('The teams of this category arrive later. Nothing changes until you apply it.')}</span><button class="btn sm primary" data-act="delayDiv" data-v="${i}">${T('Apply')}</button></div>`));
-  if (r.delayState === 'busy' && delayRun && delayRun.id === ev.id) items.push(`<span class="small muted">${T('Sideout checks whether starting a category later would give a better schedule…')}</span>`);
+  if (r.delayState === 'busy' && delayRun && delayRun.id === ev.id) items.push(loading(T('Sideout checks whether starting a category later would give a better schedule…')));
   if (!items.length) return '';
   return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, a referee for every match, the earliest end, each category on its own courts, no 3 breaks in a row. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
 }
@@ -465,10 +467,10 @@ function capCheck(ev){ const src = capSrc(ev.id); if (!src || !ev.divs.length) r
   const r = capProbe(src.mk, cur); return r && r.over ? Object.assign(r, { cur }) : null; }
 function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return; }
   let c = ui.cap; const curKey = src.cur.join();
-  if (c && c.key === key && c.sig === src.sig && !c.halted){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; }   /* only the maximums changed: the options stay */
+  if (c && c.key === key && c.sig === src.sig && !c.halted){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; c.t0 = Date.now(); }   /* only the maximums changed: the options stay */
   /* 18.54 (Rayan's video: a tap on « How they are guaranteed » emptied the card, then the options came back one by one and the page jumped).
      The options of the same tournament stay on screen, dimmed, until the new ones are all found, then they change at once. */
-  else { const was = c && c.key === key ? (c.run ? c.was : c) : null; c = ui.cap = { key, sig: src.sig, cur: src.cur, curKey, opts: [], res: {}, part: {}, curR: null, run: true, pick: 0, todo: null, built: 0, was }; }
+  else { const was = c && c.key === key ? (c.run ? c.was : c) : null; c = ui.cap = { key, sig: src.sig, cur: src.cur, curKey, opts: [], res: {}, part: {}, curR: null, run: true, pick: 0, todo: null, built: 0, was, t0: Date.now() }; }
   c.min = src.min; capDraw(); clearTimeout(capKick.t);
   const modes = src.min ? (src.way ? [src.way] : ['po', 'pool']) : [''], keeps = r => !!r && !r.over && r.gu.every((g, i) => g[0] >= r.mins[i]);   /* fits in the day and keeps the promise in every category */
   const next = () => { const L = c.todo, fit = i => c.res[L[i]]; if (!L.length || c.built >= 16 * modes.length) return null; const b = c.bs = c.bs || { lo: 0, hi: L.length - 1, done: false };
@@ -509,7 +511,8 @@ function capGrid(r, names){ names = names && names.length === r.names.length ? n
    largest size the search tries (a big day simply not filled). */
 const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cells.reduce((a, x) => a + x.e - x.s, 0) < .4 * r.days.reduce((a, d) => a + (d.e - d.s) * d.courts, 0));
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
-function capHtml(c = ui.cap){ if (c.run && c.was && c.was.opts.length) return `<div class="capwait" aria-busy="true" inert>${capHtml(c.was)}</div>`;
+function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
+  if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;
   const inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
   const line = r => { const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null, mn = Math.min(...r.per.map(x => x[0])), mx = Math.max(...r.per.map(x => x[1]));
     return [pl ? (pl.length === 1 ? T('One pool of {0}', pl[0]) : T('Pools of {0}', pl.slice().sort((a, b) => a - b).join('-'))) : '', r.gu.every(g => g[1]) ? (mn === mx ? T('{0} pool matches + 1 playoff match', mn) : T('{0} to {1} pool matches + 1 playoff match', mn, mx)) + ' (' + (r.gu.some(g => g[2]) ? T('with consolation') : T('no consolation')) + ')'
@@ -517,9 +520,9 @@ function capHtml(c = ui.cap){ if (c.run && c.was && c.was.opts.length) return `<
   const per = n => nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n);
   let h = inf ? `<div class="muted small">${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')} · ${T('{0}-minute matches', inf.slot)}</div>` : '';
   if (!c.run && capThin(c, c.opts[0])) return h + `<div class="banner bad">${T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}</div>`;
-  if (!c.opts.length) h += c.run ? `<div class="muted">${T('Working out what fits in the day…')}</div>` : `<div class="banner bad">${c.min ? T('No number of teams gives every team {0} matches in this day. Lower the guaranteed matches, add courts or hours, or shorten the matches.', c.min) : T('Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.')}</div>`;
+  if (!c.opts.length) h += c.run ? loading(T('Working out what fits in the day…'), c.t0) + skel(3) : `<div class="banner bad">${c.min ? T('No number of teams gives every team {0} matches in this day. Lower the guaranteed matches, add courts or hours, or shorten the matches.', c.min) : T('Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.')}</div>`;
   else { h += `<div class="stack" style="gap:6px">${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span><span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}</div>`;
-    if (c.run) h += `<div class="muted small">${T('Looking for other options…')}</div>`;
+    if (c.run) h += loading(T('Looking for other options…'), c.t0);
     /* 18.50 (Muse, audit 18.49: "Use 6" on a category with 10 teams said "Maximums updated" and changed nothing). Registered teams are
        never removed, so an option smaller than a category's teams cannot be used: say so instead of offering the button. */
     const regd = c.key === 'ne' ? 0 : Math.max(0, ...((evById(c.key) || {}).divs || []).map(d => d.teams.length));
