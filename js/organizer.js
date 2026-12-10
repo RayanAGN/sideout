@@ -296,9 +296,11 @@ function pCat(ev){
 const courtsOf = ev => Math.max(1, ...ev.dayCfg.slice(0, ev.days).map(c => c.courts || 1));
 const courtChips = (nC, d) => `<div class="cchips">${Array.from({ length: nC }, (_, c) => `<button class="cchip" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div>`;
 const prefStale = ev => !ev.started && ev.schedStale && S.matches.some(m => m.ev === ev.id) ? `<div class="banner warn"><span class="grow">${T('The schedule on screen was made before this change.')}</span><button class="btn sm" data-act="build">${T('Regenerate the schedule')}</button></div>` : '';
+/* 18.54 (Rayan, video: « je ne peux pas utiliser les terrains prioritaires »). On a phone the table showed two courts, had to be scrolled
+   sideways and jumped back to court 1 after each tap. Each category now has a row of numbered courts that wraps: every court is in view. */
 function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; };
   return `<section class="card stack"><h2>${T('Preferred courts')}</h2><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
-    <div class="cmx"><table><tr><th></th>${Array.from({ length: nC }, (_, c) => `<th>${c + 1}</th>`).join('')}</tr>${ev.divs.map((d, i) => `<tr><td class="n">${esc(d.name)}</td>${Array.from({ length: nC }, (_, c) => `<td><button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}"></button></td>`).join('')}</tr>`).join('')}</table></div>${prefStale(ev)}</section>`; }
+    <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${prefStale(ev)}</section>`; }
 function pCats(ev){
   setTimeout(() => { if (ui.op === 'cats' && $('#capBox')) capKick(ev.id); }, 0);
   const row = d => `<section class="card stack catrow"><div class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b><button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
@@ -459,8 +461,10 @@ function capCheck(ev){ const src = capSrc(ev.id); if (!src || !ev.divs.length) r
   const r = capProbe(src.mk, cur); return r && r.over ? Object.assign(r, { cur }) : null; }
 function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return; }
   let c = ui.cap; const curKey = src.cur.join();
-  if (c && c.key === key && c.sig === src.sig){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; }   /* only the maximums changed: the options stay */
-  else c = ui.cap = { key, sig: src.sig, cur: src.cur, curKey, opts: [], res: {}, part: {}, curR: null, run: true, pick: 0, todo: null, built: 0 };
+  if (c && c.key === key && c.sig === src.sig && !c.halted){ if (c.curKey === curKey){ capDraw(); return; } c.cur = src.cur; c.curKey = curKey; c.curR = null; c.curDone = false; c.run = true; }   /* only the maximums changed: the options stay */
+  /* 18.54 (Rayan's video: a tap on « How they are guaranteed » emptied the card, then the options came back one by one and the page jumped).
+     The options of the same tournament stay on screen, dimmed, until the new ones are all found, then they change at once. */
+  else { const was = c && c.key === key ? (c.run ? c.was : c) : null; c = ui.cap = { key, sig: src.sig, cur: src.cur, curKey, opts: [], res: {}, part: {}, curR: null, run: true, pick: 0, todo: null, built: 0, was }; }
   c.min = src.min; capDraw(); clearTimeout(capKick.t);
   const modes = src.min ? (src.way ? [src.way] : ['po', 'pool']) : [''], keeps = r => !!r && !r.over && r.gu.every((g, i) => g[0] >= r.mins[i]);   /* fits in the day and keeps the promise in every category */
   const next = () => { const L = c.todo, fit = i => c.res[L[i]]; if (!L.length || c.built >= 16 * modes.length) return null; const b = c.bs = c.bs || { lo: 0, hi: L.length - 1, done: false };
@@ -470,37 +474,45 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
     if (L.filter(n => c.res[n]).length >= 3) return null;
     for (let i = b.lo + 1; i < L.length; i++) if (fit(i) === undefined) return L[i];
     return null; };
-  const step = () => { if (ui.cap !== c || !$('#capBox')) return; const s2 = capSrc(key); if (!s2 || s2.sig !== c.sig || s2.cur.join() !== c.curKey) return; const nC = c.cur.length;
-    if (!c.todo){ const d0 = capProbe(s2.mk, c.cur.map(() => 3), true); if (!d0){ c.run = false; capDraw(); return; } c.info = d0; c.todo = [];
+  const step = () => { if (ui.cap !== c) return; if (!$('#capBox')){ c.halted = true; return; }   /* left the page mid-search: the next visit starts it again */ const s2 = capSrc(key); if (!s2 || s2.sig !== c.sig || s2.cur.join() !== c.curKey) return; const nC = c.cur.length;
+    if (!c.todo){ const d0 = capProbe(s2.mk, c.cur.map(() => 3), true); if (!d0){ c.run = false; c.was = null; capDraw(); return; } c.info = d0; c.todo = [];
       for (let n = Math.min(40, Math.max(3, Math.floor(d0.room / nC))); n >= 3; n--){ const d = capProbe(s2.mk, c.cur.map(() => n), true, modes[0]); if (d && d.pool <= d.room) c.todo.push(n); } }
     else { const n = next();
       if (n !== null){ const tr = c.part[n] = c.part[n] || [], r = capProbe(s2.mk, c.cur.map(() => n), false, modes[tr.length]); c.built++; tr.push(keeps(r) ? Object.assign(r, { nPer: n }) : false);
         if (tr.length === modes.length){ c.res[n] = tr.filter(Boolean).sort((x, y) => x.end - y.end)[0] || false; c.opts = c.todo.filter(k => c.res[k]).map(k => c.res[k]).slice(0, 3); } }
       else if (!c.curDone){ c.curDone = true; const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
         if (!same){ const d = capProbe(s2.mk, c.cur, true); if (d && d.pool > d.room * 1.3) c.curR = { far: true, pool: d.pool, room: Math.floor(d.room) }; else c.curR = capProbe(s2.mk, c.cur); } }
-      else { c.run = false; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
+      else { c.run = false; c.was = null; const ev = key === 'ne' ? null : evById(key), best = c.opts[0];
         /* maximums nobody typed yet follow what fits in the day (the organizer sees it and can change them) */
-        if (ev && best && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); c.auto = best.nPer; render(); return; }
+        if (ev && best && !capThin(c, best) && !ev.regOpen && !ev.started && ev.divs.every(d => d.maxAuto && !d.teams.length) && ev.divs.some(d => d.max !== best.nPer)){ ev.divs.forEach(d => { d.max = best.nPer; if (best.mode) d.minMode = best.mode; }); c.auto = best.nPer; render(); return; }
         capDraw(); return; } }
     capDraw(); capKick.t = setTimeout(step, 0); };
   capKick.t = setTimeout(step, 300); }
 const capDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : ''); };
+/* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number and the key says what the numbers are. */
 function capGrid(r, names){ names = names && names.length === r.names.length ? names : r.names; const hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; }, short = l => LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l);
   return r.days.map((dy, di) => { const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));   /* the last day keeps what runs past midnight */ if (!cells.length) return '';
     const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)), t0 = dy.s, t1 = Math.max(dy.e, ...cells.map(x => x.e)), mins = (t1 - t0) / MIN, H = Math.round(Math.min(460, Math.max(240, mins * .56))), y = t => (t - t0) / MIN * H / mins;
     const hrs = []; for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
-    return `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg"><div class="capg-h"><span></span>${Array.from({ length: nC }, (_, i) => `<span>${T('Court')} ${i + 1}</span>`).join('')}</div>
+    return `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg"><div class="capg-h"><span></span>${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}</div>
       <div class="capg-b" style="height:${H + 16}px;--n:${nC}">${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}
         ${t1 > dy.e ? `<i class="capg-l bad" style="top:${y(dy.e).toFixed(1)}px"></i>` : ''}
         ${cells.map(x => { const h = Math.max(6, y(x.e) - y(x.s) - 2); return `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${hue(x.di)};top:${y(x.s).toFixed(1)}px;height:${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC} - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`; }).join('')}</div></div>`; }).join('')
-    + `<div class="capg-k">${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}<span class="muted">${T('A, B, C: pools. Darker: playoffs.')}</span></div>`; }
-function capDraw(){ const box = $('#capBox'); if (box && ui.cap) box.innerHTML = capHtml(); }
-function capHtml(){ const c = ui.cap, inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
+    + `<div class="capg-k">${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}<span class="muted">${T('1, 2, 3: courts. A, B, C: pools. Darker: playoffs.')}</span></div>`; }
+/* 18.54 (Rayan: « quand ça fait n'importe quoi comme ça, pourquoi pas juste dire impossible »). With a promise too high for the day, the best
+   option was a tiny tournament with most courts empty. When the matches of the best option fill less than 40 % of the court time, the card
+   says it is not possible and why, instead of showing that schedule; the maximums are not set from it. Not when the best option is the
+   largest size the search tries (a big day simply not filled). */
+const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cells.reduce((a, x) => a + x.e - x.s, 0) < .4 * r.days.reduce((a, d) => a + (d.e - d.s) * d.courts, 0));
+function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
+function capHtml(c = ui.cap){ if (c.run && c.was && c.was.opts.length) return `<div class="capwait" aria-busy="true" inert>${capHtml(c.was)}</div>`;
+  const inf = c.info, o = c.opts[Math.min(c.pick, c.opts.length - 1)], nC = c.cur.length;
   const line = r => { const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null, mn = Math.min(...r.per.map(x => x[0])), mx = Math.max(...r.per.map(x => x[1]));
     return [pl ? (pl.length === 1 ? T('One pool of {0}', pl[0]) : T('Pools of {0}', pl.slice().sort((a, b) => a - b).join('-'))) : '', r.gu.every(g => g[1]) ? (mn === mx ? T('{0} pool matches + 1 playoff match', mn) : T('{0} to {1} pool matches + 1 playoff match', mn, mx)) + ' (' + (r.gu.some(g => g[2]) ? T('with consolation') : T('no consolation')) + ')'
       : mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
   const per = n => nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n);
   let h = inf ? `<div class="muted small">${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')} · ${T('{0}-minute matches', inf.slot)}</div>` : '';
+  if (!c.run && capThin(c, c.opts[0])) return h + `<div class="banner bad">${T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}</div>`;
   if (!c.opts.length) h += c.run ? `<div class="muted">${T('Working out what fits in the day…')}</div>` : `<div class="banner bad">${c.min ? T('No number of teams gives every team {0} matches in this day. Lower the guaranteed matches, add courts or hours, or shorten the matches.', c.min) : T('Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.')}</div>`;
   else { h += `<div class="stack" style="gap:6px">${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span><span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}</div>`;
     if (c.run) h += `<div class="muted small">${T('Looking for other options…')}</div>`;
