@@ -804,7 +804,7 @@ function vEvent(){
     if (see) h += `<div class="banner"><span class="grow small">${T('Rule: the team that loses a playoff match referees the match shown on its match sheet. Teams with a bye referee in the first round.')}</span></div>`;
     if (!see) h += `<div class="card empty">${T('The playoff bracket appears here when the organizer starts the tournament.')}</div>`;
     else ev.divs.forEach(div => { const has = S.matches.some(m => m.ev === ev.id && m.div === div.id && m.stage !== 'pool');
-      h += `<section class="card stack"><div class="sec-h"><h2>${esc(div.name)}</h2><div class="seg" style="flex:none"><button data-act="bracket" data-d="${div.id}" data-v="main" aria-pressed="${bk(div) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${div.id}" data-v="cons" aria-pressed="${bk(div) === 'cons'}">${T('Consolation')}</button></div></div>
+      h += `<section class="card stack"><div class="sec-h brh"><h2>${esc(div.name)}</h2><div class="seg" style="flex:none"><button data-act="bracket" data-d="${div.id}" data-v="main" aria-pressed="${bk(div) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${div.id}" data-v="cons" aria-pressed="${bk(div) === 'cons'}">${T('Consolation')}</button></div></div>
        ${has ? bracketHtml(ev, div, bk(div)) : `<div class="empty">${T('Not drawn yet.')}</div>`}</section>`; });
   }
   if (tab === 'divisions') h += info + `<section class="stack" style="gap:10px"><h2 class="sh">${ev.divs.length === 1 ? T('1 category') : T('{0} categories', ev.divs.length)}</h2>${ev.divs.map(d => divCard(ev, d)).join('')}</section>`;
