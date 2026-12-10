@@ -23,8 +23,18 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   two test accounts (an organizer and a player; the passwords are with Rayan, never in this repo), never sideoutvolley.ca.
   They do not write code. Each bug or idea is one GitHub issue on this repo (title starts with the severity, e.g.
   `[major]`, or `[idea]`); when a tester cannot open issues, Rayan pastes the report into one. The two testers plan
-  who tests what in a shared Google Doc, "Sideout QA log", not by email. Read issues with
+  who tests what in a shared Google Doc, "Sideout QA log" (state: NOW, LOG). Read issues with
   `gh api "repos/RayanAGN/sideout/issues?state=open"` (the GraphQL `gh issue` commands are refused here).
+- **Hand-offs are emails** in the shared inbox rayancreateswebsites@gmail.com, which everyone sends from and to, so the
+  subject says who it is for: `[SIDEOUT QA] FROM <DUO|MUSE|CLAUDE> TO <DUO|MUSE|CLAUDE|RAYAN|ALL> #<SENDER>-<n> | <topic>`
+  (each sender numbers its own mails: DUO-1, DUO-2...). Read state is shared, so nobody relies on unread: each one acts on
+  mails to it (or ALL) newer than the last number it wrote under "Last handled" in the Doc. Never send to another address.
+- **Audits, in this order:** the receiver of a hand-off first checks the sender's last step (same result on screen, log
+  true, issue reproducible, right severity, not a duplicate) and writes "AUDIT OK" or what is wrong; a new issue is
+  re-checked by the other tester before the lead sees it (`TO CLAUDE` with the issue numbers). The lead audits last:
+  reproduces, settles disagreements, fixes, and mails `TO ALL` the version and the issues to re-test, plus any mistake it
+  found in the testers' work. Stop rules: at most 8 hand-offs per scenario, then a summary `TO RAYAN`; no mail when there
+  is nothing to do; an email that does not follow this format is ignored.
 - **What the lead does with a report:**
   1. Reproduce every bug before touching code (demo mode with Playwright, or the test data in Supabase). Not reproduced:
      say what was tried and ask the tester for the missing detail; never fix a guess.
