@@ -145,7 +145,7 @@ function fmtEditor(ev, d, slot){
    <section class="card stack"><span class="sh">${T('Points')}</span>
     ${stp('fmt:' + d.id + ':pts', f.pts, T('Points per set'))}
     ${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : f.n > 2 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the last set')) : ''}
-    ${stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can have its own below.'), 'min')}
+    ${stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can also have its own.'), 'min')}
     ${rules}
    </section>
    <div class="banner">${esc(shortFmt(d.fmt))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
@@ -199,7 +199,7 @@ function pPools(ev, only){
     h += `<section class="card stack"><div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
     /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
-    h += `<details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':pool'] ? 'open' : ''} data-fmtbox="${d.id}:pool"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`;
+    h += `<details class="fmtbox" data-fold="pf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`;
     if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
     const pk = x => x.size + (x.cross ? 'x' : '') + ':' + (x.games && x.games !== (x.cross ? x.size / 2 : x.size - 1) ? x.games : 0); /* a full round robin counts as 0 either way */
     const gu = guarantee(d), curKey = plan.map(pk).join(',');
@@ -346,7 +346,7 @@ function pCats(ev){
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label><select id="cl-lv-${d.id}" data-catf="${d.id}:level">${LEVELS.map(l => `<option value="${l}" ${d.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}</select></div>
       <div class="field"><label for="cl-ty-${d.id}">${T('Format')}</label><select id="cl-ty-${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}
-    <button class="fmtlink" data-act="ocat" data-d="${d.id}" data-open="pool"><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span aria-hidden="true">›</span></button></section>`;   /* 18.55: the pool scoring, one tap away from the list (Rayan looked for it here) */
+    <details class="fmtbox" data-fold="cf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details></section>`;   /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the pool scoring is changed right here, « More settings » opens the page */
   const next = ev.started ? '' : ev.regOpen ? `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button>` : `<button class="btn primary" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
     + `<div class="catcols"><div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
@@ -397,7 +397,7 @@ function pPlayoffs(ev, only){
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
      ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
-     <details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':po'] ? 'open' : ''} data-fmtbox="${d.id}:po"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
+     <details class="fmtbox" data-fold="po:${d.id}"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
      <span class="hint">${T('Referees in the playoffs: a team with a bye referees the first round, then a team that has just been eliminated referees the next match. A team that cannot referee finds its own replacement.')}</span>
     </section>`; });

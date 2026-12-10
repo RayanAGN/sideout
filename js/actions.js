@@ -182,8 +182,7 @@ function onClick(e){
     case 'opage': { const before = NAV.before || navSnap(); ui.op = a.dataset.v; ui.anim = 'page'; render(); window.scrollTo(0, 0); navStep(before); break; }
     case 'ofilter': ui.ofilter = a.dataset.v; render(); break;
     case 'odiv': ui.odiv = a.dataset.v; render(); break;
-    case 'ocat': { const before = NAV.before || navSnap(), box = a.dataset.open && a.dataset.d + ':' + a.dataset.open; ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; if (box) (ui.fmtOpen = ui.fmtOpen || {})[box] = true; render(); window.scrollTo(0, 0);
-      if (box){ const el = document.querySelector(`[data-fmtbox="${box}"]`); if (el) el.scrollIntoView({ block: 'start' }); }   /* opened from « Pool match format » on the list: land on that box, open */
+    case 'ocat': { const before = NAV.before || navSnap(); ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; render(); window.scrollTo(0, 0);
       navStep(before); break; }
     case 'stp': { const ev = OEV0(), k = a.dataset.k, dv = +a.dataset.v;
       if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2){ const miss = refMissing(ev, 1); if (miss){ ask(T('Are you sure? {0} matches would have no referee with 1 court per referee team.', miss), T('Yes, 1 court'), () => { stepField(k, dv); render(); }, false, T('Keep 2 courts')); break; } }
@@ -663,23 +662,27 @@ document.addEventListener('input', e => {
   if (q.length < 3){ if (box) box.hidden = true; return; }
   addr.t = setTimeout(() => findAddr(q, t.id), 300);
 });
+/* 18.65 (Rayan: « ça ne remplit plus les endroits »): the box stayed empty and silent whether nothing matched or the free address
+   service (Photon) did not answer; it now says which, and gives up after 6 s. */
 async function findAddr(q, id){
-  addr.q = q; let items = [];
-  try { const r = await fetch('https://photon.komoot.io/api/?limit=5&lang=fr&lat=45.5&lon=-73.6&q=' + encodeURIComponent(q)); const j = await r.json();
+  addr.q = q; let items = [], down = false;
+  try { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 6000);
+    let j; try { const r = await fetch('https://photon.komoot.io/api/?limit=5&lang=fr&lat=45.5&lon=-73.6&q=' + encodeURIComponent(q), { signal: ac.signal }); if (!r.ok) throw new Error(r.status); j = await r.json(); } finally { clearTimeout(to); }
     items = (j.features || []).filter(f => !f.properties.countrycode || ['CA','US'].includes(f.properties.countrycode)).map(f => { const p = f.properties;
       const street = [p.housenumber, p.street].filter(Boolean).join(' '), city = p.city || p.town || p.village || p.locality || p.county || '';
       const name = p.name && p.name !== street ? p.name : (street || city);
       return { name, city, line: [name !== street ? street : '', city, p.state].filter(Boolean).join(', '), full: [p.name !== street ? p.name : '', street, city, p.state, p.postcode].filter(Boolean).join(', '), geo: f.geometry?.coordinates }; }); }
-  catch(e){ items = []; }
+  catch(e){ items = []; down = true; }
   items = items.filter((x, i, l) => l.findIndex(y => y.name === x.name && y.line === x.line) === i);
   if (addr.q !== q) return; addr.items = items; const box = $('#sg-' + id); if (!box) return;
-  box.innerHTML = items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('');
-  box.hidden = !items.length;
+  box.innerHTML = items.length ? items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('')
+    : `<div class="sgnone">${down ? T('Address suggestions are not available right now. Type the full address, it will be kept as typed.') : T('No address found. Try the street and the city.')}</div>`;
+  box.hidden = document.activeElement !== document.getElementById(id);   /* left the field while the service answered: nothing pops up under it */
 }
 /* 18.59 (Rayan, video): a tap anywhere else hides the address suggestions; closing the keyboard (no tap) leaves them, and coming back to
    the field shows them again. */
 document.addEventListener('pointerdown', e => { document.querySelectorAll('.sugg:not([hidden])').forEach(box => { const inp = document.getElementById(box.id.slice(3)); if (!box.contains(e.target) && e.target !== inp) box.hidden = true; }); }, true);
-document.addEventListener('focusin', e => { const t = e.target; if (!t.dataset || !t.dataset.addr) return; const box = $('#sg-' + t.id); if (box && box.children.length && t.value.trim().length >= 3) box.hidden = false; });
+document.addEventListener('focusin', e => { const t = e.target; if (!t.dataset || !t.dataset.addr) return; const box = $('#sg-' + t.id); if (box && box.querySelector('.sg') && t.value.trim().length >= 3) box.hidden = false; });   /* only real suggestions come back, not a « nothing found » line */
 function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city = Object.keys(CITY).find(c => c.localeCompare(x.city, 'fr', { sensitivity:'base' }) === 0);
   if (id === 'loc-q'){ if (x.geo) setLoc({ name: x.city || x.name, lat: x.geo[1], lon: x.geo[0] }); return; }
   if (id === 'ne-venue'){ readNe(); Object.assign(ui.nev, { venue: x.name, address: x.full, geo: x.geo }); if (city || x.city) ui.nev.city = city || x.city; newEvModal(); }
@@ -722,7 +725,7 @@ function ensurePlan(d, own = true){ if (own) delete d.planAuto;
 /* 18.45 (Rayan: "it flashes at every click"). A section drawn open also fires "toggle", so its content faded in again at every
    redraw. Only a section the person has just opened (a click on its title) fades in. */
 let foldClick = null; document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('summary'); foldClick = s ? s.parentElement : null; if (s) setTimeout(() => { if (foldClick === s.parentElement) foldClick = null; }, 300); }, true);
-document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open && b === foldClick){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; if (b && b.dataset && b.dataset.fmtbox) (ui.fmtOpen = ui.fmtOpen || {})[b.dataset.fmtbox] = b.open; }, true);
+document.addEventListener('toggle', e => { const b = e.target; if (b && b.tagName === 'DETAILS' && b.open && b === foldClick){ b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 400); } if (b && b.dataset && b.dataset.seqbox) (ui.seqOpen = ui.seqOpen || {})[b.dataset.seqbox] = b.open; }, true);
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key:null, k:-1, row:null, y0:0, over:-1 };
 document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-sgrip]'); if (!g) return; e.preventDefault();
