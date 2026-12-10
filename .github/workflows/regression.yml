@@ -11,7 +11,7 @@ on:
 
 jobs:
   regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # ubuntu-latest moved to 26.04 on 10 Dec. 2026, where Playwright cannot install its system fonts
     timeout-minutes: 30
     env:
       TZ: America/Toronto
