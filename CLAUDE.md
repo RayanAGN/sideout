@@ -21,10 +21,11 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   version and touches the Supabase test project. It decides what gets fixed, in which order, and how.
 - **Claude Duo and Muse are QA and idea providers.** They test the test site (https://sideout-claude.vercel.app) with the
   two test accounts (an organizer and a player; the passwords are with Rayan, never in this repo), never sideoutvolley.ca.
-  They do not write code. Each bug or idea is one GitHub issue on this repo (title starts with the severity, e.g.
-  `[major]`, or `[idea]`); when a tester cannot open issues, Rayan pastes the report into one. The two testers plan
-  who tests what in a shared Google Doc, "Sideout QA log" (state: NOW, LOG). Read issues with
-  `gh api "repos/RayanAGN/sideout/issues?state=open"` (the GraphQL `gh issue` commands are refused here).
+  They do not write code. They write each bug or idea in the shared Google Doc "Sideout QA log" (id
+  `1qnkjGCjcwNfoQi2g3CsW3DsvmXFKxW10mrQLFTtwgfQ`, under REPORTS; title starts with the severity, e.g. `[major]`, or
+  `[idea]`) and plan who tests what there (NOW, LOG). The repo is private, so the testers cannot see GitHub: the lead
+  copies each report into a GitHub issue, writes the issue number next to it in the Doc, and answers in both. Read issues
+  with `gh api "repos/RayanAGN/sideout/issues?state=open"` (the GraphQL `gh issue` commands are refused here).
 - **Hand-offs are emails** in the shared inbox rayancreateswebsites@gmail.com, which everyone sends from and to, so the
   subject says who it is for: `[SIDEOUT QA] FROM <DUO|MUSE|CLAUDE> TO <DUO|MUSE|CLAUDE|RAYAN|ALL> #<SENDER>-<n> | <topic>`
   (each sender numbers its own mails: DUO-1, DUO-2...). Read state is shared, so nobody relies on unread: each one acts on
@@ -43,11 +44,11 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
   3. Find when it happens (the smallest case, the boundary) and why (the code), then fix it under the rules below.
   4. Ideas: the lead judges them. A clear win that changes nothing Rayan chose is done; a product choice (what the
      organizer sees, a new feature, anything Rayan asked for differently) goes to Rayan as a short question with options.
-  5. Answer every report item, as a comment on its issue: fixed (version), not a bug (why), not reproduced (what was
+  5. Answer every report item, on its issue and next to it in the Doc: fixed (version), not a bug (why), not reproduced (what was
      tried), or waiting for Rayan. Close an issue only once a tester has marked it FIXED.
 - **After each published version**, the lead gives Rayan a short note for the testers: the version on the test site,
-  what to re-test (the issue numbers), and what is new to test. A tester comments FIXED, STILL BROKEN or REGRESSED on
-  each issue.
+  what to re-test (the issue numbers), and what is new to test. A tester writes FIXED, STILL BROKEN or REGRESSED next
+  to each item in the Doc.
 - **A report from a tester** has, per item: title, severity (blocker, major, minor, cosmetic), role and screen size, the
   version shown in the app, numbered steps, expected and actual, evidence, and when it does or does not happen.
 - **Ask Rayan only for:** a push to `live` or anything on sideoutvolley.ca, data that is not a test's, real payments or
