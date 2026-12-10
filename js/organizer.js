@@ -176,13 +176,16 @@ function pPools(ev, only){
     const n = d.teams.length, plan = d.plan && d.plan.length ? d.plan : d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 }));
     const tot = plan.reduce((a, x) => a + (+x.size || 0), 0), cur = plan.map(x => x.size).join(',');
     h += `<section class="card stack"><div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
+    /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
+       category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
+    h += `<details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':pool'] ? 'open' : ''} data-fmtbox="${d.id}:pool"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`;
     if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
     const pk = x => x.size + (x.cross ? 'x' : '') + ':' + (x.games && x.games !== (x.cross ? x.size / 2 : x.size - 1) ? x.games : 0); /* a full round robin counts as 0 either way */
     const gu = guarantee(d), curKey = plan.map(pk).join(',');
     const chips = (G, mode) => planIdeas(n, G).slice(0, 3).map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(','), on = specs.map(pk).join(',') === curKey;
       return `<button class="btn sm ${on ? ((d.minMode || 'pool') === mode ? 'primary' : 'curplan') : ''}" aria-pressed="${on}" data-act="planSet" data-d="${d.id}" data-mode="${mode}" data-v="${key}">${ideaText(c, G)}${mode === 'po' ? ' ' + T('+ 1 playoff') : ''}</button>`; }).join('');
     const M = minOf(ev, d) || 4, way = d.minMode === 'po' ? ['po', 'pool'] : ['pool', 'po'], ideas = way.map(w => chips(w === 'po' ? M - 1 : M, w)).join('');
-    h += `<details class="fmtbox" ${(ui.fmtOpen || {})[d.id + ':pool'] ? 'open' : ''} data-fmtbox="${d.id}:pool"><summary><span class="lbl">${T('Match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>
+    h += `
      <span class="lbl">${T('Pool format')}</span>
      ${ideas ? `<span class="hint">${T('Set by the guaranteed matches of the Capacity card. Pick another format here only if this category needs it.')}</span><div class="row" style="gap:6px;flex-wrap:wrap">${ideas}</div>` : ''}
      <div class="plist">${plan.map((x, i) => { const sz = +x.size || 0, other = x.cross ? halves(Array(sz).fill(0))[1].length : sz - 1, maxG = Math.max(1, other);
@@ -307,7 +310,8 @@ function pCats(ev){
     <div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label><select id="cl-lv-${d.id}" data-catf="${d.id}:level">${LEVELS.map(l => `<option value="${l}" ${d.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}</select></div>
       <div class="field"><label for="cl-ty-${d.id}">${T('Format')}</label><select id="cl-ty-${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
-    ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}</section>`;
+    ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}
+    <button class="fmtlink" data-act="ocat" data-d="${d.id}" data-open="pool"><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span aria-hidden="true">›</span></button></section>`;   /* 18.55: the pool scoring, one tap away from the list (Rayan looked for it here) */
   const next = ev.started ? '' : ev.regOpen ? `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button>` : `<button class="btn primary" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
     + `<div class="catcols"><div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>

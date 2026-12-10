@@ -180,7 +180,9 @@ function onClick(e){
     case 'opage': { const before = NAV.before || navSnap(); ui.op = a.dataset.v; ui.anim = 'page'; render(); window.scrollTo(0, 0); navStep(before); break; }
     case 'ofilter': ui.ofilter = a.dataset.v; render(); break;
     case 'odiv': ui.odiv = a.dataset.v; render(); break;
-    case 'ocat': { const before = NAV.before || navSnap(); ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; render(); window.scrollTo(0, 0); navStep(before); break; }
+    case 'ocat': { const before = NAV.before || navSnap(), box = a.dataset.open && a.dataset.d + ':' + a.dataset.open; ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; if (box) (ui.fmtOpen = ui.fmtOpen || {})[box] = true; render(); window.scrollTo(0, 0);
+      if (box){ const el = document.querySelector(`[data-fmtbox="${box}"]`); if (el) el.scrollIntoView({ block: 'start' }); }   /* opened from « Pool match format » on the list: land on that box, open */
+      navStep(before); break; }
     case 'oslot': ui.oslot = a.dataset.v; render(); break;
     case 'fmtPlayoffs': ui.odiv = a.dataset.d; ui.oslot = 'playoffs'; ui.op = 'format'; render(); window.scrollTo(0, 0); break;
     case 'stp': { const ev = OEV0(), k = a.dataset.k, dv = +a.dataset.v;
