@@ -207,6 +207,7 @@ function onClick(e){
     case 'neSet': { const d = ui.nev; readNe(); if (a.dataset.f === 'max') d.max = clamp(d.max + Number(a.dataset.v), 2, 128); else if (a.dataset.f === 'courts') d.courts = clamp((d.courts || 4) + Number(a.dataset.v), 1, 30); else if (a.dataset.f === 'days') d.days = clamp((d.days || 1) + Number(a.dataset.v), 1, 7); else d[a.dataset.f] = a.dataset.v; newEvModal(); break; }
     case 'nePreset': { const d = ui.nev; readNe(); const pr = EV_PRESETS.find(x => x.id === a.dataset.v); d.preset = pr.id; d.type = pr.type; (d.cats || []).forEach(c => { c.type = pr.type; }); newEvModal(); break; }
     case 'neGen': { const d = ui.nev; readNe(); const g = a.dataset.v, on = d.genders.includes(g); if (on && d.genders.length > 1) d.genders = d.genders.filter(x => x !== g); else if (!on) d.genders = d.genders.concat(g); newEvModal(); break; }
+    case 'netMode': { const ev = OEV(); if (ev.started) break; ev.netMode = a.checked ? a.dataset.v : ''; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.59: one or the other */
     case 'prefReset': { const ev = OEV(); if (ev.started) break; ev.divs.forEach(d => { delete d.prefCourts; delete d.prefTxt; }); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'prefTog': { const ev = OEV(), d = ODIV(); if (!d || ev.started) break; const c = +a.dataset.c, l = new Set(d.prefCourts || []); if (l.has(c)) l.delete(c); else l.add(c);
       d.prefCourts = [...l].sort((x, y) => x - y); delete d.prefTxt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
@@ -579,6 +580,7 @@ function setField(t){
     else if (f === 'startAt'){ d.startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : ''; structural(); }
     else if (f === 'prefCourts'){ d.prefTxt = t.value; const l = parseCourts(t.value); if (l.join() !== (d.prefCourts || []).join()){ d.prefCourts = l; structural();
         const ev0 = OEV0(); if (ev0 && !ev0.started && S.matches.some(m => m.ev === ev0.id)) ask(T('The schedule on screen was made before this change. Regenerate it now so {0} plays on the courts you asked for? Matches you moved by hand will be placed again.', esc(d.name)), T('Regenerate now'), () => { buildEvent(ev0); toast(T('Schedule regenerated.')); render(); }, false, T('Later')); } }
+    else if (f === 'net'){ if (NETS.includes(t.value)) d.net = t.value; else delete d.net; structural(); }   /* 18.59: the height only matters to the schedule */
     else if (f === 'consAdv'){ d.consAdv = +t.value || 0; d.cons = d.consAdv > 0; structural(); }
     else { d[f] = t.value; if (f === 'level') d.name = autoName(d); }
     if (f === 'max') inviteNext(ev, d);
@@ -592,7 +594,7 @@ window.addEventListener('popstate', navBack);
 
 /* ============ Boot ============ */
 try { history.scrollRestoration = 'manual'; } catch(e){}
-load(); LANG = okLang(S.lang); migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); render(); setTimeout(showInstallBar, 1200); cloudStart();
+load(); LANG = okLang(S.lang); migrateAuth(); if (!S.appV || verNum(S.appV) < verNum(APP_VERSION)) save(); /* stamp the new version right away so older open tabs lock */ fromHash(); { const y0 = viewRestore(); render(); if (y0) requestAnimationFrame(() => window.scrollTo(0, y0)); } setTimeout(showInstallBar, 1200); cloudStart();
 setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render(); }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
@@ -660,6 +662,10 @@ async function findAddr(q, id){
   box.innerHTML = items.map((x, i) => `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`).join('');
   box.hidden = !items.length;
 }
+/* 18.59 (Rayan, video): a tap anywhere else hides the address suggestions; closing the keyboard (no tap) leaves them, and coming back to
+   the field shows them again. */
+document.addEventListener('pointerdown', e => { document.querySelectorAll('.sugg:not([hidden])').forEach(box => { const inp = document.getElementById(box.id.slice(3)); if (!box.contains(e.target) && e.target !== inp) box.hidden = true; }); }, true);
+document.addEventListener('focusin', e => { const t = e.target; if (!t.dataset || !t.dataset.addr) return; const box = $('#sg-' + t.id); if (box && box.children.length && t.value.trim().length >= 3) box.hidden = false; });
 function pickAddr(i, id){ const x = addr.items[+i]; if (!x) return; const city = Object.keys(CITY).find(c => c.localeCompare(x.city, 'fr', { sensitivity:'base' }) === 0);
   if (id === 'loc-q'){ if (x.geo) setLoc({ name: x.city || x.name, lat: x.geo[1], lon: x.geo[0] }); return; }
   if (id === 'ne-venue'){ readNe(); Object.assign(ui.nev, { venue: x.name, address: x.full, geo: x.geo }); if (city || x.city) ui.nev.city = city || x.city; newEvModal(); }

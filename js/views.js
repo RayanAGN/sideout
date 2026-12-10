@@ -37,6 +37,18 @@ function navStep(before){ const now = navSnap(), top = NAV.stack[NAV.stack.lengt
   if (navSame(before, now)) return;
   if (top && navSame(top, now)) NAV.stack.pop(); else { NAV.stack.push(before); if (NAV.stack.length > 40) NAV.stack.shift(); }
   if (NAV.stack.length) navArm(); else navTrim(); }
+/* 18.59 (Rayan: « quand on reload la page, il faut que ça revienne où c'était, pas au menu principal »). The hash only knows the route,
+   so a reload of an organizer page opened the tournament list. The page on screen (tournament, organizer page, category, tabs) and
+   the scroll are kept for the tab (sessionStorage: a reload, not a new visit) and put back at start when the route is the same. */
+const VIEW_KEY = 'sideout.view';
+function viewSave(){ try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ route: ui.route, id: ui.id, orgEv: ui.orgEv, op: ui.op, odiv: ui.odiv, tab: ui.tab, y: Math.round(window.scrollY) })); } catch(e){} }
+function viewRestore(){ let v = null; try { v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch(e){}
+  if (!v || v.route !== ui.route || (v.route === 'ev' && v.id !== ui.id)) return 0;
+  if (v.tab && typeof v.tab === 'object') Object.assign(ui.tab, v.tab);
+  if (v.route === 'ev' && !evById(v.id)) return 0;
+  if (v.route === 'organize' && v.orgEv){ if (!evById(v.orgEv)) return 0; ui.orgEv = v.orgEv; ui.op = v.op || 'home'; ui.odiv = v.odiv || null; }   /* a tournament gone (or not loaded yet): the list, from the top */
+  return +v.y || 0; }
+window.addEventListener('pagehide', viewSave);
 const navHash = () => '#' + (ui.route === 'ev' ? 'ev-' + ui.id : ui.route);
 /* Drop the extra history entry when nothing is left to go back to (so the next back gesture is not wasted). */
 function navTrim(){ if (NAV.armed && !NAV.stack.length && !$('#modal').innerHTML){ NAV.eat = true; NAV.armed = false; history.back(); } }
@@ -631,7 +643,7 @@ function render(){
     if (el){ render.refocus = true; try { if (el !== document.activeElement) el.focus({ preventScroll:true });
         if (fk && el.type === fk.type){ if (fk.type !== 'time' && fk.type !== 'date' && el.value !== fk.val) el.value = fk.val; if (fk.sel) try { el.setSelectionRange(fk.sel[0], fk.sel[1], fk.sel[2]); } catch (e) {} } }
       finally { render.refocus = false; } } }
-  save();
+  save(); viewSave();
 }
 function fromHash(){ const h = location.hash.slice(1);
   if (h.startsWith('reg-') && evById(h.slice(4))){ ui.route = 'ev'; ui.id = h.slice(4); ui.tab[ui.id] = 'divisions'; history.replaceState(null, '', '#ev-' + ui.id); if (evById(ui.id).regOpen) setTimeout(() => { ui.reg = null; registerModal(ui.id); }, 0); }

@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.58">
+<meta name="sideout-version" content="18.59">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -233,7 +233,9 @@ textarea{min-height:70px;resize:vertical}
 .check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
 .hint{font-size:12.5px;color:var(--muted)} .hint.bad-t{color:var(--bad)}
 .tbl{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-.tbl li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px}
+/* 18.59 (Rayan: « fix ce UI »): the criterion took a one-word column beside three wide buttons; it now gets the row, the buttons stay compact */
+.tbl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px}
+.tbl .tbn{flex:1 1 11em;min-width:0}.tbl .tbc{display:flex;gap:2px;margin-left:auto}.tbl .tbc .btn{min-width:36px;padding:5px 8px}   /* in a narrow box the buttons go under the criterion */
 .tbl li .n{font-weight:700;color:var(--muted);width:18px}
 .fmtrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .spots{font-family:var(--display);font-size:18px;font-weight:700}
@@ -1020,18 +1022,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.58"></script>
-<script src="js/lang-fr.js?v=18.58"></script>
-<script src="js/utils.js?v=18.58"></script>
-<script src="js/lang.js?v=18.58"></script>
-<script src="js/model.js?v=18.58"></script>
-<script src="js/schedule.js?v=18.58"></script>
-<script src="js/tournament.js?v=18.58"></script>
-<script src="js/views.js?v=18.58"></script>
-<script src="js/organizer.js?v=18.58"></script>
-<script src="js/grid.js?v=18.58"></script>
-<script src="js/account.js?v=18.58"></script>
-<script src="js/cloud.js?v=18.58"></script>
-<script src="js/actions.js?v=18.58"></script>
+<script src="js/version.js?v=18.59"></script>
+<script src="js/lang-fr.js?v=18.59"></script>
+<script src="js/utils.js?v=18.59"></script>
+<script src="js/lang.js?v=18.59"></script>
+<script src="js/model.js?v=18.59"></script>
+<script src="js/schedule.js?v=18.59"></script>
+<script src="js/tournament.js?v=18.59"></script>
+<script src="js/views.js?v=18.59"></script>
+<script src="js/organizer.js?v=18.59"></script>
+<script src="js/grid.js?v=18.59"></script>
+<script src="js/account.js?v=18.59"></script>
+<script src="js/cloud.js?v=18.59"></script>
+<script src="js/actions.js?v=18.59"></script>
 </body>
 </html>

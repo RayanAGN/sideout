@@ -69,6 +69,8 @@ function placeErrors(m, t, court){
   const onCourt = all.filter(x => x.id !== m.id && x.court === court && hit(t, L(m), x.start, L(x))), other = onCourt.length === 1 && onCourt[0].start === t ? onCourt[0] : null;
   const plan = new Map([[m.id, t]]), where = new Map([[m.id, court]]); if (other){ plan.set(other.id, m.start); where.set(other.id, m.court); }
   const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, at2 = x => where.has(x.id) ? where.get(x.id) : x.court, errs = [];
+  { const NA = netAllow(ev), ok = NA && NA[m.div], cn = (+String(court).replace(/\D/g, '') || 1) - 1; const oc = other && NA && NA[other.div], om = (+String(m.court).replace(/\D/g, '') || 1) - 1;
+    if ((ok && !ok.has(cn)) || (oc && !oc.has(om))) errs.push(T('{0} uses another net height: this tournament keeps one net per court (Preferred courts).', cName(ok && !ok.has(cn) ? court : m.court))); }   /* 18.59 'never' mode */
   if (!other && onCourt.length) errs.push(T('{0} is taken from {1} to {2}: pick a free time or drop exactly on a match to swap.', cName(court), fTime(Math.min(...onCourt.map(x => x.start))), fTime(Math.max(...onCourt.map(x => x.start + L(x))))));
   if (other){ const blk = all.filter(x => x.id !== m.id && x.id !== other.id && x.court === m.court && hit(m.start, L(other), x.start, L(x))); if (blk.length) errs.push(T('{0} is longer than the place it would take on {1}: move it on its own.', other.label ? lab(other.label) : T('The other match'), cName(m.court))); }
   if (played(m)) errs.push(T('This match is already played.'));
