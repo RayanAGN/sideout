@@ -128,7 +128,7 @@ function capStatusNow(ev){ const key = capStatusKey(ev); if (!key) return null; 
     /* issue #8 (Duo, 18.70): with « Whichever ends first », 8 + 8 teams ended at 19:00 while 20 + 20 ended at 18:00, because the
        way chosen for an earlier maximum stayed on the categories. The trial also tries the other way for the categories whose
        pools follow the promise, and keeps the earlier end; takeWay applies it when the organizer generates or opens registration. */
-    const free = ev.divs.map(d => !d.manual && (d.planAuto || !d.plan || !d.plan.length) && (minOf(ev, d) || 0) > 2);
+    const free = ev.divs.map(d => !ownPools(d) && (minOf(ev, d) || 0) > 2);
     if (r && !ev.minWay && free.some(Boolean) && !ev.started && !S.matches.some(m => m.ev === ev.id)){
       const way = ev.divs.map((d, i) => free[i] ? (d.minMode === 'po' ? 'pool' : 'po') : undefined), r2 = capProbe(src.mk, cur, false, way);
       if (r2 && r2.end < r.end) r = Object.assign(r2, { way }); }
@@ -169,7 +169,7 @@ function pCap(ev){
       <div class="row"><span class="grow small">${ev.divs.map(d => esc(d.name)).join(' · ')}</span><button class="btn ghost sm" data-act="opage" data-v="cats">${T('Change')}</button></div></section>
     <section class="card stack"><span class="sh">${T('What each team gets')}</span>
       ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
-      ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
+      ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>${(() => { /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own = ev.divs.filter(ownPools); return own.length ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}</span>` : ''; })()}` : ''}
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}</section>
     <section class="card stack">${capCons(ev)}</section>
     <section class="card stack"><span class="sh">${T('Referees')}</span>${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}</section>

@@ -1226,6 +1226,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "{0}: pools chosen on the category page, this choice does not apply.": "{0}: grupos elegidos en la página de la categoría, esta opción no se aplica.",
   "« Whichever ends first »: the pools and brackets of {0} now follow the way that ends earliest.": "« Lo que termine antes »: los grupos y los cuadros de {0} siguen ahora la forma que termina más temprano.",
   "The consolation already takes every team left outside the main bracket.": "La consolación ya incluye todos los equipos que quedan fuera del cuadro principal.",
   "A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.": "Un grupo puede jugar un partido más a la vez, arbitrado por un equipo libre de otro grupo o categoría. Solo llena una cancha si hay un equipo así libre. Desactivado: cada grupo se arbitra a sí mismo.",

@@ -70,6 +70,9 @@ const poolsMatch = d => d.pools.length > 0 && d.pools.every(p => p.teams.length)
 /* Pool plan: d.plan = [{ size, cross, games, seq }] one entry per pool (A, B, C…). cross: the two halves of the pool play each other
    (seeds 1·4·5·8 against 2·3·6·7). games: 0 = everyone (or the whole other half). seq: a custom order of matches, by seed number in the pool. */
 const planOk = d => !!(d.plan && d.plan.length && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === d.teams.length);
+/* Pools the organizer chose himself (moved by hand, or picked on the category page for its number of teams): the tournament-wide way of
+   guaranteeing matches does not change them. One test for promiseChanged, the capacity trial and its hint (review of 18.73). */
+const ownPools = d => !!d.manual || (!d.planAuto && !!(d.plan && d.plan.length) && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === (d.teams.length || d.max));
 /* 18.36: how long the matches of a pool last. In order: the length typed for the pool; the category's length ("Length of a match",
    else the tournament's), in proportion to the points of the pool's own format when it has one (2 sets to 21 at 45 min -> 3 sets
    21-21-15 at 60 min, 1 set at 25 min). */

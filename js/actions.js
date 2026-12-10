@@ -459,7 +459,7 @@ function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-
 /* 18.46 (Rayan: "it should be in Capacity that we decide between 3 pool matches + 1 and 4 pool matches"): the pools nobody chose
    follow the number, the way and one category's own number set in the capacity card. "Whichever ends first" leaves each category's
    way to the option the card picked (capUse, or the automatic maximums). */
-function promiseChanged(ev){ ev.divs.forEach(d => { if (d.manual || !(d.planAuto || !d.plan || !d.plan.length)) return; if (ev.minWay) d.minMode = ev.minWay; if (d.teams.length >= 2) makePools(d); }); }
+function promiseChanged(ev){ ev.divs.forEach(d => { if (ownPools(d)) return; if (ev.minWay) d.minMode = ev.minWay; if (d.teams.length >= 2) makePools(d); }); }
 /* +/− buttons on organizer screens. */
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
@@ -511,7 +511,7 @@ function readDraft(){ if (!ui.draft) return; ui.draft.sets.forEach((s, i) => [0,
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset && t.dataset.phone !== undefined){ phoneMask(t, e); return; }
+  if (t.dataset && t.dataset.phone !== undefined){ phoneMask(t, e); const er = $('#faErr'); if (er) er.hidden = true; return; }   /* Muse (18.71): « at least 10 digits » stayed after the number was fixed */
   if (t.dataset && t.dataset.set !== undefined){ const er = $('#scoreErr'); if (er) er.hidden = true; }   /* 18.50 (Muse): the refusal stayed after the missing points were typed */
   if (t.dataset.set !== undefined && ui.draft){ const m = S.matches.find(x => x.id === ui.draft.id), pv = m?.sets?.[+t.dataset.set]; if (pv) t.classList.toggle('chg', String(pv[+t.dataset.k]) !== t.value); clearTimeout(ui.liveT); ui.liveT = setTimeout(pushLive, 500); }   /* typed points are live too, not only the +/− buttons */
   if (t.id === 'd-q'){ ui.disc.q = t.value; if (ui.route === 'home'){ /* refresh results only, so the field keeps focus and the keyboard stays open */

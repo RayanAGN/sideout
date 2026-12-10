@@ -1,5 +1,5 @@
 {
- "version": "18.72",
+ "version": "18.73",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -143,6 +143,15 @@
    "sf": false,
    "f": false
   }
+ },
+ "ownPools": {
+  "own": [
+   true,
+   false
+  ],
+  "keptMode": "po",
+  "named": true,
+  "otherNamed": false
  },
  "capacityErrors": [],
  "pastMidnight": {
