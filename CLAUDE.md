@@ -13,6 +13,32 @@ configured the app runs in demo mode on local data.
 - People: the owner decides; an organizer tests it and sends requests in his own words; an auditing assistant tests the
   test site and reports Pass / Fail.
 
+## Team and flow
+
+Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others check and suggest.
+
+- **This Claude (Claude Code, this repo) is the lead.** It is the only one that changes code, pushes to `main`, sets the
+  version and touches the Supabase test project. It decides what gets fixed, in which order, and how.
+- **Claude Duo and Muse are QA and idea providers.** They test the test site (https://sideout-claude.vercel.app) with the
+  two test accounts (an organizer and a player; the passwords are with Rayan, never in this repo), never sideoutvolley.ca.
+  They do not write code. They send their findings and ideas to the lead, through Rayan, as reports.
+- **What the lead does with a report:**
+  1. Reproduce every bug before touching code (demo mode with Playwright, or the test data in Supabase). Not reproduced:
+     say what was tried and ask the tester for the missing detail; never fix a guess.
+  2. When a tester and the lead disagree, settle it with evidence (exact steps, screenshot, data), not opinion, and say
+     who was right in the answer.
+  3. Find when it happens (the smallest case, the boundary) and why (the code), then fix it under the rules below.
+  4. Ideas: the lead judges them. A clear win that changes nothing Rayan chose is done; a product choice (what the
+     organizer sees, a new feature, anything Rayan asked for differently) goes to Rayan as a short question with options.
+  5. Answer every report item: fixed (version), not a bug (why), not reproduced (what was tried), or waiting for Rayan.
+- **After each published version**, the lead gives Rayan a short note for the testers: the version on the test site,
+  what to re-test (the exact items), and what is new to test. A tester marks each item FIXED, STILL BROKEN or REGRESSED.
+- **A report from a tester** has, per item: title, severity (blocker, major, minor, cosmetic), role and screen size, the
+  version shown in the app, numbered steps, expected and actual, evidence, and when it does or does not happen.
+- **Ask Rayan only for:** a push to `live` or anything on sideoutvolley.ca, data that is not a test's, real payments or
+  real people's information, product choices, and before a long run that would use much of his weekly Claude usage.
+  Everything else the lead decides and reports.
+
 ## Rules
 
 1. **Test site only.** Push to `main`. Never push to `live` unless the owner says so in the conversation, for that push.
