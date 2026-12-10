@@ -208,6 +208,8 @@ function onClick(e){
     case 'nePreset': { const d = ui.nev; readNe(); const pr = EV_PRESETS.find(x => x.id === a.dataset.v); d.preset = pr.id; d.type = pr.type; (d.cats || []).forEach(c => { c.type = pr.type; }); newEvModal(); break; }
     case 'neGen': { const d = ui.nev; readNe(); const g = a.dataset.v, on = d.genders.includes(g); if (on && d.genders.length > 1) d.genders = d.genders.filter(x => x !== g); else if (!on) d.genders = d.genders.concat(g); newEvModal(); break; }
     case 'netMode': { const ev = OEV(); if (ev.started) break; ev.netMode = a.checked ? a.dataset.v : ''; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.59: one or the other */
+    case 'pstartOn': (ui.pstart = ui.pstart || {})[a.dataset.d + ':' + a.dataset.i] = true; render(); { const el = document.querySelector(`[data-planstart="${a.dataset.d}:${a.dataset.i}"]`); if (el){ el.focus(); try { el.showPicker(); } catch (e) {} } } break;
+    case 'pstartOff': { const ev = OEV(), d = ODIV(); if (!d) break; const x = (d.plan || [])[+a.dataset.i]; delete (ui.pstart || {})[a.dataset.d + ':' + a.dataset.i]; if (!x || !x.startAt){ render(); break; } delete x.startAt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('Pool {0} starts with its category.', LET[+a.dataset.i])); render(); break; }
     case 'prefReset': { const ev = OEV(); if (ev.started) break; ev.divs.forEach(d => { delete d.prefCourts; delete d.prefTxt; }); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'prefTog': { const ev = OEV(), d = ODIV(); if (!d || ev.started) break; const c = +a.dataset.c, l = new Set(d.prefCourts || []); if (l.has(c)) l.delete(c); else l.add(c);
       d.prefCourts = [...l].sort((x, y) => x - y); delete d.prefTxt; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
@@ -314,7 +316,7 @@ function onClick(e){
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
-    case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i;
+    case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i; if (act === 'planRm') Object.keys(ui.pstart || {}).forEach(k => { if (k.startsWith(d.id + ':')) delete ui.pstart[k]; });   /* the pools after it move up a place */
       if (act === 'planSet' && a.dataset.mode) d.minMode = a.dataset.mode;
       if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => { const [sz, g] = x.split(':'); return { size: parseInt(sz, 10), cross: /x/.test(sz), games: +g || 0 }; });
       if (act === 'planSize') P[i].size = clamp((+P[i].size || 0) + Number(a.dataset.v), 2, 16);
@@ -473,6 +475,7 @@ function stepField(k, dv, exact){
     if (f === 'adv'){ d.adv = clamp(d.adv + dv, 0, 8); structural(); }
     if (f === 'consAdv'){ d.consAdv = clamp(d.consAdv + dv, 1, 8); structural(); }
     return; }
+  if (p[0] === 'plen'){ const P = ensurePlan(d), x = P[+p[2]]; if (!x) return; const auto = scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt), v = (+x.len || auto) + dv * (exact ? 1 : 5), n = clamp(v, 5, 240); if ((exact && v < 5) || n === auto) delete x.len; else x.len = n; structural(); return; }   /* emptied, or back at the category's length: follows the category again (review 18.60) */   /* a pool's own match length (18.60: a stepper) */
   if (p[0] === 'fmt'){ const slot = ui.oslot || 'pool', f = F(slot === 'pool' ? d.fmt : d.rfmt.f);
     const pts = p[2] === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts, last = p[2] === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
     setSlotFmt(d, slot, fkey(f.kind, f.n, pts, f.bestOf ? last : pts)); applyFormats(ev, d);
@@ -507,8 +510,6 @@ document.addEventListener('change', e => {
   if (t.dataset.planrounds){ const [did, i] = t.dataset.planrounds.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].rounds = +t.value || 4; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planstart){ const [did, i] = t.dataset.planstart.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].startAt = /^\d{1,2}:\d{2}$/.test(t.value) ? t.value : undefined;
     if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(P[+i].startAt ? T('Pool {0} starts at {1}.', LET[+i], P[+i].startAt.replace(/^0/, '').replace(':', ' h ')) : T('Pool {0} starts with its category.', LET[+i])); render(); return; }
-  if (t.dataset.planlen){ const [did, i] = t.dataset.planlen.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d), v = +t.value; if (v >= 5) P[+i].len = clamp(Math.round(v), 5, 240); else delete P[+i].len;
-    if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planfmt){ const [did, i] = t.dataset.planfmt.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].fmt = t.value || undefined; applyFormats(ev, d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.planf){ const [did, i] = t.dataset.planf.split(':'), ev = OEV0(), d = ev.divs.find(x => x.id === did), P = ensurePlan(d); P[+i].games = +t.value || 0; P[+i].seq = null; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); return; }
   if (t.dataset.move){ const [did, tid] = t.dataset.move.split(':'); movePoolTeam(did, tid, t.value); return; }

@@ -1267,6 +1267,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "+ Start time": "+ Heure de début",
   "Not enough courts: {0} net heights for {1} courts, so some courts change nets.": "Pas assez de terrains : {0} hauteurs de filet pour {1} terrains, donc certains terrains changent de filet.",
   "Net height (for the schedule)": "Hauteur du filet (pour l’horaire)",
   "Automatic ({0})": "Automatique ({0})",

@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.59">
+<meta name="sideout-version" content="18.60">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -366,7 +366,6 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .rcard.on{border-color:var(--accent);background:var(--accent-soft)}
 .necap{display:flex;flex-direction:column;gap:8px}
 .olist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
-.pstart .plen{width:64px;text-align:center}
 .cchips{display:flex;flex-wrap:wrap;gap:6px}
 .cchip{min-width:40px;height:40px;padding:0 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .cchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -646,6 +645,7 @@ body.pdrag{user-select:none;-webkit-user-select:none}
 .prow .pbreak{flex-basis:100%;height:0}
 .prow .prm{margin-left:auto}
 .prow .pstart input{min-height:44px;width:auto}
+.prow .pstart .stpin{color:var(--ink)}.prow .pstart .stp{display:inline-flex}
 .prow .seg{flex:none}
 .prow select{min-height:36px;flex:1;min-width:150px}
 .seqbox summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
@@ -1022,18 +1022,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.59"></script>
-<script src="js/lang-fr.js?v=18.59"></script>
-<script src="js/utils.js?v=18.59"></script>
-<script src="js/lang.js?v=18.59"></script>
-<script src="js/model.js?v=18.59"></script>
-<script src="js/schedule.js?v=18.59"></script>
-<script src="js/tournament.js?v=18.59"></script>
-<script src="js/views.js?v=18.59"></script>
-<script src="js/organizer.js?v=18.59"></script>
-<script src="js/grid.js?v=18.59"></script>
-<script src="js/account.js?v=18.59"></script>
-<script src="js/cloud.js?v=18.59"></script>
-<script src="js/actions.js?v=18.59"></script>
+<script src="js/version.js?v=18.60"></script>
+<script src="js/lang-fr.js?v=18.60"></script>
+<script src="js/utils.js?v=18.60"></script>
+<script src="js/lang.js?v=18.60"></script>
+<script src="js/model.js?v=18.60"></script>
+<script src="js/schedule.js?v=18.60"></script>
+<script src="js/tournament.js?v=18.60"></script>
+<script src="js/views.js?v=18.60"></script>
+<script src="js/organizer.js?v=18.60"></script>
+<script src="js/grid.js?v=18.60"></script>
+<script src="js/account.js?v=18.60"></script>
+<script src="js/cloud.js?v=18.60"></script>
+<script src="js/actions.js?v=18.60"></script>
 </body>
 </html>
