@@ -207,9 +207,10 @@ function faList(ev){ if (LIVE) return FA[ev.id] || [];
 const faFree = ev => faList(ev).filter(f => !f.team_id);   /* still looking for a team */
 const faMine = ev => faFree(ev).find(f => f.user_id === S.me) || null;   /* once recruited, no longer « on the list » */
 const phoneOk = p => /^[0-9 +().-]+$/.test(p || '') && p.replace(/\D/g, '').length >= 10;
-/* 18.62 (Rayan: « le format (514) - xxx - xxxx, et que les personnes voient ce format en écrivant leur numéro »). A leading 1 is dropped;
-   more than 10 digits are kept as typed after the last group. */
-const fmtPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); if (!d) return '';
+/* 18.62 (Rayan: « le format (514) - xxx - xxxx, et que les personnes voient ce format en écrivant leur numéro »; 18.64: « 514 était un
+   exemple », any area code). A leading 1 is dropped; more than 10 digits are kept after the last group. A number that starts with
+   « + » (outside North America) is kept as typed: 18.62 showed a saved +33 number squeezed into (336) - 123 - 45678. */
+const fmtPhone = v => { const t = String(v || '').trim(); if (t.startsWith('+')) return t; let d = t.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); if (!d) return '';
   return '(' + d.slice(0, 3) + (d.length > 3 ? ') - ' + d.slice(3, 6) : '') + (d.length > 6 ? ' - ' + d.slice(6) : ''); };
 const faOpen = ev => ev.regOpen && !ev.started;
 function faKick(ev){ if (!LIVE || isGuest() || Date.now() - (FA.at[ev.id] || 0) < 30000) return; FA.at[ev.id] = Date.now(); faLoad(ev); }

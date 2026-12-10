@@ -127,7 +127,7 @@ function onClick(e){
     case 'shareReg': copy(location.href.split('#')[0] + '#reg-' + a.dataset.ev, T('Registration link copied')); break;
     case 'register': ui.reg = null; registerModal(a.dataset.ev); break;
     case 'faOpen': if (isGuest()){ authModal(); break; } faModal(a.dataset.ev); break;
-    case 'faJoin': { const ev = evById(a.dataset.ev), div = $('#fa-div').value, phone = $('#fa-phone').value.trim().startsWith('+') ? $('#fa-phone').value.trim() : fmtPhone($('#fa-phone').value), nt = $('#fa-note').value.trim(), er = $('#faErr');
+    case 'faJoin': { const ev = evById(a.dataset.ev), div = $('#fa-div').value, phone = fmtPhone($('#fa-phone').value), nt = $('#fa-note').value.trim(), er = $('#faErr');
       if (!phoneOk(phone)){ er.textContent = T('Enter a phone number with at least 10 digits.'); er.hidden = false; $('#fa-phone').focus(); break; }
       a.disabled = true; S.faPhone = phone;
       faJoin(ev, div, phone, nt).then(() => { close(); toast(T('You are on the list. The captains of {0} can now recruit you.', (ev.divs.find(d => d.id === div) || {}).name || '')); render(); })

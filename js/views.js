@@ -506,7 +506,7 @@ function drawScore(){
 function faModal(evId){ const ev = evById(evId), mine = faMine(ev), divs = ev.divs;
   modal(`${head(T('Solo player'))}<p class="muted small" style="margin:0">${T('Teams in this category can recruit you to complete their roster. A captain sees your phone number only once he recruits you. The organizers see it too.')}</p>
    ${divs.length > 1 ? `<label class="lbl" for="fa-div">${T('Category')}</label><select id="fa-div">${divs.map(d => `<option value="${d.id}" ${(mine ? mine.div_id : divs[0].id) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : `<input type="hidden" id="fa-div" value="${divs[0].id}">`}
-   <label class="lbl" for="fa-phone">${T('Phone number')}</label><input type="tel" id="fa-phone" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(mine ? mine.phone : (S.faPhone || '')))}" placeholder="(514) - 555 - 0123" data-phone>
+   <label class="lbl" for="fa-phone">${T('Phone number')}</label><input type="tel" id="fa-phone" inputmode="tel" autocomplete="tel" value="${esc(fmtPhone(mine ? mine.phone : (S.faPhone || '')))}" placeholder="(xxx) - xxx - xxxx" data-phone>
    <span class="hint">${T('Required: the captain who recruits you will call or text you.')}</span>
    <label class="lbl" for="fa-note">${T('Position, level (optional)')}</label><input id="fa-note" maxlength="140" value="${esc(mine ? mine.note : '')}"><span class="hint">${T('Every captain of the category reads this. Do not put your number here.')}</span>
    <div id="faErr" class="banner bad" hidden></div>
