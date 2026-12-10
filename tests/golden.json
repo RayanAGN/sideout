@@ -1,5 +1,5 @@
 {
- "version": "18.60",
+ "version": "18.61",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -37,11 +37,11 @@
  "ui": {
   "home": "d8f878c492b0",
   "info": "32ce358e00fa",
-  "cats": "7a2e2d55bb8b",
+  "cats": "10306299f303",
   "cat": "cc9a8c42e5f5",
   "courts": "8f9a0b2cc0da",
   "teams": "db8cbaa1789f",
-  "schedule": "a4a41fd55e33"
+  "schedule": "80abb4cb1314"
  },
  "redoCategory": {
   "matches": 134,

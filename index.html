@@ -15,7 +15,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
-<meta name="sideout-version" content="18.60">
+<meta name="sideout-version" content="18.61">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -421,6 +421,7 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .toast .loadbar{position:absolute;left:10px;right:10px;bottom:5px;height:3px;background:rgba(255,255,255,.18);opacity:1;animation:none}
 .toast.busy{padding-bottom:16px}
 .capwait{opacity:.7;pointer-events:none;transition:opacity .2s}
+.fitopt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.fitopt.on{border:2px solid var(--accent)}
 .skel{height:62px;border-radius:12px;background:linear-gradient(90deg,var(--soft) 30%,var(--surface) 50%,var(--soft) 70%) 0 0/300% 100%;animation:skel 1.4s ease-in-out infinite}
 @keyframes lbIn{to{opacity:1}}
 @keyframes lbSweep{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
@@ -958,17 +959,6 @@ h1{font-size:40px;line-height:1} h2{font-size:26px;line-height:1.05} h3{font-siz
 .gc.hlref{outline:2px dashed var(--hl);outline-offset:-3px}
 .gc.brk{outline:2.5px solid #e23b3b;outline-offset:-1px}
 .gscroll{border-radius:14px}
-@media (max-width:560px){
-  .gscroll.ro:not(.fit){--gcw:92px;--gcx:92px;--gtw:48px}
-  .gscroll.ro:not(.fit) .gcell{padding:3px}
-  .gscroll.ro:not(.fit) .gbody{padding:5px 6px;gap:2px}
-  .gscroll.ro:not(.fit) .gt{font-size:12px;gap:4px}
-  .gscroll.ro:not(.fit) .gt .tdot{width:8px;height:8px}
-  .gscroll.ro:not(.fit) .gmeta{font-size:10.5px}
-  .gscroll.ro:not(.fit) .gmeta + .gmeta{display:none}
-  .gscroll.ro:not(.fit) .gtime{font-size:12px;padding:8px 2px}
-  .gscroll.ro:not(.fit) .gh{font-size:11px;padding:8px 2px}
-}
 .row.between:has(>h2){flex-wrap:nowrap;align-items:flex-start}
 .row.between>h2{flex:1;min-width:0}
 input[type=text],input[type=email],input[type=number],input[type=search],input[type=datetime-local],input[type=date],input[type=time],select{min-height:44px}
@@ -984,6 +974,10 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 .gpause{justify-content:flex-start}
 .gpause span{position:sticky;left:calc(var(--gtw, 58px) + 6px);padding:0 12px;white-space:nowrap}
 .gscroll.fit .gpause span{left:50px}
+.gzoom{margin:6px 0 8px}.gzoom button{flex:1}
+.gscroll.z-s .gmeta,.gscroll.z-s .gt .tdot{display:none}.gscroll.z-s .gt{font-size:11px}.gscroll.z-s .gbody{padding:4px 4px}.gscroll.z-s .grip{width:14px}
+/* in the zoomed sizes a team name wraps on two lines instead of being cut to « Fé… » */
+.gscroll:not(.fit) .gt{white-space:normal;align-items:flex-start}.gscroll:not(.fit) .gt .tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}.gscroll:not(.fit) .gt .tdot{margin-top:4px;flex:none}
 
 /* 18.19 · Organizer menu by object: Tournament, one entry per category, Teams, Courts and times, Schedule, Tournament day */
 .os-g{padding:12px 12px 2px}
@@ -1022,18 +1016,18 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.60"></script>
-<script src="js/lang-fr.js?v=18.60"></script>
-<script src="js/utils.js?v=18.60"></script>
-<script src="js/lang.js?v=18.60"></script>
-<script src="js/model.js?v=18.60"></script>
-<script src="js/schedule.js?v=18.60"></script>
-<script src="js/tournament.js?v=18.60"></script>
-<script src="js/views.js?v=18.60"></script>
-<script src="js/organizer.js?v=18.60"></script>
-<script src="js/grid.js?v=18.60"></script>
-<script src="js/account.js?v=18.60"></script>
-<script src="js/cloud.js?v=18.60"></script>
-<script src="js/actions.js?v=18.60"></script>
+<script src="js/version.js?v=18.61"></script>
+<script src="js/lang-fr.js?v=18.61"></script>
+<script src="js/utils.js?v=18.61"></script>
+<script src="js/lang.js?v=18.61"></script>
+<script src="js/model.js?v=18.61"></script>
+<script src="js/schedule.js?v=18.61"></script>
+<script src="js/tournament.js?v=18.61"></script>
+<script src="js/views.js?v=18.61"></script>
+<script src="js/organizer.js?v=18.61"></script>
+<script src="js/grid.js?v=18.61"></script>
+<script src="js/account.js?v=18.61"></script>
+<script src="js/cloud.js?v=18.61"></script>
+<script src="js/actions.js?v=18.61"></script>
 </body>
 </html>

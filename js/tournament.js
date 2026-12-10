@@ -68,19 +68,88 @@ function overHours(ev){ const ms = S.matches.filter(m => m.ev === ev.id); if (!m
   if (!late.length) return null; const lastEnd = Math.max(...ms.map(mEnd)), d0 = Math.min(dayIndex(ev, Math.min(...late.map(m => m.start))), last);
   return { n: late.length, close: at(dayTs(ev, d0), dayCfg(ev, d0).end), closeDay: d0, lastEnd, nextDay: midnight(lastEnd - 1) > midnight(at(dayTs(ev, d0), '12:00')), ids: new Set(late.map(m => m.id)) }; }
 /* 18.25 (Chris, 2 Dec.: "no schedule may end after closing time"; Muse, 18.24: "a warning only, nothing helps").
-   When the day does not fit, the app tries the changes an organizer would make and offers the ones that really end before closing. */
+   18.61 (Rayan: « l'app dit juste de mettre les matchs de poule à 30 minutes, MAIS C'EST PAS ÇA QUI SE PASSE EN VRAI VIE »; Test 5 ended late
+   because of an 8-team consolation, and the only offer was shorter pool matches). Every setting an organizer really changes to make a
+   day fit is a lever, ranked by how much it bothers the teams (Rayan: « c'est moins grave qu'on enlève des équipes de la consolation que
+   on raccourcisse les matchs »). Each lever alone is tried on the real tournament (or, before the schedule, on the capacity trial), then
+   the useful ones are combined, cheapest first, until the day ends before closing. The search runs in the background (fitStep). */
 function probeWith(ev, mutate, lite){
   const keep = { m: S.matches, f: { report: ev.report, divCourts: ev.divCourts, courtNet: ev.courtNet, schedSig: ev.schedSig, schedStale: ev.schedStale, poStale: ev.poStale, builtAt: ev.builtAt } }; let out = null; const undo = mutate(); TE_MEMO = new Map();
-  try { buildEvent0(ev, keep.f.report.base, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev); out = { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0 }; } catch (e) { out = null; }
+  try { buildEvent0(ev, keep.f.report ? keep.f.report.base : undefined, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
+    out = { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0, kept: ev.divs.every(d => !minOf(ev, d) || d.teams.length < 2 || ((guarantee(d) || {}).low || 0) >= minOf(ev, d)) }; } catch (e) { out = null; }
   finally { TE_MEMO = null; undo(); S.matches = keep.m; Object.assign(ev, keep.f); }
   return out; }
-function overFixes(ev){ const o = overHours(ev), out = []; if (!o || !ev.report || ev.started) return out;
-  /* shorter pool matches: 5, 10 or 15 minutes less */
-  const slot = ev.slot || 30; for (const less of [5, 10, 15]){ const v = slot - less; if (v < 20) break; const r = probeWith(ev, () => { ev.slot = v; return () => { ev.slot = slot; }; }, true); if (r && !r.over){ out.push({ k: 'slot', v, end: r.end }); break; } }
-  /* fewer teams to the playoffs, in the category that sends the largest share (then the next one) */
-  const cats = ev.divs.filter(d => d.teams.length >= 2 && Math.min(d.advAll || 0, d.teams.length) > 2).map(d => ({ d, n: Math.min(d.advAll, d.teams.length) })).sort((a, b) => b.n / b.d.teams.length - a.n / a.d.teams.length).slice(0, 2);
-  for (const { d, n } of cats){ let found = false; for (const v of [n - 1, n - 2, n > 4 ? Math.pow(2, Math.floor(Math.log2(n - 1))) : 0].filter((x, i, l) => x >= 2 && l.indexOf(x) === i)){ const old = d.advAll, r = probeWith(ev, () => { d.advAll = v; return () => { d.advAll = old; }; }, true); if (r && !r.over){ out.push({ k: 'adv', d: d.id, v, n, end: r.end }); found = true; break; } } if (found) break; }
-  if (!o.nextDay) out.push({ k: 'close', v: hm(Math.ceil((o.lastEnd - midnight(o.lastEnd)) / (5 * MIN)) * 5 * MIN + midnight(o.lastEnd)), day: o.closeDay });
+/* One lever: what it changes (apply, on any copy of the tournament, by category rank), how much it bothers the teams (cost) and what
+   it says. Levers that touch the same thing share a group: a combination takes at most one of each. */
+function fitLevers(ev){
+  const L = [], built = S.matches.some(m => m.ev === ev.id), divs = ev.divs.map((d, i) => ({ d, i })).filter(x => !built || x.d.teams.length >= 2), nm = d => esc(d.name), R = ev.rules || {}, n = d => d.teams.length || d.max;
+  divs.forEach(({ d, i }) => {
+    const c = d.consAll || 0;
+    if (c > 4) L.push({ g: 'cons:' + i, cost: 1, say: () => T('Consolation of {0}: {1} teams instead of {2}', nm(d), 4, c), apply: e => { const x = e.divs[i]; x.consAll = 4; if (x.advPut != null) x.consWant = 4; } });
+    if (c > 0) L.push({ g: 'cons:' + i, cost: 2, say: () => T('No consolation in {0}', nm(d)), apply: e => { const x = e.divs[i]; x.consAll = 0; x.cons = false; if (x.advPut != null) x.consWant = 0; } });
+    if (d.third) L.push({ g: 'third:' + i, cost: 1, say: () => T('No 3rd-place match in {0}', nm(d)), apply: e => { e.divs[i].third = false; } });
+    const rf = d.rfmt || {}, early = ['early', 'qf'].filter(k => isB3(rf[k] || rf.f || d.fmt));
+    if (early.length){ const pts = (F(rf.qf || rf.f || d.fmt) || {}).pts || 21;
+      L.push({ g: 'fmt:' + i, cost: 3, say: () => T('Rounds before the semifinals of {0} in 1 set to {1} instead of 2 out of 3', nm(d), pts),
+        apply: e => { const x = e.divs[i], r0 = x.rfmt || {}; x.rfmtAuto = false; x.perRound = true; x.rfmt = Object.assign({}, r0); ['f', 'sf', 'cons'].forEach(k => { x.rfmt[k] = x.rfmt[k] || r0.f || x.fmt; }); early.forEach(k => { x.rfmt[k] = 'f1-' + pts; }); } }); }
+    const a = Math.min(d.advAll || 0, n(d)), lower = a > 4 ? Math.pow(2, Math.floor(Math.log2(a - 1))) : a > 2 ? 2 : 0;
+    if (lower >= 2) L.push({ g: 'adv:' + i, cost: 4, say: () => T('Main bracket of {0}: {1} teams instead of {2}', nm(d), lower, a), apply: e => { const x = e.divs[i]; x.advAll = lower; if (x.advPut != null) x.advWant = lower; } });
+  });
+  /* the categories play side by side, so the day ends with the last one: the same change in every category is tried too
+     (Test 5: removing the consolation of one category alone gained nothing) */
+  const per = L.slice(); ['cons', 'third', 'fmt', 'adv'].forEach(fam => { const ls = per.filter(l => l.g.startsWith(fam + ':')); const byDiv = {}; ls.forEach(l => { const i = l.g.split(':')[1]; (byDiv[i] = byDiv[i] || []).push(l); });
+    const ix = Object.keys(byDiv); if (ix.length < 2) return; [0, 1].forEach(v => { const pick = ix.map(i => byDiv[i][Math.min(v, byDiv[i].length - 1)]); if (v && pick.every((l, k) => l === byDiv[ix[k]][0])) return;
+      L.push({ g: fam + ':*', cost: Math.max(...pick.map(l => l.cost)) + 0.5, say: () => pick.map(l => l.say()).join(' · '), apply: e => pick.forEach(l => l.apply(e)) }); }); });
+  if ((R.maxPlay || 2) < 3) L.push({ g: 'maxPlay', cost: 3, say: () => T('Up to {0} matches in a row instead of {1}', 3, R.maxPlay || 2), apply: e => { e.rules.maxPlay = 3; } });
+  if ((R.refCourts || 1) < 2) L.push({ g: 'ref', cost: 3, say: () => T('One referee team for 2 courts when needed'), apply: e => { e.rules.refCourts = 2; e.rules.refSet = true; } });
+  const b3 = b3Shown(ev); if (b3 > 40 && ev.divs.some(d => ['early', 'qf', 'sf', 'f', 'cons'].some(k => isB3((d.rfmt || {})[k] || (d.rfmt || {}).f || ''))))
+    L.push({ g: 'b3', cost: 5, say: () => T('Best-of-3 matches of {0} min instead of {1}', b3 - 10, b3), apply: e => { e.b3Min = b3 - 10; } });
+  const slot = ev.slot || 30; [5, 10].forEach((less, k) => { if (slot - less >= 20) L.push({ g: 'slot', cost: 6 + k * 2, say: () => T('Pool matches of {0} min instead of {1}', slot - less, slot), apply: e => { e.slot = slot - less; } }); });
+  const mg = minOf(ev); if (mg > 3) L.push({ g: 'promise', cost: 9, promise: true, say: () => T('{0} guaranteed matches instead of {1}', mg - 1, mg), apply: e => { e.minGames = mg - 1; promiseChanged(e); } });
+  return L; }
+/* Put a tournament back exactly as it was (a lever may touch pools, plans or brackets through promiseChanged). Review of 18.61: the
+   categories stay the same objects (what holds one keeps reading the real one), and structuredClone keeps what JSON would lose. */
+const evSnap = ev => { const D = ev.divs.slice(), dc = D.map(d => structuredClone(d)), rest = structuredClone(Object.assign({}, ev, { divs: null }));
+  const put = (o, from) => { Object.keys(o).forEach(k => { if (!(k in from)) delete o[k]; }); Object.assign(o, structuredClone(from)); };
+  return () => { put(ev, rest); D.forEach((d, i) => put(d, dc[i])); ev.divs = D; }; };
+/* What the levers were worked out on: if a category is added, removed or reordered, or the tournament starts while the window is open,
+   the levers no longer point at the right category (review of 18.61) and Apply refuses. */
+const fitSig = ev => JSON.stringify([ev.started || false, ev.divs.map(d => d.id), settingsOf(ev)]);
+/* The search, one schedule per tick so the page stays alive (Nielsen: past 10 s, say how far along it is). ui.fit holds it. */
+function fitStart(src){ const ev = src.ev || evById(src.key); if (!ev) return; const L = fitLevers(ev);
+  ui.fit = { src, key: ev.id, L, sig: fitSig(ev), base: null, single: [], combos: [], todo: [{ set: [] }].concat(L.map((l, i) => ({ set: [i] }))), done: 0, total: L.length + 1 + 6, run: true, at: Date.now() };
+  fitModal(); clearTimeout(fitStart.t); fitStart.t = setTimeout(fitStep, 30); }
+/* Review of 18.61: a lever that throws must leave neither the tournament half-changed nor the search stuck, so each probe is undone
+   and any error counts as « this change does not work ». */
+function fitProbe(f, idx){ const ev = evById(f.key), ls = idx.map(i => f.L[i]); if (!ev) return null;
+  try { return fitProbe0(ev, f, ls); } catch (e) { return null; } }
+function fitProbe0(ev, f, ls){
+  if (f.src.counts){ const s = capSrc(ev.id); if (!s) return null; const r = capProbe(() => { const e = s.mk(); ls.forEach(l => l.apply(e)); return e; }, f.src.counts);
+    return r ? { end: r.end, over: r.over > 0 ? 1 : 0, kept: r.gu.every((g, i) => !r.mins[i] || g[0] >= r.mins[i]) } : null; }
+  const undo = evSnap(ev); try { ls.forEach(l => l.apply(ev)); } catch (e) { undo(); return null; }
+  return probeWith(ev, () => undo, true); }
+function fitStep(){ const f = ui.fit; if (!f || !f.run) return;
+  const job = f.todo.shift();
+  if (job){ const r = fitProbe(f, job.set); f.done++;
+    if (!job.set.length) f.base = r; else if (r) (job.set.length === 1 ? f.single : f.combos).push(Object.assign({ set: job.set, cost: job.set.reduce((a, i) => a + f.L[i].cost, 0) }, r));
+    if (!f.todo.length && !f.planned) fitPlan(f); }
+  if (!f.todo.length){ f.run = false; }
+  if ($('#fitbox')) fitDraw(); else if (f.run) { f.run = false; return; }   /* the window was closed: stop */
+  if (f.run) fitStart.t = setTimeout(fitStep, 0); }
+/* After the levers alone: combine the ones that helped, cheapest first, adding the next most useful lever until the day fits. */
+const fam = l => l.g.split(':')[0];   /* one change of each kind in a combination */
+function fitPlan(f){ f.planned = true; const base = f.base; if (!base) return;
+  const ok = r => r && !r.over && (r.kept || f.L[r.set[r.set.length - 1]].promise);
+  if (f.single.filter(ok).length >= 3) return;
+  const gain = f.single.filter(r => r.end < base.end && (r.kept || f.L[r.set[0]].promise)).sort((a, b) => (base.end - b.end) / b.cost - (base.end - a.end) / a.cost);
+  const seen = new Set(f.single.map(r => r.set.join())), add = set => { const k = set.slice().sort((a, b) => a - b).join(); if (seen.has(k)) return; seen.add(k); f.todo.push({ set: set.slice().sort((a, b) => a - b) }); };
+  gain.slice(0, 3).forEach(first => { let set = [first.set[0]];
+    for (const r of gain){ if (set.length >= 4) break; const l = r.set[0]; if (set.includes(l) || set.some(i => fam(f.L[i]) === fam(f.L[l]))) continue; set = set.concat(l); add(set); } });
+  f.total = f.done + f.todo.length; }
+/* The three best answers: those that end before closing (and keep the promise unless that is the change), least bothersome first. */
+function fitResults(f){ const all = f.single.concat(f.combos).filter(r => !r.over && (r.kept || r.set.some(i => f.L[i].promise)));
+  const out = [], key = r => r.set.map(i => f.L[i].g).sort().join();   /* same changes reached twice: one */
+  all.sort((a, b) => a.cost - b.cost || a.set.length - b.set.length || a.end - b.end).forEach(r => { if (out.length < 3 && !out.some(o => r.set.every(i => o.set.includes(i)) || o.set.every(i => r.set.includes(i)) && o.cost <= r.cost) && !out.some(o => key(o) === key(r))) out.push(r); });
   return out; }
 /* "13 h 00" or "dimanche 13 h 00" when the end falls on another day than closing time */
 const overEnd = o => o.nextDay ? T('{0} at {1}', fDate(o.lastEnd - 1), fTime(o.lastEnd)) : fTime(o.lastEnd);

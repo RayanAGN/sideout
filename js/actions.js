@@ -251,7 +251,10 @@ function onClick(e){
         ev.divs.forEach(d => { const c = champion(ev, d); if (c) notifyTeams(d.teams, '{0}: {1} wins {2}. Thanks for playing!', [ev.name, tName(c), d.name], '#ev-' + ev.id); }); toast(T('Tournament finished')); render(); }); break; }
     case 'reopenEv': { const ev = OEV(); ev.finished = false; ev.keepOpen = true; ev._fin = false; toast(T('Tournament reopened.')); render(); break; }
     case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.consAll > 0; d.poMode = a.dataset.v; const hasCons = d.consAll > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); poChanged(ev); render(); break; }
-    case 'consTogAll': { const ev = OEV(), d = ODIV(), rest = (d.teams.length || d.max) - d.advAll; if (a.checked && rest < 2){ a.checked = false; toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.')); break; } d.consAll = a.checked ? clamp(Math.min(8, rest), 2, rest) : 0; poChanged(ev); render(); break; }
+    case 'consTogAll': { const ev = OEV(), d = ODIV(), rest = (d.teams.length || d.max) - d.advAll; if (a.checked && rest < 2){ a.checked = false; toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.')); break; } d.consAll = a.checked ? clamp(Math.min(8, rest), 2, rest) : 0; poChanged(ev); render();
+      /* 18.61 (Rayan: « si le tableau de consolation rentre en conflit avec l'horaire, l'organisateur doit le savoir »): checked at once on the capacity trial */
+      if (a.checked && !ev.started && ui.op !== 'cats') setTimeout(() => { const r = capCheck(ev); if (r && r.over) ask(T('With this consolation, the day would end at {0}, {1} after closing time. Find how to make it fit?', fTime(r.end), capDur(r.over)), T('Find how to make it fit'), () => fitStart({ key: ev.id, counts: ev.divs.map(x => Math.max(x.max, x.teams.length)) })); }, 60);
+      break; }
     case 'exportTeams': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Division'), T('Team'), T('Player'), 'Email', T('Status'), T('Paid')].map(q).join(',')];
       ev.divs.forEach(d => d.teams.concat(d.wait).forEach(t => team(t).players.forEach(p => rows.push([d.name, tName(t), S.users[p]?.name, S.users[p]?.email, d.wait.includes(t) ? T('Waiting list') : T('Registered'), d.price ? (team(t).paid ? T('paid') : T('unpaid')) : T('Free')].map(q).join(',')))));
@@ -286,14 +289,17 @@ function onClick(e){
         T('Apply the seeding'), () => { const o = known.slice().sort((x, y) => y[1].v - x[1].v).map(x => x[0]).concat(R.filter(x => !x[1]).map(x => x[0])); d.teams.splice(0, d.teams.length, ...o);
           if (!d.manual && d.drawMode !== 'random') makePools(d); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; toast(T('Seeding applied from past results.')); render(); });
       break; }
-    case 'overFix': { const ev = OEV(), fx = overFixes(ev), o = overHours(ev); if (!o) break; ui.overFx = fx; const t12 = x => fTime(x), dn = id => esc((ev.divs.find(d => d.id === id) || {}).name || '');
-      const line = (f, i) => `<div class="orow" style="cursor:default"><span class="grow">${f.k === 'slot' ? T('Pool matches of {0} minutes instead of {1}: the day ends at {2}.', f.v, ev.slot, t12(f.end)) : f.k === 'adv' ? T('{0} teams instead of {1} in the playoffs of {2}: the day ends at {3}.', f.v, f.n, dn(f.d), t12(f.end)) : T('Keep this schedule and close at {0} instead of {1}.', f.v.replace(/^0/, '').replace(':', ' h '), fTime(o.close))}</span><button class="btn sm ${i ? '' : 'primary'}" data-act="overApply" data-k="${i}">${T('Apply')}</button></div>`;
-      modal(`<div class="row between"><h2>${T('Make the day fit')}</h2><button class="btn ghost sm" data-act="close">${T('Close')}</button></div><p class="small muted">${fx.some(f => f.k !== 'close') ? T('Each change below was tried on your tournament: it ends before closing time.') : T('Shorter pool matches (up to 15 minutes less) and fewer teams in the playoffs were tried: the day still ends after closing time. Add a court or remove a category, or keep the schedule with a later closing time.')}</p><div class="tlist">${fx.map(line).join('')}</div>`);
-      break; }
-    case 'overApply': { const ev = OEV(), f = (ui.overFx || [])[+a.dataset.k]; if (!f) break; close();
-      if (f.k === 'close'){ const c = ev.dayCfg[f.day], old = c.end; c.end = f.v; (c.byCourt || []).forEach(x => { if (x.end === old) x.end = f.v; }); if (ev.report) ev.report.over = !!overHours(ev); toast(T('Closing time is now {0}.', f.v.replace(/^0/, '').replace(':', ' h '))); render(); break; }
-      if (f.k === 'slot') ev.slot = f.v; else { const d = ev.divs.find(x => x.id === f.d); if (d) d.advAll = f.v; }
-      buildEvent(ev); const o = overHours(ev); toast(o ? T('Applied, but {0} matches still end after closing time.', o.n) : T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd))))); render(); break; }
+    case 'overFix': { const ev = OEV(); if (!ev || ev.started) break; fitStart({ ev, key: ev.id }); break; }
+    case 'capFit': { const ev = OEV(); if (!ev || ev.started) break; fitStart({ key: ev.id, counts: ev.divs.map(d => Math.max(d.max, d.teams.length)) }); break; }   /* 18.61: before the schedule, on the capacity trial */
+    case 'fitApply': { const f = ui.fit, ev = f && evById(f.key); if (!ev) break; const v = a.dataset.i; ui.fit = null; close();
+      /* review of 18.61: the levers point at categories by rank; if the tournament changed meanwhile, they could change the wrong one */
+      if (fitSig(ev) !== f.sig){ toast(T('The tournament changed while the changes were being tried. Open « Make the day fit » again.')); render(); break; }
+      if (v === 'close'){ const last = ev.days - 1, c = ev.dayCfg[last], old = c.end, to = Math.ceil(f.base.end / (5 * MIN)) * 5 * MIN, hmv = hm(to); c.end = hmv; (c.byCourt || []).forEach(x => { if (x.end === old) x.end = hmv; }); toast(T('Closing time is now {0}.', fTime(to))); }
+      else { const r = fitResults(f)[+v]; if (!r) break; const undo = evSnap(ev);
+        try { r.set.forEach(k => f.L[k].apply(ev)); ev.divs.forEach(d => applyFormats(ev, d)); } catch (e) { undo(); toast(T('This change could not be applied. Nothing was changed.')); render(); break; } }
+      if (S.matches.some(m => m.ev === ev.id)){ buildEvent(ev); const o = overHours(ev); toast(o ? T('Applied, but {0} matches still end after closing time.', o.n) : T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd))))); }
+      else if (v !== 'close') toast(T('Applied. The capacity is worked out again.'));
+      render(); break; }
     case 'divStartClear': { const ev = OEV(), d = ev.divs.find(x => x.id === a.dataset.d); if (d){ d.startAt = ''; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; } render(); break; }
     case 'buildPo': doBuildPo(OEV()); break;
     case 'pushOn': enablePush(); break;
@@ -339,7 +345,7 @@ function onClick(e){
         P[i].seq = L; }
       if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'pdCancel': pdEnd(); break;
-    case 'gridFit': ui.gridFit = a.dataset.v === '1'; render(); break;
+    case 'gridZoom': S.gridZoom = a.dataset.v; render(); document.querySelectorAll('.gscroll').forEach(g => { g.scrollLeft = 0; }); break;   /* columns of another width: the kept position would land on an unrelated court */
     case 'gscroll': { const sc = $('#gs-' + a.dataset.d), col = sc?.querySelector('.gh:not(.gsticky)'); if (sc) sc.scrollBy({ left: (+a.dataset.v) * ((col?.offsetWidth || 160) + 1), behavior:'smooth' }); break; }
     case 'spots': ui.disc.spots = !ui.disc.spots; render(); break;
     case 'distance': distModal(); break;

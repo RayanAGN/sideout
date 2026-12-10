@@ -335,7 +335,7 @@ function pCats(ev){
       ${ev.started ? '' : `<section class="card stack"><h2>${T('Capacity')}</h2><span class="hint">${T('What fits in the day with your courts and hours. Optional: you can also type your own maximums.')}</span>
         ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
         ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>` : ''}
-        ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>`}</div>
+        ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}${capCons(ev)}<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>`}</div>
     ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">${next}<button class="btn" data-act="opage" data-v="courts">${T('Courts and times')} ›</button><button class="btn ghost" data-act="opage" data-v="home">${T('Overview')}</button></div>`; }
 function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev)
@@ -493,6 +493,9 @@ function capKick(key){ const src = capSrc(key); if (!src){ ui.cap = null; return
     while (!b.done){ if (b.lo >= b.hi){ b.done = true; break; } const mid = (b.lo + b.hi) >> 1, r = fit(mid); if (r === undefined) return L[mid]; if (r) b.hi = mid; else b.lo = mid + 1; }
     if (fit(b.lo) === undefined) return L[b.lo];
     for (const i of [b.lo - 1, b.lo - 2]) if (i >= 0 && fit(i) === undefined) return L[i];
+    /* 18.61 (Test 5 with consolation: 6 teams found, but 8, 12 and 16 fit while 10 and 14 do not). What fits is not always "fewer is
+       better": sizes that split into even pools are tried above the one found, larger and larger, until two in a row do not fit. */
+    { let fails = 0; for (let i = b.lo - 1; i >= 0; i--){ const n = L[i]; if (n % 4 && n % 5 && n % 6) continue; const v = fit(i); if (v === undefined){ if (fails >= 2) break; return n; } fails = v ? 0 : fails + 1; } }
     if (L.filter(n => c.res[n]).length >= 3) return null;
     for (let i = b.lo + 1; i < L.length; i++) if (fit(i) === undefined) return L[i];
     return null; };
@@ -526,6 +529,9 @@ function capGrid(r, names){ names = names && names.length === r.names.length ? n
    says it is not possible and why, instead of showing that schedule; the maximums are not set from it. Not when the best option is the
    largest size the search tries (a big day simply not filled). */
 const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cells.reduce((a, x) => a + x.e - x.s, 0) < .4 * r.days.reduce((a, d) => a + (d.e - d.s) * d.courts, 0));
+/* 18.61 (Rayan: « mettre la consolation au début dans capacité, 1 bouton par catégorie »): the capacity is worked out with it, so the
+   number of teams shown already pays for it. The same switch as on the category page. */
+const capCons = ev => ev.started ? '' : `<span class="lbl">${T('Consolation bracket')}</span>${ev.divs.map(d => tog('consTogAll', (d.consAll || 0) >= 2, esc(d.name), (d.consAll || 0) >= 2 ? T('Consolation: {0} teams', d.consAll) : T('Off'), `data-d="${d.id}"`)).join('')}`;
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
   if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;
@@ -535,7 +541,8 @@ function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options a
       : mn === mx ? T('{0} pool matches per team', mn) : T('{0} to {1} pool matches per team', mn, mx), T('final over at {0}', fTime(r.end))].filter(Boolean).join(' · '); };
   const per = n => nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n);
   let h = inf ? `<div class="muted small">${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')} · ${T('{0}-minute matches', inf.slot)}</div>` : '';
-  if (!c.run && capThin(c, c.opts[0])) return h + `<div class="banner bad">${T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}</div>`;
+  const consOn = c.key !== 'ne' && ((evById(c.key) || {}).divs || []).some(d => (d.consAll || 0) > 1);   /* 18.61 (Test 5): the consolation was the real cause, the message blamed the guaranteed matches */
+  if (!c.run && capThin(c, c.opts[0])) return h + `<div class="banner bad">${consOn ? T('Not possible with the consolation brackets: the day only holds {0} teams per category. Turn the consolation off above (or make it smaller), lower the guaranteed matches, or add hours.', c.opts[0].nPer) : T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}</div>`;
   if (!c.opts.length) h += c.run ? loading(T('Working out what fits in the day…'), c.t0) + skel(3) : `<div class="banner bad">${c.min ? T('No number of teams gives every team {0} matches in this day. Lower the guaranteed matches, add courts or hours, or shorten the matches.', c.min) : T('Not even 3 teams per category fit in this day. Add courts or hours, or shorten the matches.')}</div>`;
   else { h += `<div class="stack" style="gap:6px">${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span><span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}</div>`;
     if (c.run) h += loading(T('Looking for other options…'), c.t0);
@@ -546,11 +553,35 @@ function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options a
   if (c.auto && c.cur.every(x => x === c.auto)) h += `<div class="banner">${T('The maximums were set to {0} per category: that is what fits in your day. Change them if you want.', c.auto)}</div>`;
   const cr = c.curR, curTxt = c.cur.join(' + ');
   if (cr && cr.far) h += `<div class="banner bad">${T('With the current maximums ({0}): far too many matches for the day ({1} pool matches for about {2} places).', curTxt, cr.pool, cr.room)}</div>`;
-  else if (cr) h += cr.over ? `<div class="banner bad">${T('With the current maximums ({0}): the final would end at {1}, {2} after closing time.', curTxt, fTime(cr.end), capDur(cr.over))}</div>` : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
+  else if (cr) h += cr.over ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><span>${T('With the current maximums ({0}): the final would end at {1}, {2} after closing time.', curTxt, fTime(cr.end), capDur(cr.over))}</span>${c.key !== 'ne' ? `<button class="btn sm" data-act="capFit" style="margin-top:6px">${T('Find how to make it fit')}</button>` : ''}</div>` : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
   if (o && o.idle) h += `<div class="banner">${o.idle === 1 ? T('1 court stays empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).') : T('{0} courts stay empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).', o.idle)}</div>`;
-  if (o) h += `<span class="label" style="margin-top:4px">${T('Example of the day')} · ${per(o.nPer)}</span>${capGrid(o, c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name))}<span class="hint">${T('Estimated with the real schedule generator and the default playoffs. The real schedule depends on the teams registered.')}</span>`;
+  if (o) h += `<span class="label" style="margin-top:4px">${T('Example of the day')} · ${per(o.nPer)}</span>${capGrid(o, c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name))}<span class="hint">${T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.')}</span>`;
   return h; }
 
+/* 18.61: the « Make the day fit » window, drawn again after each schedule tried (see fitStart in js/tournament.js). */
+/* Review of 18.61: rebuilding the window on every probe swallowed a tap on « Apply » that spanned a redraw. Between two probes that
+   change nothing shown, only the progress line is updated. */
+function fitDraw(){ const f = ui.fit, res = fitResults(f), k = JSON.stringify([f.run, f.base && f.base.end, res.map(r => r.set.join() + '@' + r.end)]), el = $('#fitbox .loading');
+  if (fitDraw.held && k !== f.drawn) f.later = true;
+  if ((k === f.drawn || fitDraw.held) && el){ el.classList.toggle('on', Date.now() - f.at > 400); el.querySelector('span').textContent = T('Trying the changes an organizer would make ({0} of {1})…', f.done, f.total); return; }
+  if (fitDraw.held){ f.later = true; return; }
+  f.later = false; fitModal(); }
+/* a finger or mouse button held on the window: a new result waits until it is lifted, so the tap it started still lands; what waited is
+   drawn just after the click (review of 18.61: the last redraw, once the search ends, too) */
+['pointerdown', 'pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { fitDraw.held = t === 'pointerdown' && !!e.target.closest?.('#fitbox');
+  if (!fitDraw.held && ui.fit && ui.fit.later) setTimeout(() => { if (ui.fit && ui.fit.later && $('#fitbox')) fitDraw(); }, 60); }, true));
+function fitModal(){ const f = ui.fit, ev = f && evById(f.key); if (!ev) return;
+  const close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end), base = f.base, res = fitResults(f), late = base && base.end > close ? base.end - close : 0;
+  const card = (r, i) => `<div class="fitopt${i ? '' : ' on'}"><div class="grow stack" style="gap:4px">${i ? '' : `<span class="chip acc" style="align-self:flex-start">${T('Recommended')}</span>`}${r.set.flatMap(k => f.L[k].say().split(' · ')).map(t => `<span>${t}</span>`).join('')}<span class="muted small">${T('Ends at {0}', fTime(r.end))}</span></div><button class="btn sm ${i ? '' : 'primary'}" data-act="fitApply" data-i="${i}">${T('Apply')}</button></div>`;
+  const best = f.single.filter(r => base && r.end < base.end).sort((a, b) => a.end - b.end)[0];
+  const lateTo = base ? Math.ceil(base.end / (5 * MIN)) * 5 * MIN : 0;
+  const h = `<div class="row between"><h2>${T('Make the day fit')}</h2><button class="btn ghost sm" data-act="close">${T('Close')}</button></div><div id="fitbox" class="stack" style="gap:10px">
+    ${base ? `<p class="small muted" style="margin:0">${late ? T('Now the day ends at {0}, {1} after closing time.', fTime(base.end), capDur(late)) : T('Now the day ends at {0}, before closing time.', fTime(base.end))} ${T('The changes that bother the teams the least come first. Each one was tried on your tournament.')}</p>` : ''}
+    ${f.run ? loading(T('Trying the changes an organizer would make ({0} of {1})…', f.done, f.total), f.at) : ''}
+    ${best && !f.run ? `<span class="small"><b>${T('Biggest gain alone:')}</b> ${f.L[best.set[0]].say()} (${T('{0} earlier', capDur(base.end - best.end))})</span>` : ''}
+    ${res.length ? `<div class="stack" style="gap:8px">${res.map(card).join('')}</div>` : !f.run ? `<div class="banner warn">${T('Nothing tried makes the day fit. Add a court or hours, or remove a category.')}</div>` : ''}
+    ${!f.run && late ? `<div class="fitopt"><span class="grow">${T('Close at {0} instead of {1}', fTime(lateTo), fTime(close))}</span><button class="btn sm" data-act="fitApply" data-i="close">${T('Apply')}</button></div>` : ''}</div>`;
+  f.drawn = JSON.stringify([f.run, base && base.end, res.map(r => r.set.join() + '@' + r.end)]); modal(h); }
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
 function refMissing(ev, cap, known){
