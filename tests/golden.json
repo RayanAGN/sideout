@@ -1,5 +1,5 @@
 {
- "version": "18.76",
+ "version": "18.78",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -224,6 +224,29 @@
   "saved": "25–20, 26–24"
  },
  "guaranteedErrors": [],
+ "withdraw": {
+  "captain": true,
+  "player": false,
+  "closed": false,
+  "after": {
+   "teams": [],
+   "wait": [
+    "wb"
+   ],
+   "invited": [
+    "wb"
+   ],
+   "card": false,
+   "notes": [
+    "u1:{0} withdrew from {1}.",
+    "u4:{0} withdrew from {1}.",
+    "u5:A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team."
+   ]
+  },
+  "again": "not your team",
+  "scheduled": "schedule"
+ },
+ "withdrawErrors": [],
  "liveBoot": {
   "drawn": true,
   "errors": [],

@@ -69,6 +69,8 @@ async function saveProfile(first, last){
 }
 
 /* ---- read ---- */
+/* 18.78: a pull asked for while another runs would be skipped; this one waits its turn (a captain's withdrawal, then the server's invitations) */
+async function pullNow(){ while (pulling) await new Promise(r => setTimeout(r, 200)); await cloudPull(); applyRemote(); }
 async function cloudPull(){
   if (!sbc || pulling) return; pulling = true;
   try {
@@ -96,6 +98,7 @@ function mergeRow(r){
   if (rebase) d = merge3(JSON.parse(C.hash[r.id]), JSON.parse(pend), d);
   const i = S.events.findIndex(x => x.id === r.id); if (i >= 0) S.events[i] = d.ev; else S.events.push(d.ev);
   S.matches = S.matches.filter(m => m.ev !== r.id).concat(d.matches || []);
+  Object.keys(S.teams).forEach(k => { if (S.teams[k].ev === r.id && !(d.teams || {})[k]) delete S.teams[k]; });   /* 18.78: a team gone from the server (a captain withdrew it) leaves every device, so onTeam no longer sees it */
   Object.assign(S.teams, d.teams || {});
   Object.entries(d.users || {}).forEach(([id, u]) => { if (!S.users[id] || id !== S.me) S.users[id] = Object.assign({}, S.users[id] || {}, u); });
   S.ann = S.ann.filter(x => x.ev !== r.id).concat(d.ann || []);

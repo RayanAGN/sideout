@@ -228,6 +228,20 @@ function faKick(ev){ if (!LIVE || isGuest() || !sbc) return; faOwner(); if (Date
 async function faLoad(ev){ faOwner(); const who = S.me; const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
   if (error || S.me !== who) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }); if (S.me !== who) return; const by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
   (data || []).forEach(f => { f.phone = by.get(f.user_id) || ''; }); const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
+/* 18.78 (Rayan, 10 Dec.: a captain may cancel his team's registration before registration closes). Live: withdraw_team
+   (supabase/008) does it on the server, since only organizers write the tournament; it also invites the waiting teams. The
+   team leaves its category and its card is deleted, as an organizer's next save would do (packEvent keeps only the teams of
+   the categories). Not once a schedule names it: the organizer removes it and makes the schedule again. */
+const WD_ERR = { closed: 'Registration is closed for this tournament.', schedule: 'The schedule is already made: ask the organizer to remove your team.', 'not your team': 'Only the captain can withdraw the team.' };
+const wdErr = e => T(WD_ERR[Object.keys(WD_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
+async function withdrawTeam(ev, t){
+  const tm = team(t), div = tm && ev.divs.find(d => d.id === tm.div), gone = () => { div.teams = div.teams.filter(x => x !== t); div.wait = div.wait.filter(x => x !== t); div.invites = (div.invites || []).filter(v => v.t !== t); delete S.teams[t]; };
+  if (!tm || tm.captain !== S.me) throw new Error('not your team');
+  if (!ev.regOpen || ev.started) throw new Error('closed');
+  if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))) throw new Error('schedule');
+  if (LIVE){ const { error } = await sbc.rpc('withdraw_team', { p_event: ev.id, p_team: t }); if (error) throw error; gone(); save0(); pullNow(); return; }   /* the server's invitations arrive with the pull */
+  gone(); (S.orgs.find(o => o.id === ev.org)?.admins || []).filter(u => u !== S.me).forEach(u => note(u, '{0} withdrew from {1}.', [tm.name, ev.name], '#ev-' + ev.id));
+  inviteNext(ev, div); save(); }
 const FA_ERR = { closed: 'Registration is closed for this tournament.', already: 'You are already on a team in this tournament.', phone: 'Enter a phone number with at least 10 digits.', gone: 'This player is no longer on the list.' };
 const faErr = e => T(FA_ERR[Object.keys(FA_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
 async function faJoin(ev, divId, phone, note){ if (LIVE) faOwner();

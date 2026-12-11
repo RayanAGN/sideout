@@ -141,6 +141,8 @@ function onClick(e){
         /* 18.62: the number is shown now, the moment the captain accepts the player */
         if (f && f.phone && !isAdmin(ev.org)) modal(`${head(T('{0} joined {1}', esc(nm), esc(team(tid).name)))}<p style="margin:0">${T('Call or text {0} to welcome them to the team.', esc(nm))}</p><a class="btn primary" href="tel:${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(fmtPhone(f.phone))}</a><span class="hint">${T('You will find this number again on the tournament page.')}</span>`);
         else toast(T('{0} joined {1}.', nm, team(tid).name)); }).catch(e => { a.disabled = false; toast(faErr(e)); }); break; }
+    case 'cancelReg': { const t = a.dataset.t, ev = evById(team(t).ev), nm = tName(t);
+      ask(T('Withdraw {0} from {1}? Your spot goes to the next team on the waiting list. You can register again while registration is open.', esc(nm), esc(ev.name)), T('Withdraw'), () => withdrawTeam(ev, t).then(() => { ui.reg = null; toast(T('{0} is withdrawn from {1}.', nm, ev.name)); render(); }).catch(e => toast(wdErr(e))), true); break; }
     case 'editTeam': ui.reg = null; registerModal(team(a.dataset.t).ev, a.dataset.t); break;
     case 'rdiv': ui.reg.div = a.value; ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
     case 'rmP': ui.reg.players = ui.reg.players.filter(p => p !== a.dataset.v); ui.reg.name = $('#rg-name')?.value ?? ui.reg.name; registerModal(ui.reg.ev, ui.reg.edit); break;
