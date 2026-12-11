@@ -1202,6 +1202,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Withdraw {0} from {1}? You can register again while registration is open.": "¿Retirar {0} de {1}? Puedes inscribirte de nuevo mientras las inscripciones estén abiertas.",
   /* 18.79: no longer sent; kept so the bell still translates the items saved before */
   "A spot opened in {0} · {1}. Take it within 24 hours or it goes to the next team.": "Se liberó un lugar en {0} · {1}. Tómalo en 24 horas o pasará al siguiente equipo.",
   "A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team.": "Se liberó un lugar en {0} · {1}. Tómalo en {2} días o pasará al siguiente equipo.",
