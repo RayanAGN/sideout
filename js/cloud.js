@@ -269,8 +269,12 @@ const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p
 async function enablePush(){
   const st = pushState(); if (st === 'install'){ installHelp(); toast(T('On iPhone, install Sideout on your home screen first, then turn notifications on.')); return; }
   if (st === 'unsupported'){ toast(T('This browser cannot receive notifications.')); return; }
+  /* Rayan, 11 Dec.: after « Turn on », the bar came back once: a redraw while the phone was still subscribing found notifications not
+     on yet. Asking to turn them on answers the bar for good, from the bar or the profile (S.pushNo: « do not ask again »); if it
+     fails, the profile keeps its button. */
+  (S.pushNo = S.pushNo || {})[S.me] = true; save0();
   try {
-    if (await Notification.requestPermission() !== 'granted'){ (S.pushNo = S.pushNo || {})[S.me] = true; save0(); toast(T('Notifications are blocked. Allow them in your phone settings for this site.')); render(); return; }   /* a No in the phone's own prompt counts as a No: never asked again */
+    if (await Notification.requestPermission() !== 'granted'){ toast(T('Notifications are blocked. Allow them in your phone settings for this site.')); render(); return; }
     const { data, error } = await sbc.functions.invoke('notify', { body: { op: 'vapid' } }); if (error || !data?.key) throw error || new Error('key');
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.key) });

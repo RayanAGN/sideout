@@ -834,7 +834,6 @@ function vMe(){
    <section class="card stack"><h2>${T('Display')}</h2><div class="seg">${[['light', T('Light')], ['dark', T('Night')], ['auto', T('Phone setting')]].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${l}</button>`).join('')}</div></section>
    <section class="card stack"><h2>${T('Language')}</h2><div class="seg"><button data-act="lang" data-v="fr" aria-pressed="${LANG === 'fr'}">Français</button><button data-act="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button><button data-act="lang" data-v="es" aria-pressed="${LANG === 'es'}">Español</button></div></section>
    <section class="card stack"><h2>${T('Calendar')}</h2><button class="btn" data-act="cal">${T('Add my matches to my calendar')}</button></section>
-   ${isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <section class="card stack"><h2>${T('Colour theme')}</h2><div class="row">${skins.map(([k, c, l]) => `<button class="swatch" style="background:${c}" data-act="skin" data-v="${k}" aria-pressed="${(S.skin || 'navy') === k}" aria-label="${l}" title="${l}"></button>`).join('')}</div></section>
    ${installCard()}
    ${pushCard()}
@@ -842,6 +841,7 @@ function vMe(){
    ${LIVE ? '' : `<section class="card stack"><h2>${T('Demo: switch person')}</h2><span class="hint">${T('To present the app, pick who you are. Each person can register one team per tournament.')}</span>
     <div class="stack" style="gap:6px">${demo.map(u => `<button class="btn person" data-act="as" data-v="${u}" ${u === S.me ? 'disabled' : ''}><span>${esc(S.users[u].name)}</span><span class="muted small">${desc[u]}</span></button>`).join('')}</div>
     <button class="btn danger ghost" data-act="reset">${T('Reset demo data')}</button></section>`}
+   ${/* Rayan, 11 Dec.: sign out at the very bottom, under every setting */ isGuest() ? '' : `<button class="btn ghost danger" style="align-self:center" data-act="signOut">${T('Sign out')}</button>`}
    <p class="appver">Sideout · ${T('Version')} <b class="num">${APP_VERSION}</b> · ${fDate(new Date(APP_DATE + 'T12:00').getTime())}</p>`;
 }
 
