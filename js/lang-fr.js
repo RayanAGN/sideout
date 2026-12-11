@@ -1227,6 +1227,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
+  "Courts, times and pauses have their own page; the fair schedule and the referees are in Capacity.": "Les terrains, les heures et les pauses ont leur propre page; l’horaire équitable et les arbitres sont dans Capacité.",
   "This team has no match without a referee.": "Cette équipe n’a aucun match sans arbitre.",
   "Team maximum set to {0} per category: what fits in the day. You can change it in Categories.": "Maximum réglé à {0} équipes par catégorie : ce qui tient dans la journée. Vous pouvez le changer dans Catégories.",
   "Adjust the schedule": "Ajuster l’horaire",

@@ -88,7 +88,7 @@ function manageHome(ev){
       orow('info', T('Details and registration'), `${fDate(ev.start)}${ev.days > 1 ? ' · ' + T('{0} days', ev.days) : ''} · ${esc(ev.venue || T('No venue yet'))}`, !!ev.venue),
       `<div class="ph-act">${ev.listed === false ? `<button class="btn primary" data-act="openReg">${T('Publish and open registration')}</button>` : ev.autoListed && !ev.regOpen && !ev.started ? `<button class="btn primary" data-act="openReg">${T('Open registration')}</button>` : ev.started ? `<span class="hint">${T('Registration closed when the tournament started.')}</span>` : `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button><button class="btn" data-act="toggleReg">${ev.regOpen ? T('Close registration') : T('Reopen registration')}</button>`}</div>`].join(''),
     ev.listed !== false && !!ev.venue);
-  const cs = stepState(ev, 'cats'), cst = capStatus(ev), capRow = ev.started || !ev.divs.length ? '' : orow('cap', T('Capacity'), cst && !cst.wait && !cst.none ? (cst.far ? T('Far too many matches for the day') : cst.over ? T('The final would end at {0}, {1} after closing time', fTime(cst.end), capDur(cst.over)) : T('Final over at {0}', fTime(cst.end))) : T('Guaranteed matches, consolation, what fits in the day'), cs === 'done' && !!cst && !cst.wait).replace('data-act="opage" data-v="cap"', 'data-act="capFix"');   /* 18.81: the capacity ends the Categories step */
+  const cs = stepState(ev, 'cats'), cst = capStatus(ev), capRow = !capShown(ev) ? '' : orow('cap', T('Capacity'), cst && !cst.wait && !cst.none ? (cst.far ? T('Far too many matches for the day') : cst.over ? T('The final would end at {0}, {1} after closing time', fTime(cst.end), capDur(cst.over)) : T('Final over at {0}', fTime(cst.end))) : T('Guaranteed matches, consolation, what fits in the day'), cs === 'done' && !!cst && !cst.wait).replace('data-act="opage" data-v="cap"', 'data-act="capFix"');   /* 18.81: the capacity ends the Categories step */
   const sCats = sect(stepT(3, T('Categories')), ev.divs.map(crow).join('') + capRow + `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button><button class="btn ghost" data-act="opage" data-v="cats">${T('All categories')} ›</button></div>`, ev.divs.length > 0 && ev.divs.every(d => d.pools.length > 0) && cs === 'done');
   const sTeams = sect(stepT(4, T('Teams')), orow('teams', T('Teams and waiting list'), T('{0}/{1} teams', total, max) + (wait ? ' · ' + T('{0} waiting', wait) : '') + (paidOf.length ? ' · ' + T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''), total >= 2), total >= 2);
   const sCourts = sect(stepT(2, T('Courts and times')), orow('courts', T('Courts, times and pauses'), T('{0} courts · {1} min per match', c0.courts || ev.courts.length, ev.slot || 30) + ` · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}` + (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''), true), false);
@@ -146,7 +146,10 @@ function capStatus(ev){ const key = capStatusKey(ev); if (!key) return null; if 
     capStatusNow(ev); if (ui.orgEv === ev.id && $('.oshell')) render(); };   /* render: the strip, the step list and the side menu show it */
   CAPST.t = setTimeout(go, 700);   /* after the last change, never while a time is typed */
   return { wait: true }; }
-function capStrip(ev){ if (ev.started || !ev.divs.length) return '';
+/* Rayan (18.86): the capacity card, its status bar and its row on the overview show in the same states, and the Courts page
+   holds the fair-schedule and referee cards in the others */
+const capShown = ev => !ev.started && ev.divs.length > 0;
+function capStrip(ev){ if (!capShown(ev)) return '';
   const ms = S.matches.filter(m => m.ev === ev.id), built = ms.length && !stale(ev), close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
   const cur = ev.divs.map(d => Math.max(d.max, d.teams.length)), who = cur.every(x => x === cur[0]) ? (cur.length === 1 ? T('{0} teams', cur[0]) : T('{0} teams per category', cur[0])) : T('{0} teams', cur.reduce((a, x) => a + x, 0));
   let cls = '', txt;
@@ -160,9 +163,9 @@ function capStrip(ev){ if (ev.started || !ev.divs.length) return '';
 /* The capacity, everything that changes how many teams fit, in one place: since 18.81 the end of the Categories step (it was its own step 4,
    and before that split between Categories and a window on the Courts page). */
 function capSection(ev){
-  if (ev.started || !ev.divs.length) return '';
+  if (!capShown(ev)) return '';
   setTimeout(() => { if (ui.op === 'cats' && $('#capBox')) capKick(ev.id); }, 0);   /* keeps .bg: right after creation the maximums still fit the day by themselves (issue #6) */
-  const nC = courtsOf(ev), c0 = dayCfg(ev, 0), R = ev.rules;
+  const nC = courtsOf(ev), c0 = dayCfg(ev, 0);
   const open = ev.regOpen ? `<button class="btn" data-act="shareReg" data-ev="${ev.id}">${T('Copy registration link')}</button>` : `<button class="btn" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
   return `<div id="capSec" class="stack" style="margin-top:22px"><h2>${T('Capacity')}</h2><span class="hint" style="margin-top:-8px">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</span>
     <section class="card stack"><span class="sh">${T('Courts, times and pauses')}</span>
@@ -172,7 +175,7 @@ function capSection(ev){
       ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>${(() => { /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own = ev.divs.filter(ownPools); return own.length ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}</span>` : ''; })()}` : ''}
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}</section>
     <section class="card stack">${capCons(ev)}</section>
-    <section class="card stack"><span class="sh">${T('Referees')}</span>${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}</section>
+    ${ruleCards(ev)}${courtsRedo(ev)}
     <section class="card stack"><span class="sh">${T('Options that fit')}</span><div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>
     <div class="row" style="gap:8px;flex-wrap:wrap">${open}</div></div>`; }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
@@ -329,7 +332,7 @@ function pPools(ev, only){
   return h;
 }
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
-function schedSettings(ev){ const R = ev.rules;
+function schedSettings(ev){
   return `<section class="card stack"><span class="sh">${T('Days, courts and times')}</span>
     ${stp('ev:slot', ev.slot, T('Length of a pool match'), '', 'min')}
     ${stp('ev:b3Min', b3Shown(ev), T('Length of a best-of-3 playoff match'), T('Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.'), 'min')}
@@ -342,8 +345,12 @@ function schedSettings(ev){ const R = ev.rules;
       <div class="pzlist">${(c.pauses || []).map((p, k) => `<div class="pzrow"><b>${T('Pause')}</b><input type="time" id="pz-${i}-${k}-s" data-pzf="${i}:${k}:start" value="${p.start}" aria-label="${T('Pause')} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="pz-${i}-${k}-e" data-pzf="${i}:${k}:end" value="${p.end}" aria-label="${T('Pause')} · ${T('End')}"><input type="text" id="pz-${i}-${k}-l" data-pzf="${i}:${k}:label" value="${esc(p.label || '')}" maxlength="30" placeholder="${T('Name (optional)')}" aria-label="${T('Name (optional)')}"><button class="btn ghost sm danger" data-act="pzDel" data-day="${i}" data-k="${k}">${T('Remove')}</button></div>`).join('')}
       <div class="row" style="gap:10px"><button class="btn sm" data-act="pzAdd" data-day="${i}">+ ${T('Add a pause')}</button>${(c.pauses || []).length ? '' : `<span class="hint">${T('Lunch, a ceremony: no match on any court during a pause.')}</span>`}</div></div>`).join('')}
     ${ev.days > 1 ? `<div class="field"><label for="ef-po">${T('Playoffs start')}</label><select id="ef-po" data-evf="poDay">${optsOf([[0, T('Right after pool play')], ...Array.from({length: ev.days - 1}, (_, i) => [i + 1, T('Morning of day {0}', i + 2)])], ev.poDay)}</select></div>` : ''}
-   </section>
-   <section class="card stack"><span class="sh">${T('Fair schedule')}</span>
+   </section>`;
+}
+/* Rayan (18.86): the fair-schedule and referee settings live in the capacity card, which tries its options with them; the
+   Courts page shows them only once the capacity card is gone (tournament started), to adjust the schedule on the day */
+function ruleCards(ev){ const R = ev.rules;
+  return `<section class="card stack"><span class="sh">${T('Fair schedule')}</span>
     ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
     <span class="hint">${T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.')}</span>
    </section>
@@ -351,11 +358,10 @@ function schedSettings(ev){ const R = ev.rules;
     <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
     ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
-    <details class="fmtbox"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
+    <details class="fmtbox" data-fold="refmore"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
      ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
      ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
-   </section>`;
-}
+   </section>`; }
 /* Chris: when the rules cannot all hold at once, say which choice was made and what the other option costs, with a button to take it */
 /* the background search for a later start found something (or finished): refresh the card in place, without a full render */
 const delayRefresh = ev => () => { const el = document.getElementById('choices'); if (el && evById(ui.orgEv) === ev){ const h = choicesCard(ev); if (h) el.outerHTML = h; else el.remove(); } save(); };
@@ -434,10 +440,11 @@ function pCats(ev){
    again; once started, as little as possible moves (adjustPlan). */
 /* adjustPlan answers a settings change; a team list changed once started still goes through the rebuild, as before */
 const courtsRedo = ev => !stale(ev) || isFinished(ev) ? '' : `<div class="banner warn"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span>${ev.started && sig(ev) === ev.schedSig ? `<button class="btn sm primary" data-act="adjustSee">${T('Adjust the schedule')}</button>` : `<button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button>`}</div>`;
-function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev) + courtsRedo(ev); }
+function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev) + (capShown(ev) ? '' : ruleCards(ev)) + courtsRedo(ev); }
 function pSchedule(ev){
   const R = ev.rules;
-  let h = pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
+  let h = capShown(ev) ? pageHead(T('Schedule'), T('Courts, times and pauses have their own page; the fair schedule and the referees are in Capacity.')) + `<div class="row" style="gap:8px"><button class="btn sm" data-act="opage" data-v="courts">${T('Courts, times and pauses')}</button><button class="btn sm" data-act="capFix">${T('Capacity')}</button></div>`
+    : pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
   { const out = ((ev.report || {}).parts || {}).netOut || 0; if (netMode(ev) === 'never' && out) h += `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>`; const sh = netShort(ev); if (sh) h += `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', sh.n, sh.c)}</div>`; }
   h += `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
   if (!ev.divs.some(d => d.teams.length >= 2)) h += `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span><button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`;   /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
