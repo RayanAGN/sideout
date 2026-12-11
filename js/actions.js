@@ -229,7 +229,18 @@ function onClick(e){
     case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; }
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
       toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
-    case 'capFix': { close(); ui.op = 'cap';   /* 18.68: the capacity is step 4 */ render(); window.scrollTo(0, 0); break; }
+    case 'adjustSee': { const ev = OEV(), p = adjustPlan(ev); if (!p){ ev.schedStale = false; toast(T('Nothing to place again: every match is played or under way.')); render(); break; }
+      ui.adj = { ev: ev.id, p };
+      const late = p.end > p.closeT, worse = p.end > p.endWas, hm = fTime;
+      modal(`${head(T('Adjust the schedule'))}
+        <p style="margin:0">${T('Played matches and matches under way stay. The {0} matches to come keep their court and time when the new settings allow it; the others are placed again in the free court time.', p.n)}</p>
+        <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
+        <p class="muted small" style="margin:0">${T('{0} matches change time, court or length.', p.moved)}</p>
+        <div class="row"><button class="btn primary" data-act="adjustGo">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`); break; }
+    case 'adjustGo': { const ev = OEV(), p = adjustApply(ev, ui.adj && ui.adj.ev === ev.id ? ui.adj.p : null); ui.adj = null; close(); if (!p){ render(); break; }
+      if (isPub(ev)) p.divs.forEach(id => { const d = ev.divs.find(x => x.id === id); if (d) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id); });
+      toast(p.moved ? T('Schedule adjusted: {0} matches changed.', p.moved) : T('Schedule adjusted: no match moved.')); render(); break; }
+    case 'capFix': { close(); ui.op = 'cats'; render(); const el = $('#capSec'); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); break; }   /* 18.81: the capacity is the end of Categories */
     case 'minWay': { const ev = OEV(); ev.minWay = a.dataset.v || ''; promiseChanged(ev); if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'capPick': { if (ui.cap){ ui.cap.pick = +a.dataset.i; capDraw(); } break; }
     case 'capUse': { const n = +a.dataset.n, c = ui.cap; if (!c) break;
@@ -258,7 +269,7 @@ function onClick(e){
     case 'poMode': { const ev = OEV(), d = ODIV(), hadCons = d.consAll > 0; d.poMode = a.dataset.v; const hasCons = d.consAll > 0; if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.')); poChanged(ev); render(); break; }
     case 'consTogAll': { const ev = OEV(), d = ODIV(), rest = (d.teams.length || d.max) - d.advAll; if (a.checked && rest < 2){ a.checked = false; toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.')); break; } d.consAll = a.checked ? clamp(Math.min(8, rest), 2, rest) : 0; poChanged(ev); render();
       /* 18.61 (Rayan: « si le tableau de consolation rentre en conflit avec l'horaire, l'organisateur doit le savoir »): checked at once on the capacity trial */
-      if (a.checked && !ev.started && ui.op !== 'cap') setTimeout(() => { const r = capCheck(ev); if (r && r.over) ask(T('With this consolation, the day would end at {0}, {1} after closing time. Find how to make it fit?', fTime(r.end), capDur(r.over)), T('Find how to make it fit'), () => fitStart({ key: ev.id, counts: ev.divs.map(x => Math.max(x.max, x.teams.length)) })); }, 60);
+      if (a.checked && !ev.started && ui.op !== 'cats') setTimeout(() => { const r = capCheck(ev); if (r && r.over) ask(T('With this consolation, the day would end at {0}, {1} after closing time. Find how to make it fit?', fTime(r.end), capDur(r.over)), T('Find how to make it fit'), () => fitStart({ key: ev.id, counts: ev.divs.map(x => Math.max(x.max, x.teams.length)) })); }, 60);
       break; }
     case 'exportTeams': { const ev = OEV(), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const rows = [[T('Division'), T('Team'), T('Player'), 'Email', T('Status'), T('Paid')].map(q).join(',')];
@@ -465,9 +476,11 @@ function readNe(){ const d = ui.nev; if (!d) return; const dy = parseInt($('#ne-
    way to the option the card picked (capUse, or the automatic maximums). */
 function promiseChanged(ev){ ev.divs.forEach(d => { if (ownPools(d)) return; if (ev.minWay) d.minMode = ev.minWay; if (d.teams.length >= 2) makePools(d); }); }
 /* +/− buttons on organizer screens. */
+/* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */
+const pinLen = ev => { if (ev.started) S.matches.forEach(m => { if (m.ev === ev.id && !m.dur) m.dur = ev.slot || 30; }); };
 function stepField(k, dv, exact){
   const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
-  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot') ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); }
+  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot'){ pinLen(ev); ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); } if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); }
     if (p[1] === 'minGames'){ ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6); promiseChanged(ev); }
     structural(); return; }
   if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
@@ -574,7 +587,7 @@ function setField(t){
     if (f === 'date' && v){ const [y, mo, d] = v.split('-').map(Number), nd = new Date(y, mo - 1, d).getTime(), shift = nd - ev.date; ev.date = nd; syncDays(ev);
       S.matches.filter(m => m.ev === ev.id).forEach(m => m.start += shift); }
     if (f === 'days'){ ev.days = clamp(+v || 1, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; structural(); }
-    if (f === 'slot'){ ev.slot = clamp(+v || 30, 10, 120); structural(); }
+    if (f === 'slot'){ pinLen(ev); ev.slot = clamp(+v || 30, 10, 120); structural(); }
     if (f === 'poDay'){ ev.poDay = +v || 0; ev.poDaySet = true; structural(); }
     if (f === 'regEnd' && v){ const [y, mo, d] = v.split('-').map(Number); ev.regEnd = new Date(y, mo - 1, d, 23, 59).getTime(); }
     if (f === 'pay'){ ev.online = v === 'paypal'; ev.pay = v === 'etransfer' ? 'etransfer' : 'door'; }

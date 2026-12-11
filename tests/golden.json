@@ -1,12 +1,11 @@
 {
- "version": "18.79",
+ "version": "18.81",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
   "organize/cats": "ok",
   "organize/cat": "ok",
   "organize/courts": "ok",
-  "organize/cap": "ok",
   "organize/teams": "ok",
   "organize/schedule": "ok",
   "organize/scores": "ok",
@@ -36,14 +35,13 @@
   }
  },
  "ui": {
-  "home": "a41c8fe93071",
-  "info": "9c23a5b4396e",
-  "cats": "498c7602bc52",
-  "cat": "9f024116be5a",
-  "courts": "b18f03e8c6a1",
-  "cap": "f50d14ab93b7",
-  "teams": "19968e8aac0f",
-  "schedule": "83a9a668fc73"
+  "home": "7e62d97f2a06",
+  "info": "630e06d6085d",
+  "cats": "d6bc8cf0d339",
+  "cat": "13e688a2e8c5",
+  "courts": "c5102fb9af2a",
+  "teams": "a86a524e1540",
+  "schedule": "055ed9598716"
  },
  "redoCategory": {
   "matches": 134,
@@ -74,6 +72,18 @@
   "minutes": 60,
   "placed": 6,
   "sig": "2d1fe49662d5"
+ },
+ "adjustStarted": {
+  "matches": 128,
+  "courtClash": 0,
+  "teamClash": 0,
+  "poolNoRef": 0,
+  "endMin": 980,
+  "n": 89,
+  "moved": 82,
+  "frozenUntouched": true,
+  "overCourts": 0,
+  "sig": "0a3666bcbf4b"
  },
  "capacity": {
   "9": {
@@ -158,7 +168,7 @@
    6,
    6
   ],
-  "bg": true
+  "bg": false
  },
  "leaveGuard": {
   "untouched": true,

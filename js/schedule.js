@@ -829,7 +829,9 @@ function placeFree(ev, d, list, frozen, o){ o = o || {}; const NAd = (netAllow(e
   const hitC = (c, s, e) => busyList.some(q => q.c === c && q.s < e && s < q.e);
   const hitT = (t, s, e) => !!t && busyList.some(q => q.who.includes(t) && q.s < e && s < q.e);
   const row = (t, s) => { let n = 0, at0 = s; for (;;){ const q = busyList.find(x => x.play.includes(t) && Math.abs(x.e - at0) < 5 * MIN); if (!q) break; n++; at0 = q.s; } return n; };
-  let poolEnd = 0; const feed = x => { const k = /^[WL]:(.+)$/.exec(x || ''); return k ? k[1] : null; };
+  /* a frozen feeder or pool match of this category is waited for too (18.81, adjustPlan keeps matches that are not played yet) */
+  frozen.forEach(q => { endOf[q.id] = mEnd(q); });
+  let poolEnd = Math.max(0, ...frozen.filter(q => q.div === d.id && q.stage === 'pool').map(mEnd)); const feed = x => { const k = /^[WL]:(.+)$/.exec(x || ''); return k ? k[1] : null; };
   for (const m of list){ const di = schedDay(ev, m.start), cfg = dayCfg(ev, di), day0 = at(dayTs(ev, di), cfg.start), L = mLen(m) * 1, Lms = L;
     let lo = Math.max(day0, now);
     if (!isPool(m)){ lo = Math.max(lo, poolEnd, ...[m.hs, m.as, m.rs].map(feed).filter(Boolean).map(id => endOf[id] || 0)); }
@@ -876,6 +878,47 @@ function relayApply(ev, d){ const p = relayPlan(ev, d); if (!p) return null;
   S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
   if (p.pools){ d.pools = p.pools; if (p.plan) d.plan = p.plan; } fillMissingRefs(ev); ev.schedStale = false; ev.poStale = false; return p; }   /* a free team of another category referees what the category cannot (18.41) */
 const relayCard = (ev, d) => !S.matches.some(m => m.ev === ev.id && m.div === d.id) || ev.finished ? '' : `<section class="card stack"><h2>${T('Redo the schedule of this category only')}</h2><span class="hint">${T('After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.')}</span><button class="btn" style="align-self:flex-start" data-act="relaySee" data-d="${d.id}">${T('See the new schedule of {0}', esc(d.name))}</button></section>`;
+/* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
+   hours, the courts, a pause) once the tournament has started. Played matches, matches under way and matches whose time has passed
+   stay. Each match to come takes its new length and keeps its court and time while they still work with the new settings; only the
+   others are placed again in the free court time (placeFree). Returns the plan without changing anything. */
+function adjustPlan(ev){
+  const now = Date.now(), maxRow = Math.max(1, +(ev.rules || {}).maxPlay || 2), all = S.matches.filter(m => m.ev === ev.id), NA = netAllow(ev) || {}, num = c => +String(c).replace(/\D/g, '') || 0;
+  const fixed = m => played(m) || !!m.live || m.start < now, frozen = all.filter(fixed);
+  const todo = JSON.parse(JSON.stringify(all.filter(m => !fixed(m)))).sort((a, b) => a.start - b.start); if (!todo.length) return null;
+  const was = new Map(todo.map(m => [m.id, m.start + '|' + m.court + '|' + mLen(m)])), dOf = id => ev.divs.find(x => x.id === id);
+  todo.forEach(m => { const d = dOf(m.div); if (!d) return;
+    if (m.stage === 'pool'){ const p = d.pools.find(q => q.id === m.pool), L = p ? poolLen(ev, d, p) : (ev.slot || 30); if (L !== (ev.slot || 30)) m.dur = L; else delete m.dur; }
+    else m.dur = roundMin(d, rKey(m.stage, m.label)); });
+  const kept = frozen.slice(), move = [], busy = (s, e, f) => kept.some(q => f(q) && q.start < e && s < mEnd(q));
+  /* matches in a row for a team ending at s, as placeFree counts them (review of 18.81) */
+  const row = (t, s0) => { let k = 0, a = s0; for (;;){ const q = kept.find(x => (x.home === t || x.away === t) && Math.abs(mEnd(x) - a) < 5 * MIN); if (!q) break; k++; a = q.start; } return k; };
+  for (const m of todo){ const d = dOf(m.div), s = m.start, e = mEnd(m), di = schedDay(ev, s), cfg = dayCfg(ev, di), n = num(m.court);
+    const pool = m.stage === 'pool' && d && d.pools.find(q => q.id === m.pool), from = pool ? poolStartHM(d, pool) : d && d.startAt;
+    const feeds = [m.hs, m.as, m.rs].map(x => (/^[WL]:(.+)$/.exec(x || '') || [])[1]).filter(Boolean);
+    const ok = d && n >= 1 && n <= (cfg.courts || 1) && (!NA[d.id] || NA[d.id].has(n - 1)) && s >= at(dayTs(ev, di), cfg.start)
+      && !pausesOn(ev, di).some(q => s < q.e && e > q.s) && !busy(s, e, q => q.court === m.court)
+      && !busy(s, e, q => [q.home, q.away, q.ref].some(t => t && (t === m.home || t === m.away)))
+      && !feeds.some(id => move.some(q => q.id === id) || kept.some(q => q.id === id && mEnd(q) > s))
+      && !(from && s < at(dayTs(ev, di), from)) && !(m.stage === 'pool' && [m.home, m.away].some(t => t && row(t, s) >= maxRow))
+      && !(m.swiss > 1 && move.some(q => q.div === m.div && q.pool === m.pool && q.swiss && q.swiss < m.swiss))
+      && (m.stage === 'pool' || (!kept.some(q => q.div === m.div && q.stage === 'pool' && mEnd(q) > s) && !move.some(q => q.div === m.div && q.stage === 'pool')));
+    if (!ok){ move.push(m); continue; }
+    if (m.ref && busy(s, e, q => [q.home, q.away, q.ref].includes(m.ref))) m.ref = null;   /* fillMissingRefs gives it another */
+    kept.push(m); }
+  const placed = [];
+  ev.divs.forEach(d => { const mine = move.filter(m => m.div === d.id); if (!mine.length) return; placeFree(ev, d, mine, kept.concat(placed)); placed.push(...mine); });
+  const ends = l => l.length ? Math.max(...l.map(mEnd)) : 0, changed = todo.filter(m => was.get(m.id) !== m.start + '|' + m.court + '|' + mLen(m));
+  return { at: now, list: todo, n: todo.length, moved: changed.length, frozen: frozen.length, end: ends(frozen.concat(todo)), endWas: ends(all),
+    closeT: at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end), divs: [...new Set(changed.map(m => m.div))] }; }
+/* p: the plan the organizer saw; worked out again when a match it placed has started or been played since (review of 18.81) */
+function adjustApply(ev, p){ const cur = id => S.matches.find(m => m.id === id);
+  if (!p || p.list.some(q => { const m = cur(q.id); return !m || played(m) || m.live || m.start < Date.now(); })) p = adjustPlan(ev);
+  if (!p){ ev.schedStale = false; return null; } const ids = new Set(p.list.map(m => m.id));
+  const keepRef = new Map(S.matches.filter(m => m.ev === ev.id && !ids.has(m.id)).map(m => [m.id, [m.ref, m.refSpec]]));
+  S.matches = S.matches.filter(m => !ids.has(m.id)).concat(p.list); fillMissingRefs(ev);
+  S.matches.forEach(m => { const r = keepRef.get(m.id); if (r){ m.ref = r[0]; m.refSpec = r[1]; } });   /* what is played or under way keeps its referee as it was */
+  ev.schedStale = false; return p; }
 function absentTeam(ev, div, X){
   const all = () => S.matches.filter(m => m.ev === ev.id), changes = [], day = t => midnight(t);
   const pool = div.pools.find(p => p.teams.includes(X)), mates = pool ? pool.teams.filter(t => t !== X) : [];

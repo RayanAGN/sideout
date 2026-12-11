@@ -45,7 +45,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         out['version'] = await pg.evaluate('APP_VERSION')
         out['pages'] = await pg.evaluate("""() => { const r = {}, ev = S.events.find(e => isAdmin(e.org) && !e.started) || S.events.find(e => isAdmin(e.org)); ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
-          ['home','info','cats','cat','courts','cap','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
+          ['home','info','cats','cat','courts','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
           ['home','me'].forEach(v => { try { go(v); r[v] = document.querySelector('#app').innerText.length > 20 ? 'ok' : 'empty'; } catch (e) { r[v] = 'error: ' + e.message; } }); return r; }""")
         out['bootErrors'] = errs[:]; await b.close()
         # 2. schedules of the fixtures
@@ -57,7 +57,7 @@ async def run(ui):
             if f.stem == 'big-10-courts':
                 # the pages are always drawn (drawing a page settles a few things, so the checks below see the same state with or without --ui);
                 # their HTML is compared only with --ui
-                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','cap','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
+                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
                 if ui: out['ui'] = {k: md5(v) for k, v in pages.items()}
                 # 3. one category redone, the others frozen
                 out['redoCategory'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[0], others = () => RT.sig(ev, S.matches.filter(m => m.ev === ev.id && m.div !== d.id)), before = others();
@@ -71,6 +71,13 @@ async def run(ui):
                 out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[1], X = d.pools[0].teams[4], p = absent3Plan(ev, d, X, true);
                   return p ? Object.assign(RT.stats(ev), { format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }""")
                 if 'sig' in out['absent3Sets']: out['absent3Sets']['sig'] = md5(out['absent3Sets']['sig'])
+                # 4b. (18.81, Rayan) started, then a longer pool match and one court less: what is under way stays, the rest adjusts
+                out['adjustStarted'] = await pg.evaluate("""() => { const ev = OEV0(), all = () => S.matches.filter(m => m.ev === ev.id), ms = all().sort((a, b) => a.start - b.start), cut = ms[Math.floor(ms.length / 3)].start;
+                  ms.forEach(m => { if (m.start < cut) m.live = [[1, 0]]; }); const fz = () => RT.sig(ev, all().filter(m => m.live)), before = fz(); ev.started = true;
+                  stepField('ev:slot', 2); ev.dayCfg.forEach((c, i) => stepField('day:' + i + ':courts', -1)); const p = adjustApply(ev), num = c => +String(c).replace(/\\D/g, '') || 0;
+                  const over = all().filter(m => !m.live && num(m.court) > dayCfg(ev, schedDay(ev, m.start)).courts).length, r = Object.assign(RT.stats(ev), { n: p.n, moved: p.moved, frozenUntouched: fz() === before, overCourts: over, sig: RT.sig(ev) });
+                  all().forEach(m => { delete m.live; }); return r; }""")
+                out['adjustStarted']['sig'] = md5(out['adjustStarted']['sig'])
             await b.close()
         # 5. capacity: what fits in 4 courts from 9:00 to 21:00
         b, pg, errs = await page_for(pw)
@@ -95,7 +102,7 @@ async def run(ui):
         out['ownPools'] = await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'own', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
             cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 8 })) }); S.events.push(ev); const [a, b] = ev.divs;
           a.plan = [{ size: 4, games: 0, cross: false, seq: null }, { size: 4, games: 0, cross: false, seq: null }]; delete a.planAuto; a.minMode = 'po'; ev.minWay = 'pool'; promiseChanged(ev);
-          ui.orgEv = ev.id; const html = pCap(ev); S.events = S.events.filter(x => x !== ev);
+          ui.orgEv = ev.id; const html = capSection(ev); S.events = S.events.filter(x => x !== ev);
           return { own: [ownPools(a), ownPools(b)], keptMode: a.minMode, named: html.includes(esc(a.name) + ' : ') || html.includes(esc(a.name) + ':'), otherNamed: html.includes(esc(b.name) + ' : ') }; }""")
         # issue #6 (Rayan: always): a blank tournament fits its maximums in the background right after creation, even if edited meanwhile
         await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'bg', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
@@ -137,7 +144,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men'];
           ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
-          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cap'; go('organize'); }""")   # 18.68: the capacity card is step 4, its own page
+          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")   # 18.81: the capacity card is the end of the Categories step
         # up to 3 minutes: the search runs in the background, and a slow machine (GitHub's) needed more than the 30 s first allowed
         for _ in range(720):
             await pg.wait_for_timeout(250)
@@ -195,7 +202,7 @@ def main():
         if gold.get(k) != out.get(k): bad.append(k)
     for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
-    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors', 'withdrawErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['leaveGuard'] if out['leaveGuard'] != {'untouched': True, 'asked': True, 'kept': 'Half done', 'stayGone': True, 'stillOpen': True, 'flags': ['', False]} else []) + (['bgMax'] if 16 in out['bgMax']['max'] else []) + (['withdraw'] if not out['withdraw']['captain'] or out['withdraw']['player'] or out['withdraw']['closed'] or out['withdraw']['after']['teams'] != ['wb'] or out['withdraw']['after']['wait'] or out['withdraw']['after']['card'] or out['withdraw']['again'] != 'not your team' or out['withdraw']['scheduled'] != 'schedule' else []) + (['liveBoot'] if out['liveBoot'] != {'drawn': True, 'errors': [], 'serverTriedAfterThrow': True} else []) + (['ownPools'] if out['ownPools']['own'] != [True, False] or out['ownPools']['keptMode'] != 'po' or not out['ownPools']['named'] or out['ownPools']['otherNamed'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
+    hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors', 'withdrawErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['leaveGuard'] if out['leaveGuard'] != {'untouched': True, 'asked': True, 'kept': 'Half done', 'stayGone': True, 'stillOpen': True, 'flags': ['', False]} else []) + (['bgMax'] if 16 in out['bgMax']['max'] else []) + (['withdraw'] if not out['withdraw']['captain'] or out['withdraw']['player'] or out['withdraw']['closed'] or out['withdraw']['after']['teams'] != ['wb'] or out['withdraw']['after']['wait'] or out['withdraw']['after']['card'] or out['withdraw']['again'] != 'not your team' or out['withdraw']['scheduled'] != 'schedule' else []) + (['liveBoot'] if out['liveBoot'] != {'drawn': True, 'errors': [], 'serverTriedAfterThrow': True} else []) + (['ownPools'] if out['ownPools']['own'] != [True, False] or out['ownPools']['keptMode'] != 'po' or not out['ownPools']['named'] or out['ownPools']['otherNamed'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [k for k in ('adjustStarted',) if out.get(k) and (out[k]['courtClash'] or out[k]['teamClash'] or not out[k]['frozenUntouched'] or out[k]['overCourts'])] + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
     print('version', out['version'], '|', 'all identical to the reference' if not bad else f'{len(bad)} difference(s)', '|', 'no error' if not hard else f'{len(hard)} error(s)')
     return 1 if bad or hard else 0
