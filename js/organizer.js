@@ -454,7 +454,7 @@ function pSchedule(ev){
      <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2><div class="seg" style="flex:none"><button data-act="schedView" data-v="grid" aria-pressed="${(ui.schedView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="schedView" data-v="list" aria-pressed="${ui.schedView === 'list'}">${T('List')}</button></div></div>
       ${ev.divs.length > 1 ? divFilter(ev) : ''}
       ${(ui.schedView || 'grid') === 'grid' ? `<span class="hint">${T('Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.')}</span>${gridHtml(ev, ui.schedDiv)}`
-        : `<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label><span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>${schedHtml(ev, true, ui.schedDiv)}`}
+        : `<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label><span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>${/* Rayan, 11 Dec.: the team chips of the grid in the list too, as on the public page (16.9) */ (() => { const t = hlTeamOf(ev, false); return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, true, ui.schedDiv, t && team(t) ? t : null); })()}`}
       <div class="row"><button class="btn sm" data-act="exportSched">${ic('dl', 16)} ${T('Export schedule (CSV)')}</button><button class="btn sm" data-act="print">${T('Print')}</button></div></section>`;
   }
   return h;

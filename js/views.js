@@ -96,7 +96,7 @@ function schedHtml(ev, editable, divId, only){
   const maybeAt = only ? S.matches.filter(m => m.ev === ev.id && role(m) === 'maybe').map(m => m.start).sort((a, b) => a - b)[0] : null;   /* bracket matches it may play: one line, not every possible match */
   const ms = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId) && (!editable || !ui.onlyNoRef || noRefM(m)) && (!only || (role(m) && role(m) !== 'maybe')))
     .sort((a, b) => a.start - b.start || a.court.localeCompare(b.court, undefined, { numeric:true }));
-  if (!ms.length && !maybeAt) return `<div class="empty">${ui.onlyNoRef && editable ? T('Every match has a referee.') : only ? T('No match for this team.') : T('No matches yet.')}</div>`;
+  if (!ms.length && !maybeAt) return `<div class="empty">${ui.onlyNoRef && editable ? (only ? T('This team has no match without a referee.') : T('Every match has a referee.')) : only ? T('No match for this team.') : T('No matches yet.')}</div>`;
   let h = '', ld = null, lt = null;
   ms.forEach(m => { const dd = midnight(m.start);
     if (dd !== ld){ if (lt !== null) h += `</div>`; ld = dd; lt = null; h += `<div class="dayh">${ev.days > 1 ? T('Day {0}', dayIndex(ev, m.start) + 1) + ' · ' : ''}${fDate(m.start)}</div>`; }

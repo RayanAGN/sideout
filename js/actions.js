@@ -396,7 +396,7 @@ function onClick(e){
       const go = () => { buildEvent(ev, ev.report.base, al.sig); if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id); render(); toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored')); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); };   /* back on the recommended schedule: its start-later proposals come back */
       scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), go, true) : isPub(ev) ? ask(T('The schedule is published: the teams will see the new times.'), al.rec ? T('Back to the recommended schedule') : T('Take this option'), go) : go(); break; }
     case 'fillRefs': { const n = fillMissingRefs(OEV()); toast(n ? T('{0} referees assigned', n) : T('No free team found. Pick one by hand.')); render(); break; }
-    case 'fixRefs': if ($('#modal').innerHTML) close(); ui.op = 'schedule'; ui.onlyNoRef = true; render(); break;
+    case 'fixRefs': if ($('#modal').innerHTML) close(); ui.op = 'schedule'; ui.onlyNoRef = true; ui.hlTeam = null; render(); break;   /* 18.83: a team picked earlier would hide the matches to fix */
     case 'genTest': { const ev = OEV(), d = ODIV(), room = d.max - d.teams.length, n = Math.min(room, clamp(+$('#gt-n-' + d.id).value || room, 1, 64)), p = clamp(+$('#gt-p-' + d.id).value || d.min, 1, 15);
       if (n <= 0){ toast(T('This division is full. Add spots to generate more test teams.')); break; }
       genTest(ev, d, n, p); toast(T('{0} test teams of {1} players added to {2}', n, p, d.name)); render(); break; }
