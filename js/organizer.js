@@ -28,6 +28,7 @@ function vOrganize(){
   if (!orgOn()) return `<div class="evtop"><button class="back" data-go="me" aria-label="${T('Back')}">${CHEV}</button></div><div class="card empty">${T('Turn on organizer mode in your profile to create and manage tournaments.')}</div>`;
   const ev = evById(ui.orgEv);
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
+  if (SUPER) SUPER_EV.add(ev.id);   /* a platform admin opened it as organizer: his changes to it are saved (runsEv) */
   if (ui.op === 'cap') ui.op = 'cats';   /* 18.81: the capacity is at the bottom of Categories (Rayan); a page kept from before */
   const page = ui.op || 'home';
   const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}</div></div>`;

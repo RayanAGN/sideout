@@ -616,7 +616,7 @@ function render(){
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
   migrateAuth(); migratePo(); migrateQf(); syncSwiss();
   S.events.forEach(ev => ev.divs.forEach(d => { if (!d.rfmtAuto) return; const pts = (F(d.fmt).to || [21])[0], want = 'b3-' + pts + '-15'; if (d.rfmt.f !== want || d.rfmt.early !== 'f1-25'){ defaultRfmt(d); applyFormats(ev, d); } })); migrateSplit();
-  S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && isAdmin(ev.org)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); syncBrackets(); promoteAll();
+  S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && runsEv(ev)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); syncBrackets(); promoteAll();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;

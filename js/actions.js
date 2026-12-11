@@ -67,6 +67,7 @@ function onClick(e){
   if (act === 'install'){ doInstall(); return; }
   if (act === 'installLater'){ S.instLater = Date.now(); save(); hideInstallBar(); toast(T('You can install it any time from your profile.')); return; }
   if (needAccount(a)) return;
+  superHook(act);
   liveHook(act, a);
   const m = id ? S.matches.find(x => x.id === id) : null;
   const OEV = () => evById(ui.orgEv), ODIV = () => OEV().divs.find(x => x.id === a.dataset.d);

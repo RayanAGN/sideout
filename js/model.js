@@ -262,7 +262,14 @@ const isPub = ev => !!(ev.started || ev.published || (ev.listed !== false && (!e
 const me = () => S.users[S.me];
 const orgName = id => S.orgs.find(o => o.id === id)?.name || '';
 const myTeamIds = () => Object.values(S.teams).filter(t => t.players.includes(S.me)).map(t => t.id);
-const isAdmin = orgId => !!S.orgs.find(o => o.id === orgId)?.admins.includes(S.me);
+/* 18.85 (Rayan, 11 Dec.): a platform admin (supabase/009) runs every tournament. SUPER only shows the tools; the server rules decide
+   (private.is_org_admin). Never saved: each start asks the server (cloudPull), and demo mode has none.
+   Automatic jobs (saving, promoting waiting teams, the finished notice) run on his own tournaments and on the ones he opened as
+   organizer this session (SUPER_EV), so viewing the platform never rewrites another organizer's tournament. */
+let SUPER = false; const SUPER_EV = new Set();
+const isOwn = orgId => !!S.orgs.find(o => o.id === orgId)?.admins.includes(S.me);
+const isAdmin = orgId => SUPER || isOwn(orgId);
+const runsEv = ev => isOwn(ev.org) || (SUPER && SUPER_EV.has(ev.id));
 const myOrgs = () => S.orgs.filter(o => o.admins.includes(S.me));
 const onTeam = tid => !!tid && !!S.teams[tid]?.players.includes(S.me);
 const myRole = m => onTeam(m.home) ? 'home' : onTeam(m.away) ? 'away' : onTeam(m.ref) ? 'ref' : null;

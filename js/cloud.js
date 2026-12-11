@@ -29,7 +29,7 @@ async function cloudStart(){
   let c; try { c = await loadSb(); } catch(e){ toast(T('Could not reach the Sideout server. Check your connection.')); return; }
   const { data } = await c.auth.getSession();
   if (data?.session) await cloudUser(data.session.user); else if (!isGuest()) { S.me = GUEST; }
-  c.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_OUT' && !isGuest()){ S.me = GUEST; save(); render(); } });
+  c.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_OUT' && !isGuest()){ superOff(); S.me = GUEST; save(); render(); } });
   await cloudPull(); cloudReady = true; render();
   c.channel('events-live').on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, p => {
     if (p.eventType === 'DELETE'){ if (p.old?.id) dropEvent(p.old.id); } else if (p.new?.data) mergeRow(p.new); applyRemote(); }).subscribe();
@@ -74,8 +74,9 @@ async function pullNow(){ while (pulling) await new Promise(r => setTimeout(r, 2
 async function cloudPull(){
   if (!sbc || pulling) return; pulling = true;
   try {
-    const [o, a, e] = await Promise.all([ sbc.from('orgs').select('id,name,email,owner'), isGuest() ? { data: [] } : sbc.from('org_admins').select('org_id,user_id').eq('user_id', S.me), sbc.from('events').select('id,org_id,listed,data,version') ]);
+    const [o, a, e, su] = await Promise.all([ sbc.from('orgs').select('id,name,email,owner'), isGuest() ? { data: [] } : sbc.from('org_admins').select('org_id,user_id').eq('user_id', S.me), sbc.from('events').select('id,org_id,listed,data,version'), isGuest() ? { data: false } : sbc.rpc('am_super') ]);
     if (o.error || e.error) throw (o.error || e.error);
+    if (!su.error) SUPER = su.data === true;   /* a failed check keeps the last answer */
     const mine = new Set((a.data || []).map(x => x.org_id));
     (o.data || []).forEach(r => { let org = S.orgs.find(x => x.id === r.id); if (!org){ org = { id: r.id, admins: [] }; S.orgs.push(org); }
       Object.assign(org, { name: r.name, email: r.email || '' }); org.admins = mine.has(r.id) ? [...new Set([...(org.admins || []).filter(x => x === S.me), S.me])] : (org.admins || []).filter(x => x !== S.me);
@@ -84,7 +85,7 @@ async function cloudPull(){
     const seen = new Set((e.data || []).map(r => r.id));
     (e.data || []).forEach(mergeRow);
     /* a tournament that vanished from the list was deleted or unpublished elsewhere; our own ones are only removed by a real delete */
-    S.events.filter(ev => cloud().ver[ev.id] && !seen.has(ev.id) && !isAdmin(ev.org)).map(ev => ev.id).forEach(dropEvent);
+    S.events.filter(ev => cloud().ver[ev.id] && !seen.has(ev.id) && !isOwn(ev.org)).map(ev => ev.id).forEach(dropEvent);   /* own organizations only: a platform admin (SUPER) still loses one deleted elsewhere */
   } catch(err){ console.warn('pull', err); }
   finally { pulling = false; }
 }
@@ -94,7 +95,7 @@ function mergeRow(r){
   if (delPend && delPend.id === r.id) return;   /* deleted here, undo still possible: the server copy must not bring it back */
   let d = r.data || {}; if (!d.ev) return;
   /* changes made here and not sent yet (or on their way) are kept: rebase them on top of the newer server version */
-  const mine = S.events.find(x => x.id === r.id), pend = mine && isAdmin(mine.org) && C.hash[r.id] ? canon(packEvent(mine)) : null, rebase = pend && pend !== C.hash[r.id];
+  const mine = S.events.find(x => x.id === r.id), pend = mine && runsEv(mine) && C.hash[r.id] ? canon(packEvent(mine)) : null, rebase = pend && pend !== C.hash[r.id];
   if (rebase) d = merge3(JSON.parse(C.hash[r.id]), JSON.parse(pend), d);
   const i = S.events.findIndex(x => x.id === r.id); if (i >= 0) S.events[i] = d.ev; else S.events.push(d.ev);
   S.matches = S.matches.filter(m => m.ev !== r.id).concat(d.matches || []);
@@ -127,7 +128,7 @@ async function cloudPush(){
     if (r.error){ console.warn('org', r.error); toast(T('Could not save to the Sideout server. Your changes are kept on this phone.')); return; }
     C.orgHash[o.id] = orgSig(o);
   }
-  for (const ev of S.events.filter(e => isAdmin(e.org))){
+  for (const ev of S.events.filter(runsEv)){
     const body = packEvent(ev), h = canon(body); if (C.hash[ev.id] === h) continue;
     C.dirty[ev.id] = true;
     let r;
@@ -171,7 +172,8 @@ async function liveResendSignup(email){ const c = await loadSb(); const { error 
 async function liveSendReset(email){ const c = await loadSb(); const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); if (error) throw error; }
 async function liveSetPassword(password){ const { error } = await sbc.auth.updateUser({ password }); if (error) throw error; }
 async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); listenNotes(); save0(); return named; }
-async function liveSignOut(){ try { if (notesCh){ sbc.removeChannel(notesCh); notesCh = null; } S.notes = []; await sbc?.auth.signOut(); } catch(e){} }
+const superOff = () => { SUPER = false; SUPER_EV.clear(); };
+async function liveSignOut(){ superOff(); try { if (notesCh){ sbc.removeChannel(notesCh); notesCh = null; } S.notes = []; await sbc?.auth.signOut(); } catch(e){} }
 
 function dataCard(){
   return `<section class="card stack"><h2>${T('Data')}${LIVE && SB_ENV === 'test' ? ` <span class="envtag">${T('Test server')}</span>` : ''}</h2>
@@ -183,12 +185,19 @@ function dataCard(){
 const isUuid = x => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(x || '');
 const MATCH_ACTS = ['submitScore', 'confirm', 'doDispute', 'forfeit'], MATCH_KEYS = ['sets', 'status', 'postedAt', 'postedBy', 'postedTeam', 'live', 'disputed', 'log', 'forfeit'];
 const clone = x => JSON.parse(JSON.stringify(x));
+/* 18.85, review: a platform admin who changes a tournament he did not open as organizer (a forfeit or a withdrawal on its public
+   page) gets it saved like one he opened, instead of seeing his change undone at the next pull. Only a click that changes it counts. */
+function superHook(act){
+  if (!SUPER || MATCH_ACTS.includes(act) || act === 'submitReg') return;   /* those two go through the player functions (liveHook) */
+  const ev = ui.route === 'ev' && evById(ui.id); if (!ev || runsEv(ev)) return;
+  const before = canon(packEvent(ev));
+  setTimeout(() => { if (evById(ev.id) && canon(packEvent(ev)) !== before){ SUPER_EV.add(ev.id); cloudQueue(); } }, 0); }
 /* Called before a click is handled: remember the state, let the app apply the change locally, then send it. */
 function liveHook(act, a){
   if (!LIVE || !sbc || isGuest()) return;
-  if (MATCH_ACTS.includes(act)){ const mid = a.dataset.id || ui.draft?.id, m = S.matches.find(x => x.id === mid); if (!m || isAdmin(evById(m.ev)?.org)) return;
+  if (MATCH_ACTS.includes(act)){ const mid = a.dataset.id || ui.draft?.id, m = S.matches.find(x => x.id === mid); const mev = m && evById(m.ev); if (!m || (mev && runsEv(mev))) return;   /* what cloudPush saves is not sent twice (runsEv, 18.85) */
     const snap = clone(m); setTimeout(() => liveMatchSend(mid, snap), 0); }
-  if (act === 'submitReg' && ui.reg){ const R = ui.reg, ev = evById(R.ev); if (!ev || isAdmin(ev.org)) return;
+  if (act === 'submitReg' && ui.reg){ const R = ui.reg, ev = evById(R.ev); if (!ev || runsEv(ev)) return;
     const before = new Set(Object.keys(S.teams)), editSnap = R.edit ? clone(S.teams[R.edit]) : null; setTimeout(() => liveRegSend(R, ev, before, editSnap), 0); }
 }
 function rpcErr(err){ const m = String(err?.message || '');

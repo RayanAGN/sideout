@@ -12,7 +12,7 @@ function promoteNext(ev, div){
 }
 /* On an organizer's device, any open spot with a waiting team is filled (a spot reserved by an invitation before 18.79, a change
    that came from another device). Only an organizer's device can save it. */
-function promoteAll(){ S.events.forEach(ev => { if (isAdmin(ev.org) && ev.divs.map(d => promoteNext(ev, d)).some(Boolean)) save(); }); }
+function promoteAll(){ S.events.forEach(ev => { if (runsEv(ev) && ev.divs.map(d => promoteNext(ev, d)).some(Boolean)) save(); }); }
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
 function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.rfmtAuto = true; }
