@@ -37,7 +37,7 @@ function genTest(ev, div, n, p){
 function rmTest(ev, div){
   const ids = div.teams.concat(div.wait).filter(t => team(t).test);
   ids.forEach(t => { team(t).players.forEach(p => { if (S.users[p]?.test) delete S.users[p]; }); delete S.teams[t]; });
-  div.teams = div.teams.filter(t => S.teams[t]); div.wait = div.wait.filter(t => S.teams[t]); div.invites = (div.invites || []).filter(v => S.teams[v.t]);
+  div.teams = div.teams.filter(t => S.teams[t]); div.wait = div.wait.filter(t => S.teams[t]);
   const bad = m => [m.home, m.away, m.ref].some(t => t && !S.teams[t]);
   if (S.matches.some(m => m.ev === ev.id && bad(m))){ S.matches = S.matches.filter(m => m.ev !== ev.id); ev.divs.forEach(d => d.pools = []); if (!S.matches.some(m => m.ev === ev.id)) ev.started = false; }
   return ids.length;
@@ -47,7 +47,6 @@ function startEv(ev){
   takeWay(ev);   /* issue #8: a start with no schedule yet builds it here */
   if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) buildEvent(ev); else if (ev.poStale) rebuildPlayoffs(ev);
   ev.started = true; ev.published = true; ev.startedAt = Date.now(); ev.regOpen = false; if (ev.listed === false) ev.listed = true;
-  ev.divs.forEach(d => d.invites = []);
   notifyTeams(ev.divs.flatMap(d => d.teams), '{0}: pools are out. See when and where you play.', [ev.name], '#ev-' + ev.id);
   ui.orgTab = 'schedule'; toast(T('Tournament started. Schedule published, rosters locked.')); render();
 }
@@ -57,7 +56,6 @@ function startEv(ev){
 document.addEventListener('click', e => { NAV.before = navSnap(); try { onClick(e); } finally { NAV.before = null; } });
 function onClick(e){
   if (!e.target.closest('#stalebar') && checkStale()){ e.preventDefault(); e.stopPropagation(); return; }
-  { const la = e.target.closest('[data-act]'); if (la && liveBlocked(la)) return; }
   const g = e.target.closest('[data-go]');
   const a0 = e.target.closest('[data-act]');
   if (g && !(a0 && g.contains(a0))){ /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id; if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto; close(); if (g.dataset.go === 'organize') S.mode = 'org'; go(g.dataset.go, id); return; }
@@ -174,8 +172,6 @@ function onClick(e){
       else toast(!div.price ? T('Registered') : payMode(ev) === 'etransfer' ? T('Registered · pay by e-transfer') : T('Registered · pay at the door'));
       go('ev', ev.id); if (!full && div.price && !ev.online) payModal(tid); break; }
     case 'paypal': team(a.dataset.t).paid = true; team(a.dataset.t).method = 'PayPal'; toast(T('Paid by PayPal. Your team is active.')); render(); break;
-    case 'takeSpot': { const ev = evById(a.dataset.ev), div = ev.divs.find(d => d.id === a.dataset.div), t = a.dataset.t;
-      div.wait = div.wait.filter(x => x !== t); div.invites = div.invites.filter(v => v.t !== t); div.teams.push(t); toast(T('{0} is in {1}.', tName(t), div.name)); render(); break; }
     case 'as': S.me = a.dataset.v; if (!isOrgUser()) S.mode = 'player'; toast(T('Now viewing as {0}', me().name)); go('home'); break;
     case 'skin': S.skin = a.dataset.v; render(); break;
     case 'reset': ask(T('Reset all demo data on this device?') + ' ' + T('You will also be signed out.'), T('Reset'), () => { const l = S.lang; seed(); S.lang = l; ui.tab = {}; ui.orgEv = null; toast(T('Demo data reset.')); go('home'); }, true); break;
@@ -362,7 +358,7 @@ function onClick(e){
     case 'qClose': ui.qOpen = false; ui.disc.q = ''; render(); break;
     case 'clearDisc': ui.qOpen = false; if (S.loc) S.radius = 0; Object.assign(ui.disc, { org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', spots:false }); render(); break;
     case 'orgtab': ui.orgTab = a.dataset.v; render(); break;
-    case 'toggleReg': { const ev = OEV(); ev.regOpen = !ev.regOpen; if (!ev.regOpen) ev.regEnd = Math.min(ev.regEnd, Date.now()); else { ev.regEnd = Math.max(ev.regEnd, Date.now() + 7 * DAY); ev.divs.forEach(d => inviteNext(ev, d)); } render(); break; }
+    case 'toggleReg': { const ev = OEV(); ev.regOpen = !ev.regOpen; if (!ev.regOpen) ev.regEnd = Math.min(ev.regEnd, Date.now()); else { ev.regEnd = Math.max(ev.regEnd, Date.now() + 7 * DAY); ev.divs.forEach(d => promoteNext(ev, d)); } render(); break; }
     case 'start': { const ev = OEV(), n = ev.divs.reduce((s, d) => s + d.teams.length, 0);
       ask(T('Starting creates the pools and playoffs from the {0} registered teams, publishes the schedule to players, closes registration and locks rosters. You can still change settings and rebuild afterwards.', n), T('Start the tournament'), () => startEv(ev)); break; }
     case 'unstart': { const ev = OEV(), scored = S.matches.some(x => x.ev === ev.id && played(x));
@@ -391,7 +387,7 @@ function onClick(e){
       if (n <= 0){ toast(T('This division is full. Add spots to generate more test teams.')); break; }
       genTest(ev, d, n, p); toast(T('{0} test teams of {1} players added to {2}', n, p, d.name)); render(); break; }
     case 'rmTest': { const ev = OEV(), d = ODIV(); ask(T('Remove the test teams from {0}? A schedule that uses them is cleared.', esc(d.name)), T('Remove'), () => { const n = rmTest(ev, d); toast(T('{0} test teams removed', n)); render(); }, true); break; }
-    case 'max': { const ev = OEV(), d = ODIV(), lo = Math.max(2, d.teams.length); if (d.max + Number(a.dataset.v) < lo){ toast(T('{0} teams are already registered.', d.teams.length)); break; } d.max = d.max + Number(a.dataset.v); if (+a.dataset.v > 0) inviteNext(ev, d); render(); break; }
+    case 'max': { const ev = OEV(), d = ODIV(), lo = Math.max(2, d.teams.length); if (d.max + Number(a.dataset.v) < lo){ toast(T('{0} teams are already registered.', d.teams.length)); break; } d.max = d.max + Number(a.dataset.v); if (+a.dataset.v > 0) promoteNext(ev, d); render(); break; }
     case 'paid': { const t = team(a.dataset.t); t.paid = !t.paid; if (a.closest('#paycard')) toast(t.paid ? T('{0} marked paid', t.name) : T('{0} marked unpaid', t.name)); render(); break; }
     case 'payPaid': ui.payPaid = !ui.payPaid; render(); break;
     case 'payCfg': ui.op = 'info'; render(); window.scrollTo(0, 0); setTimeout(() => { const el = $('#ef-et') || $('#ef-pay'); if (el){ el.scrollIntoView({ block: 'center' }); el.focus(); } }, 60); break;
@@ -405,7 +401,7 @@ function onClick(e){
          ${(() => { const p3 = absent3Plan(ev, d, t, false); return p3 ? `<div class="banner"><span class="grow">${T('Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.', p3.letter, p3.n, p3.n - 1, p3.nWas - 1, esc(shortFmt(p3.key)))}</span></div><button class="btn" data-act="absent3" data-t="${t}">${T('See the pool in 3 sets')}</button>` : ''; })()}
          ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
          <button class="btn ghost" data-act="close">${T('Cancel')}</button>`); break; }
-      ask(T('Remove {0} from {1}? If a team is waiting, it is invited.', esc(tName(t)), esc(d.name)), T('Remove'), () => { d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(d.wait.length && ev.regOpen ? T('Removed · next team invited') : T('Removed')); render(); }, true); break; }
+      ask(T('Remove {0} from {1}? If a team is waiting, it takes the spot.', esc(tName(t)), esc(d.name)), T('Remove'), () => { const w = d.wait[0]; d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); promoteNext(ev, d); toast(w && d.teams.includes(w) ? T('Removed · {0} takes the spot', tName(w)) : T('Removed')); render(); }, true); break; }
     case 'absent3': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), p3 = absent3Plan(ev, d, t, false); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); break; }
       modal(`${head(T('Pool {0} in 3 sets', p3.letter))}<p style="margin:0">${T('{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.', esc(tName(t)), p3.placed.length, esc(shortFmt(p3.key)), p3.L)}</p>
         <div class="olist">${p3.placed.slice().sort((x, y) => x.start - y.start).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${fTime(q.start)}</span><span class="grow"><b>${esc(tName(q.home))} – ${esc(tName(q.away))}</b><span class="tm2">${cName(q.court)}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
@@ -414,7 +410,7 @@ function onClick(e){
     case 'absent3Go': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t), cap = team(t).captain, p3 = absent3Plan(ev, d, t, true); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); close(); render(); break; }
       note(cap, '{0} was removed from {1}.', [name, ev.name], ''); notifyTeams(p3.teams, 'Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.', [name], '#ev-' + ev.id);
       close(); toast(T('Pool {0} now plays in 3 sets.', p3.letter)); render(); break; }
-    case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); inviteNext(ev, d); toast(T('Removed')); render(); break; }
+    case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); promoteNext(ev, d); toast(T('Removed')); render(); break; }
     case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
       const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
       r.changes.filter(c => !c.cancel && !c.forfeit).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
@@ -428,8 +424,7 @@ function onClick(e){
        ${r.doubled && r.doubled.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('No free team: some teams referee 2 courts at the same time.')}</b><span class="small">${r.doubled.map(m => `${esc(tName(m.ref))} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : !r.noRef.length && r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}</span>` : ''}
        <span class="hint">${T('The teams concerned were notified.')}</span>
        <button class="btn primary" data-act="close">${T('OK')}</button>`); render(); break; }
-    case 'inviteW': { const ev = OEV(), d = ODIV(), t = a.dataset.t; d.invites = (d.invites || []).concat({ t, until: Date.now() + 3 * DAY }); note(team(t).captain, 'A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team.', [ev.name, d.name, 3], '#ev-' + ev.id); toast(T('Invitation sent')); render(); break; }
-    case 'promote': { const ev = OEV(), d = ODIV(), t = a.dataset.t; if (d.teams.length >= d.max){ toast(T('This division is full. Add a spot or remove a team first.')); break; } d.wait = d.wait.filter(x => x !== t); d.invites = (d.invites || []).filter(v => v.t !== t); d.teams.push(t); note(team(t).captain, '{0} is in {1} · {2}.', [tName(t), ev.name, d.name], '#ev-' + ev.id); render(); break; }
+    case 'promote': { const ev = OEV(), d = ODIV(), t = a.dataset.t; if (d.teams.length >= d.max){ toast(T('This division is full. Add a spot or remove a team first.')); break; } d.wait = d.wait.filter(x => x !== t); d.teams.push(t); note(team(t).captain, '{0} is in {1} · {2}.', [tName(t), ev.name, d.name], '#ev-' + ev.id); render(); break; }
     case 'emails': { const ev = OEV(); const em = [...new Set(ev.divs.flatMap(d => d.teams.flatMap(t => team(t).players.map(p => S.users[p]?.email).filter(Boolean))))]; copy(em.join(', '), T('{0} emails copied.', em.length)); break; }
     case 'move': moveModal(id); break;
     case 'doMove': { const t = new Date($('#mv-t').value).getTime(), c = $('#mv-c').value; if (!t){ toast(T('Pick a date and a time.')); break; }
@@ -445,7 +440,7 @@ function onClick(e){
     case 'newEv': ui.nev = null; newEvModal(); break;
     case 'orgStart': S.orgMode = S.orgMode || {}; S.orgMode[S.me] = true; save(); ui.nev = null; newEvModal(); break;
     case 'addDiv': { const ev = OEV(), d0 = ev.divs[0], base = d0 ? JSON.parse(JSON.stringify(d0)) : {};
-      ['id','name','teams','wait','invites','pools','poolCount','poolSize','prefCourts','prefTxt','startAt'].forEach(k => { base[k] = undefined; });
+      ['id','name','teams','wait','pools','poolCount','poolSize','prefCourts','prefTxt','startAt'].forEach(k => { base[k] = undefined; });
       ev.divs.push(newDiv(ev, Object.fromEntries(Object.entries(base).filter(([, v]) => v !== undefined)))); const nd = ev.divs[ev.divs.length - 1]; nd.name = autoName(nd); { const used = ev.divs.filter(x => x !== nd).map(x => x.name); if (used.includes(nd.name)){ const g = ['Coed','Men','Women'].find(x => !used.includes(autoName(Object.assign({}, nd, { gender: x })))); if (g){ nd.gender = g; nd.name = autoName(nd); } } let k = 2, nm = nd.name; while (used.includes(nm)) nm = nd.name + ' ' + k++; nd.name = nm; } if (ui.op !== 'divs' && ui.op !== 'cats'){ ui.op = 'cat'; ui.odiv = nd.id; window.scrollTo(0, 0); } render(); break; }
     case 'rmDiv': { const ev = OEV(); ev.divs = ev.divs.filter(d => d.id !== a.dataset.d); if (ui.op === 'cat') ui.op = 'home'; render(); break; }
     case 'rmEv': { const ev = evById(a.dataset.v || ui.orgEv); if (ev) ask(delMsg(ev), T('Delete the tournament'), () => rmTournament(ev.id), true); break; }
@@ -477,7 +472,7 @@ function stepField(k, dv, exact){
   const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
   if (p[0] === 'div' && p[2] === 'minOwn'){ const v = clamp((minOf(ev, d) || 2) + dv, 2, 6); if (v === (minOf(ev) || 2)) delete d.minOwn; else d.minOwn = v; promiseChanged(ev); structural(); return; }
   if (p[0] === 'div'){ const f = p[2];
-    if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) inviteNext(ev, d); }
+    if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) promoteNext(ev, d); }
     if (f === 'advAll'){ const all = d.teams.length || d.max; d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all)); poChanged(ev); }   /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
     if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.')); d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }   /* Duo (18.70): + at the limit did nothing, with no word */
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
@@ -606,7 +601,7 @@ function setField(t){
     else if (f === 'net'){ if (NETS.includes(t.value)) d.net = t.value; else delete d.net; structural(); }   /* 18.59: the height only matters to the schedule */
     else if (f === 'consAdv'){ d.consAdv = +t.value || 0; d.cons = d.consAdv > 0; structural(); }
     else { d[f] = t.value; if (f === 'level') d.name = autoName(d); }
-    if (f === 'max') inviteNext(ev, d);
+    if (f === 'max') promoteNext(ev, d);
   }
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.court !== undefined) ui.openCourt = d.open ? d.dataset.court : (ui.openCourt === d.dataset.court ? null : ui.openCourt); }, true);

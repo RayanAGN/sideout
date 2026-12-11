@@ -1,5 +1,5 @@
 {
- "version": "18.78",
+ "version": "18.79",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -42,7 +42,7 @@
   "cat": "9f024116be5a",
   "courts": "b18f03e8c6a1",
   "cap": "f50d14ab93b7",
-  "teams": "79de5a29d52b",
+  "teams": "19968e8aac0f",
   "schedule": "83a9a668fc73"
  },
  "redoCategory": {
@@ -229,18 +229,15 @@
   "player": false,
   "closed": false,
   "after": {
-   "teams": [],
-   "wait": [
+   "teams": [
     "wb"
    ],
-   "invited": [
-    "wb"
-   ],
+   "wait": [],
    "card": false,
    "notes": [
     "u1:{0} withdrew from {1}.",
     "u4:{0} withdrew from {1}.",
-    "u5:A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team."
+    "u5:{0} is in {1} · {2}."
    ]
   },
   "again": "not your team",

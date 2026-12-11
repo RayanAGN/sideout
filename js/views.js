@@ -70,7 +70,6 @@ const refText = m => m.ref && !refBad(m) ? tName(m.ref) : m.refSpec && !m.ref ? 
 
 /* ---------- Home: my schedule ---------- */
 function confirmer(m){ if (m.status !== 'posted') return false; const by = m.postedTeam, other = by === m.home ? m.away : by === m.away ? m.home : null; return other ? onTeam(other) : false; }
-function invitesForMe(){ const out = []; S.events.forEach(ev => ev.divs.forEach(div => (div.invites || []).forEach(inv => { if (team(inv.t)?.captain === S.me && inv.until > Date.now()) out.push({ ev, div, t: inv.t, inv }); }))); return out; }
 function mRow(m, showEv, pov){
   const ev = evById(m.ev), r = res(m), role = pov ? (m.ref === pov ? 'ref' : null) : myRole(m);
   const cls = t => ((pov ? t === pov : onTeam(t)) ? 'me ' : '') + (played(m) && r.winner === t ? 'win' : '');
@@ -264,10 +263,10 @@ const favIn = (ev, d) => { const set = new Set((S.favs[S.me] || [])); if (!set.s
 const favBadge = n => n ? `<span class="favn" title="${n === 1 ? T('1 of your favorites plays') : T('{0} of your favorites play', n)}">★ ${n}</span>` : '';
 const rosterRows = (ids, ev, d) => ids.map((t, i) => { const T0 = team(t), mine = onTeam(t) && ev;
   let st = '';
-  if (mine){ const w = d.wait.indexOf(t), inv = (d.invites || []).find(v => v.t === t), cap = T0.captain === S.me;
-    const more = inv ? T('spot offered until {0}', fDate(inv.until)) : w >= 0 ? T('waiting list #{0}', w + 1) : T0.paid ? '' : T('unpaid');
+  if (mine){ const w = d.wait.indexOf(t);
+    const more = w >= 0 ? T('waiting list #{0}', w + 1) : T0.paid ? '' : T('unpaid');
     st = (more ? `<span class="rst ${w >= 0 || !T0.paid ? 'warn' : ''}">${more}</span>` : '')
-      + ((inv && cap) || (w < 0 && !T0.paid && d.price && (ev.online || (payMode(ev) === 'etransfer' && ev.etTo))) || (ev.regOpen && !ev.started) ? `<span class="row" style="gap:6px">${inv && cap ? `<button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${d.id}" data-t="${t}">${T('Take the spot')}</button>` : ''}${w < 0 && !T0.paid && ev.online && d.price ? `<button class="btn sm primary" data-act="paypal" data-t="${t}">${T('Pay {0} $', d.price)}</button>` : ''}${w < 0 && !T0.paid && d.price && payMode(ev) === 'etransfer' && ev.etTo ? `<button class="btn sm primary" data-act="payInfo" data-t="${t}">${T('How to pay')}</button>` : ''}${ev.regOpen && !ev.started ? `<button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button>` : ''}</span>` : ''); }
+      + ((w < 0 && !T0.paid && d.price && (ev.online || (payMode(ev) === 'etransfer' && ev.etTo))) || (ev.regOpen && !ev.started) ? `<span class="row" style="gap:6px">${w < 0 && !T0.paid && ev.online && d.price ? `<button class="btn sm primary" data-act="paypal" data-t="${t}">${T('Pay {0} $', d.price)}</button>` : ''}${w < 0 && !T0.paid && d.price && payMode(ev) === 'etransfer' && ev.etTo ? `<button class="btn sm primary" data-act="payInfo" data-t="${t}">${T('How to pay')}</button>` : ''}${ev.regOpen && !ev.started ? `<button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button>` : ''}</span>` : ''); }
   return `<div class="rrow ${mine ? 'mine' : ''}"><div class="rleft"><span class="yrow"><button class="rteam" data-act="team" data-t="${t}">${tdot(t)} ${i + 1}. ${esc(T0.name)} ${favBadge(T0.players.filter(isFav).length)}</button>${mine ? `<span class="yours">${T('Your team')}</span>` : ''}</span>${st}</div><div class="rplayers">${T0.players.map(pl).join('')}</div></div>`; }).join('');
 const isFav = u => (S.favs[S.me] || []).includes(u);
 function playerModal(u){
@@ -385,8 +384,8 @@ function teamsHtml(ev){
      ${d.teams.map((t, si) => `<tr data-t="${t}"><td class="seedc"><button class="tgrip" data-tgrip="${d.id}:${t}" aria-label="${T('Drag to change the seed')}" title="${T('Drag to change the seed')}">⠿</button><b class="num">${si + 1}</b></td><td class="tn">${tl(t)}${team(t).notBefore ? ` <span class="chip warn">${T('from {0}', team(t).notBefore.replace(':', ' h '))}</span>` : ''}${team(t).test ? ` <span class="chip">${T('Test')}</span>` : ''}${(pr => pr ? `<span class="seedpast">${T('{0} of {1} · {2}', ord(pr.last.place), pr.last.n, esc(pr.last.ev.name))}${pr.last.d.level ? ' · ' + esc(T(pr.last.d.level)) : ''}</span>` : '')(seedRating(ev, d, t))}</td><td>${team(t).players.length}${d.minReq && team(t).players.length < d.min ? ` <span class="chip warn">${T('min {0}', d.min)}</span>` : ''}</td><td>${d.price ? `<button class="chip ${team(t).paid ? 'good' : 'bad'}" style="border:0;cursor:pointer" data-act="paid" data-t="${t}">${team(t).paid ? T('paid') : T('unpaid')}</button>` : `<span class="chip">${T('Free')}</span>`}</td><td style="text-align:left;min-width:140px"><input type="text" data-note="${t}" value="${esc(team(t).note)}" placeholder="${T('Note')}" aria-label="${T('Payment note')}" style="min-height:32px;padding:4px 8px"></td><td style="white-space:nowrap"><button class="btn sm" data-act="lateT" data-t="${t}">${T('Arrives later')}</button> <button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button> <button class="btn sm danger" data-act="withdraw" data-t="${t}" data-d="${d.id}">${S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t)) ? T('Absent') : T('Remove')}</button></td></tr>`).join('')}
      </tbody></table></div>` : `<div class="empty">${T('No teams yet.')}</div>`}
      <h3>${T('Waiting list')} <span class="muted small num">${d.wait.length}</span></h3>
-     ${d.wait.length ? d.wait.map((t, i) => { const inv = (d.invites || []).find(v => v.t === t); return `<div class="row between"><span><span class="num muted">${i + 1}.</span> ${tl(t)}${inv ? ` <span class="chip acc">${T('invited until {0}', fDate(inv.until) + ' ' + fTime(inv.until))}</span>` : ''}</span><span class="row">${!inv && d.teams.length < d.max ? `<button class="btn sm" data-act="inviteW" data-t="${t}" data-d="${d.id}">${T('Invite')}</button>` : ''}<button class="btn sm" data-act="promote" data-t="${t}" data-d="${d.id}">${T('Add now')}</button></span></div>`; }).join('')
-       : `<span class="hint">${T('When the division is full, new teams join this list. When a spot opens, the first team is invited automatically (3 days, or 24 hours in the last week) and the next one if it does not answer.')}</span>`}
+     ${d.wait.length ? d.wait.map((t, i) => `<div class="row between"><span><span class="num muted">${i + 1}.</span> ${tl(t)}</span><span class="row"><button class="btn sm" data-act="promote" data-t="${t}" data-d="${d.id}">${T('Add now')}</button></span></div>`).join('')
+       : `<span class="hint">${T('When the category is full, new teams join this list. When a spot opens, the first team takes it at once and its captain gets an email.')}</span>`}
     </section>`; });
   if (ev.divs.some(d => d.teams.length)) h += `<div class="row"><button class="btn" data-act="emails">${T('Copy player emails')}</button><button class="btn" data-act="exportTeams">${ic('dl', 16)} ${T('Export teams (CSV)')}</button></div>`;
   return h;
@@ -533,7 +532,7 @@ function registerModal(evId, editT){
   const R = ui.reg, div = ev.divs.find(d => d.id === R.div), full = div.teams.length >= div.max, admin = isAdmin(ev.org);
   modal(`${head(editT ? T('Edit roster') : T('Register a team'))}<i hidden data-guard="player"></i><span class="muted small">${esc(ev.name)}</span>
    ${!editT ? `<div class="field"><label>${T('Division')}</label><div class="stack" style="gap:6px">${ev.divs.map(d => { const s = divStatus(d), dfull = d.teams.length >= d.max; return `<label class="row card" style="padding:10px;cursor:pointer;${d.id === R.div ? 'border-color:var(--accent)' : ''}"><input type="radio" name="rdiv" value="${d.id}" ${d.id === R.div ? 'checked' : ''} data-act="rdiv"><span class="grow"><b>${esc(d.name)}</b> <span class="muted small">${d.type}${d.price ? ' · ' + d.price + ' $' : ''}</span></span><span class="num small">${d.teams.length}/${d.max}</span><span class="chip ${s.cls}">${dfull ? T('Full · waiting list') : s.txt}</span></label>`; }).join('')}</div></div>` : ''}
-   ${full && !editT ? `<div class="banner warn">${T('{0} is full. Register anyway to join the waiting list (#{1}). If a spot opens you are invited automatically.', esc(div.name), div.wait.length + 1)}</div>` : ''}
+   ${full && !editT ? `<div class="banner warn">${T('{0} is full. Register anyway to join the waiting list (#{1}). If a spot opens, your team takes it automatically and you get an email.', esc(div.name), div.wait.length + 1)}</div>` : ''}
    <div class="field"><label>${div.minReq ? T('Players · {0} of {1} min', R.players.length, div.min) : T('Players · {0}', R.players.length)}</label><div class="row" style="gap:6px">${R.players.map(p => `<span class="chip acc">${esc(S.users[p].name)}${S.users[p].invite ? ' · ' + T('guest') : ''}${p !== S.me || admin ? ` <button data-act="rmP" data-v="${p}" style="border:0;background:none;cursor:pointer;color:inherit" aria-label="${T('Remove')}">×</button>` : ''}</span>`).join('')}</div></div>
    ${favs.filter(f => !R.players.includes(f.id)).length ? `<div class="field"><label>${T('Favorite players')}</label><div class="row" style="gap:6px">${favs.filter(f => !R.players.includes(f.id)).map(f => `<button class="btn sm" data-act="addFav" data-v="${f.id}">★ ${esc(f.name)}</button>`).join('')}</div></div>` : ''}
    <div class="field"><label for="rg-q">${T('Add a player')}</label><input type="search" id="rg-q" autocomplete="off" placeholder="${T('Name or email')}"><div class="pres" id="rg-res"></div><span class="hint">${T('Search a player by name, add an email, or create a guest without an email.')}</span></div>
@@ -617,7 +616,7 @@ function render(){
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
   migrateAuth(); migratePo(); migrateQf(); syncSwiss();
   S.events.forEach(ev => ev.divs.forEach(d => { if (!d.rfmtAuto) return; const pts = (F(d.fmt).to || [21])[0], want = 'b3-' + pts + '-15'; if (d.rfmt.f !== want || d.rfmt.early !== 'f1-25'){ defaultRfmt(d); applyFormats(ev, d); } })); migrateSplit();
-  S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && isAdmin(ev.org)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); sweepInvites(); syncBrackets();
+  S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && isAdmin(ev.org)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); syncBrackets(); promoteAll();
   if (ui.route === 'tournaments') ui.route = 'home';
   document.body.dataset.skin = S.skin || 'navy';
   const unread = S.notes.filter(n => (n.to === S.me || n.to === '*') && !n.read).length;
@@ -652,7 +651,6 @@ function fromHash(){ const h = location.hash.slice(1);
 function myStatus(e){
   if (isFinished(e)) return ['', T('Finished')]; if (isLiveEv(e)) return ['live', T('LIVE')];
   for (const d of e.divs){ const t = d.teams.concat(d.wait).find(onTeam); if (!t) continue;
-    if ((d.invites || []).some(v => v.t === t)) return ['good', T('Spot open')];
     const w = d.wait.indexOf(t); if (w >= 0) return ['warn', T('Waiting list #{0}', w + 1)];
     return team(t).paid ? ['good', T('Registered')] : ['warn', T('Unpaid')]; }
   if (faMineIds().includes(e.id)) return ['good', T('Solo player')];
@@ -678,7 +676,6 @@ function vHome(){
   const all = myMatches(), strip = [];
   all.filter(m => m.status === 'scheduled' && m.start + 50 * MIN < now && m.start > now - 2 * DAY && m.home && m.away).forEach(m => strip.push(`<div class="banner warn"><span class="grow"><b>${T('Score needed:')}</b> ${tl(m.home)} ${T('vs')} ${tl(m.away)}</span><button class="btn sm primary" data-act="score" data-id="${m.id}">${T('Enter score')}</button></div>`));
   S.matches.filter(confirmer).forEach(m => strip.push(`<div class="banner"><span class="grow"><b>${T('Confirm score:')}</b> ${tl(m.home)} ${setsText(m.sets)} ${tl(m.away)}</span><button class="btn sm primary" data-act="confirm" data-id="${m.id}">${T('Confirm')}</button><button class="btn sm" data-act="dispute" data-id="${m.id}">${T('Dispute')}</button></div>`));
-  invitesForMe().forEach(({ ev, div, t, inv }) => strip.push(`<div class="banner good"><span class="grow"><b>${T('A spot opened')}</b> · ${esc(ev.name)} · ${tl(t)}. ${T('Answer by {0}.', fDate(inv.until))}</span><button class="btn sm primary" data-act="takeSpot" data-ev="${ev.id}" data-div="${div.id}" data-t="${t}">${T('Take the spot')}</button></div>`));
   if (strip.length) h += `<div class="stack" style="gap:8px">${strip.join('')}</div>`;
   const next = all.find(m => !played(m) && m.start + 60 * MIN > now && m.start < now + 24 * HOUR);
   if (next) h += nextStrip(next);
@@ -785,7 +782,7 @@ function vEvent(){
   if (favs.length) info += `<section class="card stack" style="gap:8px"><span class="lbl">★ ${T('Your favorites in this tournament')} (${favs.length})</span><div class="favsum">${favs.map(u => { const t = ev.divs.flatMap(x => x.teams).find(x => team(x).players.includes(u)); return `<span>${pl(u)} <span class="muted small">· ${tl(t)}</span></span>`; }).join('')}</div></section>`;
   const champs = champList(ev);
   if (champs.length) h += `<div class="champ">${ic('trophy', 26)}<div class="stack" style="gap:6px">${champs.map(([d, t, c]) => `<div><span class="lbl">${c ? T('Consolation champion') : T('Champion')}${ev.divs.length > 1 ? ' · ' + esc(d.name) : ''}</span><br><b>${tl(t)}</b></div>`).join('')}</div></div>`;
-  if (ev.regOpen && !inAny) h += `<button class="btn primary big" data-act="register" data-ev="${ev.id}">${allFull ? T('Join the waiting list') : T('Register a team')}</button>${allFull ? `<span class="hint" style="text-align:center">${T('Full. When a spot opens, the next team is invited automatically.')}</span>` : ''}`;
+  if (ev.regOpen && !inAny) h += `<button class="btn primary big" data-act="register" data-ev="${ev.id}">${allFull ? T('Join the waiting list') : T('Register a team')}</button>${allFull ? `<span class="hint" style="text-align:center">${T('Full. When a spot opens, the next team on the waiting list takes it automatically.')}</span>` : ''}`;
   else if (ev.regOpen && inAny){ const myT = ev.divs.flatMap(d => d.teams.concat(d.wait)).find(onTeam); if (myT) h += `<div class="banner good"><span class="grow">${T('You are registered with {0}.', tl(myT))} <span class="hint" style="display:block">${T('One team per player per tournament.')}</span></span><button class="btn sm" data-act="editTeam" data-t="${myT}">${T('Manage my team')}</button></div>`; }
   h += faBox(ev);
   if (admin && !ev.started && hasSched) h += `<div class="banner"><span class="grow">${T('Draft: players see the schedule once you start the tournament.')}</span></div>`;

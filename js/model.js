@@ -78,7 +78,7 @@ function normDiv(d){
   d.minMode = d.minMode || 'pool'; delete d.minGames;   /* per-category number removed in 18.42 (now ev.minGames and d.minOwn) */
   d.poMode = d.poMode || 'pool'; if (!d.poV2 && d.advAll === undefined){ d.advAll = 8; d.consAll = 0; d.poV2 = true; } d.advAll = d.advAll || 8; d.consAll = d.consAll > 1 ? d.consAll : 0;
   d.srules = d.srules || { by2:true, cap:0 }; d.drawMode = d.drawMode || 'snake'; d.gamesPer = d.gamesPer || 0; d.manual = !!d.manual;
-  d.teams = d.teams || []; d.wait = d.wait || []; d.invites = d.invites || []; d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
+  d.teams = d.teams || []; d.wait = d.wait || []; delete d.invites;   /* 18.79: no more invitations, the next team joins at once */ d.pools = d.pools || []; d.pools.forEach(p => delete p.name);
   return d;
 }
 /* Division title built from its choices (it is rebuilt when a choice changes; the organizer can still edit it). */

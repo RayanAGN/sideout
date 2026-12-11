@@ -173,14 +173,6 @@ async function liveSetPassword(password){ const { error } = await sbc.auth.updat
 async function liveSignedIn(user){ const named = await cloudUser(user); try { await sbc.rpc('claim_invites'); } catch(e){} await cloudPull(); listenNotes(); save0(); return named; }
 async function liveSignOut(){ try { if (notesCh){ sbc.removeChannel(notesCh); notesCh = null; } S.notes = []; await sbc?.auth.signOut(); } catch(e){} }
 
-/* Actions that write into someone else's tournament wait for step 2 in real mode (registrations and scores by players). */
-const LIVE_LATER = ['takeSpot'];
-function liveBlocked(a){
-  if (!LIVE || !LIVE_LATER.includes(a.dataset.act)) return false;
-  const id = a.dataset.id || a.dataset.ev, m = S.matches.find(x => x.id === id), ev = m ? evById(m.ev) : evById(id) || (a.dataset.t && S.events.find(e => e.divs.some(d => d.teams.concat(d.wait).includes(a.dataset.t))));
-  if (ev && isAdmin(ev.org)) return false;
-  toast(T('Coming soon in real mode: ask the organizer to give you the spot.')); return true;
-}
 function dataCard(){
   return `<section class="card stack"><h2>${T('Data')}${LIVE && SB_ENV === 'test' ? ` <span class="envtag">${T('Test server')}</span>` : ''}</h2>
    <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button></div>

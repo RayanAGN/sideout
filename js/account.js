@@ -9,7 +9,7 @@ function migrateAuth(){
   if (!S.authV){ S.authV = 1; S.me = GUEST; }
 }
 /* Actions that need an account, with the reason shown in the sign-in sheet. */
-const NEEDS_ACCOUNT = { register:'to register your team', editTeam:'to manage your team', takeSpot:'to take the open spot', fav:'to save your favorite players',
+const NEEDS_ACCOUNT = { register:'to register your team', editTeam:'to manage your team', fav:'to save your favorite players',
   orgMode:'to organize tournaments', newEv:'to create a tournament', orgStart:'to create a tournament', notes:'to get your notifications', cal:'to add your matches to your calendar',
   score:'to enter scores', confirm:'to confirm this score', dispute:'to dispute this score' };
 function needAccount(a){

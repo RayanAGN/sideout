@@ -2,22 +2,17 @@
    Waiting list, copies and templates of a tournament, and the saved state (load, save).
    Plain scripts loaded in order by index.html: everything declared at the top level is shared by all the files. */
 /* ============ Waiting list ============ */
-function inviteNext(ev, div){
-  if (!ev.regOpen || ev.started) return;
-  div.invites = (div.invites || []).filter(v => v.until > Date.now());
-  const open = div.max - div.teams.length - div.invites.length, daysLeft = (ev.regEnd - Date.now()) / DAY, win = daysLeft < 7 ? 1 : 3;
-  for (let i = 0; i < open; i++){ const t = div.wait.find(w => !div.invites.some(v => v.t === w)); if (!t) break;
-    div.invites.push({ t, until: Date.now() + win * DAY });
-    note(team(t).captain, win > 1 ? 'A spot opened in {0} · {1}. Take it within {2} days or it goes to the next team.' : 'A spot opened in {0} · {1}. Take it within 24 hours or it goes to the next team.', [ev.name, div.name, win], '#ev-' + ev.id); }
+/* Rayan, 10 Dec.: "automatically accept the next team on the waiting list ... send an email. No one needs to text anyone."
+   A spot that opens (a team withdraws or is removed, the organizer adds spots, registration reopens) goes at once to the first
+   waiting team; its captain is told in the app and by email (the notify function emails this one message). */
+function promoteNext(ev, div){
+  if (!ev.regOpen || ev.started) return false; let moved = false;
+  while (div.teams.length < div.max && div.wait.length){ const t = div.wait.shift(); if (!team(t)) continue; div.teams.push(t); moved = true; note(team(t).captain, '{0} is in {1} · {2}.', [tName(t), ev.name, div.name], '#ev-' + ev.id); }
+  return moved;
 }
-/* Expired invites go to the back of the list; the next team is invited automatically. */
-function sweepInvites(){
-  S.events.forEach(ev => ev.divs.forEach(div => { const now = Date.now(), exp = (div.invites || []).filter(v => v.until <= now); if (!exp.length) return;
-    div.invites = div.invites.filter(v => v.until > now);
-    exp.forEach(v => { div.wait = div.wait.filter(x => x !== v.t).concat(v.t); note(team(v.t).captain, 'Your invitation for {0} expired. {1} is back on the waiting list.', [ev.name, tName(v.t)], '#ev-' + ev.id); });
-    inviteNext(ev, div); }));
-}
-
+/* On an organizer's device, any open spot with a waiting team is filled (a spot reserved by an invitation before 18.79, a change
+   that came from another device). Only an organizer's device can save it. */
+function promoteAll(){ S.events.forEach(ev => { if (isAdmin(ev.org) && ev.divs.map(d => promoteNext(ev, d)).some(Boolean)) save(); }); }
 
 /* ============ Duplicate & templates: copy a tournament's settings (never its teams or schedule) ============ */
 function defaultRfmt(d){ const f = F(d.fmt), pts = (f.to && f.to[0]) || 21, b = 'b3-' + pts + '-15'; d.rfmt = { early: 'f1-25', qf: b, sf: b, f: b, cons: b }; d.rfmtAuto = true; }
@@ -27,7 +22,7 @@ function settingsOf(ev){ return JSON.parse(JSON.stringify({ name: ev.name, venue
 function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
   const ev = Object.assign({ id: eid, kind:'tournament', org: over.org, season:'2026–27', published:false, listed:true, autoListed:true, started:false, finished:false, regOpen:false, online:true, poDay:0, slot:30, b3Min:60, minGames:4, rules:{ ...DEF_RULES } }, JSON.parse(JSON.stringify(st)), over);
   ev.date = day; ev.regEnd = day - 3 * DAY; ev.dayCfg = ev.dayCfg || [{ start:'09:00', end:'18:00', courts:4 }];
-  ev.divs = (st.divs || []).map(dv => normDiv(Object.assign({ id: eid + 'd' + uid(), teams:[], wait:[], invites:[], pools:[] }, JSON.parse(JSON.stringify(dv)), { poV2: true })));   /* 18.4 (Muse): without it, the next load turned the playoff sizes of a copy into 16/16 */
+  ev.divs = (st.divs || []).map(dv => normDiv(Object.assign({ id: eid + 'd' + uid(), teams:[], wait:[], pools:[] }, JSON.parse(JSON.stringify(dv)), { poV2: true })));   /* 18.4 (Muse): without it, the next load turned the playoff sizes of a copy into 16/16 */
   syncDays(ev); return ev; }
 
 /* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
@@ -228,20 +223,23 @@ function faKick(ev){ if (!LIVE || isGuest() || !sbc) return; faOwner(); if (Date
 async function faLoad(ev){ faOwner(); const who = S.me; const { data, error } = await sbc.from('free_agents').select('event_id,div_id,user_id,name,note,created_at,team_id').eq('event_id', ev.id).order('created_at');
   if (error || S.me !== who) return; const ph = await sbc.rpc('free_agent_phones', { p_event: ev.id }); if (S.me !== who) return; const by = new Map(((ph && ph.data) || []).map(r => [r.user_id, r.phone]));
   (data || []).forEach(f => { f.phone = by.get(f.user_id) || ''; }); const was = JSON.stringify(FA[ev.id] || []); FA[ev.id] = data || []; if (JSON.stringify(FA[ev.id]) !== was) render(); }
-/* 18.78 (Rayan, 10 Dec.: a captain may cancel his team's registration before registration closes). Live: withdraw_team
-   (supabase/008) does it on the server, since only organizers write the tournament; it also invites the waiting teams. The
-   team leaves its category and its card is deleted, as an organizer's next save would do (packEvent keeps only the teams of
-   the categories). Not once a schedule names it: the organizer removes it and makes the schedule again. */
+/* 18.78 (Rayan, 10 Dec.: a captain may cancel his team's registration before registration closes). Live: the notify
+   function (op "withdraw") does it with srv_withdraw_team (supabase/008), since only organizers write the tournament, then sends
+   the notifications with push, and the email to the captain whose team takes the spot (promoteNext). The team leaves its
+   category and its card is deleted, as an organizer's next save would do (packEvent keeps only the categories' teams). Not once
+   a schedule names it: the organizer removes it and makes the schedule again. The organizers are told when it had paid (refund). */
 const WD_ERR = { closed: 'Registration is closed for this tournament.', schedule: 'The schedule is already made: ask the organizer to remove your team.', 'not your team': 'Only the captain can withdraw the team.' };
 const wdErr = e => T(WD_ERR[Object.keys(WD_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
 async function withdrawTeam(ev, t){
-  const tm = team(t), div = tm && ev.divs.find(d => d.id === tm.div), gone = () => { div.teams = div.teams.filter(x => x !== t); div.wait = div.wait.filter(x => x !== t); div.invites = (div.invites || []).filter(v => v.t !== t); delete S.teams[t]; };
+  const tm = team(t), div = tm && ev.divs.find(d => d.id === tm.div), gone = () => { div.teams = div.teams.filter(x => x !== t); div.wait = div.wait.filter(x => x !== t); delete S.teams[t]; };
   if (!tm || tm.captain !== S.me) throw new Error('not your team');
   if (!ev.regOpen || ev.started) throw new Error('closed');
   if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))) throw new Error('schedule');
-  if (LIVE){ const { error } = await sbc.rpc('withdraw_team', { p_event: ev.id, p_team: t }); if (error) throw error; gone(); save0(); pullNow(); return; }   /* the server's invitations arrive with the pull */
-  gone(); (S.orgs.find(o => o.id === ev.org)?.admins || []).filter(u => u !== S.me).forEach(u => note(u, '{0} withdrew from {1}.', [tm.name, ev.name], '#ev-' + ev.id));
-  inviteNext(ev, div); save(); }
+  if (LIVE){ const { data, error } = await sbc.functions.invoke('notify', { body: { op: 'withdraw', event: ev.id, team: t } }); if (error || !data || data.error) throw new Error((data && data.error) || 'net');
+    gone(); save0(); pullNow(); return; }   /* the team that took the spot arrives with the pull */
+  const paid = tm.paid && div.price > 0;
+  gone(); (S.orgs.find(o => o.id === ev.org)?.admins || []).filter(u => u !== S.me).forEach(u => paid ? note(u, '{0} withdrew from {1}. It had paid {2} $: refund it.', [tm.name, ev.name, div.price], '#ev-' + ev.id) : note(u, '{0} withdrew from {1}.', [tm.name, ev.name], '#ev-' + ev.id));
+  promoteNext(ev, div); save(); }
 const FA_ERR = { closed: 'Registration is closed for this tournament.', already: 'You are already on a team in this tournament.', phone: 'Enter a phone number with at least 10 digits.', gone: 'This player is no longer on the list.' };
 const faErr = e => T(FA_ERR[Object.keys(FA_ERR).find(k => String(e && e.message || '').includes(k))] || 'Could not save. Check your connection and try again.');
 async function faJoin(ev, divId, phone, note){ if (LIVE) faOwner();
