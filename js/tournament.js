@@ -184,7 +184,7 @@ window.addEventListener('storage', e => {
     if (!n.appV || verNum(n.appV) < verNum(APP_VERSION)){ if (!staleTab){ S.appV = APP_VERSION; store.set(KEY, JSON.stringify(S)); } return; }
     S = n; LANG = okLang(S.lang); applyingRemote = true; try { const box = $('#modal'); if (!box.innerHTML) render(); else { const kids = [...box.childNodes]; render(); box.replaceChildren(...kids); } }   /* keep the open form itself (typed values, focus), not a copy of its HTML */ finally { applyingRemote = false; } } catch(err){ applyingRemote = false; }
 });
-const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false };
+const ui = { route:'home', id:null, tab:{}, disc:{ org:'', q:'', city:'', days:'any', level:'', type:'', gender:'', from:'Montréal', radius:'any', spots:false }, orgEv:null, orgTab:'setup', bracket:'main', schedDiv:'', onlyNoRef:false, shut:{} };
 const isOrgUser = () => myOrgs().length > 0;
 
 /* ---- solo players ----

@@ -9,6 +9,10 @@ const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 /* 18.56 (Rayan: « what is this even supposed to be? vertical text? »): a long hint beside the − / + became a column one word wide;
    the hint now goes under the label and the stepper, across the whole row. */
 const stp = (key, v, label, hint, unit) => `<div class="srow2 stprow"><b class="grow">${label}</b><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<span class="stpbox"><input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">${unit ? `<span class="unit">${unit}</span>` : ''}</span>` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div>${hint ? `<span class="hint stph">${hint}</span>` : ''}</div>`;
+/* Rayan (18.88): every settings card folds; a folded card still shows its main choice in one line, and stays folded on the next visit (ui.shut) */
+const fold = (key, title, body, sub = '', cls = '') => `<details class="card fold ${cls}" data-fold="${key}" ${ui.shut[key] ? '' : 'open'}><summary>${title}${sub ? `<span class="fsub">${sub}</span>` : ''}</summary><div class="stack">${body}</div></details>`;
+/* Rayan (18.88): a choice whose labels are too long for a segmented row is a list of radio cards, like the capacity options */
+const pick = (act, opts, cur) => `<div class="stack" style="gap:6px">${opts.map(([v, l, h]) => `<button class="rcard ${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}"><span class="rdot"></span><span class="grow"><b>${l}</b>${h ? `<span class="tm2">${h}</span>` : ''}</span></button>`).join('')}</div>`;
 const tog = (act, on, label, hint, extra = '') => `<label class="switch srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><input type="checkbox" data-act="${act}" ${extra} ${on ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>`;
 const orow = (page, title, sub, done) => `<button class="orow" data-act="opage" data-v="${page}"><span class="ok ${done ? 'on' : ''}">${done ? CHECK : ''}</span><span class="grow"><b>${title}</b><span class="tm2">${sub}</span></span>${CHEVR}</button>`;
 function evState(ev){ const today = midnight(Date.now());
@@ -170,13 +174,13 @@ function capSection(ev){
   return `<div id="capSec" class="stack" style="margin-top:22px"><h2>${T('Capacity')}</h2><span class="hint" style="margin-top:-8px">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</span>
     <section class="card stack"><span class="sh">${T('Courts, times and pauses')}</span>
       <div class="row"><span class="grow small">${T('{0} courts · {1} min per match', nC, ev.slot || 30)} · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}</span><button class="btn ghost sm" data-act="opage" data-v="courts">${T('Change')}</button></div></section>
-    <section class="card stack"><span class="sh">${T('What each team gets')}</span>
+    ${fold('cap:min', `<span class="sh">${T('What each team gets')}</span>`, `
       ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}
-      ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span><div class="seg">${[['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]].map(([v, l]) => `<button data-act="minWay" data-v="${v}" aria-pressed="${(ev.minWay || '') === v}">${l}</button>`).join('')}</div>${(() => { /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own = ev.divs.filter(ownPools); return own.length ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}</span>` : ''; })()}` : ''}
-      ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}</section>
-    <section class="card stack">${capCons(ev)}</section>
+      ${minOf(ev) ? `<span class="lbl">${T('How they are guaranteed')}</span>${pick('minWay', [['', T('Whichever ends first')], ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)], ['pool', T('{0} in pools', minOf(ev))]], ev.minWay || '')}${(() => { /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own = ev.divs.filter(ownPools); return own.length ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}</span>` : ''; })()}` : ''}
+      ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary><div class="stack" style="margin-top:8px">${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}`, minOf(ev) ? T('{0} matches guaranteed', minOf(ev)) : '')}
+    ${capCons(ev)}
     ${ruleCards(ev)}${courtsRedo(ev)}
-    <section class="card stack"><span class="sh">${T('Options that fit')}</span><div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div></section>
+    ${fold('cap:opts', `<span class="sh">${T('Options that fit')}</span>`, `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>`)}
     <div class="row" style="gap:8px;flex-wrap:wrap">${open}</div></div>`; }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
 function pInfo(ev){
@@ -349,20 +353,16 @@ function schedSettings(ev){
 }
 /* Rayan (18.86): the fair-schedule and referee settings live in the capacity card, which tries its options with them; the
    Courts page shows them only once the capacity card is gone (tournament started), to adjust the schedule on the day */
-function ruleCards(ev){ const R = ev.rules;
-  return `<section class="card stack"><span class="sh">${T('Fair schedule')}</span>
+function ruleCards(ev){ const R = ev.rules, pair = [[0, T('At most 2 matches, when teams run short'), T('Each match gets its own referee team; a team covers 2 courts only when there are not enough free teams.')], [1, T('Each team takes 2 courts'), T('One referee team covers 2 neighbouring courts of its category at once, so the other teams get a break.')]];
+  return fold('rules:fair', `<span class="sh">${T('Fair schedule')}</span>`, `
     ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
-    <span class="hint">${T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.')}</span>
-   </section>
-   <section class="card stack"><span class="sh">${T('Referees')}</span>
+    <span class="hint">${T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.')}</span>`, T('{0} matches in a row max', R.maxPlay))
+   + fold('rules:ref', `<span class="sh">${T('Referees')}</span>`, `
     ${refAdvice(ev)}
-    <span class="lbl">${T('Referee teams')}</span><div class="seg">${[[0, T('At most 2 matches, when teams run short')], [1, T('Each team takes 2 courts')]].map(([v, l]) => `<button data-act="refPair" data-v="${v}" aria-pressed="${!!R.refPair === !!v}">${l}</button>`).join('')}</div>
-    <span class="hint">${R.refPair ? T('One referee team covers 2 neighbouring courts of its category at once, so the other teams get a break.') : T('Each match gets its own referee team; a team covers 2 courts only when there are not enough free teams.')}</span>
+    <span class="lbl">${T('Referee teams')}</span>${pick('refPair', pair, R.refPair ? 1 : 0)}
     ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
-    <details class="fmtbox" data-fold="refmore"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
-     ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
-     ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}</div></details>
-   </section>`; }
+    ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
+    ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}`, pair[R.refPair ? 1 : 0][1]); }
 /* Chris: when the rules cannot all hold at once, say which choice was made and what the other option costs, with a button to take it */
 /* the background search for a later start found something (or finished): refresh the card in place, without a full render */
 const delayRefresh = ev => () => { const el = document.getElementById('choices'); if (el && evById(ui.orgEv) === ev){ const h = choicesCard(ev); if (h) el.outerHTML = h; else el.remove(); } save(); };
@@ -428,12 +428,12 @@ function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = D
   return `<section class="card stack"><div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
     <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${netCard(ev)}${prefStale(ev)}</section>`; }
 function pCats(ev){
-  const row = d => `<section class="card stack catrow"><div class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b><button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
+  const row = d => fold('cat:' + d.id, `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b><button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</span>`, `
     <div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label><select id="cl-lv-${d.id}" data-catf="${d.id}:level">${LEVELS.map(l => `<option value="${l}" ${d.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}</select></div>
       <div class="field"><label for="cl-ty-${d.id}">${T('Format')}</label><select id="cl-ty-${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}
-    <details class="fmtbox" data-fold="cf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details></section>`;   /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the pool scoring is changed right here, « More settings » opens the page */
+    <details class="fmtbox" data-fold="cf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`, T('{0} teams max', d.max) + ' · ' + esc(shortFmt(d.fmt)), 'catrow');   /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the pool scoring is changed right here, « More settings » opens the page */
   return pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.'))
     + `<div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}</div>
     ${ev.started ? '' : `<div style="margin-top:14px">${courtTable(ev)}</div>`}${capSection(ev)}`; }
@@ -645,9 +645,10 @@ const capThin = (c, r) => !!(c.min && r && c.todo && r.nPer < c.todo[0] && r.cel
    number of teams shown already pays for it. The same switch as on the category page. */
 /* 18.66 (Rayan: « j'aimerais pouvoir cliquer ici et changer le nombre d'équipes dans la consolation »): the same − / + as on the
    Brackets page, under the switch once it is on. */
-const capCons = ev => ev.started ? '' : `<span class="sh">${T('Consolation bracket')}</span>${ev.divs.map(d => { const all = d.teams.length || d.max, rest = all - d.advAll, n = Math.min(d.consAll || 0, Math.max(0, rest));   /* what the bracket really gets (review of 18.66) */
+const capCons = ev => { if (ev.started) return ''; const on = ev.divs.filter(d => (d.consAll || 0) >= 2).length;
+  return fold('cap:cons', `<span class="sh">${T('Consolation bracket')}</span>`, ev.divs.map(d => { const all = d.teams.length || d.max, rest = all - d.advAll, n = Math.min(d.consAll || 0, Math.max(0, rest));   /* what the bracket really gets (review of 18.66) */
   return tog('consTogAll', n >= 2, esc(d.name), n >= 2 ? T('Consolation: {0} teams', n) : rest < 2 && all >= 4 ? T('Not enough teams left for a consolation. Lower the main bracket below to make room.') : T('Off'), `data-d="${d.id}"`)
-    + (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : '') + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join('')}`;   /* issue #2 (Duo, 18.69 and 18.70): the switch refused, and this page had no way to lower the main bracket or raise it back */
+    + (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : '') + (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : ''); }).join(''), on ? T('Consolation: {0}/{1} categories', on, ev.divs.length) : T('No consolation')); };   /* issue #2 (Duo, 18.69 and 18.70): the switch refused, and this page had no way to lower the main bracket or raise it back */
 function capDraw(){ const box = $('#capBox'); if (!box || !ui.cap) return; const h = capHtml(); if (box._h !== h){ box._h = h; box.innerHTML = h; } }
 function capHtml(c = ui.cap){ const w = c.run && c.was;   /* while the options are worked out again: the old ones stay under the loading bar; an old « not possible » does not */
   if (w && w.opts.length && !capThin(w, w.opts[0])) return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;

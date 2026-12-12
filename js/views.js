@@ -415,6 +415,7 @@ function keepView(root, where, swap, fresh){
     if (on){ const l = on.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft, r = l + on.offsetWidth; if (l < el.scrollLeft) el.scrollLeft = l - 8; else if (r > el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth + 8; } });
 }
 keepView.at = new Map();
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('fold')) ui.shut[d.dataset.fold] = !d.open; }, true);   /* toggle does not bubble: caught on the way down (18.88, fold) */
 document.addEventListener('pointerdown', e => { const el = e.target.closest?.('.seg'); keepView.tap = el ? { el, at: Date.now() } : null; }, true);
 function modal(html){
   const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen){ ui.modalAt = Date.now(); navArm(); ui.modalDirty = false; } ui.modalGuard = (/data-guard="(\w+)"/.exec(html) || [])[1] || '';   /* a form marked data-guard asks before closing (leaveModal) */ const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
