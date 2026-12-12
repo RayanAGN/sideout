@@ -10,7 +10,8 @@ const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
    the hint now goes under the label and the stepper, across the whole row. */
 const stp = (key, v, label, hint, unit) => `<div class="srow2 stprow"><b class="grow">${label}</b><div class="stp"><button data-act="stp" data-k="${key}" data-v="-1" aria-label="−">−</button>${typeof v === 'number' ? `<span class="stpbox"><input class="stpin num" type="text" inputmode="numeric" data-stpk="${key}" value="${v}" aria-label="${esc(label)}">${unit ? `<span class="unit">${unit}</span>` : ''}</span>` : `<b class="num">${v}</b>`}<button data-act="stp" data-k="${key}" data-v="1" aria-label="+">+</button></div>${hint ? `<span class="hint stph">${hint}</span>` : ''}</div>`;
 /* Rayan (18.88): every settings card folds; a folded card still shows its main choice in one line, and stays folded on the next visit (ui.shut) */
-const fold = (key, title, body, sub = '', cls = '') => `<details class="card fold ${cls}" data-fold="${key}" ${ui.shut[key] ? '' : 'open'}><summary>${title}${sub ? `<span class="fsub">${sub}</span>` : ''}</summary><div class="stack">${body}</div></details>`;
+const foldHead = (key, title, sub = '', cls = '') => `<details class="card fold ${cls}" data-fold="${key}" ${ui.shut[key] ? '' : 'open'}><summary>${title}${sub ? `<span class="fsub">${sub}</span>` : ''}</summary><div class="stack">`, FOLD_END = '</div></details>';   /* foldHead … FOLD_END: a card built in several steps */
+const fold = (key, title, body, sub = '', cls = '') => foldHead(key, title, sub, cls) + body + FOLD_END;
 /* Rayan (18.88): a choice whose labels are too long for a segmented row is a list of radio cards, like the capacity options */
 const pick = (act, opts, cur) => `<div class="stack" style="gap:6px">${opts.map(([v, l, h]) => `<button class="rcard ${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}"><span class="rdot"></span><span class="grow"><b>${l}</b>${h ? `<span class="tm2">${h}</span>` : ''}</span></button>`).join('')}</div>`;
 const tog = (act, on, label, hint, extra = '') => `<label class="switch srow2"><span class="grow"><b>${label}</b>${hint ? `<span class="hint" style="display:block">${hint}</span>` : ''}</span><input type="checkbox" data-act="${act}" ${extra} ${on ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>`;
@@ -281,11 +282,11 @@ function pPools(ev, only){
     if (d.teams.length >= 2 && !poolsMatch(d)) makePools(d);
     const n = d.teams.length, plan = d.plan && d.plan.length ? d.plan : d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 }));
     const tot = plan.reduce((a, x) => a + (+x.size || 0), 0), cur = plan.map(x => x.size).join(',');
-    h += `<section class="card stack"><div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`;
+    h += foldHead('pl:' + d.id, `<div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`, esc(shortFmt(d.fmt)) + (d.pools.length ? ' · ' + T('Pools of {0}', d.pools.map(p => p.teams.length).join('-')) : ''));
     /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
     h += `<details class="fmtbox" data-fold="pf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`;
-    if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div></section>`; return; }
+    if (n < 2){ h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div>${FOLD_END}`; return; }
     const pk = x => x.size + (x.cross ? 'x' : '') + ':' + (x.games && x.games !== (x.cross ? x.size / 2 : x.size - 1) ? x.games : 0); /* a full round robin counts as 0 either way */
     const gu = guarantee(d), curKey = plan.map(pk).join(',');
     const chips = (G, mode) => planIdeas(n, G).slice(0, 3).map(c => { const specs = c.flatMap(([k, s]) => Array(k).fill(specFor(s, G))), key = specs.map(x => x.size + (x.cross ? 'x' : '') + ':' + (x.games || 0)).join(','), on = specs.map(pk).join(',') === curKey;
@@ -330,7 +331,7 @@ function pPools(ev, only){
         ${sp.seq ? `<button class="btn ghost sm" data-act="seqReset" data-d="${d.id}" data-i="${pi}">${T('Back to the automatic sequence')}</button>` : `<span class="hint">${T('Generated automatically. Drag (⠿) to change the order, change any match in its boxes: the schedule follows this order.')}</span>`}
        </details></div>`; }).join('')}</div>
        <button class="btn sm" data-act="redraw" data-d="${d.id}">${T('Draw again')}</button>` : ''}
-    </section>`; });
+    ${FOLD_END}`; });
   return h;
 }
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
@@ -399,7 +400,7 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
 function catSched(ev, d0){ const nC = evCourts(ev), clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
   const r1 = (d => `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}:startAt" value="${d.startAt || ''}" aria-label="${esc(d.name)} · ${T('Start')}">${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}</div>`)(d0), r2 = (d => { const pc = d.prefCourts || [], ok = pc.filter(c => c < nC), bad = pc.filter(c => c >= nC);
       return `<div class="divstart"><b>${T('Preferred courts')}</b><span class="muted small">${ok.length ? (ok.length === 1 ? T('Court {0}', ok[0] + 1) : T('Courts {0}', fmtCourts(ok))) : T('Automatic')}</span></div>${courtChips(nC, d)}${prefStale(ev)}${bad.length ? `<span class="hint bad-t">${T('Only {0} courts: {1} ignored.', nC, fmtCourts(bad))}</span>` : ''}`; })(d0);
-  return `<section class="card stack"><h2>${T('In the schedule')}</h2>${r1}<span class="hint">${T('Optional, day 1. A small division can start later: its teams neither play nor referee before that time, and it uses the courts that open later first.')}</span>${r2}<span class="hint">${T('Optional. Tap the courts this category should use first, pools and playoffs. It goes to other courts only if the day would otherwise end later, and the schedule says so.')}</span>${clash.map(x => `<div class="banner warn"><span class="grow">${T('{0} and {1} both want courts {2}. They will share them; give each its own courts to keep them apart.', esc(x.a.name), esc(x.b.name), fmtCourts(x.courts))}</span></div>`).join('')}</section>`; }
+  return foldHead('sc:' + d0.id, `<h2>${T('In the schedule')}</h2>`) + `${r1}<span class="hint">${T('Optional, day 1. A small division can start later: its teams neither play nor referee before that time, and it uses the courts that open later first.')}</span>${r2}<span class="hint">${T('Optional. Tap the courts this category should use first, pools and playoffs. It goes to other courts only if the day would otherwise end later, and the schedule says so.')}</span>${clash.map(x => `<div class="banner warn"><span class="grow">${T('{0} and {1} both want courts {2}. They will share them; give each its own courts to keep them apart.', esc(x.a.name), esc(x.b.name), fmtCourts(x.courts))}</span></div>`).join('')}${FOLD_END}`; }
 /* One page per category: everything that belongs to it, in the order an organizer sets it. */
 function pCat(ev){
   const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0]; if (!d) return pDivs(ev);
@@ -441,8 +442,25 @@ function pCats(ev){
 /* Rayan, 10 Dec.: a button that makes the schedule work again after a change on this page. Before the start the schedule is built
    again; once started, as little as possible moves (adjustPlan). */
 /* adjustPlan answers a settings change; a team list changed once started still goes through the rebuild, as before */
-/* Rayan (18.90): the « rebuild » call sits in one bar pinned to the bottom of every organizer page, wherever the change was made */
-const redoBar = ev => !stale(ev) || isFinished(ev) ? '' : `<div class="banner warn redobar"><span class="grow">${T('Teams or settings changed since the schedule was generated.')}</span>${ev.started && sig(ev) === ev.schedSig ? `<button class="btn sm primary" data-act="adjustSee">${T('Adjust the schedule')}</button>` : `<button class="btn sm primary" data-act="build">${T('Rebuild schedule')}</button>`}</div>`;
+/* Rayan (18.91): the « rebuild » call is a floating button on every organizer page, wherever the change was made; it first shows the new
+   schedule in a window, drawn like the capacity example. Once the tournament started, the adjustment keeps its own preview. */
+const redoBar = ev => { if (!stale(ev) || isFinished(ev)) return ''; const adj = ev.started && sig(ev) === ev.schedSig;
+  return `<button class="redofab" data-act="${adj ? 'adjustSee' : 'redoModal'}">${ic('cal', 18)}${adj ? T('Adjust the schedule') : T('Rebuild schedule')}</button>`; };
+function redoModal(){ const ev = evById(ui.orgEv); if (!ev) return;
+  modal(`${head(T('New schedule'))}<div id="redom" class="stack"><span class="hint">${T('Teams or settings changed since the schedule was generated.')}</span>${loading(T('Working out the new schedule…'), Date.now() - 500)}</div>`);
+  setTimeout(() => { const box = $('#redom'); if (!box) return; const r = schedPreview(ev), was = S.matches.filter(m => m.ev === ev.id), endOf = ms => ms.length ? Math.max(...ms.map(mEnd)) : 0;
+    box.innerHTML = `<span class="hint">${T('Teams or settings changed since the schedule was generated.')}</span>
+      ${r ? `<div class="banner"><span class="grow">${T('Last match ends at {0} instead of {1}', fTime(endOf(r.ms)), fTime(endOf(was)))}${r.noRef ? ' · ' + T('{0} matches without a referee', r.noRef) : ''}</span></div>${capGrid(r)}` : `<div class="banner bad">${T('The new schedule could not be worked out.')}</div>`}
+      <span class="hint">${T('Matches you moved and referees you picked by hand will be replaced.')}</span>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="build" data-ok="1" ${r ? '' : 'disabled'}>${T('Rebuild schedule')}</button><button class="btn ghost" data-act="close">${T('Cancel')}</button></div>`; }, 60); }
+/* the schedule a rebuild would give, worked out on a copy of the tournament and then dropped: the same settings give the same schedule (seeded by sig) */
+function schedPreview(ev){ const keepM = S.matches, keepE = S.events, c = JSON.parse(JSON.stringify(ev)); let out = null;
+  S.events = keepE.map(x => x === ev ? c : x);
+  try { buildEvent(c); const ms = S.matches.filter(m => m.ev === ev.id), days = Array.from({ length: c.days }, (_, i) => ({ s: at(dayTs(c, i), dayCfg(c, i).start), e: at(dayTs(c, i), dayCfg(c, i).end), courts: dayCfg(c, i).courts || 1 }));
+    out = { ms, days, names: c.divs.map(d => d.name), noRef: ms.filter(noRefM).length, cells: ms.map(m => ({ di: c.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; }
+  catch (e) { console.warn('schedule preview', e); }
+  finally { S.matches = keepM; S.events = keepE; }
+  return out; }
 function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev) + (capShown(ev) ? '' : ruleCards(ev)); }
 function pSchedule(ev){
   const R = ev.rules;
@@ -475,7 +493,7 @@ function pPlayoffs(ev, only){
   ev.divs.filter(d => !only || d.id === only).forEach(d => { const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'), ov = d.poMode === 'overall', nT = d.teams.length || d.max;
     const mainN = Math.min(d.advAll, nT), consN = Math.min(d.consAll || 0, Math.max(0, nT - mainN)), qs = !ov && d.pools.length ? poQuotas(d) : null;
     const share = (q, next) => d.pools.map((p, i) => q[i] ? `${T('Pool {0}', p.id)} : ${next ? (q[i] === 1 ? T('the next one') : T('the next {0}', q[i])) : q[i] === 1 ? T('the 1st') : T('the {0} first', q[i])}` : '').filter(Boolean).join(' · ');
-    h += `<section class="card stack"><h2>${only ? T('Playoffs') : esc(d.name)}</h2>
+    h += foldHead('bk:' + d.id, `<h2>${only ? T('Playoffs') : esc(d.name)}</h2>`, (ov ? T('Overall ranking') : T('Best of each pool')) + ' · ' + T('Main bracket: {0} teams', mainN)) + `
      <div class="stack" style="gap:8px">
       <button class="rcard ${!ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="pool"><span class="rdot"></span><span class="grow"><b>${T('Best of each pool')}</b><span class="tm2">${T('The top teams of every pool go to the bracket')}</span></span></button>
       <button class="rcard ${ov ? 'on' : ''}" data-act="poMode" data-d="${d.id}" data-v="overall"><span class="rdot"></span><span class="grow"><b>${T('Overall ranking')}</b><span class="tm2">${T('Every team ranked 1 to {0} across all pools; you take the top ones', nT)}</span></span></button>
@@ -487,7 +505,7 @@ function pPlayoffs(ev, only){
      <details class="fmtbox" data-fold="po:${d.id}"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
      <span class="hint">${T('Referees in the playoffs: a team with a bye referees the first round, then a team that has just been eliminated referees the next match. A team that cannot referee finds its own replacement.')}</span>
-    </section>`; });
+    ${FOLD_END}`; });
   return h;
 }
 

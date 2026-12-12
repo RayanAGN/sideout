@@ -341,6 +341,7 @@ function onClick(e){
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
     case 'undoMove': undoMove(); break;
     case 'daysModal': daysModal(); break;
+    case 'redoModal': redoModal(); break;
     case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i; if (act === 'planRm') Object.keys(ui.pstart || {}).forEach(k => { if (k.startsWith(d.id + ':')) delete ui.pstart[k]; });   /* the pools after it move up a place */
       if (act === 'planSet' && a.dataset.mode) d.minMode = a.dataset.mode;
       if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => { const [sz, g] = x.split(':'); return { size: parseInt(sz, 10), cross: /x/.test(sz), games: +g || 0 }; });
@@ -388,8 +389,8 @@ function onClick(e){
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
         if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id);
         toast(miss ? T('Schedule built · {0} matches need a referee', miss) : T('Schedule built · every match has a referee')); render(); };
-      const has = S.matches.some(x => x.ev === ev.id);
-      scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), run, true) : has ? ask(T('Rebuild the schedule? Matches you moved and referees you picked by hand will be replaced.'), T('Rebuild schedule'), run, true) : run(); break; }
+      const has = S.matches.some(x => x.ev === ev.id), seen = !!a.dataset.ok; if (seen) close();   /* from the preview window (18.91): it was the confirmation */
+      scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), run, true) : has && !seen ? ask(T('Rebuild the schedule? Matches you moved and referees you picked by hand will be replaced.'), T('Rebuild schedule'), run, true) : run(); break; }
     case 'delayDiv': case 'undoDelay': { const ev = OEV(), r = ev.report || {}, p = act === 'delayDiv' ? (r.delays || [])[+a.dataset.v] : r.undo, d = p && ev.divs.find(x => x.id === p.div); if (!d) break;
       const go = () => { const had = d.startAt || '', base = r.base; d.startAt = act === 'delayDiv' ? p.to : (p.had || ''); buildEvent(ev, base);
         if (act === 'delayDiv') ev.report.undo = { div: d.id, from: p.from, to: p.to, had };
