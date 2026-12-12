@@ -369,7 +369,7 @@ function evenRefs(placed, slots, divs){
    18.59 (Rayan: « have the user input a net height just for scheduling »): d.net, in metres, overrides it. netOf keeps 'H' and 'L' for the
    two usual heights so every schedule made before stays the same; another height is its own class. */
 const NETS = ['2.43', '2.35', '2.24', '2.15', '2.10', '2.05', '2.00'];
-const netAuto = d => d.gender === 'Men' || d.gender === 'Open' || (d.gender !== 'Women' && d.type === '6x6') ? '2.43' : '2.24';
+const netAuto = d => d.gender === 'Men' || d.gender === 'Open' ? '2.43' : d.gender !== 'Women' && d.type === '6x6' ? '2.35' : '2.24';   /* Rayan (18.89): mixed 6x6 plays at 2.35 m, mixed 2x2 at 2.24 m */
 const netH = d => NETS.includes(d.net) ? d.net : netAuto(d);
 const netOf = d => { const h = netH(d); return h === '2.43' ? 'H' : h === '2.24' ? 'L' : h; };
 /* ev.netMode (18.59, Rayan's two choices): 'few' = a court changes net height as rarely as possible; 'never' = each court keeps one net

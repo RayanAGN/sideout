@@ -184,7 +184,7 @@ function capSection(ev){
     <div class="row" style="gap:8px;flex-wrap:wrap">${open}</div></div>`; }
 const pageHead = (title, hint) => `<h1>${title}</h1>${hint ? `<span class="hint" style="margin-top:-8px">${hint}</span>` : ''}`;
 function pInfo(ev){
-  return pageHead(T('Details and registration')) + `<section class="card stack">
+  return pageHead(T('Details and registration')) + fold('info', `<span class="sh">${T('Tournament')}</span>`, `
     <div class="field"><label for="ef-name">${T('Tournament name')}</label><input type="text" id="ef-name" data-evf="name" value="${esc(ev.name)}"></div>
     <div class="grid2">
      <div class="field"><label for="ef-date">${T('First day')}</label><input type="date" id="ef-date" data-evf="date" min="${dIn(Date.now())}" value="${dIn(ev.start)}"></div>
@@ -196,14 +196,13 @@ function pInfo(ev){
     ${stp('ev:days', ev.days, T('Number of days'))}
     <div class="field"><label for="ef-pay">${T('Payment')}</label><select id="ef-pay" data-evf="pay"><option value="etransfer" ${payMode(ev) === 'etransfer' ? 'selected' : ''}>${T('Interac e-Transfer')}</option><option value="paypal" ${payMode(ev) === 'paypal' ? 'selected' : ''}>${T('Online (your PayPal)')}</option><option value="door" ${payMode(ev) === 'door' ? 'selected' : ''}>${T('At the door (Interac, cash)')}</option></select></div>
     ${payMode(ev) === 'etransfer' ? `<div class="field"><label for="ef-et">${T('Email or phone number for the e-transfer')}</label><input type="text" id="ef-et" data-evf="etTo" value="${esc(ev.etTo || '')}" placeholder="nom@exemple.com · 514 555-0123" autocomplete="off" inputmode="email" maxlength="120">${(me() || {}).email && (ev.etTo || '').trim().toLowerCase() !== me().email.toLowerCase() ? `<button class="btn ghost sm" style="align-self:flex-start" data-act="etMine">${T('Use my account email ({0})', esc(me().email))}</button>` : ''}${ev.etBad ? `<span class="hint" style="color:var(--bad)">${T('Enter an email address or a 10-digit phone number.')}</span>` : `<span class="hint">${T('Teams see it when they register, with the amount to send.')}</span>`}</div>` : ''}
-    ${tog('listedTog', ev.listed === false, T('Hide the tournament on the public page'), ev.listed === false ? T('Teams no longer find it on the first page of Sideout.') : T('Teams find your tournament on the first page of Sideout.'))}
-   </section>
+    ${tog('listedTog', ev.listed === false, T('Hide the tournament on the public page'), ev.listed === false ? T('Teams no longer find it on the first page of Sideout.') : T('Teams find your tournament on the first page of Sideout.'))}`, esc(ev.name)) + `
    <div class="stack" style="gap:6px"><span class="sh">${T('How teams see it')}</span><div class="tlist">${tRow(ev, false)}</div></div>
    <button class="btn danger ghost" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button>`;
 }
 function pDivs(ev, only){
-  return (only ? '' : pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.'))) + ev.divs.filter(d => !only || d.id === only).map(d => `<section class="card stack">${only ? `<h2>${T('Registration')}</h2>` : ''}
-    <div class="sec-h"><input type="text" class="tinput" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}" aria-label="${T('Name')}">${d.teams.length || d.wait.length ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
+  return (only ? '' : pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.'))) + ev.divs.filter(d => !only || d.id === only).map(d => { const body = `
+    <div class="sec-h"><label class="tedit"><input type="text" class="tinput" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}" aria-label="${T('Name')}">${ic('pencil', 18)}</label>${d.teams.length || d.wait.length ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</div>
     <span class="lbl">${T('Format')}</span><div class="seg">${TYPES.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="type" data-v="${x}" aria-pressed="${d.type === x}">${x}</button>`).join('')}</div>
     <span class="lbl">${T('Gender')}</span><div class="seg">${GENDERS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>
     <div class="field"><label for="df-lv-${d.id}">${T('Level')}</label><select id="df-lv-${d.id}" data-divf="${d.id}:level">${optsOf(LEVELS.map(x => [x, T(x)]), d.level)}</select></div>
@@ -211,8 +210,8 @@ function pDivs(ev, only){
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
     <label class="switch"><span class="grow"><b>${T('Require a minimum number of players to register')}</b><span class="hint" style="display:block">${d.minReq ? T('On: a team needs at least {0} players to register.', d.min) : T('Off: a team can register with a single player and add the others later.')}</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
     ${d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : ''}
-    ${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}
-   </section>`).join('') + (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`);
+    ${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}`;
+    return only ? fold('reg:' + d.id, `<h2>${T('Registration')}</h2>`, body, esc(d.name) + ' · ' + T('{0} teams max', d.max)) : `<section class="card stack">${body}</section>`; }).join('') + (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`);
 }
 /* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
 const FKINDS = [['f1', '1 set only', 'One set, first to the points wins'], ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'], ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'], ['f3', '3 sets, all played', 'The 3rd set is always played, to fewer points: more play time when a pool has fewer matches'], ['b5', 'Best of 5', 'First to win 3 sets wins the match']];
@@ -337,7 +336,7 @@ function pPools(ev, only){
 }
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
 function schedSettings(ev){
-  return `<section class="card stack"><span class="sh">${T('Days, courts and times')}</span>
+  return fold('days', `<span class="sh">${T('Days, courts and times')}</span>`, `
     ${stp('ev:slot', ev.slot, T('Length of a pool match'), '', 'min')}
     ${stp('ev:b3Min', b3Shown(ev), T('Length of a best-of-3 playoff match'), T('Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.'), 'min')}
     ${ev.dayCfg.map((c, i) => `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">${fDate(dayTs(ev, i))}</div></div>
@@ -349,7 +348,7 @@ function schedSettings(ev){
       <div class="pzlist">${(c.pauses || []).map((p, k) => `<div class="pzrow"><b>${T('Pause')}</b><input type="time" id="pz-${i}-${k}-s" data-pzf="${i}:${k}:start" value="${p.start}" aria-label="${T('Pause')} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="pz-${i}-${k}-e" data-pzf="${i}:${k}:end" value="${p.end}" aria-label="${T('Pause')} · ${T('End')}"><input type="text" id="pz-${i}-${k}-l" data-pzf="${i}:${k}:label" value="${esc(p.label || '')}" maxlength="30" placeholder="${T('Name (optional)')}" aria-label="${T('Name (optional)')}"><button class="btn ghost sm danger" data-act="pzDel" data-day="${i}" data-k="${k}">${T('Remove')}</button></div>`).join('')}
       <div class="row" style="gap:10px"><button class="btn sm" data-act="pzAdd" data-day="${i}">+ ${T('Add a pause')}</button>${(c.pauses || []).length ? '' : `<span class="hint">${T('Lunch, a ceremony: no match on any court during a pause.')}</span>`}</div></div>`).join('')}
     ${ev.days > 1 ? `<div class="field"><label for="ef-po">${T('Playoffs start')}</label><select id="ef-po" data-evf="poDay">${optsOf([[0, T('Right after pool play')], ...Array.from({length: ev.days - 1}, (_, i) => [i + 1, T('Morning of day {0}', i + 2)])], ev.poDay)}</select></div>` : ''}
-   </section>`;
+`, T('{0} courts · {1} min per match', courtsOf(ev), ev.slot || 30) + ' · ' + fTime(at(dayTs(ev, 0), dayCfg(ev, 0).start)) + ' – ' + fTime(at(dayTs(ev, 0), dayCfg(ev, 0).end)));
 }
 /* Rayan (18.86): the fair-schedule and referee settings live in the capacity card, which tries its options with them; the
    Courts page shows them only once the capacity card is gone (tournament started), to adjust the schedule on the day */
@@ -425,8 +424,8 @@ function netCard(ev){ const H = {}; ev.divs.forEach(d => { (H[netH(d)] = H[netH(
     ${m === 'never' && out ? `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>` : ''}${netShort(ev) ? `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', netShort(ev).n, netShort(ev).c)}</div>` : ''}`; }
 function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; };
   const any = ev.divs.some(d => (d.prefCourts || []).length);   /* 18.57 (Rayan: « rajoute un bouton réinitialiser »): clears every category's courts at once */
-  return `<section class="card stack"><div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div><span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
-    <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${netCard(ev)}${prefStale(ev)}</section>`; }
+  return fold('prefc', `<div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div>`, `<span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
+    <div class="cpref">${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}</div></div>`).join('')}</div>${netCard(ev)}${prefStale(ev)}`, any ? '' : T('Automatic')); }
 function pCats(ev){
   const row = d => fold('cat:' + d.id, `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b><button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}</span>`, `
     <div class="seg">${['Coed','Men','Women'].map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">${T(x)}</button>`).join('')}</div>

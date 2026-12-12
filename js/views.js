@@ -12,6 +12,7 @@ const ICON = {
   score:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12M7.5 10v4M15.5 10h2v2h-2v2h2"/>',
   mega:'<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5M8 14v4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   home:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/>',
   tourney:'<path d="M4 4h4v5h5M4 20h4v-5h5M13 9v6M13 12h4M17 9h3v6h-3z"/>',
@@ -370,7 +371,7 @@ function payModal(tid){ const tm = team(tid), ev = tm && evById(tm.ev), d = ev &
 function teamsHtml(ev){
   let h = payCard(ev);
   ev.divs.forEach(d => { const paid = d.teams.filter(t => team(t).paid).length, tests = d.teams.concat(d.wait).filter(t => team(t).test).length;
-    h += `<section class="card stack"><div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${d.teams.length}/${d.max}${d.price ? ' · ' + T('{0} paid', paid) : ''}</span></div>
+    h += fold('tm:' + d.id, `<div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${d.teams.length}/${d.max}${d.price ? ' · ' + T('{0} paid', paid) : ''}</span></div>`, `
      <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ${d.max <= Math.max(2, d.teams.length) ? 'disabled' : ''}>−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="div:${d.id}:max" value="${d.max}" aria-label="${T('Spots')}"><button class="btn sm" data-act="max" data-d="${d.id}" data-v="1" aria-label="${T('One more spot')}">+</button></div>
      <div class="card stack" style="background:var(--soft)"><b>${T('Fictitious teams for testing')}</b>
       <div class="row" style="align-items:flex-end">
@@ -386,7 +387,7 @@ function teamsHtml(ev){
      <h3>${T('Waiting list')} <span class="muted small num">${d.wait.length}</span></h3>
      ${d.wait.length ? d.wait.map((t, i) => `<div class="row between"><span><span class="num muted">${i + 1}.</span> ${tl(t)}</span><span class="row"><button class="btn sm" data-act="promote" data-t="${t}" data-d="${d.id}">${T('Add now')}</button></span></div>`).join('')
        : `<span class="hint">${T('When the category is full, new teams join this list. When a spot opens, the first team takes it at once and its captain gets an email.')}</span>`}
-    </section>`; });
+    `); });
   if (ev.divs.some(d => d.teams.length)) h += `<div class="row"><button class="btn" data-act="emails">${T('Copy player emails')}</button><button class="btn" data-act="exportTeams">${ic('dl', 16)} ${T('Export teams (CSV)')}</button></div>`;
   return h;
 }

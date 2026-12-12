@@ -121,6 +121,8 @@ function applyPlace(m, t, court, other){
   ui.undo = { ev: ev.id, was, msg: (other ? T('Swapped: {0} ↔ {1}', what, (other.home ? tName(other.home) : slotLabel(other.hs, other)) + ' ' + T('vs') + ' ' + (other.away ? tName(other.away) : slotLabel(other.as, other))) : T('Moved: {0} → {1}', what, `${fTime(t)}, ${cName(court)}`)) + (reref ? ' · ' + T('referee reassigned') : '') };
 }
 
+/* Rayan (18.89): the move toast has its own « Undo », for a match dropped by mistake (the banner above the grid is often out of sight) */
+function undoMove(){ const u = ui.undo; if (!u) return; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); }
 /* ---------- Drag & drop (mouse and touch). A refused drop keeps the match in your hand. ---------- */
 const dnd = { m:null, ghost:null, held:false, x:0, y:0, startX:0, startY:0, moved:false, over:null, eat:false, raf:0 };
 function dndStart(id, e){
@@ -153,8 +155,8 @@ function dndDrop(cell){
   [[m, ts], [other, m.start]].forEach(([x, tt]) => x && [x.home, x.away].forEach(t => { if (t && tooEarly(t, tt)) soft.push(T('{0} asked not to play before {1}.', tName(t), team(t).notBefore.replace(':', ' h '))); }));
   dndEnd();
   if (soft.length){ ask(`<b>${soft.length === 1 ? T('This move creates 1 rule break:') : T('This move creates {0} rule breaks:', soft.length)}</b><br>${soft.map(x => '• ' + esc(x)).join('<br>')}`,
-    T('Move anyway'), () => { applyPlace(m, ts, court, other); toast(ui.undo.msg); render(); }, false, T('Cancel')); return; }
-  applyPlace(m, ts, court, other); toast(ui.undo.msg); render();
+    T('Move anyway'), () => { applyPlace(m, ts, court, other); toast(ui.undo.msg, undoMove); render(); }, false, T('Cancel')); return; }
+  applyPlace(m, ts, court, other); toast(ui.undo.msg, undoMove); render();
 }
 document.addEventListener('pointerdown', e => {
   if (!dnd.held) dnd.eat = 0;

@@ -339,7 +339,7 @@ function onClick(e){
     case 'pastMine': ui.pastMine = !ui.pastMine; render(); break;
     case 'hlTeam': ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null; render(); break;
     case 'dndCancel': dndEnd(); toast(T('Move cancelled')); break;
-    case 'undoMove': { const u = ui.undo; if (!u) break; u.was.forEach(([id, st, c, rf, rs]) => { const x = S.matches.find(y => y.id === id); if (x){ x.start = st; x.court = c; x.ref = rf; x.refSpec = rs; } }); ui.undo = null; toast(T('Move undone')); render(); break; }
+    case 'undoMove': undoMove(); break;
     case 'planSet': case 'planSize': case 'planType': case 'planRm': case 'planAdd': { const ev = OEV(), d = ODIV(), P = ensurePlan(d), i = +a.dataset.i; if (act === 'planRm') Object.keys(ui.pstart || {}).forEach(k => { if (k.startsWith(d.id + ':')) delete ui.pstart[k]; });   /* the pools after it move up a place */
       if (act === 'planSet' && a.dataset.mode) d.minMode = a.dataset.mode;
       if (act === 'planSet') d.plan = a.dataset.v.split(',').map(x => { const [sz, g] = x.split(':'); return { size: parseInt(sz, 10), cross: /x/.test(sz), games: +g || 0 }; });
