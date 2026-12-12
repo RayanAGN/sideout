@@ -420,11 +420,11 @@ document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.
 document.addEventListener('pointerdown', e => { const el = e.target.closest?.('.seg'); keepView.tap = el ? { el, at: Date.now() } : null; }, true);
 function modal(html){
   const box = $('#modal'), wasOpen = !!box.innerHTML; if (!wasOpen){ ui.modalAt = Date.now(); navArm(); ui.modalDirty = false; } ui.modalGuard = (/data-guard="(\w+)"/.exec(html) || [])[1] || '';   /* a form marked data-guard asks before closing (leaveModal) */ const sc = box.querySelector('.sheet')?.scrollTop || 0, ae = document.activeElement;
-  const typing = wasOpen && ae && box.contains(ae) && ae.id && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
+  const typing = wasOpen && ae && box.contains(ae) && (ae.id || ae.dataset.stpk) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox','radio','button'].includes(ae.type)));
   const title = (/<h2[^>]*>(.*?)<\/h2>/.exec(html) || [])[1] || '';   /* the same window redrawn keeps its folded sections; another window starts fresh */
   keepView(box, title, () => { box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`; }, !wasOpen);
   const sheet = box.querySelector('.sheet');
-  if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = document.getElementById(ae.id); if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
+  if (wasOpen){ sheet.scrollTop = sc; if (typing){ const el = ae.id ? document.getElementById(ae.id) : box.querySelector(`[data-stpk="${ae.dataset.stpk}"]`);   /* a stepper field has no id (review of 18.90) */ if (el) el.focus({ preventScroll:true }); } else sheet.focus({ preventScroll:true }); return; }
   const f = finePointer() && box.querySelector('input,select,textarea,button.primary'); if (f) f.focus(); else sheet.focus({ preventScroll:true });
 }
 const close = () => { ui.modalGuard = ''; ui.modalDirty = false; navAfterClose(); const hadDraft = !!ui.draft; if (ui.draft && $('#s00')){ pushLive(); readDraft(); if (ui.draft.sets.some(s => s[0] !== '' || s[1] !== '')) (ui.drafts = ui.drafts || {})[ui.draft.id] = ui.draft.sets.map(s => s.slice()); } ui.draft = null; const sc = $('#modal .scrim'); if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const g = document.createElement('div'); g.className = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelectorAll('[id],[data-act]').forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-act'); }); sc.removeAttribute('data-act'); g.appendChild(sc); document.body.appendChild(g); setTimeout(() => g.remove(), 200); } $('#modal').innerHTML = ''; if (hadDraft) setTimeout(() => { if (!$('#modal').innerHTML) render(); }, 0); };
@@ -634,6 +634,7 @@ function render(){
     fk = { type: ae.type, val: ae.value, sel: null, q: fid ? null : dk ? `[data-${dk}="${CSS.escape(ae.dataset[dk])}"]` : null };
     try { if (ae.selectionStart != null) fk.sel = [ae.selectionStart, ae.selectionEnd, ae.selectionDirection || 'none']; } catch (e) {} }
   render.busy = true; try { keepView($('#app'), [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|'), () => { $('#app').innerHTML = v(); }); } finally { render.busy = false; } setTimeout(pwResetGuard, 0); if (!showPushBar.at){ showPushBar.at = 1; setTimeout(() => { showPushBar.at = 0; showPushBar(); }, 1500); }
+  if ($('#daysm')) daysModal();   /* the courts window (18.90) follows each + / − and typed time */
   const app = $('#app'), an = ui.anim; ui.anim = null;
   if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches){ app.classList.remove('page-in', 'tab-in'); void app.offsetWidth; app.classList.add(an === 'tab' ? 'tab-in' : 'page-in'); clearTimeout(render.at); render.at = setTimeout(() => app.classList.remove('page-in', 'tab-in'), 700); }
   render.ready = true;

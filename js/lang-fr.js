@@ -1628,7 +1628,6 @@ const FR = {
   "Pick a date and a time.": "Choisissez une date et une heure.",
   "Not moved yet: see the conflict.": "Pas encore déplacé : vois le conflit.",
   "Online (PayPal)": "En ligne (PayPal)",
-  "The times below are the old ones until you rebuild.": "Les heures ci-dessous sont les anciennes tant que vous ne régénérez pas.",
   "at least {0} games per team ({1} in pools + 1 playoff game, since every team goes to a bracket)": "au moins {0} matchs par équipe ({1} en poule + 1 match d’éliminatoires, car toutes les équipes vont à un tableau)",
   "Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.": "Recommandé : chaque équipe arbitre 1 terrain à la fois. Il y a assez d’équipes libres pour arbitrer chaque match.",
   "Not enough free teams: even when a team referees 2 courts at once, {0} matches have no referee. Use fewer courts at the same time or assign them by hand.": "Pas assez d’équipes libres : même si une équipe arbitre 2 terrains à la fois, {0} matchs n’ont pas d’arbitre. Utilise moins de terrains en même temps ou assigne-les à la main.",
