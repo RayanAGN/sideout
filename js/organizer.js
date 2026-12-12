@@ -355,8 +355,9 @@ function ruleCards(ev){ const R = ev.rules;
     <span class="hint">${T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.')}</span>
    </section>
    <section class="card stack"><span class="sh">${T('Referees')}</span>
-    <span class="hint">${T('Automatic: one referee team per court, two courts only when there are not enough free teams. A team never referees while it plays.')}</span>
     ${refAdvice(ev)}
+    <span class="lbl">${T('Referee teams')}</span><div class="seg">${[[0, T('At most 2 matches, when teams run short')], [1, T('Each team takes 2 courts')]].map(([v, l]) => `<button data-act="refPair" data-v="${v}" aria-pressed="${!!R.refPair === !!v}">${l}</button>`).join('')}</div>
+    <span class="hint">${R.refPair ? T('One referee team covers 2 neighbouring courts of its category at once, so the other teams get a break.') : T('Each match gets its own referee team; a team covers 2 courts only when there are not enough free teams.')}</span>
     ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
     <details class="fmtbox" data-fold="refmore"><summary><span class="lbl">${T('More options')}</span></summary><div class="stack" style="margin-top:10px">
      ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}

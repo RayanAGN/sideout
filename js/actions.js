@@ -195,6 +195,7 @@ function onClick(e){
     case 'listedTog': OEV().listed = !a.checked; render(); break;
     case 'forfeitPtsTog': { const ev = OEV(); ev.rules.forfeitPts = a.checked; toast(a.checked ? T('Forfeit points now count in the point difference.') : T('Forfeit points no longer count in the point difference.')); render(); break; }
     case 'refOther': { const ev = OEV(); ev.rules.refOther = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.67 */
+    case 'refPair': { const ev = OEV(); ev.rules.refPair = a.dataset.v === '1'; if (ev.rules.refPair && refCap(ev) < 2){ ev.rules.refCourts = 2; ev.rules.refSet = true; } if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.87 (JF) */
     case 'refPrefTog': { const ev = OEV(); ev.rules.refPreferBreak = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'by2': ODIV().srules.by2 = a.checked; render(); break;
     case 'capTog': { const d = ODIV(), f = F(d.fmt); d.srules.cap = a.checked ? Math.max(f.pts + 5, 30) : 0; render(); break; }

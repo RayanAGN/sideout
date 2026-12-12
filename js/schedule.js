@@ -983,6 +983,17 @@ function absentTeam(ev, div, X){
   const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);   /* covered, but by a team that already referees another court at that time */
   return { changes, bracket, refsMoved: hisRefs.length - noRef.length, noRef, doubled, moved: hisRefs.filter(m => S.matches.includes(m) && m.ref) };
 }
+/* JF (12 Dec.: « quand je configure qu'une équipe arbitre 2 matchs en même temps, ça ne le fait pas à l'horaire »): the referee
+   setting was only a limit used when teams run short. With « Each team takes 2 courts » (Rayan), the pool matches of a category
+   played at the same time on neighbouring courts share one referee team, so the other teams get a break. */
+function pairRefs(ev, ms){ const cap = Math.max(2, refCap(ev)), by = {}, cn = m => parseInt(String(m.court).replace(/\D/g, ''), 10) || 0;
+  ms.filter(m => m.stage === 'pool' && m.ref).forEach(m => { const k = m.start + '|' + m.div; (by[k] = by[k] || []).push(m); });
+  const tot = {}; ms.forEach(m => { if (m.stage === 'pool' && m.ref) tot[m.ref] = (tot[m.ref] || 0) + 1; });
+  Object.keys(by).sort().forEach(k => { const l = by[k].sort((a, b) => cn(a) - cn(b)), use = {}; l.forEach(m => { use[m.ref] = (use[m.ref] || 0) + 1; });
+    for (let i = 0; i + 1 < l.length; i++){ const a = l[i], b = l[i + 1]; if (a.ref === b.ref || cn(b) - cn(a) !== 1) continue;   /* neighbouring courts only */
+      const ov = (x, y) => x.start < mEnd(y) && y.start < mEnd(x), free = t => use[t] < cap && !ms.some(x => x !== a && x !== b && [x.home, x.away, x.ref].includes(t) && (ov(x, a) || ov(x, b)));
+      const ok = [a.ref, b.ref].filter(free).sort((x, y) => tot[x] - tot[y]); if (!ok.length) continue;   /* the team that refereed least so far keeps both, if it is free during both */
+      i++; const keep = ok[0], other = keep === a.ref ? b : a; use[other.ref]--; tot[other.ref]--; other.ref = keep; use[keep]++; tot[keep]++; } }); }
 /* Matches of one candidate layout: its pool matches, the Swiss rounds and the playoffs (on the division's courts, right after its pools). */
 function schedFrom(ev, divs, slots, best, base){
   const occ = slots.map(() => new Set()), ms = [];
@@ -1004,6 +1015,7 @@ function schedFrom(ev, divs, slots, best, base){
       after = used.length ? Math.max(...used) : after; inRow = new Set(used).size === 1 ? inRow + 1 : 0; } }));
   ev.divCourts = Object.fromEntries(Object.entries(best.divCourts || {}).map(([k, v]) => [k, [...v]])); ev.courtNet = best.lastNet || [];
   retimePools(ev, divs, ms);
+  if (ev.rules.refPair) pairRefs(ev, ms);   /* after the pool times are final (review of 18.87) */
   ms.push(...placePlayoffs(ev, divs, slots, occ, ms, base));
   return ms;
 }
