@@ -31,13 +31,13 @@ function gridHtml(ev, divId, ro){
   let h = teamLegend(ev, divId, hlT, false);
   if (!ro && ui.undo && ui.undo.ev === ev.id) h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++){
-    const day = dayTs(ev, d), dm = all.filter(m => schedDay(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => +(/\d+/.exec(m.court) || [1])[0]));
+    const day = dayTs(ev, d), dm = all.filter(m => schedDay(ev, m.start) === d), C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => courtNo(m.court)));
     const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity), extra = (ev.slot || 30) * MIN;
     const firstM = dm.reduce((x, m) => Math.min(x, m.start), Infinity), pzAt = new Map(pausesOn(ev, d).filter(p => p.s > firstM && p.s <= lastM && !dm.some(m => m.start === p.s)).map(p => [p.s, p]));
     const times = (ro ? [...new Set([...dm.map(m => m.start), ...pzAt.keys()])] : [...new Set([...slots.filter(s => s.day === d && !s.over && s.t <= lastM + extra).map(s => s.t), ...dm.map(m => m.start), ...pzAt.keys()])]).sort((a, b) => a - b);
     /* a match covers every row that starts before it ends (playoff rounds can be longer than a pool match): one tall block */
     const span = m => Math.max(1, times.filter(t => t >= m.start && t < mEnd(m)).length), covered = new Set();
-    dm.forEach(m => { const i = times.indexOf(m.start), c = +(/\d+/.exec(m.court) || [1])[0]; for (let k = 1; k < span(m); k++) covered.add((i + k) + '|' + c); });
+    dm.forEach(m => { const i = times.indexOf(m.start), c = courtNo(m.court); for (let k = 1; k < span(m); k++) covered.add((i + k) + '|' + c); });
     if (!times.length) continue;
     const at2 = {}; dm.forEach(m => at2[m.start + '|' + m.court] = m);
     /* 18.62 (Rayan: « sur téléphone, je ne comprends absolument rien de qui joue où »; « une vue complète, large, medium ou small »). Four sizes:
@@ -72,7 +72,7 @@ function placeErrors(m, t, court){
   const onCourt = all.filter(x => x.id !== m.id && x.court === court && hit(t, L(m), x.start, L(x))), other = onCourt.length === 1 && onCourt[0].start === t ? onCourt[0] : null;
   const plan = new Map([[m.id, t]]), where = new Map([[m.id, court]]); if (other){ plan.set(other.id, m.start); where.set(other.id, m.court); }
   const when = x => plan.has(x.id) ? plan.get(x.id) : x.start, at2 = x => where.has(x.id) ? where.get(x.id) : x.court, errs = [];
-  { const NA = netAllow(ev), ok = NA && NA[m.div], cn = (+String(court).replace(/\D/g, '') || 1) - 1; const oc = other && NA && NA[other.div], om = (+String(m.court).replace(/\D/g, '') || 1) - 1;
+  { const NA = netAllow(ev), ok = NA && NA[m.div], cn = courtNo(court) - 1; const oc = other && NA && NA[other.div], om = courtNo(m.court) - 1;
     if ((ok && !ok.has(cn)) || (oc && !oc.has(om))) errs.push(T('{0} uses another net height: this tournament keeps one net per court (Preferred courts).', cName(ok && !ok.has(cn) ? court : m.court))); }   /* 18.59 'never' mode */
   if (!other && onCourt.length) errs.push(T('{0} is taken from {1} to {2}: pick a free time or drop exactly on a match to swap.', cName(court), fTime(Math.min(...onCourt.map(x => x.start))), fTime(Math.max(...onCourt.map(x => x.start + L(x))))));
   if (other){ const blk = all.filter(x => x.id !== m.id && x.id !== other.id && x.court === m.court && hit(m.start, L(other), x.start, L(x))); if (blk.length) errs.push(T('{0} is longer than the place it would take on {1}: move it on its own.', other.label ? lab(other.label) : T('The other match'), cName(m.court))); }

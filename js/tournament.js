@@ -68,12 +68,9 @@ function overHours(ev){ const ms = S.matches.filter(m => m.ev === ev.id); if (!m
    day fit is a lever, ranked by how much it bothers the teams (Rayan: « c'est moins grave qu'on enlève des équipes de la consolation que
    on raccourcisse les matchs »). Each lever alone is tried on the real tournament (or, before the schedule, on the capacity trial), then
    the useful ones are combined, cheapest first, until the day ends before closing. The search runs in the background (fitStep). */
-function probeWith(ev, mutate, lite){
-  const keep = { m: S.matches, f: { report: ev.report, divCourts: ev.divCourts, courtNet: ev.courtNet, schedSig: ev.schedSig, schedStale: ev.schedStale, poStale: ev.poStale, builtAt: ev.builtAt } }; let out = null; const undo = mutate(); TE_MEMO = new Map();
-  try { buildEvent0(ev, keep.f.report ? keep.f.report.base : undefined, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
-    out = { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0, kept: ev.divs.every(d => !minOf(ev, d) || d.teams.length < 2 || ((guarantee(d) || {}).low || 0) >= minOf(ev, d)) }; } catch (e) { out = null; }
-  finally { TE_MEMO = null; undo(); S.matches = keep.m; Object.assign(ev, keep.f); }
-  return out; }
+function probeWith(ev, mutate, lite){ const base = ev.report ? ev.report.base : undefined;
+  return simulate({ ev, mutate }, () => { try { buildEvent0(ev, base, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
+    return { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0, kept: ev.divs.every(d => !minOf(ev, d) || d.teams.length < 2 || ((guarantee(d) || {}).low || 0) >= minOf(ev, d)) }; } catch (e) { return null; } }); }
 /* One lever: what it changes (apply, on any copy of the tournament, by category rank), how much it bothers the teams (cost) and what
    it says. Levers that touch the same thing share a group: a combination takes at most one of each. */
 function fitLevers(ev){

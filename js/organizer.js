@@ -454,13 +454,11 @@ function redoModal(){ const ev = evById(ui.orgEv); if (!ev) return;
       <span class="hint">${T('Matches you moved and referees you picked by hand will be replaced.')}</span>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="build" data-ok="1" ${r ? '' : 'disabled'}>${T('Rebuild schedule')}</button><button class="btn ghost" data-act="close">${T('Cancel')}</button></div>`; }, 60); }
 /* the schedule a rebuild would give, worked out on a copy of the tournament and then dropped: the same settings give the same schedule (seeded by sig) */
-function schedPreview(ev){ const keepM = S.matches, keepE = S.events, c = JSON.parse(JSON.stringify(ev)); let out = null;
-  S.events = keepE.map(x => x === ev ? c : x);
-  try { buildEvent(c); const ms = S.matches.filter(m => m.ev === ev.id), days = Array.from({ length: c.days }, (_, i) => ({ s: at(dayTs(c, i), dayCfg(c, i).start), e: at(dayTs(c, i), dayCfg(c, i).end), courts: dayCfg(c, i).courts || 1 }));
-    out = { ms, days, names: c.divs.map(d => d.name), noRef: ms.filter(noRefM).length, cells: ms.map(m => ({ di: c.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; }
-  catch (e) { console.warn('schedule preview', e); }
-  finally { S.matches = keepM; S.events = keepE; }
-  return out; }
+function schedPreview(ev){ const c = JSON.parse(JSON.stringify(ev));
+  return simulate({ events: S.events.map(x => x === ev ? c : x) }, () => {
+    try { buildEvent(c); const ms = S.matches.filter(m => m.ev === ev.id), days = Array.from({ length: c.days }, (_, i) => ({ s: at(dayTs(c, i), dayCfg(c, i).start), e: at(dayTs(c, i), dayCfg(c, i).end), courts: dayCfg(c, i).courts || 1 }));
+      return { ms, days, names: c.divs.map(d => d.name), noRef: ms.filter(noRefM).length, cells: ms.map(m => ({ di: c.divs.findIndex(d => d.id === m.div), c: courtNo(m.court) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; }
+    catch (e) { console.warn('schedule preview', e); return null; } }); }
 function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev) + (capShown(ev) ? '' : ruleCards(ev)); }
 function pSchedule(ev){
   const R = ev.rules;
@@ -578,25 +576,24 @@ function neBuild(d){
 /* 18.30 (Rayan: "4 courts from 9 to 9, 2 categories: how many teams at most?"). How many teams fit in the day, worked out with the
    real schedule generator on placeholder teams: a scratch tournament is built, measured, then removed (nothing is saved). */
 function capProbe(mk, counts, dry, mode){
-  const ev = mk(), keepM = S.matches, ids = []; let out = null;
+  const ev = mk(), ids = [];
   ev.divs.forEach((d, i) => { d.teams = []; d.pools = []; d.wait = []; for (let k = 0; k < counts[i]; k++){ const id = 'cap' + ev.id + i + '_' + k; S.teams[id] = { id, name: '', ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; ids.push(id); d.teams.push(id); } });
-  S.events.push(ev); TE_MEMO = new Map();
+  try { return simulate({ events: S.events.concat(ev) }, () => {
   if (ev.divs.some(d => minOf(ev, d))) ev.divs.forEach((d, i) => { const md = Array.isArray(mode) ? mode[i] : mode; if (md) d.minMode = md; if (d.plan && !planOk(d)){ delete d.plan; delete d.planAuto; } });   /* pools chosen for another number of teams do not apply to this trial */
   try { syncDays(ev);
     const days = Array.from({ length: ev.days }, (_, i) => ({ s: at(dayTs(ev, i), dayCfg(ev, i).start), e: at(dayTs(ev, i), dayCfg(ev, i).end), courts: dayCfg(ev, i).courts || 1 }));
     const room = days.reduce((a, x) => a + Math.max(0, x.e - x.s) / MIN * x.courts, 0) / (ev.slot || 30);   /* pool matches the courts can hold */
-    if (dry){ ev.divs.forEach(d => makePools(d)); out = { pool: ev.divs.reduce((a, d) => a + d.pools.reduce((b, p) => b + poolMatches(d, p).length, 0), 0), room, slot: ev.slot || 30, days }; }
+    if (dry){ ev.divs.forEach(d => makePools(d)); return { pool: ev.divs.reduce((a, d) => a + d.pools.reduce((b, p) => b + poolMatches(d, p).length, 0), 0), room, slot: ev.slot || 30, days }; }
     else { buildEvent0(ev, undefined, null, null, true); const ms = S.matches.filter(m => m.ev === ev.id), closeT = days[days.length - 1].e, end = ms.length ? Math.max(...ms.map(mEnd)) : 0;
-      out = { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, mode: Array.isArray(mode) ? '' : mode || '', mins: ev.divs.map(d => minOf(ev, d)), idle: days.reduce((a, x, di) => a + Math.max(0, x.courts - new Set(ms.filter(m => schedDay(ev, m.start) === di).map(m => m.court)).size), 0),
+      return { counts, end, closeT, over: Math.max(0, end - closeT), n: ms.length, days, mode: Array.isArray(mode) ? '' : mode || '', mins: ev.divs.map(d => minOf(ev, d)), idle: days.reduce((a, x, di) => a + Math.max(0, x.courts - new Set(ms.filter(m => schedDay(ev, m.start) === di).map(m => m.court)).size), 0),
         gu: ev.divs.map(d => { const g = guarantee(d); return g && isFinite(g.low) ? [g.low, g.everyoneInPlayoffs ? 1 : 0, (d.consAll || 0) > 1 ? 1 : 0] : [0, 0, 0]; }), pools: ev.divs.map(d => d.pools.map(p => p.teams.length)), names: ev.divs.map(d => d.name),
         per: ev.divs.map(d => { const c = {}; ms.forEach(m => { if (m.div === d.id && m.stage === 'pool'){ c[m.home] = (c[m.home] || 0) + 1; c[m.away] = (c[m.away] || 0) + 1; } }); const v = Object.values(c); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; }),
-        cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: (+String(m.court).replace(/\D/g, '') || 1) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })),
+        cells: ms.map(m => ({ di: ev.divs.findIndex(d => d.id === m.div), c: courtNo(m.court) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })),
         /* 18.67 (Rayan: « ne plus proposer de terrain vide »): courts open on a pool day with no pool match at all */
         holes: days.reduce((a, x, di) => { const pl = ms.filter(m => m.stage === 'pool' && schedDay(ev, m.start) === di); return a + (pl.length >= x.courts ? Math.max(0, x.courts - new Set(pl.map(m => m.court)).size) : 0); }, 0),   /* a day with fewer pool matches than courts (a few left over from the day before) is a playoff day (review of 18.67) */
         noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length, ro: refWide(ev) }; } }
-  catch (e) { out = null; }
-  finally { TE_MEMO = null; S.matches = keepM; S.events = S.events.filter(x => x !== ev); ids.forEach(id => delete S.teams[id]); }
-  return out; }
+  catch (e) { return null; } }); }
+  finally { ids.forEach(id => delete S.teams[id]); } }
 const capSrc = key => key === 'ne' ? (ui.nev && !srcOf(ui.nev.from) ? { mk: () => neBuild(ui.nev), min: 4, cur: ui.nev.cats.map(c => c.max), sig: JSON.stringify([ui.nev.courts, ui.nev.start, ui.nev.end, ui.nev.days, ui.nev.preset, ui.nev.date, ui.nev.cats.map(c => c.type)]) } : null)
   : (() => { const ev = evById(key); if (!ev) return null; const st = settingsOf(ev); (st.divs || []).forEach(d => { delete d.max; delete d.name; delete d.level; delete d.gender; delete d.price; }); return { mk: () => eventFrom(settingsOf(ev), { org: ev.org, name: ev.name, date: ev.date }), min: Math.max(0, ...ev.divs.map(d => minOf(ev, d))), way: ev.minWay || '', cur: ev.divs.map(d => d.max), sig: JSON.stringify(st) }; })();
 /* Started after each change: the options are searched in the background, one schedule per tick, so typing stays fluid.
@@ -726,9 +723,9 @@ function refMissing(ev, cap, known){
   if (key in simCache) return simCache[key];
   if (known !== undefined){ if (known === true) return null; return (simCache[key] = known); }   /* true: only what is known; a number: what the real schedule just gave */
   /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */
-  const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev); simRunning = true;
-  try { ev.rules.refCourts = cap; buildEvent(ev, 3); return (simCache[key] = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); }
-  finally { S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); simRunning = false; }
+  simRunning = true;
+  try { return simulate({ ev, deep: true }, () => { ev.rules.refCourts = cap; buildEvent(ev, 3); return (simCache[key] = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); }); }
+  finally { simRunning = false; }
 }
 function refAdvice(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
