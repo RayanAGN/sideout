@@ -394,7 +394,7 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
   (r.delays || []).forEach((p, i) => items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('Start {0} at {1} instead of {2}?', div(p.div), hmT(p.to), hmT(p.from))}</b><span class="small">${diff(p.m)}${p.m.end === me.end ? ' · ' + T('same end time') : ''}</span><span class="small muted">${T('The teams of this category arrive later. Nothing changes until you apply it.')}</span><button class="btn sm primary" data-act="delayDiv" data-v="${i}">${T('Apply')}</button></div>`));
   if (r.delayState === 'busy' && delayRun && delayRun.id === ev.id) items.push(loading(T('Sideout checks whether starting a category later would give a better schedule…')));
   if (!items.length) return '';
-  return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end, each category’s final as early as possible, the preferred courts, a referee for every match, teams on the same court, each category on its own courts, no 3 breaks in a row. With “Keep teams on their courts”, teams on the same court comes right after the closing time. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
+  return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end, each category’s final as early as possible, the preferred courts, a referee for every match, teams on the same court, each category on its own courts, the same net height on a court (with “Limit net changes”), no 3 breaks in a row. With “Keep teams on their courts”, teams on the same court comes right after the closing time. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
 }
 /* A category's place in the schedule (its start time and preferred courts), shown on its own page. */
 function catSched(ev, d0){ const nC = evCourts(ev), clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
@@ -751,12 +751,13 @@ function absentHtml(ev){ const sched = S.matches.some(m => m.ev === ev.id);
 /* Default date for a new tournament: the first Saturday at least four weeks away (time to fill the teams). */
 function satAhead(){ const d = new Date(midnight(Date.now()) + 28 * DAY + 12 * HOUR); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return midnight(d.getTime()); }
 
-/* A sequence edited by hand: played on the pool's own courts, which teams play too many in a row or wait 3 matches in a row? */
+/* A sequence edited by hand: played on the pool's own courts, which teams play too many in a row or wait longer than rules.maxBreak?
+   (Rayan, 13 Dec. 2026: rules.maxBreak is the long break everywhere; this check had 3 written in) */
 function seqWarn(d, p, ms, ev){
   const k = Math.max(1, Math.floor(p.teams.length / 3)), at = {}; ms.forEach(([a, b], i) => [a, b].forEach(t => (at[t] = at[t] || []).push(Math.floor(i / k))));
-  const maxP = (ev.rules && ev.rules.maxPlay) || 2, out = [];
+  const maxP = (ev.rules && ev.rules.maxPlay) || 2, maxB = (ev.rules && ev.rules.maxBreak) || MAX_BREAK, out = [];
   p.teams.forEach(t => { const l = (at[t] || []).sort((x, y) => x - y); let run = 1, bad = '';
-    for (let i = 1; i < l.length; i++){ if (l[i] === l[i - 1] + 1){ if (++run > maxP) bad = T('{0} matches in a row (max {1})', run, maxP); } else { run = 1; if (l[i] - l[i - 1] - 1 >= 3 && !bad) bad = T('3 breaks in a row'); } }
+    for (let i = 1; i < l.length; i++){ if (l[i] === l[i - 1] + 1){ if (++run > maxP) bad = T('{0} matches in a row (max {1})', run, maxP); } else { run = 1; const g = l[i] - l[i - 1] - 1; if (g > maxB && !bad) bad = T('{0} breaks in a row (max {1})', g, maxB); } }
     if (bad) out.push(`${esc(tName(t))} · ${bad}`); });
   return out.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('This order breaks the rest rules:')}</b>${out.map(x => `<span class="small">${x}</span>`).join('')}</div>` : '';
 }
