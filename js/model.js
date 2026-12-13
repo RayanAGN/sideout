@@ -51,7 +51,7 @@ const setsText = s => (s || []).map(([a, b]) => a + '–' + b).join(', ');
 
 /* ============ Defaults ============ */
 const MAX_BREAK = 2;   /* 3 breaks in a row (refereeing included) is flagged */
-const DEF_RULES = { maxPlay:2, maxBreak:2, refCourts:2, refPreferBreak:true };
+const DEF_RULES = { maxPlay:2, maxBreak:2, refCourts:2, refPreferBreak:true, keepCourts:false };   /* keepCourts: Rayan, 13 Dec. 2026, « Keep teams on their courts » */
 const refCap = ev => clamp(+(ev.rules?.refCourts) || 1, 1, 3);
 /* 18.67 (Rayan: « les arbitres d'une autre poule, une option dans l'arbitrage »): a pool may then play one more match at once, its
    referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,
@@ -251,7 +251,11 @@ function migrateQf(){ S.events.forEach(ev => ev.divs.forEach(d => { if (d.rfmt &
 function migrateSplit(){ if (S.splitV2) return; S.events.forEach(ev => ev.divs.forEach(d => { d.split = 'points'; })); S.splitV2 = true; }
 
 /* ============ Lookups ============ */
-const evById = id => S.events.find(e => e.id === id);
+/* the last answer is kept while it still holds (same list, same place, same id): a schedule build asks for the same tournament for the
+   length of every match (mLen), hundreds of thousands of times */
+let EV_HIT = null;
+const evById = id => { const h = EV_HIT; if (h && h.id === id && h.arr === S.events && S.events[h.i] === h.ev && h.ev.id === id) return h.ev;
+  const i = S.events.findIndex(e => e.id === id); if (i < 0) return undefined; EV_HIT = { id, arr: S.events, i, ev: S.events[i] }; return EV_HIT.ev; };
 const team = id => S.teams[id];
 const tName = id => id ? (S.teams[id]?.name || '?') : T('TBD');
 const divOf = m => evById(m.ev)?.divs.find(d => d.id === m.div);

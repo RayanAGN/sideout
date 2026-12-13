@@ -394,7 +394,7 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
   (r.delays || []).forEach((p, i) => items.unshift(`<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('Start {0} at {1} instead of {2}?', div(p.div), hmT(p.to), hmT(p.from))}</b><span class="small">${diff(p.m)}${p.m.end === me.end ? ' · ' + T('same end time') : ''}</span><span class="small muted">${T('The teams of this category arrive later. Nothing changes until you apply it.')}</span><button class="btn sm primary" data-act="delayDiv" data-v="${i}">${T('Apply')}</button></div>`));
   if (r.delayState === 'busy' && delayRun && delayRun.id === ev.id) items.push(loading(T('Sideout checks whether starting a category later would give a better schedule…')));
   if (!items.length) return '';
-  return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, a referee for every match, the earliest end, each category on its own courts, no 3 breaks in a row. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
+  return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end, each category’s final as early as possible, the preferred courts, a referee for every match, teams on the same court, each category on its own courts, no 3 breaks in a row. With “Keep teams on their courts”, teams on the same court comes right after the closing time. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
 }
 /* A category's place in the schedule (its start time and preferred courts), shown on its own page. */
 function catSched(ev, d0){ const nC = evCourts(ev), clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
@@ -419,9 +419,12 @@ const prefStale = ev => !ev.started && ev.schedStale && S.matches.some(m => m.ev
 /* 18.59 (Rayan: two choices to limit the net changes). Shown under the preferred courts: the heights in use, then « limit » and « never »
    (one or the other). netAllow (js/schedule.js) does the work; the report says when there were not enough courts to keep the nets apart. */
 const netTxt = h => (LANG === 'en' ? h : h.replace('.', ',')) + '\u00a0m';
+/* Rayan (13 Dec. 2026): « Keep teams on their courts » puts the teams' court changes before the end of the day in the generator's order
+   (ev.rules.keepCourts, objKeys in js/schedule.js); shown next to the net options whatever the nets */
 function netCard(ev){ const H = {}; ev.divs.forEach(d => { (H[netH(d)] = H[netH(d)] || []).push(esc(d.name)); }), hs = Object.keys(H).sort((a, b) => b - a), m = netMode(ev), out = ((ev.report || {}).parts || {}).netOut || 0;
-  if (hs.length < 2) return `<span class="hint">${T('All categories use the same net: nothing to separate.')}</span>`;
-  return `<span class="hint">${T('Nets: {0}', hs.map(h => netTxt(h) + ' (' + H[h].join(', ') + ')').join(' · '))}</span>
+  const keep = tog('keepCourts', !!ev.rules.keepCourts, T('Keep teams on their courts'), T('Teams change courts as little as possible, even if the day ends a little later.'));
+  if (hs.length < 2) return `<span class="hint">${T('All categories use the same net: nothing to separate.')}</span>${keep}`;
+  return `<span class="hint">${T('Nets: {0}', hs.map(h => netTxt(h) + ' (' + H[h].join(', ') + ')').join(' · '))}</span>${keep}
     ${tog('netMode', m === 'few', T('Limit net changes'), T('A court changes net height as rarely as possible, even if the day ends a little later.'), 'data-v="few"')}
     ${tog('netMode', m === 'never', T('Never change the net'), T('Each court keeps one net height all day: the courts are split between the net heights (over several days, by the day with the fewest courts).'), 'data-v="never"')}
     ${m === 'never' && out ? `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>` : ''}${netShort(ev) ? `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', netShort(ev).n, netShort(ev).c)}</div>` : ''}`; }
@@ -719,7 +722,7 @@ function fitModal(){ const f = ui.fit, ev = f && evById(f.key); if (!ev) return;
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
 function refMissing(ev, cap, known){
-  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, !!ev.rules.refOther, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
+  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, !!ev.rules.refOther, !!ev.rules.keepCourts, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
   if (key in simCache) return simCache[key];
   if (known !== undefined){ if (known === true) return null; return (simCache[key] = known); }   /* true: only what is known; a number: what the real schedule just gave */
   /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */

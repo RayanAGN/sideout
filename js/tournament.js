@@ -27,9 +27,9 @@ function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
 
 /* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
    (2 breaks + 1 refereeing, or 2 refereeing + 1 break). Returns one entry per run, with the matches to circle in red. */
-/* list: a candidate schedule not yet in S.matches; over: the run that counts (3 here, as Chris asked; objective() passes
-   rules.maxBreak + 1, decision L2, which the report will follow once the choice moves to objective()) */
-function breakRuns(ev, list, over = 3){
+/* list: a candidate schedule not yet in S.matches; over: the run that counts, one more than rules.maxBreak (3 with the default 2, as
+   Chris asked; Rayan, 13 Dec. 2026: the rule is the long break everywhere, it was 3 here whatever the rule) */
+function breakRuns(ev, list, over = ((ev.rules || {}).maxBreak || MAX_BREAK) + 1){
   const all = (list || S.matches).filter(m => m.ev === ev.id && m.home && m.away && m.stage === 'pool'), out = [];   /* pool play: playoff rounds have their own lengths */
   [...new Set(all.map(m => dayIndex(ev, m.start)))].forEach(day => {
     const ms = all.filter(m => dayIndex(ev, m.start) === day), times = [...new Set(ms.map(m => m.start))].sort((a, b) => a - b);
