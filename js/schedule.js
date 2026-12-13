@@ -84,7 +84,7 @@ const ownPools = d => !!d.manual || (!d.planAuto && !!(d.plan && d.plan.length) 
 const fmtW = fk => F(fk).to.reduce((a, x) => a + x, 0) || 1;
 const scaleLen = (base, from, to) => from === to ? base : clamp(Math.round(base * fmtW(to) / fmtW(from) / 5) * 5, 5, 240);
 const catLen = (ev, d) => +d.mlen || ev.slot || 30;
-const poolLen = (ev, d, p) => { const x = (d.plan || [])[d.pools.indexOf(p)] || {}; return +x.len ? clamp(+x.len, 5, 240) : scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt); };
+const poolLen = (ev, d, p) => { const x = planOf(d, p); return +x.len ? clamp(+x.len, 5, 240) : scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt); };
 /* Pool matches are packed on one grid (the tournament's length). When a pool's matches are longer, every match keeps its court and its
    place in the order, and starts as soon as its court and its three teams (the referee too) are free: later matches move down, nothing
    overlaps, pauses are respected. Shorter matches keep their grid time and simply end sooner. */
@@ -97,10 +97,13 @@ function retimePools(ev, divs, ms){
     if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);
     for (let g = 0; g < 6; g++){ const pz = pausesOn(ev, schedDay(ev, t)).find(q => t < q.e && t + L > q.s); if (!pz) break; t = pz.e; }
     m.start = t; const e = t + L; cFree[m.court] = e; who.forEach(x => { tFree[x] = e; }); if (m.swiss){ const k = m.div + m.pool + m.swiss; swEnd[k] = Math.max(swEnd[k] || 0, e); } }); }
-const poolFmt = (d, p) => ((d.plan || [])[d.pools.indexOf(p)] || {}).fmt || d.fmt;
+const poolFmt = (d, p) => planOf(d, p).fmt || d.fmt;
 /* Swiss pool: everyone plays the same number of rounds; round 1 by seeds, then each round pairs teams with the same record
    (never twice the same opponent). Rounds are reserved in the schedule and paired once the previous round is played. */
-const planOf = (d, p) => (d.plan || [])[d.pools.indexOf(p)] || {};
+/* Chris (13 Dec., « Test 1 VRS22 »): a plan of 4+5+9 kept after a 19th team joined. The pools were drawn again (3-4-4-4-4) but each one
+   still took the settings of the plan row with its letter, so pool C (4 teams) played the best of 5 meant for the pool of 9 and kept its
+   court until 21:00, pushing the finals past midnight. A plan row only describes its pool while the plan holds exactly the teams. */
+const planOf = (d, p) => (planOk(d) && d.plan.length === d.pools.length && d.plan[d.pools.indexOf(p)]) || {};
 const isSwiss = (d, p) => !!planOf(d, p).swiss;
 const swissRounds = (d, p) => Math.max(1, Math.min(Math.max(1, p.teams.length - 1), +planOf(d, p).rounds || 4));
 function swissFirst(teams){ const h = Math.floor(teams.length / 2); return Array.from({ length: h }, (_, i) => [teams[i], teams[i + h]]); }
@@ -136,7 +139,7 @@ function syncSwiss(){ if (swissBusy) return; swissBusy = true; const refill = ne
       refill.add(ev); return; } })));
   } finally { swissBusy = false; }
   refill.forEach(ev => fillMissingRefs(ev)); }
-function poolSpec(d, p){ const sp = (d.plan || [])[d.pools.indexOf(p)] || {}; return { swiss: !!sp.swiss, cross: !!sp.cross, games: sp.games ?? d.gamesPer ?? 0, seq: sp.seq || null }; }
+function poolSpec(d, p){ const sp = planOf(d, p); return { swiss: !!sp.swiss, cross: !!sp.cross, games: sp.games ?? d.gamesPer ?? 0, seq: sp.seq || null }; }
 function halves(teams){ const A = [], B = []; teams.forEach((t, i) => (i % 4 === 0 || i % 4 === 3 ? A : B).push(t)); return [A, B]; }
 function crossPairs(teams, k){ const [A, B] = halves(teams), b = B.length, out = []; if (!A.length || !b) return out; const R = !k || k >= b ? b : k;
   for (let r = 0; r < R; r++) for (let i = 0; i < A.length; i++) out.push([A[i], B[(i + r) % b]]);
@@ -269,7 +272,7 @@ const tooEarly0 = (t, ts, ref) => { const T0 = S.teams[t]; if (!T0) return false
 /* A division can start later on day 1 (Chris: a small category of 6 that plays only 3 games): no match and no refereeing before. */
 const divStartOf = T0 => { const ev = evById(T0.ev), d = ev && ev.divs.find(x => x.id === T0.div); return d ? poolStartHM(d, d.pools.find(p => p.teams.includes(T0.id))) : ''; };
 /* 18.24 (Chris, 1 Dec.: "in the pools you can set a time for each one"): a pool can start later than its category; the later of the two times applies */
-const poolStartHM = (d, p) => { const a = d.startAt || '', b = (p && ((d.plan || [])[d.pools.indexOf(p)] || {}).startAt) || ''; return a > b ? a : b; };
+const poolStartHM = (d, p) => { const a = d.startAt || '', b = (p && planOf(d, p).startAt) || ''; return a > b ? a : b; };
 const divStartHM = d => { const l = d.pools.length ? d.pools.map(p => poolStartHM(d, p)) : [d.startAt || '']; return l.reduce((m, x) => x < m ? x : m, l[0]); };   /* when its first pool starts */
 function poolPass(ev, divs, slots, R, fix){
   const rules = ev.rules, pend = [], cap = {}, ts = {}, teamPool = {};
@@ -1261,14 +1264,17 @@ function placePlayoffs(ev, divs, slots, occ, poolMs, base){
   /* the categories are served in the order their pools end; the list order and the reverse are tried too, the day that ends first is kept
      (then the categories that end first, then the fewest matches away from their own courts) */
   const sigO = o => o.map(j => j.i).join(','), orders = [jobs.slice().sort((a, b) => a.t0 - b.t0 || a.i - b.i), jobs.slice(), jobs.slice().sort((a, b) => b.t0 - a.t0 || a.i - b.i)].filter((o, k, l) => l.findIndex(x => sigO(x) === sigO(o)) === k);
-  const memo = new Map(), play = order => { const free = free0.slice(), cn = (ev.courtNet || []).slice();
+  const memo = new Map(), play = (order, hold) => { const free = free0.slice(), cn = (ev.courtNet || []).slice();
     jobs.forEach(j => j.queue.forEach(m => { delete m.start; delete m.court; m.refSpec = null; m.refCoi = false; }));
-    order.forEach((j, k) => { const claimed = new Set(); order.slice(k + 1).forEach(o => o.home.forEach(c => claimed.add(c)));
+    order.forEach((j, k) => { const claimed = new Set(); if (hold) order.slice(k + 1).forEach(o => o.home.forEach(c => claimed.add(c)));
       placeBracket(ev, j.d, j.queue, { free, cn, t0: j.t0, nC, dayOpen, dayClose, claimed, home: j.home, memo }, rng(base + 17)); });
     const ends = jobs.map(j => Math.max(j.t0, ...j.queue.filter(m => m.start).map(mEnd)));
     return { order, cn, keep: jobs.flatMap(j => j.queue.map(m => [m, m.start, m.court, m.refSpec, m.refCoi])), score: [jobs.reduce((a, j) => a + j.queue.filter(m => !m.start).length, 0), jobs.reduce((a, j) => a + j.queue.filter(m => m.start && !m.refSpec).length, 0), Math.max(0, ...ends), ends.reduce((a, x) => a + x, 0), jobs.reduce((a, j) => a + j.queue.filter(m => m.start && !j.home.has(courtNo(m.court) - 1)).length, 0)] }; };
   const less = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
-  let best = null; orders.forEach(o => { const r = play(o); if (!best || less(r.score, best.score)) best = r; });
+  /* Chris (13 Dec., « pas capable d'utiliser les terrains disponibles »): keeping the courts of a category whose playoffs come later left
+     free courts empty while a quarter-final waited a whole time slot. Each order is also tried without holding those courts; the
+     score keeps whichever ends the day (then the categories) sooner. */
+  let best = null; orders.forEach(o => [true, false].forEach(hold => { const r = play(o, hold); if (!best || less(r.score, best.score)) best = r; }));
   best.keep.forEach(([m, st, court, ref, coi]) => { if (st){ m.start = st; m.court = court; } else { delete m.start; delete m.court; } m.refSpec = ref; m.refCoi = coi; });   /* the matches hold the times of the order kept */
   const out = jobs.flatMap(j => j.queue), ms = poolMs.concat(out);
   ev.courtNet = best.cn;
