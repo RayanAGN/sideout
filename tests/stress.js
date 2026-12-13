@@ -2,7 +2,7 @@
 /* Sideout · tests/stress.js — stress bench of the schedule generator (buildEvent in js/schedule.js).
 
    TZ=America/Toronto node tests/stress.js [--n 300] [--seed 1] [--only <id,...|/regex/>] [--grid] [--label base]
-                                           [--workers 4] [--named-only] [--table] [--timeout 180]
+                                           [--workers 4] [--named-only] [--table] [--timeout 180] [--validate] [--objective]
    TZ=America/Toronto node tests/stress.js --compare a.json b.json
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
@@ -20,6 +20,10 @@
      pool in 3 sets (the trial must leave no trace), adjust after start (matches under way must not move), Swiss pairing after
      round 1; on the named scenarios and every 10th random one also determinism (second build identical) and picking an option
      of "Choices made" (its signature must rebuild it);
+   --validate: also runs the app's own schedViolations() (js/schedule.js) wherever the hard rules are checked and lists where its counts differ
+   from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
+   keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj, clean-up step 3).
+   Neither changes a schedule or a measure.
    Writes /tmp/claude-0/clean/bench-<label>.json (--out to change the folder). --compare prints per-scenario deltas.
    Team names are the app's fictional test names (genTest); the real layouts keep only their settings and team counts. */
 'use strict';
@@ -29,7 +33,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const argv = process.argv.slice(2), has = k => argv.includes(k), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
 const ROOT = path.resolve(__dirname, '..');
 const OPT = { n: +arg('--n', 300), seed: +arg('--seed', 1), only: arg('--only', ''), grid: has('--grid'), dump: has('--dump'), label: arg('--label', 'run'), workers: +arg('--workers', Math.max(1, Math.min(4, os.cpus().length))),
-  out: arg('--out', '/tmp/claude-0/clean'), ops: !has('--no-ops'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
+  out: arg('--out', '/tmp/claude-0/clean'), ops: !has('--no-ops'), validate: has('--validate'), objective: has('--objective'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
 
 /* ---------------------------------------------------------------- small seeded random (scenario generator, Node side) */
 function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -279,14 +283,25 @@ function pageBench(){
     const fail = (rule, detail) => { out.counts[rule] = (out.counts[rule] || 0) + 1; if (out.fails.filter(f => f.rule === rule).length < 8) out.fails.push({ rule, detail }); };
     try {
       ev = B.make(spec);
+      if (spec.objective) window.SCHED_DEBUG = true;
       const t0 = performance.now(); buildEvent(ev); out.buildMs = Math.round(performance.now() - t0);
+      if (spec.objective){ out.obj = B.objOf(ev, window.SCHED_DEBUG); window.SCHED_DEBUG = undefined; }
       B.check(ev, out, fail);
+      if (spec.validate) out.vdiff = B.vdiff(ev, out.counts, 'build', []);
       if (spec.grid) out.grid = B.grid(ev);
       if (spec.dump){ const tm = tmOf(ev); out.dump = S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court)).map(m => [ev.divs.findIndex(d => d.id === m.div), m.stage, m.pool || m.label, tm(m.start) + '-' + tm(mEnd(m)), m.court, m.home ? tName(m.home) : m.hs, m.away ? tName(m.away) : m.as, m.ref ? 'ref ' + tName(m.ref) : m.refSpec ? 'ref ' + m.refSpec : 'NO REF', m.id].join(' | ')); }
       if (spec.ops) B.ops(spec, ev, out);
     } catch (e) { fail('EXCEPTION', String(e && e.stack || e).slice(0, 600)); }
     finally { if (ev) B.clean(ev); }
     return out; };
+
+  /* --validate: the app's schedViolations() against this checker, rule by rule (skip: the rules an operation does not check) */
+  B.vdiff = function(ev, counts, where, skip){ const v = {}; schedViolations(ev, S.matches.filter(m => m.ev === ev.id)).forEach(x => { if (!skip.includes(x.rule)) v[x.rule] = (v[x.rule] || 0) + 1; });
+    return [...new Set([...Object.keys(v), ...Object.keys(counts)])].filter(k => (v[k] || 0) !== (counts[k] || 0)).map(k => ({ at: where, rule: k, bench: counts[k] || 0, app: v[k] || 0 })); };
+  /* --objective: the full candidates the build logged; the one schedScore keeps (the first lowest score) and the one objCmp would keep */
+  B.objOf = function(ev, D){ const f = (D && D.full) || []; if (!f.length) return null;
+    const sI = f.reduce((b, x, i) => x.score < f[b].score ? i : b, 0), oI = f.reduce((b, x, i) => objCmp(x.v, f[b].v) < 0 ? i : b, 0), one = i => ({ i, score: Math.round(f[i].score), v: f[i].v, tape: f[i].tape });
+    return { keys: D.keys, n: f.length, s: one(sI), o: one(oI), other: objCmp(f[oI].v, f[sI].v) < 0, final: objective(ev, S.matches.filter(m => m.ev === ev.id)) }; };
 
   /* ======================================================== checks and measures */
   B.check = function(ev, out, fail0, opt){
@@ -460,6 +475,7 @@ function pageBench(){
     const flag = (op, rule, detail, n) => { const k = 'OP:' + op + ':' + rule; out.counts[k] = (out.counts[k] || 0) + (n || 1); if (out.fails.filter(f => f.rule === k).length < 4) out.fails.push({ rule: k, detail: (n > 1 ? '+' + n + ' ' : '') + (detail || '') }); };
     const hard = (op, skip) => { const r = { counts: {}, fails: [] };
       B.check(ev, r, (k, d) => { r.counts[k] = (r.counts[k] || 0) + 1; if (r.fails.filter(f => f.rule === k).length < 2) r.fails.push({ rule: k, detail: d }); }, { hardOnly: true, skip: new Set(skip || []) });
+      if (spec.validate) out.vdiff = (out.vdiff || []).concat(B.vdiff(ev, r.counts, op, skip || []));
       Object.entries(r.counts).forEach(([k, n]) => { const extra = n - (base[k] || 0); if (extra > 0) flag(op, k, (r.fails.find(f => f.rule === k) || {}).detail, extra); }); };
     const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
     out.ops = {};
@@ -538,8 +554,8 @@ function pageBench(){
       SWISS_ORDER: null };
     const out = [];
     for (const [rule, f] of Object.entries(MUT)){ if (!f) continue; let ev = null; const r = { id: rule, fails: [], counts: {} };
-      try { ev = B.make(spec); buildEvent(ev); f(ev); B.check(ev, r, (k, d) => { r.counts[k] = (r.counts[k] || 0) + 1; }); } catch (e) { r.counts.EXCEPTION = String(e.message || e); } finally { if (ev) B.clean(ev); }
-      out.push({ mutation: rule, fired: Object.keys(r.counts), ok: !!r.counts[rule] }); }
+      try { ev = B.make(spec); buildEvent(ev); f(ev); B.check(ev, r, (k, d) => { r.counts[k] = (r.counts[k] || 0) + 1; }); if (spec.validate) r.vdiff = B.vdiff(ev, r.counts, rule, []); } catch (e) { r.counts.EXCEPTION = String(e.message || e); } finally { if (ev) B.clean(ev); }
+      out.push({ mutation: rule, fired: Object.keys(r.counts), ok: !!r.counts[rule], vdiff: r.vdiff }); }
     { const ev = B.make(spec); buildEvent(ev); const r = { fails: [], counts: {} }; B.check(ev, r, (k) => { r.counts[k] = (r.counts[k] || 0) + 1; }); B.clean(ev); out.push({ mutation: 'none', fired: Object.keys(r.counts), ok: !Object.keys(r.counts).length }); }
     return out; };
 
@@ -554,7 +570,7 @@ async function bench(){
   const { chromium } = require('playwright');
   let list = NAMED.slice(); if (!OPT.namedOnly) for (let i = 0; i < OPT.n; i++) list.push(genRandom(OPT.seed, i));
   if (OPT.only){ const re = /^\/.*\/$/.test(OPT.only) ? new RegExp(OPT.only.slice(1, -1)) : null, ids = OPT.only.split(','); list = list.filter(s => re ? re.test(s.id) : ids.includes(s.id)); }
-  list.forEach((s, i) => { s.ops = OPT.ops; s.heavy = NAMED.includes(s) || +(/-(\d+)$/.exec(s.id) || [0, 1])[1] % 10 === 0; s.seed = hashS('seed', s.id) % 1e6 + 1; if (s.fixture) s.fixtureJson = fs.readFileSync(path.join(ROOT, s.fixture), 'utf8'); if (OPT.grid) s.grid = true; if (OPT.dump) s.dump = true; s.order = i; });
+  list.forEach((s, i) => { s.ops = OPT.ops; s.heavy = NAMED.includes(s) || +(/-(\d+)$/.exec(s.id) || [0, 1])[1] % 10 === 0; s.seed = hashS('seed', s.id) % 1e6 + 1; if (s.fixture) s.fixtureJson = fs.readFileSync(path.join(ROOT, s.fixture), 'utf8'); if (OPT.grid) s.grid = true; if (OPT.dump) s.dump = true; s.order = i; s.validate = OPT.validate; s.objective = OPT.objective; });
   if (!list.length){ console.log('no scenario'); return; }
   const browser = await chromium.launch(), url = 'file://' + path.join(ROOT, 'index.html'), t0 = Date.now();
   const openPage = async () => { const ctx = await browser.newContext(); await ctx.addInitScript(pageFreeze); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e.message || e).slice(0, 300)));
@@ -581,6 +597,9 @@ async function bench(){
   const doc = { label: OPT.label, at: new Date().toISOString(), git, args: { n: OPT.n, seed: OPT.seed, only: OPT.only, workers: OPT.workers }, wallSec: wall, bootErrors: [...new Set(bootErrs)], summary, scenarios: results };
   fs.mkdirSync(OPT.out, { recursive: true }); const file = path.join(OPT.out, 'bench-' + OPT.label + '.json'); fs.writeFileSync(file, JSON.stringify(doc, null, 1));
   printTable(results, OPT.table || !!OPT.only); printSummary(summary, wall, file);
+  if (OPT.validate){ const vd = results.filter(r => (r.vdiff || []).length); console.log(`schedViolations() vs this checker: ${vd.length ? vd.reduce((a, r) => a + r.vdiff.length, 0) + ' differences in ' + vd.length + ' scenarios' : 'the same counts everywhere'}`);
+    vd.slice(0, 20).forEach(r => console.log('  ' + r.id.padEnd(24) + r.vdiff.slice(0, 6).map(x => x.at + ':' + x.rule + ' bench ' + x.bench + ' app ' + x.app).join(', '))); }
+  if (OPT.objective){ const ob = results.filter(r => r.obj), diff = ob.filter(r => r.obj.other); console.log(`objective vs schedScore: another winner in ${diff.length} of ${ob.length} scenarios`); }
   if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
 }
 const weight = s => s.fixture ? 60 : (s.cats || []).reduce((a, c) => a + c.n, 0) * (s.cats || []).length;   /* biggest first, so the slowest scenario does not run last */
@@ -617,8 +636,8 @@ function printSummary(s, wall, file){
 async function selftest(){
   const { chromium } = require('playwright'), b = await chromium.launch(), ctx = await b.newContext(); await ctx.addInitScript(pageFreeze);
   const p = await ctx.newPage(); await p.goto('file://' + path.join(ROOT, 'index.html')); await p.waitForTimeout(500); await p.evaluate(`(${pageBench.toString()})()`);
-  const spec = Object.assign({ seed: 7 }, NAMED.find(s => s.id === 'a-cons-8-8-third')), r = await p.evaluate(sp => BENCH.selftest(sp), spec); await b.close();
-  r.forEach(x => console.log((x.ok ? 'ok  ' : 'MISS') + ' ' + x.mutation.padEnd(16) + ' fired: ' + x.fired.join(' ')));
+  const spec = Object.assign({ seed: 7, validate: OPT.validate }, NAMED.find(s => s.id === 'a-cons-8-8-third')), r = await p.evaluate(sp => BENCH.selftest(sp), spec); await b.close();
+  r.forEach(x => console.log((x.ok ? 'ok  ' : 'MISS') + ' ' + x.mutation.padEnd(16) + ' fired: ' + x.fired.join(' ') + (x.vdiff ? x.vdiff.length ? ' | schedViolations() differs: ' + x.vdiff.map(d => d.rule + ' ' + d.bench + '/' + d.app).join(', ') : ' | schedViolations() agrees' : '')));
   const bad = r.filter(x => !x.ok); console.log(bad.length ? bad.length + ' mutation(s) not caught' : 'every mutation caught, the clean schedule passes'); if (bad.length) process.exitCode = 1;
 }
 /* ---------------------------------------------------------------- compare two runs */

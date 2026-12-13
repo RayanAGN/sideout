@@ -27,8 +27,10 @@ function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
 
 /* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
    (2 breaks + 1 refereeing, or 2 refereeing + 1 break). Returns one entry per run, with the matches to circle in red. */
-function breakRuns(ev){
-  const all = S.matches.filter(m => m.ev === ev.id && m.home && m.away && m.stage === 'pool'), out = [];   /* pool play: playoff rounds have their own lengths */
+/* list: a candidate schedule not yet in S.matches; over: the run that counts (3 here, as Chris asked; objective() passes
+   rules.maxBreak + 1, decision L2, which the report will follow once the choice moves to objective()) */
+function breakRuns(ev, list, over = 3){
+  const all = (list || S.matches).filter(m => m.ev === ev.id && m.home && m.away && m.stage === 'pool'), out = [];   /* pool play: playoff rounds have their own lengths */
   [...new Set(all.map(m => dayIndex(ev, m.start)))].forEach(day => {
     const ms = all.filter(m => dayIndex(ev, m.start) === day), times = [...new Set(ms.map(m => m.start))].sort((a, b) => a - b);
     [...new Set(ms.flatMap(m => [m.home, m.away]))].forEach(t => {
@@ -36,7 +38,7 @@ function breakRuns(ev){
       const first = plays.indexOf(true), last = plays.lastIndexOf(true); let run = 0;
       for (let i = first + 1; i <= last; i++){
         if (!plays[i]){ run++; continue; }
-        if (run >= 3){ const gap = times.slice(i - run, i), refs = ms.filter(m => m.ref === t && gap.includes(m.start));
+        if (run >= over){ const gap = times.slice(i - run, i), refs = ms.filter(m => m.ref === t && gap.includes(m.start));
           const before = ms.find(m => m.start === times[i - run - 1] && (m.home === t || m.away === t)), after = ms.find(m => m.start === times[i] && (m.home === t || m.away === t));
           out.push({ t, day, from: gap[0], to: gap[gap.length - 1], run, refs: refs.length, mids: [before, ...refs, after].filter(Boolean).map(m => m.id) }); }
         run = 0; }
@@ -58,7 +60,7 @@ function poShortage(ev){   /* 18.4: per category (each category starts its playo
 }
 
 /* Stress test P0: when the schedule does not fit, matches go past closing time. Say so clearly instead of hiding it. */
-function overHours(ev){ const ms = S.matches.filter(m => m.ev === ev.id); if (!ms.length) return null;
+function overHours(ev, list){ const ms = (list || S.matches).filter(m => m.ev === ev.id); if (!ms.length) return null;   /* list: a candidate schedule (schedViolations, objective) */
   const last = ev.days - 1, late = ms.filter(m => { const d = dayIndex(ev, m.start); if (d > last) return true; return mEnd(m) > at(dayTs(ev, d), dayCfg(ev, d).end); });
   if (!late.length) return null; const lastEnd = Math.max(...ms.map(mEnd)), d0 = Math.min(dayIndex(ev, Math.min(...late.map(m => m.start))), last);
   return { n: late.length, close: at(dayTs(ev, d0), dayCfg(ev, d0).end), closeDay: d0, lastEnd, nextDay: midnight(lastEnd - 1) > midnight(at(dayTs(ev, d0), '12:00')), ids: new Set(late.map(m => m.id)) }; }

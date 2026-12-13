@@ -947,12 +947,10 @@ function schedFrom(ev, divs, slots, best, base){
    two rounds (it was 90, less than one): a mix is kept only when it saves two rounds, and never past closing time (1000 a round). */
 const CHG = 190;
 function schedScore(ev, divs, slots, cand, ms){
-  const len = (ev.slot || 30) * MIN, dayOf = t => schedDay(ev, t), day = m => dayOf(m.start), rows = t => { const d = dayOf(t); return d * 1000 + (t - at(dayTs(ev, d), dayCfg(ev, d).start)) / len; };   /* after midnight on the last day: still the same day, later */
+  const len = (ev.slot || 30) * MIN, dayOf = t => schedDay(ev, t), rows = t => { const d = dayOf(t); return d * 1000 + (t - at(dayTs(ev, d), dayCfg(ev, d).start)) / len; };   /* after midnight on the last day: still the same day, later */
   const endRow = ms.length ? Math.max(...ms.map(m => rows(mEnd(m)))) : 0;
   const divEnd = divs.reduce((a, d) => { const l = ms.filter(m => m.div === d.id); return a + (l.length ? Math.max(...l.map(m => rows(mEnd(m)))) : 0); }, 0);
-  const seq = {}; ms.slice().sort((a, b) => a.start - b.start).forEach(m => { const k = day(m) + ':' + m.court; (seq[k] = seq[k] || []).push(m.div); });
-  let changes = 0, netCh = 0; const netD = {}; divs.forEach(d => netD[d.id] = netOf(d));
-  Object.values(seq).forEach(l => { for (let i = 1; i < l.length; i++){ if (l[i] !== l[i - 1]) changes++; if (netD[l[i]] !== netD[l[i - 1]]) netCh++; } });
+  const ch = courtChanges(ev, ms), changes = ch.length, netCh = ch.filter(c => c.net).length;
   const nC = slotCourts(slots);
   const prefOver = divs.reduce((a, d) => { const pc = prefOf(d, nC); if (!pc.length) return a; const set = new Set(pc.map(c => 'Court ' + (c + 1))); return a + ms.filter(m => m.div === d.id && !set.has(m.court)).length; }, 0);
   const noRef = cand.placed.filter(x => !x.ref).length, PT = {}; divs.forEach(d => d.pools.forEach(p => PT[d.id + '/' + p.id] = new Set(p.teams)));
@@ -1018,17 +1016,18 @@ function polish(ev, slots, r, R, divs){ const mp = ev.rules.maxPlay || 2, by = {
 /* matches that cannot have a referee of their category: in a round, a category needs one free team per match */
 function refShort(placed, divs){ const n = {}; placed.forEach(x => { const k = x.div + ':' + x.s; n[k] = (n[k] || 0) + 1; }); let short = 0;
   const size = {}; divs.forEach(d => size[d.id] = d.teams.length); Object.entries(n).forEach(([k, m]) => { const free = size[k.split(':')[0]] - 2 * m; if (free < m) short += m - Math.max(0, free); }); return short; }
-/* where a court goes from one category to another during a day (pools and playoffs) */
-function courtChanges(ev){ const seq = {}, out = [];
-  S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start).forEach(m => { const k = schedDay(ev, m.start) + ':' + m.court; (seq[k] = seq[k] || []).push(m); });   /* after midnight on the last day: still that day (as the score counts it) */
-  Object.values(seq).forEach(l => { for (let i = 1; i < l.length; i++) if (l[i].div !== l[i - 1].div) out.push({ court: l[i].court, from: l[i - 1].div, to: l[i].div, at: l[i].start }); });
+/* where a court goes from one category to another during a day (pools and playoffs), and whether the net height changes with it;
+   list: a candidate schedule not yet in S.matches. The one definition read by the report, schedScore and objective (map.md 3.10). */
+function courtChanges(ev, list){ const seq = {}, out = [], net = {}; ev.divs.forEach(d => { net[d.id] = netOf(d); });
+  (list || S.matches.filter(m => m.ev === ev.id)).slice().sort((a, b) => a.start - b.start).forEach(m => { const k = schedDay(ev, m.start) + ':' + m.court; (seq[k] = seq[k] || []).push(m); });   /* after midnight on the last day: still that day (as the score counts it) */
+  Object.values(seq).forEach(l => { for (let i = 1; i < l.length; i++) if (l[i].div !== l[i - 1].div) out.push({ court: l[i].court, from: l[i - 1].div, to: l[i].div, at: l[i].start, net: net[l[i].div] !== net[l[i - 1].div] }); });
   return out.sort((a, b) => a.at - b.at || a.court.localeCompare(b.court, undefined, { numeric: true })); }
 /* teams with 3 time slots or more in a row without playing (refereeing counts as a break), in a layout */
 function breakTeams(placed, slots){ const P = {}; placed.forEach(x => [x.h, x.a].forEach(t => (P[t] = P[t] || []).push(x.s))); let n = 0;
   Object.values(P).forEach(l => { l.sort((a, b) => a - b); for (let i = 1; i < l.length; i++) if (slots[l[i]].day === slots[l[i - 1]].day && l[i] - l[i - 1] - 1 >= 3){ n++; break; } }); return n; }
 /* pick: the signature of another option shown to the organizer ("Choices made"): rebuilds with the same draw and keeps that option */
 function buildEvent(ev, seedNum, pick){
-  syncDays(ev); const DBG = window.SCHED_DEBUG ? (window.SCHED_DEBUG = { full: [] }) : null;   /* test harness only */
+  syncDays(ev); const DBG = window.SCHED_DEBUG ? (window.SCHED_DEBUG = { full: [], keys: objKeys(ev) }) : null;   /* test harness only: each full candidate with its schedScore and its objective vector (clean-up step 3) */
   buildEvent0(ev, seedNum, DBG, pick);
   /* 18.39: a category that has pools with longer matches is then placed again on its own, the others frozen, and kept when it ends
      sooner (on Chris's tournament, a pool at 60 min among pools at 45: pools end at 16:45 instead of 17:30) */
@@ -1097,7 +1096,7 @@ function buildEvent0(ev, seedNum, DBG, pick, lite){   /* lite: a quicker search,
   let best = null; const full = [];
   const sigOf = r => (r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools') + '|' + Math.round(r.q) + '|' + full.length;
   const tryFull = (r, pb = base) => { if (r.refs) r.refs(); const ms = schedFrom(ev, divs, slots, r, pb), e = schedScore(ev, divs, slots, r, ms);
-    e.m = { end: ms.length ? Math.max(...ms.map(mEnd)) : 0, changes: e.parts.changes, teams3: breakTeams(r.placed, slots), noRef: e.parts.noRef, prefOver: e.parts.prefOver }; const f = { r, e, pb, sig: sigOf(r) + (pb !== base ? '|p' + pb : '') }; full.push(f); if (DBG) DBG.full.push({ tape: r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools', q: r.q, score: e.score, parts: e.parts }); if (!best || e.score < best.e.score) best = f; };
+    e.m = { end: ms.length ? Math.max(...ms.map(mEnd)) : 0, changes: e.parts.changes, teams3: breakTeams(r.placed, slots), noRef: e.parts.noRef, prefOver: e.parts.prefOver }; const f = { r, e, pb, sig: sigOf(r) + (pb !== base ? '|p' + pb : '') }; full.push(f); if (DBG) DBG.full.push({ tape: r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools', q: r.q, score: e.score, parts: e.parts, v: objective(ev, ms) }); if (!best || e.score < best.e.score) best = f; };
   cands.slice(0, lite ? 4 : 14).forEach(r => tryFull(r));
   priC.forEach(r => tryFull(r));
   /* 18.24: the same layouts with the pools following Chris's sequences (when a pool has one) */
@@ -1369,4 +1368,113 @@ function fairness(ev){
   all.filter(m => m.refCoi && !played(m)).forEach(m => out.push({ t: m.ref || null, kind:'refcoi', m: m.id, at: m.start }));
   return out;
 }
+/* The hard rules of a schedule, one list (map.md §8.1 S4; owner decision O1, 13 Dec. 2026: no team, court or referee twice at once, max
+   matches in a row, pauses, court hours, start times, notBefore, playoffs after the pools). The same rules, counted the same way, as the
+   stress bench's own checker (tests/stress.js, B.check; `--validate` compares the two), so that the generator can refuse what the bench
+   fails. ms: a whole schedule of ev, in S.matches or not. Read-only: nothing chooses with it yet (clean-up step 3). Each violation is
+   { rule, ids } (the matches involved) plus the team (t) or category (div) when there is one; it carries no text, it is never shown.
+   Not called validate: model.js has that name for a score. */
+function schedViolations(ev, ms){
+  const out = [], bad = (rule, l, o) => out.push(Object.assign({ rule, ids: (l || []).map(m => m.id) }, o));
+  const divs = ev.divs.filter(d => d.teams.length >= 2), dOf = {}, teamDiv = {}, teamPool = {}, rc = refCap(ev), mp = ev.rules.maxPlay || 2, last = ev.days - 1, day0 = dayTs(ev, 0);
+  ev.divs.forEach(d => { dOf[d.id] = d; d.teams.forEach(t => { teamDiv[t] = d; }); d.pools.forEach(p => p.teams.forEach(t => { teamPool[t] = p; })); });
+  /* every match placed, once, in a category; the pools hold the category's teams; every pool match and every bracket round there */
+  const ok = ms.filter(m => { const good = isFinite(m.start) && typeof m.court === 'string' && courtNo(m.court) >= 1 && mLen(m) > 0; if (!good) bad('UNPLACED', [m]); return good; });
+  if (new Set(ms.map(m => m.id)).size !== ms.length) bad('DUP_ID');
+  ms.forEach(m => { if (!dOf[m.div]) bad('BAD_DIV', [m]); });
+  divs.forEach(d => { const mine = ms.filter(m => m.div === d.id);
+    if (d.pools.flatMap(p => p.teams).sort().join() !== d.teams.slice().sort().join()) bad('POOLS_TEAMS', [], { div: d.id });
+    d.pools.forEach(p => { const got = mine.filter(m => m.stage === 'pool' && m.pool === p.id);
+      if (isSwiss(d, p)){ if (got.length !== swissRounds(d, p) * Math.floor(p.teams.length / 2)) bad('POOL_COUNT', got, { div: d.id }); return; }
+      const key = (a, b) => [a, b].sort().join('|'), exp = {}; poolMatches(d, p).forEach(([a, b]) => { const k = key(a, b); exp[k] = (exp[k] || 0) + 1; });
+      got.forEach(m => { const k = key(m.home, m.away); if (exp[k]) exp[k]--; else bad('POOL_EXTRA', [m]); });
+      Object.values(exp).forEach(v => { if (v > 0) bad('POOL_MISSING', [], { div: d.id }); }); });
+    /* the rounds mkBracket makes, counted from bracketShape (mkBracket draws match ids, and a check must not move the random draws) */
+    const want = {}, rounds = (stage, n) => { const l = bracketShape(n); l.forEach((r, k) => { want[stage + ':' + (k + 1)] = r.m; });
+      if (stage === 'main' && d.third && l.length > 1 && l[l.length - 2].m === 2) want['main:' + l.length]++; };   /* the match for 3rd place, in the final's round */
+    rounds('main', poSeeds(d, 'main').length); if ((d.consAll || 0) > 1) rounds('cons', poSeeds(d, 'cons').length);
+    const got = {}; mine.filter(m => m.stage !== 'pool').forEach(m => { const k = m.stage + ':' + m.round; got[k] = (got[k] || 0) + 1; });
+    Object.keys(Object.assign({}, want, got)).forEach(k => { if ((want[k] || 0) !== (got[k] || 0)) bad('BRACKET', [], { div: d.id, round: k }); });
+    if (!mine.length) bad('NO_MATCHES', [], { div: d.id }); });
+  /* one match per court at a time */
+  const byCourt = {}; ok.forEach(m => (byCourt[m.court] = byCourt[m.court] || []).push(m));
+  Object.values(byCourt).forEach(l => { l.sort((a, b) => a.start - b.start); for (let i = 1; i < l.length; i++) for (let j = i - 1; j >= 0 && j >= i - 6; j--) if (overlap(l[i], l[j])) bad('COURT_CLASH', [l[j], l[i]]); });
+  /* the court exists that day and is open; after closing only on the last day, on a latest-closing court, and flagged as after hours */
+  const late = (overHours(ev, ms) || {}).ids || new Set();
+  ok.forEach(m => { if (dayIndex(ev, m.start) < 0){ bad('BEFORE_DAY1', [m]); return; } const d = schedDay(ev, m.start), cfg = dayCfg(ev, d), c = courtNo(m.court) - 1;
+    if (c >= cfg.courts){ bad('NO_COURT', [m]); return; }
+    const w = courtWin(ev, d, c), ws = at(dayTs(ev, d), w.start), we = at(dayTs(ev, d), w.end);
+    if (m.start < ws) bad('COURT_CLOSED', [m]);
+    if (mEnd(m) > we){ if (d < last) bad('LATE_DAY', [m]); else { const ends = cfg.byCourt ? cfg.byCourt.slice(0, cfg.courts).map(x => x.end).sort() : [cfg.end];
+      if (w.end !== ends[ends.length - 1]) bad('COURT_CLOSED', [m]); else if (!late.has(m.id)) bad('LATE_UNFLAGGED', [m]); } }
+    if (pausesOn(ev, d).some(p => m.start < p.e && mEnd(m) > p.s)) bad('PAUSE', [m]); });
+  /* a team by name: never twice at once, never refereeing while it plays, at most refCap courts refereed at once */
+  const uses = {}; ok.forEach(m => { [m.home, m.away].forEach(t => { if (t) (uses[t] = uses[t] || []).push({ m, k: 'P' }); }); if (m.ref) (uses[m.ref] = uses[m.ref] || []).push({ m, k: 'R' }); });
+  ok.forEach(m => { if (m.ref && (m.ref === m.home || m.ref === m.away)) bad('REF_SELF', [m]); if (m.refSpec && (m.refSpec === m.hs || m.refSpec === m.as)) bad('REF_SELF', [m]); if (m.ref && !S.teams[m.ref]) bad('REF_GHOST', [m]); });
+  Object.entries(uses).forEach(([t, l]) => { l.sort((a, b) => a.m.start - b.m.start);
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length && l[j].m.start < mEnd(l[i].m); j++){ const a = l[i], b = l[j]; if (a.m === b.m || !overlap(a.m, b.m)) continue;
+      if (a.k === 'P' && b.k === 'P') bad('TEAM_TWICE', [a.m, b.m], { t }); else if (a.k !== b.k) bad('REF_PLAYS', [a.m, b.m], { t }); }
+    const rf = l.filter(x => x.k === 'R'); rf.forEach(a => { if (rf.filter(b => overlap(a.m, b.m)).length > rc) bad('REF_OVERCAP', [a.m], { t }); }); });
+  /* bracket seats: a seat plays once, after its feeder ends; a referee seat exists by then, is not playing, and has not moved on to a match at that time */
+  const byId = {}; ms.forEach(m => { byId[m.id] = m; });
+  divs.forEach(d => { const plays = {}, refs = {};
+    ok.filter(m => m.div === d.id && m.stage !== 'pool').forEach(m => { [m.hs, m.as].forEach(k => { if (k) (plays[k] = plays[k] || []).push(m); }); if (m.refSpec) (refs[m.refSpec] = refs[m.refSpec] || []).push(m); });
+    const born = k => { if (!/^[WL]:/.test(k)) return -Infinity; const s = byId[k.slice(2)]; return s && isFinite(s.start) ? mEnd(s) : NaN; };
+    const next = (k, depth) => { const p = (plays[k] || [])[0]; if (!p || depth > 10) return []; const ks = ['W:' + p.id, 'L:' + p.id]; return ks.concat(...ks.map(x => next(x, depth + 1))); };
+    Object.entries(plays).forEach(([k, l]) => { const b = born(k); if (isNaN(b)) bad('BAD_SEAT', l); if (l.length > 1) bad('SEAT_TWICE', l); l.forEach(m => { if (m.start < b) bad('DEP_ORDER', [m]); }); });
+    Object.entries(refs).forEach(([k, l]) => { const b = born(k), p = (plays[k] || [])[0];
+      l.forEach(r => { if (r.start < b) bad('REF_EARLY', [r]); if (p && overlap(p, r)) bad('REF_PLAYS', [r, p]);
+        if (p && r.start >= mEnd(p)){ const clash = next(k, 0).flatMap(x => plays[x] || []).find(x => overlap(x, r)); if (clash) bad('REF_STALE', [r, clash]); } });
+      l.forEach(a => { if (l.filter(b2 => overlap(a, b2)).length > rc) bad('REF_OVERCAP', [a]); }); }); });
+  /* a team named in a match while it may be in a bracket seat or a Swiss round of its own category at that time (O2: « cannot be playing then ») */
+  const could = (d, m, spec, depth) => { if (!spec || depth > 10) return []; if (/^[WL]:/.test(spec)){ const s = byId[spec.slice(2)]; return s ? [s.home, s.away].filter(Boolean).concat(could(d, s, s.hs, depth + 1), could(d, s, s.as, depth + 1)) : []; }
+    if (/^SW/.test(spec)){ const p = d.pools.find(q => q.id === m.pool); return p ? p.teams : d.teams; } if (spec[0] === '#' || spec[0] === '@') return d.teams; const p = d.pools.find(q => q.id === spec[0]); return p ? p.teams : d.teams; };
+  const seats = ok.filter(m => (m.hs || m.as || m.refSpec) && dOf[m.div]).map(m => { const d = dOf[m.div]; return { m, who: new Set([m.hs, m.as, m.refSpec].flatMap(sp => could(d, m, sp, 0))) }; });
+  Object.entries(uses).forEach(([t, l]) => { const d = teamDiv[t]; if (!d) return; seats.forEach(x => { if (x.m.div !== d.id || !x.who.has(t)) return; const u = l.find(u => u.m !== x.m && overlap(u.m, x.m)); if (u) bad('TEAM_MAYBE', [u.m, x.m], { t }); }); });
+  /* max matches in a row, in real time (the next pool match within 5 minutes of the end of the previous one) */
+  Object.entries(uses).forEach(([t, l]) => { const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m); let run = 1;
+    for (let i = 1; i < p.length; i++){ if (schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start) && p[i].start - mEnd(p[i - 1]) < 5 * MIN){ if (++run > mp) bad('MAX_IN_ROW', [p[i]], { t }); } else run = 1; } });
+  /* Swiss rounds in order */
+  divs.forEach(d => d.pools.forEach(p => { if (!isSwiss(d, p)) return; const l = ok.filter(m => m.div === d.id && m.pool === p.id && m.swiss), R = Math.max(0, ...l.map(m => m.swiss));
+    for (let r = 2; r <= R; r++){ const a = l.filter(m => m.swiss === r - 1), b = l.filter(m => m.swiss === r); if (a.length && b.length && Math.min(...b.map(m => m.start)) < Math.max(...a.map(mEnd))) bad('SWISS_ORDER', b, { div: d.id }); } }));
+  /* start times: the category's and pool's on day 1 (referees too), a team's notBefore (refereeing too with lateRefs); playoffs after the pools, on poDay */
+  const poolStart = (d, p) => { const s = poolStartHM(d, p); return s ? at(day0, s) : -Infinity; };
+  ok.forEach(m => { const d = dOf[m.div]; if (!d) return;
+    if (m.stage === 'pool'){ const p = d.pools.find(q => q.id === m.pool); if (p && dayIndex(ev, m.start) === 0 && m.start < poolStart(d, p)) bad('START_AT', [m]); }
+    [m.home, m.away].forEach(t => { const T0 = S.teams[t]; if (T0 && T0.notBefore && hm(m.start) < T0.notBefore) bad('NOT_BEFORE', [m], { t }); });
+    if (m.ref){ const T0 = S.teams[m.ref], rd = teamDiv[m.ref], rp = teamPool[m.ref]; if (T0 && T0.notBefore && T0.lateRefs && hm(m.start) < T0.notBefore) bad('NOT_BEFORE', [m], { t: m.ref });
+      if (rd && rp && dayIndex(ev, m.start) === 0 && m.start < poolStart(rd, rp)) bad('START_AT', [m], { t: m.ref }); } });
+  const poOpen = ev.poDay > 0 && ev.poDay < ev.days ? at(dayTs(ev, ev.poDay), dayCfg(ev, ev.poDay).start) : -Infinity;
+  divs.forEach(d => { const pm = ok.filter(m => m.div === d.id && m.stage === 'pool'), po = ok.filter(m => m.div === d.id && m.stage !== 'pool'); if (!po.length) return;
+    const pe = pm.length ? Math.max(...pm.map(mEnd)) : -Infinity; po.forEach(m => { if (m.start < pe) bad('PO_BEFORE_POOLS', [m]); if (m.start < poOpen) bad('PO_DAY', [m]); }); });
+  return out;
+}
+/* How good a schedule is, as a vector compared term by term, in the order the owner gave (decision O1, 13 Dec. 2026): hard rules
+   broken; matches after closing and minutes past it; the end of the day; each category's final (the latest, then the sum); preferred
+   courts (L7: left only when the day or a category would end later); matches without referee; the teams' court changes (O1: two
+   duties in a row of a team on the same day, playing or refereeing, on different courts), then the categories' changes on a court
+   (18.58); net changes (O4: only a tie-breaker when « Limit net changes » is off); long breaks (more than rules.maxBreak rounds, L2);
+   tie-breakers. With « Keep teams on their courts » (ev.rules.keepCourts, O1) the teams' court changes come before the end of the day.
+   « hard » also counts the matches off their net's courts with « Never change nets » (O4: a hard block; the bench measures it as
+   netOut, not as a failure). Times are minutes after the first day opens. Read-only in clean-up step 3: logged next to schedScore (window.SCHED_DEBUG). */
+const OBJ_KEYS = ['hard', 'lateN', 'lateMin', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'teamChg', 'catChg', 'net', 'breaks', 'minor'];
+const objKeys = ev => !(ev.rules && ev.rules.keepCourts) ? OBJ_KEYS : OBJ_KEYS.slice(0, 3).concat('teamChg', OBJ_KEYS.slice(3).filter(k => k !== 'teamChg'));
+function objective(ev, ms){
+  const open0 = at(dayTs(ev, 0), dayCfg(ev, 0).start), mins = t => Math.round((t - open0) / MIN), divs = ev.divs.filter(d => d.teams.length >= 2), nC = evCourts(ev);
+  const close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end), lastEnd = ms.length ? Math.max(...ms.map(mEnd)) : open0, oh = overHours(ev, ms);
+  const fin = divs.map(d => { const dm = ms.filter(m => m.div === d.id), main = dm.filter(m => m.stage === 'main'), f = main.find(m => m.label === 'F'), l = f ? [f] : main.length ? main : dm;
+    return mins(l.length ? Math.max(...l.map(mEnd)) : open0); });
+  const pref = divs.reduce((a, d) => { const pc = prefOf(d, nC); if (!pc.length) return a; const set = new Set(pc.map(c => 'Court ' + (c + 1))); return a + ms.filter(m => m.div === d.id && !set.has(m.court)).length; }, 0);
+  const noRef = ms.filter(m => m.stage === 'pool' ? !m.ref && !(m.swiss && !m.home) : !m.ref && !m.refSpec).length;
+  const duty = {}; ms.slice().sort((a, b) => a.start - b.start).forEach(m => [m.home, m.away, m.ref].forEach(t => { if (t) (duty[t] = duty[t] || []).push(m); }));
+  let teamChg = 0; Object.values(duty).forEach(l => { for (let i = 1; i < l.length; i++) if (l[i].court !== l[i - 1].court && schedDay(ev, l[i].start) === schedDay(ev, l[i - 1].start)) teamChg++; });
+  const ch = courtChanges(ev, ms), netCh = ch.filter(c => c.net).length, strict = !!netMode(ev);
+  const poolOf = {}; divs.forEach(d => d.pools.forEach(p => p.teams.forEach(t => { poolOf[t] = d.id + '/' + p.id; })));
+  const outRef = ms.filter(m => m.stage === 'pool' && m.ref && poolOf[m.ref] !== m.div + '/' + m.pool).length;   /* Chris: the referee comes from the pool */
+  const o = { hard: schedViolations(ev, ms).length + netOut(ev, ms, m => courtNo(m.court) - 1), lateN: oh ? oh.n : 0, lateMin: Math.max(0, Math.round((lastEnd - close) / MIN)), end: mins(lastEnd), finMax: Math.max(0, ...fin), finSum: fin.reduce((a, x) => a + x, 0),
+    pref, noRef, teamChg, catChg: ch.length, net: strict ? netCh : 0, breaks: breakRuns(ev, ms, (ev.rules.maxBreak || MAX_BREAK) + 1).length, minor: (strict ? 0 : netCh) + outRef };
+  return objKeys(ev).map(k => o[k]);
+}
+/* the one comparator of two objective vectors of the same tournament: negative when a is better */
+const objCmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
 function applyFormats(ev, div){ S.matches.filter(m => m.ev === ev.id && m.div === div.id && !played(m)).forEach(m => { m.fmt = m.stage === 'pool' ? poolFmt(div, div.pools.find(q => q.id === m.pool) || {}) : fmtForRound(div, m.stage, leftOf(m.label)); }); }
