@@ -3,7 +3,7 @@
 
    TZ=America/Toronto node tests/stress.js [--n 300] [--seed 1] [--only <id,...|/regex/>] [--grid] [--label base]
                                            [--workers 4] [--named-only] [--table] [--timeout 180] [--validate] [--objective]
-   TZ=America/Toronto node tests/stress.js --compare a.json b.json
+   TZ=America/Toronto node tests/stress.js --compare a.json b.json [--same]
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
    - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits)
@@ -24,6 +24,10 @@
    from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
    keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj, clean-up step 3).
    Neither changes a schedule or a measure.
+   Fingerprints (reorganisation of the generator, 14 Dec. 2026: the proof that a pass changes no schedule): every scenario keeps a hash of
+   its schedule after the build and after each operation (field fp: the sorted list of div|pool|stage|round|label|home|away|hs|as|ref|
+   refSpec|court|start|dur of every match, ids replaced by positions so that two runs compare). --compare lists every fingerprint that
+   differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure).
    Writes /tmp/claude-0/clean/bench-<label>.json (--out to change the folder). --compare prints per-scenario deltas.
    Team names are the app's fictional test names (genTest); the real layouts keep only their settings and team counts. */
 'use strict';
@@ -287,13 +291,14 @@ function pageBench(){
       const t0 = performance.now(); buildEvent(ev); out.buildMs = Math.round(performance.now() - t0);
       if (spec.objective){ out.obj = B.objOf(ev, window.SCHED_DEBUG); window.SCHED_DEBUG = undefined; }
       B.check(ev, out, fail);
+      out.ids = B.ids(ev); out.fp = { build: B.fp(ev, out.ids) };
       if (spec.validate) out.vdiff = B.vdiff(ev, out.counts, 'build', []);
       if (spec.grid) out.grid = B.grid(ev);
       if (spec.dump){ const tm = tmOf(ev); out.dump = S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court)).map(m => [ev.divs.findIndex(d => d.id === m.div), m.stage, m.pool || m.label, tm(m.start) + '-' + tm(mEnd(m)), m.court, m.home ? tName(m.home) : m.hs, m.away ? tName(m.away) : m.as, m.ref ? 'ref ' + tName(m.ref) : m.refSpec ? 'ref ' + m.refSpec : 'NO REF', m.id].join(' | ')); }
       if (spec.ops) B.ops(spec, ev, out);
     } catch (e) { fail('EXCEPTION', String(e && e.stack || e).slice(0, 600)); }
     finally { if (ev) B.clean(ev); }
-    return out; };
+    delete out.ids; return out; };
 
   /* --validate: the app's schedViolations() against this checker, rule by rule (skip: the rules an operation does not check) */
   B.vdiff = function(ev, counts, where, skip){ const v = {}; schedViolations(ev, S.matches.filter(m => m.ev === ev.id)).forEach(x => { if (!skip.includes(x.rule)) v[x.rule] = (v[x.rule] || 0) + 1; });
@@ -469,6 +474,15 @@ function pageBench(){
   const sigMs = (ev, list, noRef) => { const di = {}, ti = {}, byId = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); S.matches.concat(list).forEach(m => { byId[m.id] = m; });
     const seat = x => !x ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') + '@' + ((byId[x.slice(2)] || {}).start || '') : x;
     return list.map(m => [di[m.div], m.stage, m.pool || '', m.label || '', m.swiss || '', ti[m.home] || seat(m.hs), ti[m.away] || seat(m.as), noRef ? '' : ti[m.ref] || seat(m.refSpec), m.start, m.court, mLen(m) / MN].join(',')).sort().join(';'); };
+  /* The fingerprint of a schedule: every field a person sees or the app acts on, for every match. Ids are random draws, so a category is
+     its position in the tournament, a team its position in its category as built (ids: taken right after the build, an absent team
+     leaves its category later), a bracket seat the label and time of the match it comes from. Two different hashes of the sorted lines, side by side. */
+  B.ids = function(ev){ const di = {}, ti = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); return { di, ti }; };
+  B.fp = function(ev, ids){ const list = S.matches.filter(m => m.ev === ev.id), byId = {}; list.forEach(m => { byId[m.id] = m; });
+    const tm = t => t == null ? '' : ids.ti[t] || '?' + t, seat = x => x == null ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') + '@' + ((byId[x.slice(2)] || {}).start || '') : x;
+    const text = list.map(m => [ids.di[m.div] ?? '?' + m.div, m.pool ?? '', m.stage, m.round ?? '', m.label ?? '', tm(m.home), tm(m.away), seat(m.hs), seat(m.as), tm(m.ref), seat(m.refSpec), m.court ?? '', m.start ?? '', m.dur ?? ''].join('|')).sort().join('\n');
+    let x = 2166136261, y = 40389; for (let i = 0; i < text.length; i++){ x = Math.imul(x ^ text.charCodeAt(i), 16777619) >>> 0; y = Math.imul(y ^ text.charCodeAt(text.length - 1 - i), 2246822519) >>> 0; y = (y << 13 | y >>> 19) >>> 0; }
+    return list.length + ':' + x.toString(16).padStart(8, '0') + y.toString(16).padStart(8, '0'); };
   B.ops = function(spec, ev, out){
     const keepM = JSON.stringify(S.matches), keepEv = JSON.stringify(ev), base = Object.assign({}, out.counts), mine = () => S.matches.filter(m => m.ev === ev.id);
     const restore = () => { S.matches = JSON.parse(keepM); const o = JSON.parse(keepEv); Object.keys(ev).forEach(k => { if (!(k in o)) delete ev[k]; }); Object.assign(ev, o); };
@@ -480,8 +494,8 @@ function pageBench(){
     const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
     out.ops = {};
     const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); TE_MEMO = null;
-      try { out.ops[name] = Object.assign({ ms: Math.round(performance.now() - t0) }, f() || { skipped: true }); out.ops[name].ms = Math.round(performance.now() - t0); }
-      catch (e) { flag(name, 'EXCEPTION', String(e && e.stack || e).slice(0, 400)); out.ops[name] = { error: true }; }
+      try { out.ops[name] = Object.assign({ ms: Math.round(performance.now() - t0) }, f() || { skipped: true }); out.ops[name].ms = Math.round(performance.now() - t0); out.fp[name] = B.fp(ev, out.ids); }
+      catch (e) { flag(name, 'EXCEPTION', String(e && e.stack || e).slice(0, 400)); out.ops[name] = { error: true }; out.fp[name] = 'EXCEPTION'; }
       finally { TE_MEMO = null; } };
     const scheduled = () => ev.divs.filter(d => d.teams.length >= 2);
     /* the same tournament built twice gives the same schedule (spec 0, organizer.js:456 schedPreview promises it) */
@@ -655,6 +669,21 @@ function compare(fa, fb){
   const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'idlePool', 'idlePO', 'poWaits', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
+  /* hard-rule counts, rule by rule and scenario by scenario (the totals above can hide a +1 here and a -1 there) */
+  const cntDiff = []; B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a) return; const ks = new Set([...Object.keys(a.counts || {}), ...Object.keys(b.counts || {})]), d = [...ks].filter(k => k !== 'SLOW' && ((a.counts || {})[k] || 0) !== ((b.counts || {})[k] || 0)); if (d.length) cntDiff.push(b.id + ' [' + d.map(k => k + ' ' + ((a.counts || {})[k] || 0) + '->' + ((b.counts || {})[k] || 0)).join(', ') + ']'); });
+  console.log('hard-rule counts: ' + (cntDiff.length ? cntDiff.length + ' scenarios differ' : 'the same in every scenario')); cntDiff.slice(0, 40).forEach(x => console.log('  ' + x));
+  /* every measure of the checker (not only the ones ranked above) */
+  const mDiff = []; B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a) return; const ma = a.m || {}, mb = b.m || {}, d = [...new Set([...Object.keys(ma), ...Object.keys(mb)])].filter(k => JSON.stringify(ma[k]) !== JSON.stringify(mb[k])); if (d.length) mDiff.push(b.id + ' [' + d.slice(0, 8).join(', ') + ']'); });
+  console.log('measures: ' + (mDiff.length ? mDiff.length + ' scenarios differ' : 'the same in every scenario')); mDiff.slice(0, 40).forEach(x => console.log('  ' + x));
+  /* fingerprints: the schedule itself, after the build and after each operation */
+  const fpDiff = [], noFp = [A, B].filter(X => !X.scenarios.some(r => r.fp)); let fpN = 0;
+  B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a || !a.fp || !b.fp) return; fpN++; const d = [...new Set([...Object.keys(a.fp), ...Object.keys(b.fp)])].filter(k => a.fp[k] !== b.fp[k]); if (d.length) fpDiff.push(b.id + ' [' + d.join(', ') + ']'); });
+  if (noFp.length) console.log('fingerprints: none recorded in ' + noFp.map(X => X.label).join(' and ') + ' (made before the fingerprints existed)');
+  else { console.log('fingerprints: ' + (fpDiff.length ? fpDiff.length + ' of ' + fpN + ' scenarios differ (build = the schedule as generated, else the operation)' : 'identical in all ' + fpN + ' scenarios, after the build and after every operation')); fpDiff.slice(0, 60).forEach(x => console.log('  ' + x)); }
+  const pct = sa.buildMsSum ? (sb.buildMsSum - sa.buildMsSum) / sa.buildMsSum * 100 : 0, one = id => { const a = ia.get(id), b = B.scenarios.find(r => r.id === id); return a && b ? id + ' ' + ((a.buildMs || 0) / 1000).toFixed(2) + '->' + ((b.buildMs || 0) / 1000).toFixed(2) + ' s' : ''; };
+  console.log('build time: total ' + (sa.buildMsSum / 1000).toFixed(1) + '->' + (sb.buildMsSum / 1000).toFixed(1) + ' s (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + ' %) | ' + ['vrs-test1', 'vrs-testx', 'vrs-facile1'].map(one).filter(Boolean).join(', '));
+  if (has('--same')){ const bad = cntDiff.length + mDiff.length + fpDiff.length + noFp.length + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? 1 : 0);
+    console.log(bad ? 'NOT THE SAME: see above' : 'SAME: every scenario has the same hard-rule counts, measures and fingerprints'); if (bad) process.exitCode = 1; }
 }
 
 if (require.main === module){
