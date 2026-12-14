@@ -5,7 +5,7 @@
 ## 1. But
 
 Finir le nettoyage de l'algorithme d'horaire (`js/schedule.js` et ce qui l'appelle) pour qu'il respecte **toutes** les demandes
-de Rayan, Chris et JF, pour **tous** les tournois qu'un organisateur peut configurer.
+de Rayan, Chris et JF, pour **tous** les tournois qu'un organisateur peut configurer, **et** réorganiser ce code pour le long terme (section 5).
 
 « Parfait » veut dire, et tu dois le prouver avec des chiffres :
 1. **Zéro règle stricte enfreinte** (section 4) sur les 382 tournois du banc d'essai `tests/stress.js`, à la création de l'horaire
@@ -19,21 +19,22 @@ de Rayan, Chris et JF, pour **tous** les tournois qu'un organisateur peut config
    quart de finale qui attend à côté d'un terrain libre.
 5. **Filet de sécurité dans l'app** : après chaque génération, l'app passe l'horaire dans le vérificateur de règles. S'il reste
    une infraction, l'organisateur la voit en clair (jamais d'horaire fautif sans avertissement).
-6. Tests de non-régression verts, vérification GitHub verte, revue indépendante sans point ouvert.
+6. **Code organisé pour le long terme** (section 5) : un fichier par responsabilité, un seul mécanisme par tâche, test de
+   structure vert, et Claude peut expliquer l'organisation à Rayan en mots simples.
+7. Tests de non-régression verts, vérification GitHub verte, revue indépendante sans point ouvert.
 
-Si un cas ne peut pas être parfait (contraintes impossibles), choisis la meilleure solution selon l'ordre de la section 5 et
-**dis-le à l'organisateur dans l'app**. Ne dis jamais « c'est fini » si un de ces 6 points n'est pas prouvé : dis ce qui reste.
+Si un cas ne peut pas être parfait (contraintes impossibles), choisis la meilleure solution selon l'ordre de priorités de la section 3 et
+**dis-le à l'organisateur dans l'app**. Ne dis jamais « c'est fini » si un de ces 7 points n'est pas prouvé : dis ce qui reste.
 
 ## 2. Point de départ (ne refais pas ce qui est fait)
 
 - Site de test : 18.92 (`main`). Site live : 18.91. Ne touche jamais à `live` sans que Rayan le dise pour ce push précis.
-- Branche `sched-clean` sur GitHub :
-  - étapes A, 1, 2, 3 **terminées et vérifiées** (code mort retiré, outils en double regroupés, un vérificateur
-    `schedViolations`, un vecteur d'objectif `objective`/`objCmp`, banc d'essai `tests/stress.js`) ;
-  - étape 4 (commit `39d949d`) + un correctif interrompu (`374fadd`) **non vérifiés** : relis-les avant de t'en servir. Le
-    vérificateur avait trouvé que « moins de matchs après la fermeture » passait avant « finir plus tôt » : à corriger.
+- Branche `sched-clean` sur GitHub : étapes A, 1, 2, 3 **terminées et vérifiées** (code mort retiré, outils en double
+  regroupés, un vérificateur de règles `schedViolations`, un vecteur d'objectif `objective`/`objCmp`, banc d'essai
+  `tests/stress.js`). L'ancienne étape 4, non vérifiée, a été annulée (commits `39d949d` et `374fadd`, encore dans
+  l'historique : à consulter, pas à reprendre tels quels ; le rapport du relecteur est dans `step4-report.md`).
 - Notes dans `sched-clean-notes/` : `decisions.md`, `spec.md` (contrat complet, exigences R1 à R98 avec qui a demandé quoi),
-  `map.md` (carte du code, plan section 8), `audit-findings.txt` (bogues F1 à F27 avec comment les reproduire).
+  `map.md` (carte du code actuel), `audit-findings.txt` (bogues F1 à F27 avec comment les reproduire).
 - Lis d'abord `CLAUDE.md` du dépôt, puis ces notes. Ne relance ni audit ni cartographie : ils sont faits.
 
 ## 3. Demandes à respecter
@@ -95,58 +96,100 @@ après la fermeture. Les éliminatoires jamais avant la fin des poules de la cat
 les matchs dont il dépend. Tous les matchs de poule et de tableau présents, une seule fois. Filets « Jamais ». Ordres tapés à
 la main et ordres de Chris pour les poules de 3 et 4.
 
-## 5. Ordre de travail : 4 passes, économes
+## 5. Organisation du code : pas de code spaghetti, pensé pour le long terme
 
-Règles d'économie (Rayan a une limite d'usage hebdomadaire) :
-**L'économie ne doit jamais baisser la qualité** (Rayan, 14 déc.). On coupe seulement ce qui est fait en double, jamais une
-vérification.
+Rayan (14 déc.) : « Je veux PAS DE SPAGHETTI CODE. Je veux que tu puisses m'expliquer comment tu as organisé ton code. Les
+prochaines passes doivent être le plus facile possible, même pour un programmeur senior. »
 
-- **Tu codes toi-même, dans cette session.** Pas de flotte d'agents pour écrire le code : chaque agent relit tout le code et
-  toutes les notes, c'est ce qui a coûté le plus cher le 13 décembre, et plusieurs auteurs donnent du code spaghetti.
-- **Deux relecteurs indépendants à la fin de CHAQUE passe**, qui n'ont pas écrit le code, sur un autre modèle :
-  1. **Exactitude** : cherche les bogues dans le diff (cas limites, règle stricte contournée, état qui fuit entre deux
-     générations, appelant cassé). Il peut lancer un tournoi précis du banc pour prouver un bogue.
-  2. **Structure** : cherche le code spaghetti. Deux mécanismes pour la même tâche, code mort, fonction qui fait plusieurs
-     choses, poids magiques, réglage lu à plusieurs endroits, commentaire qui ne dit pas pourquoi, règle de `CLAUDE.md`
-     enfreinte. Il lit le diff **et** les fonctions touchées en entier.
-  Chaque point trouvé est corrigé ou réfuté avec une preuve. Après les corrections, le même relecteur relit seulement le
-  diff des corrections. On ne passe pas à la passe suivante avec un point élevé ou moyen ouvert.
-- **À la toute fin**, une relecture de structure de tout `js/schedule.js` : un seul mécanisme par tâche, du début à la fin.
-- **Les tests ne coûtent rien tant que tu ne lis pas leur sortie.** Lance-les en mode silencieux et ne lis que le verdict :
-  une ligne pour la non-régression, et pour le banc d'essai seulement les totaux et la liste des tournois « pires ». N'ouvre
-  la grille d'un tournoi que s'il est pire.
-- **Aucun test relancé deux fois pour rien** : pas d'agent vérificateur qui refait le banc d'essai. La comparaison avant /
-  après du banc (`--compare`) est le vérificateur.
-- Pendant le développement : seulement les tournois nommés (`--named-only`, 25 secondes). Le banc complet (382 tournois) et
-  la non-régression avec `--ui` : une seule fois, à la fin de la passe.
-- **Lis seulement ce qu'il faut** : dans `spec.md`, `map.md` et `audit-findings.txt`, uniquement les sections et les bogues
-  de la passe en cours (cherche par numéro). Dans `js/schedule.js`, lis par fonction, jamais le fichier entier.
-- Les relecteurs reçoivent le diff, les règles de `CLAUDE.md` et la section 3 de ce prompt. Ils ne relisent pas toutes les
-  notes et ne relancent pas le banc complet.
-- **Deux publications au lieu de quatre** : 18.93 après les passes 1 et 2, 18.94 après les passes 3 et 4. Entre les deux,
-  commit et push de la branche à la fin de chaque passe, pour ne rien perdre si l'usage s'arrête.
-- **Tout est fait, dans cet ordre** : dans chaque passe, d'abord les bogues élevés et moyens, puis les faibles (F7, F16,
-  F21), puis le ménage du code touché. Le regroupement en un seul algorithme de placement fait partie de la passe 4. Rien
-  n'est sauté pour économiser.
-- Un seul message à Rayan par passe. Si une passe dépasse ce qui était prévu, arrête-toi à un état propre et dis où tu en es.
+Aujourd'hui tout l'algorithme est dans un seul fichier de 1 400 lignes très denses. La cible : **un dossier `js/sched/`, un
+fichier par responsabilité, en couches**. Un fichier n'appelle que les couches au-dessus de lui dans ce tableau, jamais
+l'inverse.
+
+| # | Fichier | Sa seule responsabilité | La question à laquelle il répond |
+|---|---|---|---|
+| 1 | `pools-model.js` | Les poules : plan, formation, qui joue contre qui, dans quel ordre, combien de temps | « Quels matchs de poule existent ? » |
+| 2 | `brackets-model.js` | Les tableaux d'éliminatoires : forme, têtes de série, format et durée de chaque ronde | « Quels matchs d'éliminatoires existent ? » |
+| 3 | `calendar.js` | Le temps et les terrains : jours, heures de chaque terrain, pauses, heures de début | « Quand et où peut-on jouer ? » |
+| 4 | `ledger.js` | Le registre d'occupation (terrains, équipes, arbitres) et **le** vérificateur des règles strictes | « Ce match peut-il aller ici ? L'horaire est-il valide ? » |
+| 5 | `referees.js` | **Le seul** attributeur d'arbitres (poules, éliminatoires, « compléter les arbitres ») | « Qui arbitre ce match ? » |
+| 6 | `place-pools.js` | **Le seul** placement des matchs de poule | « Où et quand va chaque match de poule ? » |
+| 7 | `place-playoffs.js` | Le placement des éliminatoires | « Où et quand va chaque match d'éliminatoires ? » |
+| 8 | `objective.js` | **Le seul** classement : l'ordre de priorités de la section 3, option « Garder les équipes sur leurs terrains » | « Lequel de deux horaires est le meilleur ? » |
+| 9 | `build.js` | Le chef d'orchestre : génère des candidats, garde le meilleur, essais sans laisser de trace (Capacité, aperçu) | « Comment on fabrique l'horaire ? » |
+| 10 | `edits.js` | Les outils après la génération : Ajuster, équipe absente, refaire une catégorie, refaire les éliminatoires, suisse | « Comment on modifie un horaire existant ? » |
+| 11 | `report.js` | Les mesures et avertissements montrés à l'organisateur | « Que dit-on à l'organisateur sur cet horaire ? » |
+
+Si, en codant, une autre découpe se révèle meilleure, change le tableau et dis pourquoi : le but est la clarté, pas ce tableau.
+
+**Règles d'organisation (un relecteur les vérifie à chaque passe) :**
+1. **Un mécanisme par tâche**, dans un seul fichier. Une tâche qui existe en double est un bogue.
+2. **Chaque fichier commence par un en-tête** : à quoi il sert, ce qu'il offre aux autres fichiers, ce qu'il utilise, ce qu'il
+   ne fait pas.
+3. **Code lisible** dans `js/sched/` : une instruction par ligne, lignes de 140 caractères au plus, fonctions courtes qui font
+   une seule chose et dont le nom dit laquelle, pas de fonction géante avec dix fonctions cachées dedans.
+4. **Aucun chiffre magique** : chaque poids, seuil ou limite est une constante nommée, avec en commentaire qui l'a demandé et
+   pourquoi.
+5. **Chaque réglage de l'organisateur est lu à un seul endroit** (une fonction qui porte son nom), jamais interprété
+   différemment à deux endroits.
+6. **Pas d'état caché** : ce qu'une génération a besoin de retenir voyage dans un objet de contexte passé aux fonctions, pas
+   dans des variables globales qui survivent d'une génération à l'autre.
+7. **Les règles strictes sont vérifiées par le registre**, pas recopiées dans chaque outil.
+8. **Les données ont un contrat écrit** : les champs d'un match, d'une catégorie et d'un tournoi que l'algorithme lit et écrit.
+9. **Un test de structure automatique** (`tests/structure.py`, lancé par GitHub avec la non-régression) échoue si : un fichier
+   appelle une couche plus basse, une ligne dépasse la limite, une fonction du dossier n'est appelée nulle part, un fichier n'a
+   pas son en-tête.
+10. **Une seule commande** lance toutes les vérifications (non-régression, banc d'essai, structure), pour que la prochaine
+    personne n'ait pas à deviner.
+
+**Documentation à livrer (elle fait partie du travail, pas un extra) :**
+- Dans `CLAUDE.md` : la carte du dossier `js/sched/` (ce tableau, tenu à jour), le trajet d'une génération du début à la fin
+  en 10 lignes, et des **recettes** : « ajouter un réglage », « ajouter une règle stricte », « changer l'ordre des
+  priorités », « ajouter un outil après la génération », « reproduire un horaire qu'un organisateur trouve mauvais ».
+- Pour Rayan : une page en français simple, « Comment le code de l'horaire est organisé », avec un schéma des couches, ce
+  que fait chaque fichier en une phrase, et où regarder pour chaque demande de Chris et de JF.
+
+## 6. Ordre de travail : l'organisation d'abord, puis les corrections
 
 | Passe | Contenu | Bogues de l'audit | Cible mesurée |
 |---|---|---|---|
-| 1. Objectif et arbitres | L'horaire est choisi par l'ordre de priorités (corriger l'étape 4). Option « Garder les équipes sur leurs terrains ». Un seul attributeur d'arbitres, poules et éliminatoires, qui applique le réglage de JF. Un match n'attend jamais un arbitre. Autre filet = départage. | F1, F4, F5, F13, F14, F15, F19, F24, F26 | Attentes avec terrain libre en éliminatoires : 0. Matchs sans arbitre évitables : 0. Tâches d'arbitrage égales. |
-| 2. Éliminatoires | Consolation comptée à partir de la finale. Une ronde est jugée par ses matchs principaux. Arbitre qui arbitre trop tôt ou pendant qu'il joue : corrigé. | F9, F10 | Finales alignées. Règles REF_EARLY, REF_PLAYS, TEAM_MAYBE à 0. |
-| 3. Heures et durées | Un seul calendrier et un seul registre d'occupation pour **tous** les outils. Matchs plus longs ou plus courts que le créneau placés à leur vraie durée (plus de grille fixe + retouches). Jour suivant au lieu du soir. Carte Capacité avec la durée et l'heure de départ de la catégorie. | F3, F6, F8, F16, F17, F21, F22, F25 | Toutes les règles strictes à 0, à la création et après chaque outil. Capacité = horaire réel. |
-| 4. Poules | Ordre optimisé (poule de 6 en 6 tours). Plafond d'arbitres par catégorie (plus de terrains ne fait plus finir plus tard). Petite catégorie qui joue plusieurs matchs à la fois. « Max 1 match de suite » sans tours perdus. Un seul algorithme de placement si le banc montre qu'on n'y perd rien. | F7, F11, F12, F18, F20, F23 | Écart à la borne minimale : médiane 0. Tournoi par défaut 9 h à 18 h avec 12 équipes : finit à 18 h. |
+| 0. Organisation | Découper `js/schedule.js` en `js/sched/*.js` selon la section 5, code lisible, en-têtes, contrat des données, test de structure, commande unique, carte dans `CLAUDE.md`. **Aucun changement d'horaire.** | aucun | Non-régression identique. Banc d'essai identique sur les 382 tournois. Test de structure vert. |
+| 1. Objectif et arbitres | L'horaire est choisi par l'ordre de priorités. Option « Garder les équipes sur leurs terrains ». Un seul attributeur d'arbitres, poules et éliminatoires, qui applique le réglage de JF. Un match n'attend jamais un arbitre. Autre filet = départage. | F1, F4, F5, F13, F14, F15, F19, F24, F26 | Attentes avec terrain libre en éliminatoires : 0. Matchs sans arbitre évitables : 0. Tâches d'arbitrage égales. |
+| 2. Éliminatoires | Consolation comptée à partir de la finale. Une ronde est jugée par ses matchs principaux. Arbitre qui arbitre trop tôt ou pendant qu'il joue : corrigé. « Refaire les éliminatoires » donne le même résultat que la génération complète. | F9, F10 | Finales alignées. Règles REF_EARLY, REF_PLAYS, TEAM_MAYBE à 0. |
+| 3. Heures et durées | Calendrier et registre utilisés par **tous** les outils. Matchs plus longs ou plus courts que le créneau placés à leur vraie durée (plus de grille fixe + retouches). Jour suivant au lieu du soir. Carte Capacité avec la durée et l'heure de départ de la catégorie. | F3, F6, F8, F16, F17, F21, F22, F25 | Toutes les règles strictes à 0, à la création et après chaque outil. Capacité = horaire réel. |
+| 4. Poules | Ordre optimisé (poule de 6 en 6 tours). Plafond d'arbitres par catégorie (plus de terrains ne fait plus finir plus tard). Petite catégorie qui joue plusieurs matchs à la fois. « Max 1 match de suite » sans tours perdus. Un seul algorithme de placement. | F7, F11, F12, F18, F20, F23 | Écart à la borne minimale : médiane 0. Tournoi par défaut 9 h à 18 h avec 12 équipes : finit à 18 h. |
+| 5. Relecture finale | Relecture de structure de tout `js/sched/` par un relecteur qui ne l'a jamais vu : il doit trouver en moins d'une minute où changer 5 choses qu'on lui nomme. Page d'explication pour Rayan. Retrait de `sched-clean-notes/`. | tous | Les 7 points de la section 1 prouvés. |
 
-À chaque passe : pas de code mort, un seul mécanisme par tâche (mettre à jour le tableau de `CLAUDE.md`), textes en français
-et en espagnol, commentaires qui disent pourquoi et qui l'a demandé. Retire `sched-clean-notes/` avant la fusion finale.
+Chaque correction va dans le fichier dont c'est la responsabilité. Si une correction ne trouve pas sa place, c'est
+l'organisation qu'on corrige, pas une exception qu'on ajoute.
 
-## 6. Ce que tu me réponds à la fin de chaque passe (en français, mots simples)
+## 7. Méthode
+
+- **Un seul auteur par passe**, pour un style uniforme. Il met à jour la carte de `CLAUDE.md` dans le même commit que le code.
+- **Deux relecteurs indépendants à la fin de CHAQUE passe**, qui n'ont pas écrit le code, sur un autre modèle :
+  1. **Exactitude** : cherche les bogues (cas limites, règle stricte contournée, état qui fuit entre deux générations,
+     appelant cassé, demande de la section 3 non respectée). Il lance des tournois précis du banc pour prouver un bogue.
+  2. **Structure** : vérifie les 10 règles de la section 5, lit les fonctions touchées en entier, et vérifie que la carte de
+     `CLAUDE.md` dit vrai.
+  Chaque point trouvé est corrigé ou réfuté avec une preuve, puis relu. On ne passe pas à la passe suivante avec un point
+  élevé ou moyen ouvert.
+- **Vérifications à chaque passe** : aucune règle stricte du banc d'essai n'augmente ; chaque tournoi « pire » est expliqué
+  par l'ordre de priorités ou corrigé ; non-régression (mise à jour seulement quand le changement est voulu, et dit dans le
+  commit) ; test de structure vert ; temps de génération pas plus long.
+- **Qualité avant économie** : rien n'est sauté. On évite seulement le travail en double (pas de flotte d'auteurs, tournois
+  nommés pendant le développement, banc complet à la fin de la passe).
+- **Publication sur le site de test** : 18.93 après la passe 0 (rien ne change pour l'organisateur, mais on prouve que le
+  nouveau découpage marche en vrai), puis une version après chaque passe réussie. Commit et push de la branche à chaque
+  étape, pour ne rien perdre.
+- Textes en français et en espagnol, commentaires qui disent pourquoi et qui l'a demandé, données fictives seulement.
+
+## 8. Ce que tu me réponds à la fin de chaque passe (en français, mots simples)
 
 1. La version sur le site de test.
 2. Un tableau avant / après : tournois avec une infraction, minutes après la fermeture, écart à la borne minimale, matchs sans
    arbitre, attentes avec terrain libre, changements de terrain.
 3. Ce qui change pour Chris et pour JF, en une ou deux phrases chacun, avec ses propres tournois en exemple.
 4. Ce qui reste imparfait, sans l'adoucir.
-5. Une question seulement si c'est un choix de produit. Regroupe les questions.
+5. **Comment le code est organisé maintenant** : quels fichiers ont changé et pourquoi, en 3 à 5 lignes.
+6. Une question seulement si c'est un choix de produit. Regroupe les questions.
 
 Données fictives seulement. Jamais de prix. Jamais de mot de passe ni de clé dans le chat ou les fichiers.
