@@ -14,14 +14,12 @@
    - quality: end vs lower bounds (court time, per-category critical path, referees), finals per category, court time
      left idle while a match could start, matches without referee, court / category / net changes, long breaks,
      matches after closing.
-   - operations after the build (skipped with --no-ops), each from the same built schedule and checked with the
+   - operations after the build (critic additions, skipped with --no-ops), each from the same built schedule and checked with the
      same hard rules (a failure is OP:<op>:<rule>, counted only above what the build itself already broke): lite build (capacity
      path), rebuild of the playoffs alone, redo of one category (others must not move), refill of cleared referees, absent team,
      pool in 3 sets (the trial must leave no trace), adjust after start (matches under way must not move), Swiss pairing after
      round 1; on the named scenarios and every 10th random one also determinism (second build identical) and picking an option
      of "Choices made" (its signature must rebuild it);
-     Each operation also keeps what its own schedule breaks in all (opsAbs, printed by --compare), since OP:<op>:<rule> rises whenever
-     the build itself breaks fewer rules;
    --validate: also runs the app's own schedViolations() (js/schedule.js) wherever the hard rules are checked and lists where its counts differ
    from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
    keeps, per scenario, the number of full candidates, the best one's objective() vector and the vector of the schedule kept (field obj;
@@ -90,7 +88,7 @@ const VRS = [
 NAMED.push(...VRS);
 NAMED.push({ id: 'fx-big-10-courts', desc: 'regression fixture big-10-courts (4 categories, 10 courts)', fixture: 'tests/fixtures/big-10-courts.json' },
   { id: 'fx-sequences-45-min', desc: 'regression fixture sequences-45-min (Chris sequences, cross 8)', fixture: 'tests/fixtures/sequences-45-min.json' });
-/* repro cases of the Dec. 2026 audits of the generator: one line each */
+/* repro cases of the audits (/tmp/claude-0/audit/*): one line each */
 const A = (id, desc, ev, cats) => NAMED.push({ id, desc, ev, cats });
 const off = { minGames: 0 };
 A('a-pool6-4g-4c', 'pool of 6 with 4 games (Chris order), 4 courts', { preset: 'beach2', courts: 4, minGames: 4 }, [C('Women', '2x2', 6)]);
@@ -154,7 +152,7 @@ A('a-2courts', '8 teams on 2 courts', { preset: 'beach2', courts: 2 }, [C('Coed'
 A('a-16courts', '4 categories of 16 on 16 courts', { preset: 'beach2', courts: 16, end: '20:00' }, [C('Men', '2x2', 16), C('Women', '2x2', 16), C('Coed', '2x2', 16), C('Open', '4x4', 16)]);
 A('a-adv0', 'no playoffs (advAll 0)', Object.assign({ preset: 'beach2', courts: 4 }, off), [C('Coed', '2x2', 10, { advAll: 0 })]);
 A('a-40-teams', '40 teams in one category, 10 courts', { preset: 'beach2', courts: 10, end: '21:00' }, [C('Coed', '2x2', 40)]);
-/* the 18.92 completeness review: settings at the ends of their ranges, pools moved by hand, tiny categories */
+/* critic additions (18.92 completeness review): settings at the ends of their ranges, pools moved by hand, tiny categories */
 A('e-tiny-cats', 'categories of 2 and 3 teams beside one of 12, plus a category of 1 team (not scheduled)', { preset: 'beach2', courts: 4 }, [C('Men', '2x2', 2), C('Women', '2x2', 3), C('Coed', '2x2', 12), C('Open', '2x2', 1)]);
 A('e-7days', '7 days, playoffs on day 7, day 4 has 2 courts, 3 categories', { courts: 6, days: 7, poDay: 6, dayCfg: [{}, {}, {}, { courts: 2 }] }, [C('Men', '6x6', 16), C('Women', '6x6', 16), C('Coed', '6x6', 12)]);
 A('e-20courts', '20 courts, 5 categories of 16', { preset: 'beach2', courts: 20, end: '20:00' }, [C('Men', '2x2', 16), C('Women', '2x2', 16), C('Coed', '2x2', 16), C('Open', '2x2', 16), C('Coed', '4x4', 16)]);
@@ -217,7 +215,7 @@ function genRandom(seed, i){
     if (p(0.35) && n >= 4){ c.plan = planRows(R, n, startM, endM); if (p(0.05)) c.plan[0].size += pick([-1, 1]); feat.push('plan'); }
     if (p(0.05)){ c.late = [[rnd(0, n - 1), hmS(startM + 30 * rnd(2, 4)), p(0.5)]]; feat.push('late'); }
     return c; });
-  /* the same review: rarer settings from their own draw, so a scenario where none of them applies stays exactly as before */
+  /* critic additions: rarer settings from their own draw, so a scenario where none of them applies stays exactly as before */
   const X = mulberry(hashS('sideout-stress-x', seed, i)), xr = (a, b) => a + Math.floor(X() * (b - a + 1)), xp = q => X() < q, xpick = l => l[Math.floor(X() * l.length)];
   if (xp(0.06)){ cats.push(C(xpick(['Coed', 'Men', 'Women']), base, xr(2, 3))); feat.push('x-tiny'); }
   if (xp(0.02)){ cats.push(C('Open', base, 1)); feat.push('x-one'); }
@@ -474,7 +472,7 @@ function pageBench(){
       Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits }); }
   };
 
-  /* ======================================================== operations after the build (completeness review, 18.92)
+  /* ======================================================== operations after the build (critic additions, 18.92)
      Each one starts again from the schedule as built (JSON snapshot), runs one public entry point of js/schedule.js the way the app
      does, then the hard checks. A rule broken more often than by the build itself is a failure of that operation (OP:<op>:<rule>). */
   const sigMs = (ev, list, noRef) => { const di = {}, ti = {}, byId = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); S.matches.concat(list).forEach(m => { byId[m.id] = m; });
@@ -487,8 +485,7 @@ function pageBench(){
     const hard = (op, skip) => { const r = { counts: {}, fails: [] };
       B.check(ev, r, (k, d) => { r.counts[k] = (r.counts[k] || 0) + 1; if (r.fails.filter(f => f.rule === k).length < 2) r.fails.push({ rule: k, detail: d }); }, { hardOnly: true, skip: new Set(skip || []) });
       if (spec.validate) out.vdiff = (out.vdiff || []).concat(B.vdiff(ev, r.counts, op, skip || []));
-      Object.entries(r.counts).forEach(([k, n]) => { const extra = n - (base[k] || 0); if (extra > 0) flag(op, k, (r.fails.find(f => f.rule === k) || {}).detail, extra); });
-      if (Object.keys(r.counts).length) (out.opsAbs = out.opsAbs || {})[op] = r.counts; };   /* what the operation's schedule breaks in all, not only above the build: when the build gets better, OP:<op>:<rule> can rise while the operation itself did not get worse */
+      Object.entries(r.counts).forEach(([k, n]) => { const extra = n - (base[k] || 0); if (extra > 0) flag(op, k, (r.fails.find(f => f.rule === k) || {}).detail, extra); }); };
     const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
     out.ops = {};
     const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); TE_MEMO = null;
@@ -496,7 +493,7 @@ function pageBench(){
       catch (e) { flag(name, 'EXCEPTION', String(e && e.stack || e).slice(0, 400)); out.ops[name] = { error: true }; }
       finally { TE_MEMO = null; } };
     const scheduled = () => ev.divs.filter(d => d.teams.length >= 2);
-    /* the same tournament built twice gives the same schedule (schedPreview in organizer.js promises it) */
+    /* the same tournament built twice gives the same schedule (spec 0, organizer.js:456 schedPreview promises it) */
     op('det', true, () => { const a = sigMs(ev, mine()); buildEvent(ev); const same = sigMs(ev, mine()) === a; if (!same) flag('det', 'NONDETERMINISTIC', 'a second build of the same tournament gives another schedule'); hard('det'); return { same }; });
     /* "Choices made": the option's signature rebuilds that option (actions.js:400) */
     op('pick', true, () => { const r = ev.report, a = r && (r.alts || []).find(x => !x.rec); if (!a) return { alts: 0 }; buildEvent(ev, r.base, a.sig); const R2 = ev.report;
@@ -623,7 +620,6 @@ function summarize(rs){
   return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
     noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), teamChg: sum('teamChg'), dutyChg: sum('dutyChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
     buildMsSum: bt.reduce((a, x) => a + x, 0), buildMsMax: Math.max(0, ...bt), buildMsP90: q(bt, 0.9),
-    opsAbs: (() => { const o = {}; rs.forEach(r => Object.entries(r.opsAbs || {}).forEach(([op, c]) => Object.entries(c).forEach(([k, n]) => { const x = o[op + ':' + k] = o[op + ':' + k] || { scenarios: 0, n: 0 }; x.scenarios++; x.n += n; }))); return o; })(),
     opsFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => /^OP:/.test(k))).length, buildFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => !/^OP:/.test(k))).length,
     ops: (() => { const o = {}; rs.forEach(r => Object.entries(r.ops || {}).forEach(([k, v]) => { const x = o[k] = o[k] || { run: 0, skipped: 0, fails: 0, ms: 0 }; if (v.skipped) x.skipped++; else x.run++; x.ms += v.ms || 0;
       if (Object.keys(r.counts || {}).some(c => c.startsWith('OP:' + k + ':'))) x.fails++; })); const po = rs.filter(r => r.ops && r.ops.po && r.ops.po.same === false).length, det = rs.filter(r => r.ops && r.ops.det && r.ops.det.same === false).length;
@@ -668,9 +664,6 @@ function compare(fa, fb){
   const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'idlePool', 'idlePO', 'poWaits', 'teamChg', 'dutyChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
-  /* the operations' own schedules, counted in all (runs recorded before this field existed have none) */
-  if (A.scenarios.some(r => r.opsAbs) && B.scenarios.some(r => r.opsAbs)){ const oa = new Set([...Object.keys(sa.opsAbs), ...Object.keys(sb.opsAbs)]), f = (s, k) => s.opsAbs[k] || { scenarios: 0, n: 0 };
-    console.log('operations, every rule broken by their own schedule (scenarios/violations): ' + [...oa].sort().map(k => k + ' ' + f(sa, k).scenarios + '/' + f(sa, k).n + '->' + f(sb, k).scenarios + '/' + f(sb, k).n).join(', ')); }
 }
 
 if (require.main === module){
