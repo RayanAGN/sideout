@@ -396,6 +396,16 @@ function choicesCard(ev){ const r = ev.report; if (!r || !r.me) return ''; const
   if (!items.length) return '';
   return `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2><span class="hint">${T('When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, a referee for every match, the earliest end, each category on its own courts, no 3 breaks in a row. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.')}</span>${items.join('<div style="border-top:1px solid var(--line)"></div>')}</section>`;
 }
+/* two divisions that want the same courts */
+function prefClash(ev){ const out = [], ds = ev.divs.filter(d => (d.prefCourts || []).length);
+  ds.forEach((a, i) => ds.slice(i + 1).forEach(b => { const both = a.prefCourts.filter(c => b.prefCourts.includes(c) && c < evCourts(ev)); if (both.length) out.push({ a, b, courts: both }); })); return out; }
+/* Preferred courts of a division (Chris: "courts 1 to 5 for the men"), typed as "1-5", "1, 3, 7" or "1 à 4"; kept 0-based. */
+function parseCourts(txt){ const out = new Set();
+  String(txt || '').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-').replace(/\s+(à|a|to)\s+/gi, '-').split(/[,;\s]+/).forEach(part => { const m = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(part.trim()); if (!m) return;
+    let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; for (let k = Math.max(1, a); k <= b; k++) out.add(k - 1); });
+  return [...out].sort((x, y) => x - y); }
+function fmtCourts(l){ const a = [...new Set(l || [])].sort((x, y) => x - y), out = []; for (let i = 0; i < a.length;){ let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j > i ? (a[i] + 1) + '-' + (a[j] + 1) : String(a[i] + 1)); i = j + 1; } return out.join(', '); }
+const relayCard = (ev, d) => !S.matches.some(m => m.ev === ev.id && m.div === d.id) || ev.finished ? '' : `<section class="card stack"><h2>${T('Redo the schedule of this category only')}</h2><span class="hint">${T('After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.')}</span><button class="btn" style="align-self:flex-start" data-act="relaySee" data-d="${d.id}">${T('See the new schedule of {0}', esc(d.name))}</button></section>`;
 /* A category's place in the schedule (its start time and preferred courts), shown on its own page. */
 function catSched(ev, d0){ const nC = evCourts(ev), clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
   const r1 = (d => `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}:startAt" value="${d.startAt || ''}" aria-label="${esc(d.name)} · ${T('Start')}">${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}</div>`)(d0), r2 = (d => { const pc = d.prefCourts || [], ok = pc.filter(c => c < nC), bad = pc.filter(c => c >= nC);
@@ -417,7 +427,7 @@ const prefStale = ev => !ev.started && ev.schedStale && S.matches.some(m => m.ev
 /* 18.54 (Rayan, video: « je ne peux pas utiliser les terrains prioritaires »). On a phone the table showed two courts, had to be scrolled
    sideways and jumped back to court 1 after each tap. Each category now has a row of numbered courts that wraps: every court is in view. */
 /* 18.59 (Rayan: two choices to limit the net changes). Shown under the preferred courts: the heights in use, then « limit » and « never »
-   (one or the other). netAllow (js/schedule.js) does the work; the report says when there were not enough courts to keep the nets apart. */
+   (one or the other). netAllow (js/sched/calendar.js) does the work; the report says when there were not enough courts to keep the nets apart. */
 const netTxt = h => (LANG === 'en' ? h : h.replace('.', ',')) + '\u00a0m';
 function netCard(ev){ const H = {}; ev.divs.forEach(d => { (H[netH(d)] = H[netH(d)] || []).push(esc(d.name)); }), hs = Object.keys(H).sort((a, b) => b - a), m = netMode(ev), out = ((ev.report || {}).parts || {}).netOut || 0;
   if (hs.length < 2) return `<span class="hint">${T('All categories use the same net: nothing to separate.')}</span>`;

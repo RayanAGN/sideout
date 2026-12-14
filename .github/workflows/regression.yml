@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '20'
       - name: Every script parses
-        run: for f in js/*.js; do node --check "$f"; done
+        run: for f in js/*.js js/sched/*.js; do node --check "$f"; done
+      - name: The schedule generator keeps its layers
+        run: python3 tests/structure.py
       - name: Install the browser
         run: |
           pip install playwright

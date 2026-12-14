@@ -100,7 +100,7 @@ modules, no imports). Code that runs while a file loads may only use what earlie
 | `js/utils.js` | `$`, `esc`, `uid`, `clamp`, time constants | |
 | `js/lang.js` | Spanish dictionary, `T()`, dates and times | `T`, `fTime`, `fDay` |
 | `js/model.js` | Match formats, defaults, demo data, migrations, lookups, standings | `F`, `fkey`, `evById`, `team`, `standings` |
-| `js/schedule.js` | Schedule generator and every change made to a schedule afterwards | `buildEvent`, `placePlayoffs`, `placeFree` |
+| `js/sched/*.js` | Schedule generator and every change made to a schedule afterwards: 12 files, see « The schedule generator » below | `buildEvent`, `placeFree` |
 | `js/tournament.js` | Waiting list, copies and templates, saved state | `eventFrom`, `settingsOf`, `load`, `save` |
 | `js/views.js` | Player and visitor pages, modals | `render`, `vHome`, `vEvent`, `modal`, `ask` |
 | `js/organizer.js` | Organizer pages: creation, categories, capacity, courts, pools, playoffs, schedule | `newEvModal`, `pCats`, `pCat`, `schedSettings`, `capKick` |
@@ -109,7 +109,71 @@ modules, no imports). Code that runs while a file loads may only use what earlie
 | `js/cloud.js` | Supabase: read, write, live updates, notifications | `cloudPull`, `cloudPush`, `applyRemote` |
 | `js/actions.js` | Calendar export, every click and typed value, start of the app | `onClick` (switch on `data-act`), `setField`, `stepField` |
 
-Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline cache, push notifications).
+Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline cache, push notifications). It keeps no list
+of scripts: each one is cached the first time it is fetched, under its `?v=` (so a publication always changes the version).
+
+### The schedule generator (`js/sched/`)
+
+Rayan, 14 Dec. 2026: « PAS DE SPAGHETTI CODE ». One folder, one file per responsibility, in layers. **A file only uses the
+files above it in this table** (the order `index.html` loads them in); `python3 tests/structure.py` fails otherwise. Each file
+starts with a header: what it is for, what it offers, what it uses, what it does not do.
+
+| # | File | Its one responsibility | Main functions |
+|---|---|---|---|
+| 0 | `contract.js` | The data the generator reads and writes (written once, at the top), one reader per organizer setting, the build's own memory | `mkMatch`, `evOfDiv`, `BUILD`, `slotMin`, `catLen`, `minOf`, `maxPlay`, `maxBreak`, `refCap`, `refWide`, `refPair`, `keepCourts`, `netMode`, `prefOf`, `poDayOf`, `b3Of` |
+| 1 | `pools-model.js` | Which pool matches exist: the plan, the draw, the pairs and their order, Swiss rounds, who goes to the playoffs | `makePools`, `autoPlan`, `planOf`, `poolSpec`, `poolLen`, `poolMatches`, `poolOrd`, `swissPair`, `poQuotas` |
+| 2 | `brackets-model.js` | Which playoff matches exist: shape, seats, format and length of each round | `bracketShape`, `mkBracket`, `poSeeds`, `roundMin`, `fmtForRound`, `guarantee` |
+| 3 | `calendar.js` | When and where a match can be played: days, court hours, pauses, the slot grid, start times, net heights | `slotsOf`, `slotCourts`, `startSlot`, `courtWin`, `pausesOn`, `pauseHit`, `tooEarly`, `mLen`, `mEnd`, `netOf`, `netAllow` |
+| 4 | `ledger.js` | The hard rules: what a schedule may never do | `schedViolations`, `inRow`, `inRowSlots`, `overHours`, `netOut` |
+| 5 | `referees.js` | Who referees | `evenRefs`, `pairRefs`, `bracketTokens`, `pickBracketRef`, `refBracketFixed`, `fillMissingRefs` |
+| 6 | `place-pools.js` | Each pool match gets a slot and a court (a court per pool, or Chris's columns) | `packPools`, `packTape`, `tapeOptions`, `autoSplit`, `polish`, `retimePools` |
+| 7 | `place-playoffs.js` | Each playoff match gets a time and a court | `placePlayoffs`, `placeBracket` |
+| 8 | `objective.js` | Which of two schedules is better: the measures and the priorities | `schedScore` (decides today), `objective`, `objCmp`, `OBJ_KEYS`, `breakRuns`, `courtChanges` |
+| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0`, `schedFrom`, `simulate`, `findDelays` |
+| 10 | `edits.js` | Every change to a schedule that exists | `placeFree`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply`, `absentTeam`, `absent3Plan`, `rebuildPlayoffs`, `syncSwiss`, `applyFormats` |
+| 11 | `report.js` | What the organizer is told about his schedule | `fairness`, `netShort` |
+
+The calls that still go the wrong way (a file using one below it) are listed, with the pass that removes each, at the top
+of `tests/structure.py` (`KNOWN_WRONG_WAY`); the list may only shrink. What outlives a build is listed at the top of
+`build.js`. Text shown to people is never made in `js/sched/` except the notices of `edits.js`: the pages turn the lists
+these files return into sentences.
+
+**The path of one build** (`buildEvent(ev)`, the « Generate » button):
+
+1. `buildEvent0` draws the pools that are not drawn yet (`makePools`), opens the build's memory (`BUILD`) and derives the seed
+   from the tournament (`strSeed(sig(ev))`): the same tournament always gives the same schedule.
+2. `slotsOf` (calendar) turns the days, court hours and pauses into the grid of pool time slots.
+3. Candidates for the pool phase: `packPools` (a court per pool, a few referee draws and both orders) and `packTape` for
+   each column layout of `tapeOptions` (plus `autoSplit`: a block of courts per category).
+4. A quick ranking of these pool layouts (when each category could end), then `polish` on the most promising.
+5. `schedFrom` completes the best ones: real matches (`mkMatch`), `retimePools` for longer pools, Swiss rounds reserved,
+   `placePlayoffs` for the brackets, `pairRefs`.
+6. `schedScore` (objective) gives each complete schedule one number; the lowest wins. The 3 best are tried again with
+   other referee draws.
+7. The winner goes into `S.matches`; `ev.report` keeps the draw, the measures and the other options (« Choices made »).
+8. Back in `buildEvent`: a category whose pools have longer matches is placed again on its own (`relayPlan`) and kept
+   when it ends sooner.
+9. The pages then check and explain: `schedViolations`, `overHours`, `fairness`, `breakRuns`; `findDelays` looks for a
+   later start that helps, in the background.
+
+**Recipes**
+
+- *Add an organizer setting.* Store it on the tournament (`ev.rules.x`, default in `DEF_RULES` of `js/model.js`) or the category; add its
+  reader in `contract.js` and its line in the data contract there; read it only through that reader; the control goes in
+  `js/organizer.js` and its click in `js/actions.js` (set `ev.schedStale` when a schedule exists); cover it in the random
+  scenarios of `tests/stress.js` (`genRandom`) and name one scenario for it.
+- *Add a hard rule.* One test in `schedViolations` (`ledger.js`) and the same test in the bench's own checker (`B.check` in
+  `tests/stress.js`; `--validate` compares the two, `--selftest` must catch a schedule broken that way). Then make the
+  placers respect it: `packPools` and `packTape` (pools), `placeBracket` (playoffs), `placeFree` and `adjustPlan` (edits).
+- *Change the order of priorities.* Only in `objective.js`: the weights of `schedScore` (named constants) decide today;
+  `OBJ_KEYS` is the same order as a vector, compared by `objCmp`. A full bench before and after, compared
+  (`tools/check.sh --full ref.json`), shows every schedule that changed.
+- *Add a tool that changes a schedule after generation.* In `edits.js`, as a pair: `xPlan(ev, …)` changes nothing and returns
+  what would happen (run it inside `simulate`), `xApply` does it. Place with `placeFree`. The window goes in
+  `js/organizer.js`, the click in `js/actions.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
+- *Reproduce a schedule an organizer finds bad.* Describe his tournament as a named scenario in `tests/stress.js` (settings and
+  team counts only, fictional names), then `TZ=America/Toronto node tests/stress.js --only <id> --grid` prints the grid,
+  `--dump` writes the matches, and the scenario stays in the bench for good.
 
 ## How the app works
 
@@ -149,7 +213,7 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 | A spot opens on a full category | `promoteNext(ev, div)`: the first waiting team joins at once (no invitation since 18.79, Rayan) and its captain is told; the `notify` function emails that one message (`EMAIL_KEYS`), only when an organizer or the server's own withdrawal sends it |
 | Platform admin (Rayan, 18.85) | `private.super_admins` (`supabase/009_admin_de_la_plateforme.sql`): private schema, RLS on, no policy, no grant, so no app account can read or write it; a row is added by SQL only (user_id from `auth.users`, email confirmed, a note). `private.is_org_admin` is also true for such an account, so every existing rule opens for it (every tournament, organization edits, solo players' phones). The app asks `am_super()` in `cloudPull` (`SUPER`, never saved, reset on sign-out); `isAdmin` shows the tools everywhere, `runsEv(ev)` limits the automatic jobs and `cloudPush` to his own tournaments and the ones he opened as organizer (`SUPER_EV`) |
 | Ask once to turn notifications on | `showPushBar()` in `js/cloud.js`; a no (button, ✕ or the phone's prompt) is kept in `S.pushNo` and never asked again |
-| Try something without leaving a trace | `simulate(o, run)` in `js/schedule.js`: `S.matches`, `S.events` and the event come back as they were (used by `capProbe`, `probeWith`, `probeStart`, `refMissing`, `schedPreview`, `relayPlan`, `absent3Plan`) |
+| Try something without leaving a trace | `simulate(o, run)` in `js/sched/build.js`: `S.matches`, `S.events` and the event come back as they were (used by `capProbe`, `probeWith`, `probeStart`, `refMissing`, `schedPreview`, `relayPlan`, `absent3Plan`) |
 
 ## Testing
 
@@ -157,8 +221,17 @@ Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline c
 python3 tests/regression.py          # compare with the reference
 python3 tests/regression.py --ui     # also the HTML of every organizer page
 python3 tests/regression.py --update # record a new reference (on purpose only)
-for f in js/*.js; do node --check "$f"; done
+for f in js/*.js js/sched/*.js; do node --check "$f"; done
+python3 tests/structure.py           # the layers of js/sched (see the map)
+tools/check.sh                       # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
+tools/check.sh --full ref.json       # the whole bench, compared with an earlier run: no schedule may differ
+tools/format.sh                      # format js/sched the agreed way (prettier, .prettierrc.json)
 ```
+
+The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 382 tournaments (the client's real layouts, the repro cases,
+300 random ones), checks every hard rule with its own checker, runs each after-generation tool, and keeps a fingerprint of every
+schedule: `--label x` writes `bench-x.json`, `--compare a.json b.json --same` fails when anything differs. A change of
+organisation must leave every fingerprint identical; a change of behaviour must show exactly the scenarios it meant to change.
 
 The check fixes the clock and the random numbers, loads two real tournament layouts from `tests/fixtures/`, builds
 their schedules and verifies: no court used twice at once, no team in two places, a referee on every pool match, the
@@ -172,7 +245,9 @@ with a mouse or a finger, installing on an iPhone, payments. Those need a person
 
 ## Known debt, in the order to pay it
 
-1. `js/schedule.js` is 1,250 lines: the generator, the playoffs and the game-day changes should be three files.
+1. The schedule generator is in layers (`js/sched/`), but three calls still go the wrong way (`KNOWN_WRONG_WAY` in
+   `tests/structure.py`), each placer keeps its own table of who is busy when, and two judgments of a schedule live side by
+   side (`schedScore` decides, `objective` is only logged). `buildEvent0`, `packTape` and `adjustPlan` are still very long.
 2. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
 3. Longer pools are handled twice at generation (`retimePools`, then `relayPlan` when it ends sooner): keep one.
 4. The three answers to an absent team are offered in two different places: one window for all three.

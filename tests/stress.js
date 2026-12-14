@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Sideout · tests/stress.js — stress bench of the schedule generator (buildEvent in js/schedule.js).
+/* Sideout · tests/stress.js — stress bench of the schedule generator (buildEvent in js/sched/build.js).
 
    TZ=America/Toronto node tests/stress.js [--n 300] [--seed 1] [--only <id,...|/regex/>] [--grid] [--label base]
                                            [--workers 4] [--named-only] [--table] [--timeout 180] [--validate] [--objective]
@@ -20,7 +20,7 @@
      pool in 3 sets (the trial must leave no trace), adjust after start (matches under way must not move), Swiss pairing after
      round 1; on the named scenarios and every 10th random one also determinism (second build identical) and picking an option
      of "Choices made" (its signature must rebuild it);
-   --validate: also runs the app's own schedViolations() (js/schedule.js) wherever the hard rules are checked and lists where its counts differ
+   --validate: also runs the app's own schedViolations() (js/sched/ledger.js) wherever the hard rules are checked and lists where its counts differ
    from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
    keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj, clean-up step 3).
    Neither changes a schedule or a measure.
@@ -469,7 +469,7 @@ function pageBench(){
   };
 
   /* ======================================================== operations after the build (critic additions, 18.92)
-     Each one starts again from the schedule as built (JSON snapshot), runs one public entry point of js/schedule.js the way the app
+     Each one starts again from the schedule as built (JSON snapshot), runs one public entry point of js/sched/ the way the app
      does, then the hard checks. A rule broken more often than by the build itself is a failure of that operation (OP:<op>:<rule>). */
   const sigMs = (ev, list, noRef) => { const di = {}, ti = {}, byId = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); S.matches.concat(list).forEach(m => { byId[m.id] = m; });
     const seat = x => !x ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') + '@' + ((byId[x.slice(2)] || {}).start || '') : x;
@@ -493,10 +493,10 @@ function pageBench(){
       Object.entries(r.counts).forEach(([k, n]) => { const extra = n - (base[k] || 0); if (extra > 0) flag(op, k, (r.fails.find(f => f.rule === k) || {}).detail, extra); }); };
     const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
     out.ops = {};
-    const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); TE_MEMO = null;
+    const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); BUILD = null;
       try { out.ops[name] = Object.assign({ ms: Math.round(performance.now() - t0) }, f() || { skipped: true }); out.ops[name].ms = Math.round(performance.now() - t0); out.fp[name] = B.fp(ev, out.ids); }
       catch (e) { flag(name, 'EXCEPTION', String(e && e.stack || e).slice(0, 400)); out.ops[name] = { error: true }; out.fp[name] = 'EXCEPTION'; }
-      finally { TE_MEMO = null; } };
+      finally { BUILD = null; } };
     const scheduled = () => ev.divs.filter(d => d.teams.length >= 2);
     /* the same tournament built twice gives the same schedule (spec 0, organizer.js:456 schedPreview promises it) */
     op('det', true, () => { const a = sigMs(ev, mine()); buildEvent(ev); const same = sigMs(ev, mine()) === a; if (!same) flag('det', 'NONDETERMINISTIC', 'a second build of the same tournament gives another schedule'); hard('det'); return { same }; });
@@ -506,7 +506,7 @@ function pageBench(){
       else if (R2.me.end !== a.m.end || R2.me.noRef !== a.m.noRef || R2.me.changes !== a.m.changes || R2.me.teams3 !== a.m.teams3) flag('pick', 'PICK_DIFFERS', a.kind + ': shown ' + JSON.stringify(a.m) + ', got ' + JSON.stringify(R2.me));
       hard('pick'); return { kind: a.kind, picked: !!R2.picked }; });
     /* the quick search of capProbe / probeWith / probeStart (organizer.js:589, tournament.js:73) */
-    op('lite', false, () => { TE_MEMO = new Map(); try { buildEvent0(ev, undefined, null, null, true); } finally { TE_MEMO = null; } hard('lite'); return { n: mine().length }; });
+    op('lite', false, () => { buildEvent0(ev, undefined, null, null, true); hard('lite'); return { n: mine().length }; });
     /* « build the playoffs » alone (actions.js:48,815,819): the pool matches never move */
     op('po', false, () => { const pools = () => sigMs(ev, mine().filter(m => m.stage === 'pool')), a = pools(), poA = sigMs(ev, mine().filter(m => m.stage !== 'pool'));
       rebuildPlayoffs(ev); if (pools() !== a) flag('po', 'POOLS_MOVED', 'rebuildPlayoffs moved a pool match'); hard('po'); return { same: sigMs(ev, mine().filter(m => m.stage !== 'pool')) === poA }; });
@@ -537,7 +537,7 @@ function pageBench(){
       syncDays(ev); const p = adjustApply(ev); if (fz() !== a) flag('adjust', 'FROZEN_MOVED', 'a match under way moved or changed');
       hard('adjust'); mine().forEach(m => { delete m.live; }); return p ? { n: p.n, moved: p.moved, pause } : { n: 0, pause }; });
     /* Swiss: round 1 played, round 2 paired by syncSwiss (views.js:619) */
-    op('swiss', false, () => { const r1 = mine().filter(m => m.swiss === 1 && m.home && m.away); if (!r1.length) return null; r1.forEach(m => { m.status = 'posted'; m.sets = [[21, 10], [21, 12]]; }); syncSwiss();
+    op('swiss', false, () => { const r1 = mine().filter(m => m.swiss === 1 && m.home && m.away); if (!r1.length) return null; r1.forEach(m => { m.status = 'posted'; m.sets = [[21, 10], [21, 12]]; }); syncSwiss(notifyTeams);
       const pend = mine().filter(m => m.swiss === 2 && !(m.home && m.away)); if (pend.length) flag('swiss', 'NOT_PAIRED', pend.length + ' round-2 matches not paired');
       hard('swiss', ['POOL_COUNT']); return { r2: mine().filter(m => m.swiss === 2).length }; });
     restore(); };

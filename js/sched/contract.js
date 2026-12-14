@@ -1,0 +1,132 @@
+/* Sideout · js/sched/contract.js
+   Layer 0 of the schedule generator (js/sched/, loaded in this order by index.html; a file only uses the files above it).
+
+   For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
+             reader per organizer setting, the match factory, and the one object that carries what a build remembers.
+   Offers:   mkMatch, evOfDiv, BUILD / newBuild, and the setting readers slotMin, catLen, b3Of, minOf, maxPlay, maxBreak, refCap,
+             refWide, refPair, keepCourts, netMode, prefOf, poDayOf.
+   Uses:     utils.js (uid, clamp), model.js (S, MAX_BREAK).
+   Does not: decide anything. No pool, no court, no time is chosen here. A setting that needs a calculation (the length of a pool
+             match, the net height of a category, the start time of a pool) is worked out in the layer that owns the subject.
+
+   THE DATA CONTRACT (what the generator reads: R, and writes: W). Anything not listed here is not the generator's business.
+
+   Tournament (ev)
+     R  id, date (midnight of day 1), days (1 to 7), dayCfg[day] = { start, end 'HH:MM', courts, byCourt[court] = { start, end },
+        pauses[] = { start, end, label } }: read through calendar.js only.
+     R  slot (minutes: the step of the pool grid and the default length of a pool match), b3Min (length of a best-of-3 playoff
+        round), poDay (the playoffs start no earlier than that day), minGames and minWay (matches promised to every team),
+        netMode ('' | 'few' | 'never'), started, finished.
+     R  rules = { maxPlay (pool matches in a row), maxBreak, refCourts (courts one referee team covers at once), refPair (two
+        neighbouring courts share a referee team), refOther (referees from another pool), keepCourts (read by the objective only;
+        nothing chooses with it yet) }. rules.refPreferBreak is stored and shown, and read by nothing.
+     W  divCourts { category id: [courts of its pool matches] } and courtNet [net class last played on each court]: left by the last
+        build, read again by the playoff placer (place-playoffs.js) when the playoffs are rebuilt alone.
+     W  schedSig, schedStale, poStale, builtAt, and report = { over, base and pb (the draws: the same numbers rebuild the same
+        schedule), picked, me { end, changes, teams3, noRef, prefOver }, alts[] { kind, sig, m, rec }, slot, layout, pri, parts,
+        opt, then delays and delayState written by the delay search }.
+
+   Category (d in ev.divs; only a category of 2 teams or more is scheduled)
+     R  teams (in seeding order), fmt, mlen, startAt, prefCourts (0-based), net, gender, type, drawMode, poolCount, poolSize,
+        gamesPer, minOwn, minMode, poMode ('pool' | 'overall'), third, rfmt { early, qf, sf, f, cons }, rdur { same keys }, max.
+     RW pools[] = { id: 'A', teams }, manual, plan[] (one row per pool: { size, cross, games, seq, swiss, rounds, fmt, len,
+        startAt }), planAuto, advAll and consAll (teams in the main bracket and in the consolation), advWant, advPut, consWant.
+
+   Team (S.teams[id])
+     R  ev, div, notBefore ('HH:MM': no match before), lateRefs (no refereeing before either).
+
+   Match (made by mkMatch; kept in S.matches)
+     W  ev, div, stage ('pool' | 'main' | 'cons'), pool (letter), round, label ('R16-3', 'QF2', 'SF1', 'F', 'B'), swiss (round),
+        home and away (team ids, null until known), hs and as (seats: '@m2.1' the best 2nd of the main quota, '@c1.2', '#5' overall
+        rank, 'W:id' / 'L:id' winner / loser of a match, 'SW2' a Swiss round to pair), court ('Court 3'), start (ms), dur (minutes;
+        absent on a pool match that lasts ev.slot), fmt, ref (team id), refSpec (a seat, playoffs), refCoi (the referee waits for
+        the winner), refDouble (covered by a team that referees another court then), refManual (set by the organizer's picker).
+     R  status, sets, live, forfeit (through played() and res() of model.js); log is appended to.
+   A stored field is never renamed: saved tournaments hold these names. */
+
+/* ---------------------------------------------------------------- the match factory and the lookups */
+
+function mkMatch(o) {
+  return Object.assign({ id: 'm' + uid(), sets: [], status: 'scheduled', log: [], live: null, ref: null, refSpec: null }, o);
+}
+
+/* The tournament of a category. Kept per category object: roundMin and makePools ask it for every match and every pool. */
+const DIV_EV = new WeakMap();
+
+const evOfDiv = d => {
+  let e = DIV_EV.get(d);
+  if (!e || e.divs.indexOf(d) < 0 || S.events.indexOf(e) < 0) {
+    e = S.events.find(x => x.divs.indexOf(d) >= 0);
+    if (e) DIV_EV.set(d, e);
+  }
+  return e;
+};
+
+/* ---------------------------------------------------------------- what one build remembers
+
+   Rayan (14 Dec., « PAS DE SPAGHETTI CODE »): what a build needs to remember lives in ONE object, BUILD, made by buildEvent0 when it
+   starts and put back when it ends (build.js). null outside a build: every reader then works the answer out again.
+     tooEarly: Map team -> Map time -> answer (calendar.js, tooEarly): the same question comes back thousands of times in a build.
+     pools:    WeakMap pool -> { d, plan, ms } (pools-model.js, poolMemo): the plan row and the match list of each pool, which do
+               not change while a schedule is built (13 000 match lists were made per build before).
+   The other things that outlive a build are listed at the top of build.js. */
+let BUILD = null;
+
+const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap() });
+
+/* ---------------------------------------------------------------- the organizer's settings, one reader each */
+
+/* The time slot of the tournament, in minutes: the step of the pool grid and the length of a pool match that has no length of
+   its own. 30 when it was never set. */
+const slotMin = ev => ev.slot || 30;
+
+/* Length of a pool match of a category: « Length of a match » of the category, else the tournament's time slot. */
+const catLen = (ev, d) => +d.mlen || slotMin(ev);
+
+/* Length of every best-of-3 playoff round, in minutes (18.33): 0 when the tournament never set it (the format then decides). */
+const b3Of = ev => +(ev && ev.b3Min) || 0;
+
+/* 18.42 (Rayan: "2 matches per team in a pool is not acceptable... for 4 teams: 3 pool matches + 1 playoff match; or 4 pool
+   matches"). A tournament promises a number of matches to every team (ev.minGames: 4 on a new tournament, absent on the older ones,
+   where nothing changes). A category whose pools nobody chose gets the pool format that keeps the promise, one of two ways
+   (d.minMode): 'pool' = that many pool matches; 'po' = one pool match less and every team in a bracket, main or consolation.
+   The capacity card and the real schedule both go through here, so what was announced is what gets played.
+   18.46 (Rayan: "an advanced option to change the minimum for one category"): d.minOwn replaces the tournament's number for that
+   category. Below 3 there is no promise. */
+const minOf = (ev, d) => {
+  const g = +(d && d.minOwn) || +(ev && ev.minGames) || 0;
+  return g >= 3 ? g : 0;
+};
+
+/* « Max matches in a row » (pool play, a hard rule): 2 when it was never set. */
+const maxPlay = ev => ev.rules.maxPlay || 2;
+
+/* How many time slots in a row a team may wait without playing before it counts as a long break: model.js's MAX_BREAK (2, so 3 in a
+   row is flagged, as Chris asked) unless the tournament holds its own number. */
+const maxBreak = ev => ev.rules.maxBreak || MAX_BREAK;
+
+/* « A referee team covers 1, 2 or 3 courts at once » (JF). */
+const refCap = ev => clamp(+ev.rules?.refCourts || 1, 1, 3);
+
+/* 18.67 (Rayan: « les arbitres d'une autre poule, une option dans l'arbitrage »): a pool may then play one more match at once, its
+   referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,
+   10 courts: 2 courts were empty all morning). Off by default: a pool referees itself, as Chris's grids do. */
+const refWide = ev => !!(ev && ev.rules && ev.rules.refOther);
+
+/* JF (12 Dec.), « Each team takes 2 courts »: two pool matches of a category played at the same time on neighbouring courts share
+   one referee team (pairRefs, referees.js). */
+const refPair = ev => !!ev.rules.refPair;
+
+/* Rayan (13 Dec.), « Keep teams on their courts »: fewer court changes then comes before ending sooner. Read by the objective
+   vector only; the choice of the schedule does not follow it yet (pass 1). */
+const keepCourts = ev => !!(ev.rules && ev.rules.keepCourts);
+
+/* ev.netMode (18.59, Rayan's two choices): 'few' = a court changes net height as rarely as possible; 'never' = each court keeps one
+   net height all day (netAllow, calendar.js, gives each height its own block of courts). '' = no wish. */
+const netMode = ev => (ev.netMode === 'few' || ev.netMode === 'never' ? ev.netMode : '');
+
+/* Preferred courts of a category (Chris: "courts 1 to 5 for the men"), 0-based, only the ones that exist among nC courts. */
+const prefOf = (d, nC) => [...new Set((d.prefCourts || []).filter(c => c >= 0 && c < nC))].sort((a, b) => a - b);
+
+/* The day the playoffs may start on (ev.poDay), or 0 when they simply follow the pools. */
+const poDayOf = ev => (ev.poDay > 0 && ev.poDay < ev.days ? ev.poDay : 0);

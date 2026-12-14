@@ -90,6 +90,7 @@ function km(a, b){ if (!CITY[a] || !CITY[b]) return 0; const [la1, lo1] = CITY[a
 const publicEvents = () => S.events.filter(e => e.listed !== false && lastDay(e) >= midnight(Date.now())).sort((a, b) => a.start - b.start);
 /* ---------- Tournament page ---------- */
 const divFilter = ev => (ui.schedDiv && !ev.divs.some(d => d.id === ui.schedDiv) && (ui.schedDiv = ''), 0) || `<div class="field" style="max-width:320px"><label for="sd">${T('Division')}</label><select id="sd" data-ui="schedDiv"><option value="">${T('All divisions')}</option>${ev.divs.map(d => `<option value="${d.id}" ${ui.schedDiv === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
+const pauseText = p => `${p.label || T('Pause')} · ${fTime(p.s)} – ${fTime(p.e)}`;
 function schedHtml(ev, editable, divId, only){
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   /* only = one team: the matches it plays, referees, or may still play (bracket) */
@@ -616,7 +617,7 @@ const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function render(){
   LANG = okLang(S.lang); document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
-  migrateAuth(); migratePo(); migrateQf(); syncSwiss();
+  migrateAuth(); migratePo(); migrateQf(); syncSwiss(notifyTeams);
   S.events.forEach(ev => ev.divs.forEach(d => { if (!d.rfmtAuto) return; const pts = (F(d.fmt).to || [21])[0], want = 'b3-' + pts + '-15'; if (d.rfmt.f !== want || d.rfmt.early !== 'f1-25'){ defaultRfmt(d); applyFormats(ev, d); } })); migrateSplit();
   S.events.forEach(ev => { const f = isFinished(ev); if (ev._fin === false && f && runsEv(ev)) setTimeout(() => finishedNotice(ev), 50); ev._fin = f; }); syncBrackets(); promoteAll();
   if (ui.route === 'tournaments') ui.route = 'home';

@@ -1,0 +1,306 @@
+/* Sideout · js/sched/calendar.js
+   Layer 3: the time and the courts of the tournament. The one place that knows when a court is open.
+
+   For:      the days, each court's hours, the pauses, the grid of pool time slots, the start time asked for a category, a pool or a team,
+             and the net heights (which courts a category may use when nets must not change).
+   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, evCourts, courtWin, courtOpen, fitDayToCourts; pauses: pausesOn,
+             pauseHit; the slot grid: slotsOf, slotCourts, startSlot; start times: poolStartHM, divStartHM, divStartOf, tooEarly; nets:
+             NETS, netAuto, netH, netOf, shareCourts, netAllow.
+   Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
+   Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
+             this match go? ».
+   Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
+   tournament, worked out again when anything it depends on changes). */
+
+const hmMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+
+const minHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+/* Length of a match. Pool matches use the tournament's time per match; playoff matches have their own length per round
+   (Chris: best of 3 = 1 h, 1 set to 25 = 25 min), editable in the playoff settings. */
+const mLen = m => ((m && m.dur) || evById(m.ev)?.slot || 30) * MIN;
+
+const mEnd = m => m.start + mLen(m);
+
+const overlap = (a, b) => a.start < mEnd(b) && b.start < mEnd(a);
+
+/* 'Court 7' gives 7. none: what a match that has no court yet counts as (placeFree and adjustPlan have always counted it as 0). */
+const courtNo = (name, none = 1) => +(/\d+/.exec(name || '') || [none])[0];
+
+/* How many courts: on the busiest day, or on the smallest (low: a block of courts must exist every day). From the days' settings, or
+   from a slot grid (slotCourts, kept per grid: every layout tried asks again). */
+const evCourts = (ev, low) => {
+  const n = Array.from({ length: Math.max(1, ev.days || 1) }, (_, i) => Math.max(1, dayCfg(ev, i).courts || 1));
+  return low ? Math.min(...n) : Math.max(...n);
+};
+
+/* Advanced: each court can have its own hours on a given day (gyms often open courts at different times). */
+function courtWin(ev, d, i) {
+  const c = dayCfg(ev, d);
+  const w = c.byCourt && c.byCourt[i];
+  return { start: (w && w.start) || c.start, end: (w && w.end) || c.end };
+}
+
+function courtOpen(ev, t, courtName) {
+  let d = dayIndex(ev, t);
+  if (d < 0) return true;
+  const late = d >= ev.days;
+  if (late) d = ev.days - 1;
+  const c = dayCfg(ev, d);
+  if (!c.byCourt) return true;
+  const i = courtNo(courtName) - 1;
+  if (i >= c.courts) return false;
+  /* after hours: only the courts that close last */
+  if (late || t >= at(dayTs(ev, d), c.end)) {
+    const ends = c.byCourt
+      .slice(0, c.courts)
+      .map(w => w.end)
+      .sort();
+    return courtWin(ev, d, i).end === ends[ends.length - 1];
+  }
+  const w = courtWin(ev, d, i);
+  const day = dayTs(ev, d);
+  return at(day, w.start) <= t && t + slotMin(ev) * MIN <= at(day, w.end);
+}
+
+function fitDayToCourts(c) {
+  if (!c.byCourt) return;
+  c.byCourt.length = Math.max(1, c.courts);
+  for (let i = 0; i < c.byCourt.length; i++) c.byCourt[i] = c.byCourt[i] || { start: c.start, end: c.end };
+  c.start = c.byCourt.map(w => w.start).sort()[0];
+  c.end = c.byCourt
+    .map(w => w.end)
+    .sort()
+    .slice(-1)[0];
+}
+
+/* Pauses: times of a day when no match is played on any court (lunch, a ceremony). Kept per day in dayCfg as
+   { start:'12:00', end:'13:00', label }. The slot list skips them and play resumes exactly when the pause ends. */
+function pausesOn(ev, d) {
+  const c = (ev.dayCfg || [])[d];
+  const day = dayTs(ev, d);
+  return ((c && c.pauses) || [])
+    .filter(p => p && p.start < p.end)
+    .map(p => ({ s: at(day, p.start), e: at(day, p.end), label: p.label || '' }))
+    .sort((a, b) => a.s - b.s);
+}
+
+/* The pause that a match of `len` ms starting at t would run into, if any. */
+function pauseHit(ev, t, len) {
+  const d = dayIndex(ev, t);
+  if (d < 0 || d >= ev.days) return null;
+  return pausesOn(ev, d).find(p => t < p.e && t + len > p.s) || null;
+}
+
+function slotsOf(ev) {
+  const out = [];
+  const len = slotMin(ev) * MIN;
+  for (let d = 0; d < ev.days; d++) {
+    const c = dayCfg(ev, d);
+    const day = dayTs(ev, d);
+    const n = Math.max(1, c.courts);
+    const all = Array.from({ length: n }, (_, i) => i);
+    const W = all.map(i => {
+      const w = courtWin(ev, d, i);
+      return [at(day, w.start), at(day, w.end)];
+    });
+    let t = Math.min(...W.map(w => w[0]));
+    const end = Math.max(...W.map(w => w[1]));
+    const PZ = pausesOn(ev, d);
+    while (t + len <= end) {
+      const pz = PZ.find(p => t < p.e && t + len > p.s);
+      if (pz) {
+        t = pz.e;
+        continue;
+      }
+      const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
+      if (av.length) out.push({ day: d, t, courts: av.length, avail: av, over: false });
+      t += len;
+    }
+  }
+  const d = ev.days - 1;
+  const c = dayCfg(ev, d);
+  let t = out.length ? out[out.length - 1].t + len : at(dayTs(ev, d), c.start);
+  // after hours (schedule does not fit): only the courts that stay open the latest keep going, never a court that already closed
+  const nC = Math.max(1, c.courts);
+  const endOf = i => courtWin(ev, d, i).end;
+  const lastEnd = Array.from({ length: nC }, (_, i) => endOf(i))
+    .sort()
+    .slice(-1)[0];
+  const allC = Array.from({ length: nC }, (_, i) => i).filter(i => !c.byCourt || endOf(i) === lastEnd);
+  while (out.length < 400) {
+    out.push({ day: d, t, courts: allC.length, avail: allC, over: true });
+    t += len;
+  }
+  return out;
+}
+
+const SLOT_C = new WeakMap();
+
+function slotCourts(slots, low) {
+  let v = SLOT_C.get(slots);
+  if (!v) {
+    const top = l => Math.max(1, ...l.map(x => Math.max(...x.avail) + 1));
+    v = { hi: top(slots), lo: Math.min(...[...new Set(slots.map(x => x.day))].map(dy => top(slots.filter(x => x.day === dy)))) };
+    SLOT_C.set(slots, v);
+  }
+  return low ? v.lo : v.hi;
+}
+
+/* 18.24 (Chris, 1 Dec.: "in the pools you can set a time for each one"): a pool can start later than its category; the later of the two
+   times applies */
+const poolStartHM = (d, p) => {
+  const a = d.startAt || '';
+  const b = (p && planOf(d, p).startAt) || '';
+  return a > b ? a : b;
+};
+
+/* when its first pool starts */
+const divStartHM = d => {
+  const l = d.pools.length ? d.pools.map(p => poolStartHM(d, p)) : [d.startAt || ''];
+  return l.reduce((m, x) => (x < m ? x : m), l[0]);
+};
+
+/* The first slot of the grid a category (or one of its pools, p) may play in: its start time on day 1. Kept per grid and per time:
+   the packers ask it for every cell they look at (map §7). */
+const SLOT_AT = new WeakMap();
+
+function startSlot(slots, d, p) {
+  const st = p ? poolStartHM(d, p) : divStartHM(d);
+  if (!st) return 0;
+  let m = SLOT_AT.get(slots);
+  if (!m) SLOT_AT.set(slots, (m = new Map()));
+  let i = m.get(st);
+  if (i === undefined) {
+    i = Math.max(
+      0,
+      slots.findIndex(x => x.day > 0 || hm(x.t) >= st)
+    );
+    m.set(st, i);
+  }
+  return i;
+}
+
+/* A team can ask to start later: no match before team.notBefore ('HH:MM'), and no refereeing either if team.lateRefs.
+   While a schedule is being built the same question comes back thousands of times: the answers are kept in the build's own memory
+   (BUILD.tooEarly, contract.js) and forgotten with it. */
+const tooEarly = (t, ts, ref) => {
+  if (!BUILD) return tooEarly0(t, ts, ref);
+  let m = BUILD.tooEarly.get(t);
+  if (!m) BUILD.tooEarly.set(t, (m = new Map()));
+  const k = ref ? -ts : ts;
+  let v = m.get(k);
+  if (v === undefined) {
+    v = tooEarly0(t, ts, ref);
+    m.set(k, v);
+  }
+  return v;
+};
+
+const tooEarly0 = (t, ts, ref) => {
+  const T0 = S.teams[t];
+  if (!T0) return false;
+  if (T0.notBefore && (!ref || T0.lateRefs) && hm(ts) < T0.notBefore) return true;
+  const st = divStartOf(T0);
+  return !!(st && hm(ts) < st && dayIndex(evById(T0.ev), ts) === 0);
+};
+
+/* A division can start later on day 1 (Chris: a small category of 6 that plays only 3 games): no match and no refereeing before. */
+const divStartOf = T0 => {
+  const ev = evById(T0.ev);
+  const d = ev && ev.divs.find(x => x.id === T0.div);
+  return d
+    ? poolStartHM(
+        d,
+        d.pools.find(p => p.teams.includes(T0.id))
+      )
+    : '';
+};
+
+/* Net height of a division. Beach / grass (4x4, 2x2): women and mixed share the low net. Indoor 6x6: mixed plays on the men's net.
+   18.59 (Rayan: « have the user input a net height just for scheduling »): d.net, in metres, overrides it. netOf keeps 'H' and 'L' for the
+   two usual heights so every schedule made before stays the same; another height is its own class. */
+const NETS = ['2.43', '2.35', '2.24', '2.15', '2.10', '2.05', '2.00'];
+
+/* Rayan (18.89): mixed 6x6 plays at 2.35 m, mixed 2x2 at 2.24 m */
+const netAuto = d => (d.gender === 'Men' || d.gender === 'Open' ? '2.43' : d.gender !== 'Women' && d.type === '6x6' ? '2.35' : '2.24');
+
+const netH = d => (NETS.includes(d.net) ? d.net : netAuto(d));
+
+const netOf = d => {
+  const h = netH(d);
+  return h === '2.43' ? 'H' : h === '2.24' ? 'L' : h;
+};
+
+/* Courts shared by load, at least one each: the court left over goes to the share with the most load per court, a court too many is
+   taken back from the one with the least (net heights in netAllow0, categories in autoSplit). null when there are more shares than courts.
+   */
+function shareCourts(load, nC) {
+  const sum = l => l.reduce((a, x) => a + x, 0);
+  const tot = sum(load);
+  const n = load.map(x => Math.max(1, Math.floor((x / tot) * nC)));
+  while (sum(n) < nC) {
+    let k = 0;
+    load.forEach((x, i) => {
+      if (x / n[i] > load[k] / n[k]) k = i;
+    });
+    n[k]++;
+  }
+  while (sum(n) > nC) {
+    let k = -1;
+    n.forEach((x, i) => {
+      if (x > 1 && (k < 0 || load[i] / x < load[k] / n[k])) k = i;
+    });
+    if (k < 0) return null;
+    n[k]--;
+  }
+  return n;
+}
+
+/* With « Never change nets » (netMode 'never', contract.js) netAllow gives each net height its own block of courts side by side (sized
+   by its matches, on the smallest day) and returns, per category, the courts it may use; null when there is nothing to separate or not
+   enough courts. */
+const NA_MEMO = new WeakMap(); /* review 18.59: computed for every layout tried, so kept until something it depends on changes */
+
+function netAllow(ev) {
+  if (netMode(ev) !== 'never') return null;
+  const key = [
+    ev.days,
+    (ev.dayCfg || []).map(c => c.courts).join(),
+    ev.divs.map(d => d.id + d.teams.length + '.' + d.pools.map(p => p.teams.length).join('-') + netOf(d)).join()
+  ].join('|');
+  const hit = NA_MEMO.get(ev);
+  if (hit && hit.key === key) return hit.v;
+  const v = netAllow0(ev);
+  NA_MEMO.set(ev, { key, v });
+  return v;
+}
+
+function netAllow0(ev) {
+  const divs = ev.divs.filter(d => d.teams.length >= 2);
+  const G = {};
+  divs.forEach(d => {
+    const n = d.teams.length;
+    const l = d.pools.length ? d.pools.reduce((a, p) => a + (p.teams.length < 2 ? 0 : poolMatches(d, p).length), 0) : (n * (n - 1)) / 2;
+    (G[netOf(d)] = G[netOf(d)] || { divs: [], load: 0 }).divs.push(d);
+    G[netOf(d)].load += Math.max(1, l);
+  });
+  /* highest net first */
+  const keys = Object.keys(G).sort((a, b) => ((a === 'H' ? 9 : a === 'L' ? 2.24 : +a) < (b === 'H' ? 9 : b === 'L' ? 2.24 : +b) ? 1 : -1));
+  const nC = evCourts(ev, true);
+  if (keys.length < 2 || keys.length > nC) return null;
+  const n = shareCourts(
+    keys.map(k => G[k].load),
+    nC
+  );
+  const out = {};
+  let c = 0;
+  keys.forEach((k, i) => {
+    const set = new Set(Array.from({ length: n[i] }, (_, j) => c + j));
+    c += n[i];
+    G[k].divs.forEach(d => {
+      out[d.id] = set;
+    });
+  });
+  return out;
+}

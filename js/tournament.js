@@ -25,26 +25,6 @@ function eventFrom(st, over){ const eid = 't' + uid(), day = over.date;
   ev.divs = (st.divs || []).map(dv => normDiv(Object.assign({ id: eid + 'd' + uid(), teams:[], wait:[], pools:[] }, JSON.parse(JSON.stringify(dv)), { poV2: true })));   /* 18.4 (Muse): without it, the next load turned the playoff sizes of a copy into 16/16 */
   syncDays(ev); return ev; }
 
-/* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
-   (2 breaks + 1 refereeing, or 2 refereeing + 1 break). Returns one entry per run, with the matches to circle in red. */
-/* list: a candidate schedule not yet in S.matches; over: the run that counts (3 here, as Chris asked; objective() passes
-   rules.maxBreak + 1, decision L2, which the report will follow once the choice moves to objective()) */
-function breakRuns(ev, list, over = 3){
-  const all = (list || S.matches).filter(m => m.ev === ev.id && m.home && m.away && m.stage === 'pool'), out = [];   /* pool play: playoff rounds have their own lengths */
-  [...new Set(all.map(m => dayIndex(ev, m.start)))].forEach(day => {
-    const ms = all.filter(m => dayIndex(ev, m.start) === day), times = [...new Set(ms.map(m => m.start))].sort((a, b) => a - b);
-    [...new Set(ms.flatMap(m => [m.home, m.away]))].forEach(t => {
-      const plays = times.map(x => ms.some(m => m.start === x && (m.home === t || m.away === t)));
-      const first = plays.indexOf(true), last = plays.lastIndexOf(true); let run = 0;
-      for (let i = first + 1; i <= last; i++){
-        if (!plays[i]){ run++; continue; }
-        if (run >= over){ const gap = times.slice(i - run, i), refs = ms.filter(m => m.ref === t && gap.includes(m.start));
-          const before = ms.find(m => m.start === times[i - run - 1] && (m.home === t || m.away === t)), after = ms.find(m => m.start === times[i] && (m.home === t || m.away === t));
-          out.push({ t, day, from: gap[0], to: gap[gap.length - 1], run, refs: refs.length, mids: [before, ...refs, after].filter(Boolean).map(m => m.id) }); }
-        run = 0; }
-    }); });
-  return out;
-}
 /* Chris: when the playoffs lack courts (first-round matches cannot all start together), suggest sending one team less to the
    playoffs in the division where that costs the least: the one where the largest share of the teams goes to the playoffs. */
 function poShortage(ev){   /* 18.4: per category (each category starts its playoffs when its own pools end) */
@@ -59,11 +39,6 @@ function poShortage(ev){   /* 18.4: per category (each category starts its playo
   return { matches, late, courts: Math.max(1, courts), cut: cands[0], other: cands[1] || null };
 }
 
-/* Stress test P0: when the schedule does not fit, matches go past closing time. Say so clearly instead of hiding it. */
-function overHours(ev, list){ const ms = (list || S.matches).filter(m => m.ev === ev.id); if (!ms.length) return null;   /* list: a candidate schedule (schedViolations, objective) */
-  const last = ev.days - 1, late = ms.filter(m => { const d = dayIndex(ev, m.start); if (d > last) return true; return mEnd(m) > at(dayTs(ev, d), dayCfg(ev, d).end); });
-  if (!late.length) return null; const lastEnd = Math.max(...ms.map(mEnd)), d0 = Math.min(dayIndex(ev, Math.min(...late.map(m => m.start))), last);
-  return { n: late.length, close: at(dayTs(ev, d0), dayCfg(ev, d0).end), closeDay: d0, lastEnd, nextDay: midnight(lastEnd - 1) > midnight(at(dayTs(ev, d0), '12:00')), ids: new Set(late.map(m => m.id)) }; }
 /* 18.25 (Chris, 2 Dec.: "no schedule may end after closing time"; Muse, 18.24: "a warning only, nothing helps").
    18.61 (Rayan: « l'app dit juste de mettre les matchs de poule à 30 minutes, MAIS C'EST PAS ÇA QUI SE PASSE EN VRAI VIE »; Test 5 ended late
    because of an 8-team consolation, and the only offer was shorter pool matches). Every setting an organizer really changes to make a
@@ -73,6 +48,8 @@ function overHours(ev, list){ const ms = (list || S.matches).filter(m => m.ev ==
 function probeWith(ev, mutate, lite){ const base = ev.report ? ev.report.base : undefined;
   return simulate({ ev, mutate }, () => { try { buildEvent0(ev, base, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
     return { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0, kept: ev.divs.every(d => !minOf(ev, d) || d.teams.length < 2 || ((guarantee(d) || {}).low || 0) >= minOf(ev, d)) }; } catch (e) { return null; } }); }
+/* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
+const b3Shown = ev => b3Of(ev) || (() => { const l = []; ev.divs.forEach(d => ['early','qf','sf','f'].forEach(k => { const fk = (d.rfmt || {})[k]; if (fk && isB3(fk)) l.push(fmtMinutes(fk)); })); return l.length ? Math.max(...l) : 60; })();
 /* One lever: what it changes (apply, on any copy of the tournament, by category rank), how much it bothers the teams (cost) and what
    it says. Levers that touch the same thing share a group: a combination takes at most one of each. */
 function fitLevers(ev){
