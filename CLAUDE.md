@@ -174,8 +174,8 @@ these files return into sentences.
   what would happen (run it inside `simulate`), `xApply` does it. Place with `placeFree`. The window goes in
   `js/organizer.js`, the click in `js/actions.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
 - *Reproduce a schedule an organizer finds bad.* Describe his tournament as a named scenario in `tests/stress.js` (settings and
-  team counts only, fictional names), then `TZ=America/Toronto node tests/stress.js --only <id> --grid` prints the grid,
-  `--dump` writes the matches, and the scenario stays in the bench for good.
+  team counts only, fictional names), then `TZ=America/Toronto node tests/stress.js --only <id> --grid` prints the grid
+  (`--dump`: every match, one per line), with the hard rules it breaks and its measures. The scenario stays in the bench for good.
 
 ## How the app works
 
