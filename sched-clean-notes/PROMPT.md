@@ -98,12 +98,24 @@ la main et ordres de Chris pour les poules de 3 et 4.
 ## 5. Ordre de travail : 4 passes, économes
 
 Règles d'économie (Rayan a une limite d'usage hebdomadaire) :
-- **Un seul agent qui code par passe**, pas de flotte. Une seule revue indépendante (autre modèle) par passe, sur le diff.
-- Pendant le développement : seulement les tournois nommés du banc d'essai (`--named-only`, 25 secondes). Le banc complet
-  (382 tournois, 6 minutes) une fois à la fin de chaque passe.
-- À la fin de chaque passe réussie : commit, push de la branche, **publication sur le site de test** (une version par passe :
-  18.93, 18.94…) et un message court à Rayan. Ainsi rien n'est perdu si l'usage s'arrête.
-- Si une passe dépasse ce qui était prévu, arrête-toi à un état propre et dis où tu en es, plutôt que de continuer.
+- **Pas de workflow, pas de flotte d'agents, même si Ultracode est activé.** Tu codes toi-même, dans cette session. Chaque
+  agent relit tout le code et toutes les notes : c'est ce qui a coûté le plus cher le 13 décembre.
+- **Les tests ne coûtent rien tant que tu ne lis pas leur sortie.** Lance-les en mode silencieux et ne lis que le verdict :
+  une ligne pour la non-régression, et pour le banc d'essai seulement les totaux et la liste des tournois « pires ». N'ouvre
+  la grille d'un tournoi que s'il est pire.
+- **Aucun test relancé deux fois pour rien** : pas d'agent vérificateur qui refait le banc d'essai. La comparaison avant /
+  après du banc (`--compare`) est le vérificateur.
+- Pendant le développement : seulement les tournois nommés (`--named-only`, 25 secondes). Le banc complet (382 tournois) et
+  la non-régression avec `--ui` : une seule fois, à la fin de la passe.
+- **Lis seulement ce qu'il faut** : dans `spec.md`, `map.md` et `audit-findings.txt`, uniquement les sections et les bogues
+  de la passe en cours (cherche par numéro). Dans `js/schedule.js`, lis par fonction, jamais le fichier entier.
+- **Une seule revue indépendante par version publiée**, sur un modèle plus petit, à qui tu donnes seulement le diff et la
+  liste des règles, pas les notes.
+- **Deux publications au lieu de quatre** : 18.93 après les passes 1 et 2, 18.94 après les passes 3 et 4. Entre les deux,
+  commit et push de la branche à la fin de chaque passe, pour ne rien perdre si l'usage s'arrête.
+- **Bogues d'abord, ménage ensuite** : dans chaque passe, corrige les bogues élevés et moyens. Les bogues faibles (F7, F16,
+  F21) et le regroupement en un seul algorithme de placement passent à la fin, seulement s'il reste de l'usage.
+- Un seul message à Rayan par passe. Si une passe dépasse ce qui était prévu, arrête-toi à un état propre et dis où tu en es.
 
 | Passe | Contenu | Bogues de l'audit | Cible mesurée |
 |---|---|---|---|
