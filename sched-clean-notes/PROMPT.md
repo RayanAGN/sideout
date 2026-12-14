@@ -98,8 +98,20 @@ la main et ordres de Chris pour les poules de 3 et 4.
 ## 5. Ordre de travail : 4 passes, économes
 
 Règles d'économie (Rayan a une limite d'usage hebdomadaire) :
-- **Pas de workflow, pas de flotte d'agents, même si Ultracode est activé.** Tu codes toi-même, dans cette session. Chaque
-  agent relit tout le code et toutes les notes : c'est ce qui a coûté le plus cher le 13 décembre.
+**L'économie ne doit jamais baisser la qualité** (Rayan, 14 déc.). On coupe seulement ce qui est fait en double, jamais une
+vérification.
+
+- **Tu codes toi-même, dans cette session.** Pas de flotte d'agents pour écrire le code : chaque agent relit tout le code et
+  toutes les notes, c'est ce qui a coûté le plus cher le 13 décembre, et plusieurs auteurs donnent du code spaghetti.
+- **Deux relecteurs indépendants à la fin de CHAQUE passe**, qui n'ont pas écrit le code, sur un autre modèle :
+  1. **Exactitude** : cherche les bogues dans le diff (cas limites, règle stricte contournée, état qui fuit entre deux
+     générations, appelant cassé). Il peut lancer un tournoi précis du banc pour prouver un bogue.
+  2. **Structure** : cherche le code spaghetti. Deux mécanismes pour la même tâche, code mort, fonction qui fait plusieurs
+     choses, poids magiques, réglage lu à plusieurs endroits, commentaire qui ne dit pas pourquoi, règle de `CLAUDE.md`
+     enfreinte. Il lit le diff **et** les fonctions touchées en entier.
+  Chaque point trouvé est corrigé ou réfuté avec une preuve. Après les corrections, le même relecteur relit seulement le
+  diff des corrections. On ne passe pas à la passe suivante avec un point élevé ou moyen ouvert.
+- **À la toute fin**, une relecture de structure de tout `js/schedule.js` : un seul mécanisme par tâche, du début à la fin.
 - **Les tests ne coûtent rien tant que tu ne lis pas leur sortie.** Lance-les en mode silencieux et ne lis que le verdict :
   une ligne pour la non-régression, et pour le banc d'essai seulement les totaux et la liste des tournois « pires ». N'ouvre
   la grille d'un tournoi que s'il est pire.
@@ -109,12 +121,13 @@ Règles d'économie (Rayan a une limite d'usage hebdomadaire) :
   la non-régression avec `--ui` : une seule fois, à la fin de la passe.
 - **Lis seulement ce qu'il faut** : dans `spec.md`, `map.md` et `audit-findings.txt`, uniquement les sections et les bogues
   de la passe en cours (cherche par numéro). Dans `js/schedule.js`, lis par fonction, jamais le fichier entier.
-- **Une seule revue indépendante par version publiée**, sur un modèle plus petit, à qui tu donnes seulement le diff et la
-  liste des règles, pas les notes.
+- Les relecteurs reçoivent le diff, les règles de `CLAUDE.md` et la section 3 de ce prompt. Ils ne relisent pas toutes les
+  notes et ne relancent pas le banc complet.
 - **Deux publications au lieu de quatre** : 18.93 après les passes 1 et 2, 18.94 après les passes 3 et 4. Entre les deux,
   commit et push de la branche à la fin de chaque passe, pour ne rien perdre si l'usage s'arrête.
-- **Bogues d'abord, ménage ensuite** : dans chaque passe, corrige les bogues élevés et moyens. Les bogues faibles (F7, F16,
-  F21) et le regroupement en un seul algorithme de placement passent à la fin, seulement s'il reste de l'usage.
+- **Tout est fait, dans cet ordre** : dans chaque passe, d'abord les bogues élevés et moyens, puis les faibles (F7, F16,
+  F21), puis le ménage du code touché. Le regroupement en un seul algorithme de placement fait partie de la passe 4. Rien
+  n'est sauté pour économiser.
 - Un seul message à Rayan par passe. Si une passe dépasse ce qui était prévu, arrête-toi à un état propre et dis où tu en es.
 
 | Passe | Contenu | Bogues de l'audit | Cible mesurée |
