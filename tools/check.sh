@@ -24,7 +24,8 @@ python3 tests/regression.py --ui | tail -3 | cut -c1-600
 git checkout -q tests/__pycache__ 2>/dev/null
 
 full=0
-if [ "$1" = "--full" ]; then full=1; shift; fi
+part=--subset
+if [ "$1" = "--full" ]; then full=1; part=; shift; fi
 ref="$1"
 if [ "$full" = "1" ]; then
   step "stress bench, every scenario"
@@ -36,7 +37,7 @@ fi
 [ "${PIPESTATUS[0]}" = "0" ] || fail=1
 if [ -n "$ref" ]; then
   step "compared with $ref"
-  node tests/stress.js --compare "$ref" "$out/bench-check.json" --same | grep -E "^(hard-rule counts|measures|fingerprints|build time|SAME|NOT THE SAME)" | cut -c1-300
+  node tests/stress.js --compare "$ref" "$out/bench-check.json" --same $part | grep -E "^(hard-rule counts|measures|fingerprints|build time|SAME|NOT THE SAME)" | cut -c1-300
   [ "${PIPESTATUS[0]}" = "0" ] || fail=1
 fi
 

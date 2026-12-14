@@ -27,7 +27,8 @@
    Fingerprints (reorganisation of the generator, 14 Dec. 2026: the proof that a pass changes no schedule): every scenario keeps a hash of
    its schedule after the build and after each operation (field fp: the sorted list of div|pool|stage|round|label|home|away|hs|as|ref|
    refSpec|court|start|dur of every match, ids replaced by positions so that two runs compare). --compare lists every fingerprint that
-   differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure).
+   differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure, or a scenario
+   that only one run holds, unless --subset says one run is a part of the other, as --named-only is).
    Writes /tmp/claude-0/clean/bench-<label>.json (--out to change the folder). --compare prints per-scenario deltas.
    Team names are the app's fictional test names (genTest); the real layouts keep only their settings and team counts. */
 'use strict';
@@ -682,7 +683,7 @@ function compare(fa, fb){
   else { console.log('fingerprints: ' + (fpDiff.length ? fpDiff.length + ' of ' + fpN + ' scenarios differ (build = the schedule as generated, else the operation)' : 'identical in all ' + fpN + ' scenarios, after the build and after every operation')); fpDiff.slice(0, 60).forEach(x => console.log('  ' + x)); }
   const pct = sa.buildMsSum ? (sb.buildMsSum - sa.buildMsSum) / sa.buildMsSum * 100 : 0, one = id => { const a = ia.get(id), b = B.scenarios.find(r => r.id === id); return a && b ? id + ' ' + ((a.buildMs || 0) / 1000).toFixed(2) + '->' + ((b.buildMs || 0) / 1000).toFixed(2) + ' s' : ''; };
   console.log('build time: total ' + (sa.buildMsSum / 1000).toFixed(1) + '->' + (sb.buildMsSum / 1000).toFixed(1) + ' s (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + ' %) | ' + ['vrs-test1', 'vrs-testx', 'vrs-facile1'].map(one).filter(Boolean).join(', '));
-  if (has('--same')){ const bad = cntDiff.length + mDiff.length + fpDiff.length + noFp.length + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? 1 : 0);
+  if (has('--same')){ const bad = cntDiff.length + mDiff.length + fpDiff.length + noFp.length + (!has('--subset') && common.size < Math.max(A.scenarios.length, B.scenarios.length) ? 1 : 0);
     console.log(bad ? 'NOT THE SAME: see above' : 'SAME: every scenario has the same hard-rule counts, measures and fingerprints'); if (bad) process.exitCode = 1; }
 }
 

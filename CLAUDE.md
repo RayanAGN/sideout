@@ -128,8 +128,8 @@ starts with a header: what it is for, what it offers, what it uses, what it does
 | 5 | `referees.js` | Who referees | `evenRefs`, `pairRefs`, `bracketTokens`, `pickBracketRef`, `refBracketFixed`, `fillMissingRefs` |
 | 6 | `place-pools.js` | Each pool match gets a slot and a court (a court per pool, or Chris's columns) | `packPools`, `packTape`, `tapeOptions`, `autoSplit`, `polish`, `retimePools` |
 | 7 | `place-playoffs.js` | Each playoff match gets a time and a court | `placePlayoffs`, `placeBracket` |
-| 8 | `objective.js` | Which of two schedules is better: the measures and the priorities | `schedScore` (decides today), `objective`, `objCmp`, `OBJ_KEYS`, `breakRuns`, `courtChanges` |
-| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0`, `schedFrom`, `simulate`, `findDelays` |
+| 8 | `objective.js` | Which of two schedules is better: the measures and the priorities | `SCORE` and `CHG` (the weights), `schedScore` (decides today), `quickScore`, `objective`, `objCmp`, `OBJ_KEYS`, `breakRuns`, `courtChanges` |
+| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0`, `columnLayouts`, `rankLayouts`, `schedFrom`, `retryBest`, `otherOptions`, `simulate`, `findDelays` |
 | 10 | `edits.js` | Every change to a schedule that exists | `placeFree`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply`, `absentTeam`, `absent3Plan`, `rebuildPlayoffs`, `syncSwiss`, `applyFormats` |
 | 11 | `report.js` | What the organizer is told about his schedule | `fairness`, `netShort` |
 
@@ -143,14 +143,16 @@ these files return into sentences.
 1. `buildEvent0` draws the pools that are not drawn yet (`makePools`), opens the build's memory (`BUILD`) and derives the seed
    from the tournament (`strSeed(sig(ev))`): the same tournament always gives the same schedule.
 2. `slotsOf` (calendar) turns the days, court hours and pauses into the grid of pool time slots.
-3. Candidates for the pool phase: `packPools` (a court per pool, a few referee draws and both orders) and `packTape` for
-   each column layout of `tapeOptions` (plus `autoSplit`: a block of courts per category).
-4. A quick ranking of these pool layouts (when each category could end), then `polish` on the most promising.
-5. `schedFrom` completes the best ones: real matches (`mkMatch`), `retimePools` for longer pools, Swiss rounds reserved,
-   `placePlayoffs` for the brackets, `pairRefs`.
-6. `schedScore` (objective) gives each complete schedule one number; the lowest wins. The 3 best are tried again with
-   other referee draws.
-7. The winner goes into `S.matches`; `ev.report` keeps the draw, the measures and the other options (« Choices made »).
+3. Candidates for the pool phase: `packPools` (a court per pool, a few referee draws and both orders), then
+   `columnLayouts`: `packTape` for each column layout of `tapeOptions` (plus `autoSplit`: a block of courts per category).
+4. `rankLayouts`: a quick score of each pool layout (`quickScore`: when each category could end), `polish` on the most
+   promising, best first.
+5. `schedFrom` completes the best ones: real matches (`layoutMatches`, `numberRounds`), Swiss rounds reserved
+   (`reserveSwiss`), `retimePools` for longer pools, `pairRefs`, `placePlayoffs` for the brackets.
+6. `schedScore` (objective) gives each complete schedule one number, with the weights of the table `SCORE`; the lowest
+   wins. `retryBest` tries the best ones again with other referee draws.
+7. The winner goes into `S.matches`; `ev.report` keeps the draw, the measures and the other options (`otherOptions`,
+   « Choices made »).
 8. Back in `buildEvent`: a category whose pools have longer matches is placed again on its own (`relayPlan`) and kept
    when it ends sooner.
 9. The pages then check and explain: `schedViolations`, `overHours`, `fairness`, `breakRuns`; `findDelays` looks for a
@@ -165,7 +167,7 @@ these files return into sentences.
 - *Add a hard rule.* One test in `schedViolations` (`ledger.js`) and the same test in the bench's own checker (`B.check` in
   `tests/stress.js`; `--validate` compares the two, `--selftest` must catch a schedule broken that way). Then make the
   placers respect it: `packPools` and `packTape` (pools), `placeBracket` (playoffs), `placeFree` and `adjustPlan` (edits).
-- *Change the order of priorities.* Only in `objective.js`: the weights of `schedScore` (named constants) decide today;
+- *Change the order of priorities.* Only in `objective.js`: the table `SCORE` and `CHG` (read by `schedScore` and `quickScore`) decide today;
   `OBJ_KEYS` is the same order as a vector, compared by `objCmp`. A full bench before and after, compared
   (`tools/check.sh --full ref.json`), shows every schedule that changed.
 - *Add a tool that changes a schedule after generation.* In `edits.js`, as a pair: `xPlan(ev, …)` changes nothing and returns
@@ -223,8 +225,8 @@ python3 tests/regression.py --ui     # also the HTML of every organizer page
 python3 tests/regression.py --update # record a new reference (on purpose only)
 for f in js/*.js js/sched/*.js; do node --check "$f"; done
 python3 tests/structure.py           # the layers of js/sched (see the map)
-tools/check.sh                       # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
-tools/check.sh --full ref.json       # the whole bench, compared with an earlier run: no schedule may differ
+tools/check.sh [ref.json]            # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
+tools/check.sh --full [ref.json]     # the same with the whole bench; ref.json = an earlier run: fails when any schedule differs
 tools/format.sh                      # format js/sched the agreed way (prettier, .prettierrc.json)
 ```
 
@@ -247,7 +249,8 @@ with a mouse or a finger, installing on an iPhone, payments. Those need a person
 
 1. The schedule generator is in layers (`js/sched/`), but three calls still go the wrong way (`KNOWN_WRONG_WAY` in
    `tests/structure.py`), each placer keeps its own table of who is busy when, and two judgments of a schedule live side by
-   side (`schedScore` decides, `objective` is only logged). `buildEvent0`, `packTape` and `adjustPlan` are still very long.
+   side (`schedScore` decides, `objective` is only logged). `packTape`, `packPools`, `placeBracket` and `adjustPlan` are still
+   very long, with their own unnamed weights.
 2. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
 3. Longer pools are handled twice at generation (`retimePools`, then `relayPlan` when it ends sooner): keep one.
 4. The three answers to an absent team are offered in two different places: one window for all three.

@@ -3,18 +3,58 @@
 
    For:      measuring a schedule (when it ends, court changes, long breaks, matches without referee, preferred courts) and comparing two.
    Offers:   the measures: courtChanges, prefOut, breakRuns, idleCourts, poolBreaks, breakTeams, refSpread, refShort, poEstimate;
-             schedScore (one number, lower is better: what chooses the schedule today; the weights are its named constants, CHG first);
-             objective, OBJ_KEYS, objKeys, objCmp (the same judgment as a vector compared term by term, in the order Rayan gave on
+             the weights, in one table: SCORE, and CHG (a category change on a court); schedScore (a complete schedule as one number,
+             lower is better: what chooses the schedule today), quickScore (the same for a pool layout whose playoffs do not exist
+             yet), delayGain (what a later start is worth); objective, OBJ_KEYS, objKeys, objCmp
+             (the same judgment as a vector compared term by term, in the order Rayan gave on
              13 Dec. 2026: read-only for now).
    Uses:     contract.js (keepCourts, maxBreak, netMode, prefOf, slotMin), brackets-model.js, calendar.js, ledger.js (netOut, overHours,
              schedViolations), utils.js, model.js.
    Does not: place, move or build anything.
    Known limit, for the pass on the objective: two judgments live side by side (schedScore decides, objective() is only logged), and the
-   quick ranking of build.js and the ranking of place-playoffs.js each weigh things their own way. */
+   pool placers and the playoff placer (place-pools.js, place-playoffs.js) still rank their own tries with numbers of their own. */
 
 /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »): a category change on a court weighs almost
    two rounds (it was 90, less than one): a mix is kept only when it saves two rounds, and never past closing time (1000 a round). */
 const CHG = 190;
+
+/* The weights of the score, in points (lower is better; one round of the day = 100). ONE table, read by schedScore (complete schedules)
+   and quickScore (pool layouts), so the two cannot drift apart. A number changed here changes which schedule is chosen: run the whole
+   bench before and after (tools/check.sh --full). The weight of a category change on a court is CHG, above. Where a line says « number
+   not explained », the code it came from gave the number without a reason. */
+const SCORE = {
+  /* a match off the courts of its net height with « Never change nets » (18.59, Rayan): a disaster, so a clean schedule always wins */
+  netOut: 3000,
+  /* 18.4 (Muse): finishing after closing time is what an organizer avoids first: each round past closing weighs 1100 in all (with
+     `round`), more than 10 category changes */
+  overRound: 1000,
+  /* a match without a referee (Chris: every pool match has a referee from its pool); number not explained */
+  noRef: 500,
+  /* a net height change on a court, with « Limit net changes » (18.59, Rayan); number not explained */
+  netFew: 150,
+  /* the day ends one round later: the unit of the table */
+  round: 100,
+  /* a team that waits 3 time slots in a row (Chris asked for the warning); number not explained */
+  breaks: 45,
+  /* a match outside the preferred courts of its category (Chris: "courts 1 to 5 for the men"); number not explained */
+  pref: 30,
+  /* a category ends one round later: never as much as a round, a category change or two teams with 3 breaks */
+  divEnd: 8,
+  /* the minor terms together never weigh more than this (less than a round): a net change without « Limit net changes », a court left
+     empty while a match could start, a referee from another pool (Chris: the referee comes from the pool), uneven refereeing, a category
+     that waits before its first match */
+  minorCap: 80,
+  netChange: 10,
+  idle: 5,
+  outRef: 3,
+  refSpread: 2,
+  wait: 10,
+  /* 18.24, Chris's match orders: a pair of matches played in the opposite order of the pool's sequence, a big match played before the
+     rest of its pool is over; together never more than seqCap */
+  seqCap: 80,
+  seqInv: 0.5,
+  bigEarly: 10
+};
 
 /* where a court goes from one category to another during a day (pools and playoffs), and whether the net height changes with it;
    list: a candidate schedule not yet in S.matches. The one definition read by the report, schedScore and objective (map.md 3.10). */
@@ -208,10 +248,46 @@ function poEstimate(ev, divs, slots, placed) {
   return ends;
 }
 
-/* How good a whole schedule is (lower is better). In order of weight:
-   1. when the day ends (each round later = 100), then when each category ends;
-   2. category changes on a court (190 each: a change is kept only when it saves two rounds), net height changes;
-   3. long breaks, matches without referee, uneven refereeing, courts outside a category's preferred courts. */
+/* The quick score of a pool layout, before its playoffs exist (r: what a pool placer returns): when each category could end (its pools,
+   then one round per playoff round: poEstimate), with the same weights as schedScore. buildEvent0 ranks the layouts with it and builds
+   complete schedules only for the best ones. Writes r.q (and r.qp, the detail, for the bench: DBG). */
+function quickScore(ev, divs, slots, r, DBG) {
+  const endD = poEstimate(ev, divs, slots, r.placed);
+  const seq = {};
+  r.placed
+    .slice()
+    .sort((a, b) => a.s - b.s)
+    .forEach(x => {
+      const k = slots[x.s].day + ':' + x.c;
+      (seq[k] = seq[k] || []).push(x.div);
+    });
+  let ch = 0;
+  Object.values(seq).forEach(l => {
+    for (let i = 1; i < l.length; i++) if (l[i] !== l[i - 1]) ch++;
+  });
+  if (DBG)
+    r.qp = {
+      end: Math.max(0, ...endD),
+      idle: idleCourts(r.placed, slots, divs),
+      ch,
+      br: poolBreaks(r.placed, slots),
+      noRef: r.placed.filter(x => !x.ref).length,
+      wait: r.wait
+    };
+  const ovS = slots.findIndex(x => x.over);
+  r.q =
+    netOut(ev, r.placed, x => x.c) * SCORE.netOut +
+    (ovS >= 0 ? Math.max(0, Math.max(0, ...endD) - ovS) * SCORE.overRound : 0) +
+    Math.max(0, ...endD) * SCORE.round +
+    endD.reduce((a, x) => a + x, 0) * SCORE.divEnd +
+    ch * CHG +
+    poolBreaks(r.placed, slots) * SCORE.breaks +
+    (r.refs ? refShort(r.placed, divs) : r.placed.filter(x => !x.ref).length) * SCORE.noRef +
+    Math.min(SCORE.minorCap, idleCourts(r.placed, slots, divs) * SCORE.idle + Math.max(0, r.wait - 1) * SCORE.wait);
+}
+
+/* How good a whole schedule is, as one number (lower is better): the sum of its measures, each times its weight in SCORE (a category
+   change on a court: CHG). This number is what chooses the schedule today. parts: the measures, kept in the report. */
 function schedScore(ev, divs, slots, cand, ms) {
   const len = slotMin(ev) * MIN;
   const dayOf = t => schedDay(ev, t);
@@ -276,40 +352,51 @@ function schedScore(ev, divs, slots, cand, ms) {
     seqInv,
     bigEarly
   };
-  /* major terms: a round = 100, a category change = 190 (kept only if it saves two rounds), a 3-break run = 45, a match outside the
-     preferred courts = 30;
-     minor terms together never weigh more than 80 (less than a round): net changes, morning gaps, referees from another pool, when each
-     category ends */
+  /* the weights are the table SCORE; the minor terms together are capped (less than a round) */
   const few = netMode(ev) === 'few';
   const minor = Math.min(
-    80,
-    (few ? 0 : netCh * 10) + parts.idle * 5 + outRef * 3 + refSpread(cand.placed) * 2 + Math.max(0, cand.wait - 1) * 10
+    SCORE.minorCap,
+    (few ? 0 : netCh * SCORE.netChange) +
+      parts.idle * SCORE.idle +
+      outRef * SCORE.outRef +
+      refSpread(cand.placed) * SCORE.refSpread +
+      Math.max(0, cand.wait - 1) * SCORE.wait
   );
   parts.minor = minor;
-  /* 18.4 (Muse): finishing after closing time is what an organizer avoids first: each round past closing weighs 1100 in all (more than 10
-     category changes) */
-  /* 18.23: counted from the real closing time (it was counted from the end of the last full time slot, so a day that ended a few minutes
-     before closing weighed the same as one that ended after) */
+  /* rounds past closing time. 18.23: counted from the real closing time (it was counted from the end of the last full time slot, so a
+     day that ended a few minutes before closing weighed the same as one that ended after) */
   const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
   const lastEnd = ms.length ? Math.max(...ms.map(mEnd)) : 0;
   parts.overRows = Math.max(0, Math.ceil((lastEnd - closeT) / len - 1e-9));
-  /* never as much as a round, a category change or two teams with 3 breaks */
   return {
     parts,
     score:
-      parts.netOut * 3000 +
-      (few ? netCh * 150 : 0) +
-      endRow * 100 +
+      parts.netOut * SCORE.netOut +
+      (few ? netCh * SCORE.netFew : 0) +
+      endRow * SCORE.round +
       changes * CHG +
-      parts.breaks * 45 +
-      noRef * 500 +
-      prefOver * 30 +
+      parts.breaks * SCORE.breaks +
+      noRef * SCORE.noRef +
+      prefOver * SCORE.pref +
       minor +
-      divEnd * 8 +
-      parts.overRows * 1000 +
-      Math.min(80, seqInv * 0.5 + bigEarly * 10)
+      divEnd * SCORE.divEnd +
+      parts.overRows * SCORE.overRound +
+      Math.min(SCORE.seqCap, seqInv * SCORE.seqInv + bigEarly * SCORE.bigEarly)
   };
 }
+
+/* What a later start of a category is worth (findDelays, build.js): what the schedule tried (m) saves on the one kept (me), in the
+   points of SCORE, less a little for each time slot of delay. me and m: the measures kept in a report (end in ms, changes, teams3,
+   noRef, prefOver); len: a time slot in ms. A team with 3 breaks weighs 60 here and each slot of delay 10: numbers not explained. */
+const DELAY_GAIN = { teams3: 60, perSlot: 10 };
+
+const delayGain = (me, m, k, len) =>
+  ((me.end - m.end) / len) * SCORE.round +
+  (me.changes - m.changes) * CHG +
+  (me.teams3 - m.teams3) * DELAY_GAIN.teams3 +
+  (me.noRef - m.noRef) * SCORE.noRef +
+  (me.prefOver - m.prefOver) * SCORE.pref -
+  k * DELAY_GAIN.perSlot;
 
 /* How good a schedule is, as a vector compared term by term, in the order Rayan gave (13 Dec. 2026): hard rules
    broken; matches after closing and minutes past it; the end of the day; each category's final (the latest, then the sum); preferred
