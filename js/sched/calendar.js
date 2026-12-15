@@ -7,14 +7,15 @@
              courts that keep going after closing time), courtFit (the earliest time a court can take a match) and FIT_TRIES,
              fitDayToCourts; pauses: pausesOn, pauseHit; the slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts,
              startSlot; start times: poolStartHM, tooEarly, startFloor (the earliest a match may start by them); nets: NETS,
-             netAuto, netH, netOf, shareCourts, netAllow.
+             netAuto, netH, netOf, shareCourts, netAllow, keepNets (while a tool runs, the courts per net height stay those the
+             schedule was made with).
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
-             SLOT_AT and NA_MEMO, each keyed by the object it describes.
+             SLOT_AT and NA_MEMO, each keyed by the object it describes, and NA_KEPT (the courts per net height pinned by keepNets).
    Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
    Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
-   tournament, worked out again when anything it depends on changes). */
+   tournament, worked out again when anything it depends on changes), NA_KEPT (only while keepNets runs). */
 
 const hmMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 
@@ -353,8 +354,25 @@ function shareCourts(load, nC) {
    enough courts. */
 const NA_MEMO = new WeakMap(); /* review 18.59: computed for every layout tried, so kept until something it depends on changes */
 
+/* The blocks of a schedule that exists stay those it was made with while a tool changes it: the blocks are sized by each height's
+   matches, so a team that leaves (or a pool played in 3 sets) would move the line between two heights and put matches that did not
+   move on « the other net » (the review of pass 3 found tools refused for that; Rayan, 15 Dec. 2026: the option stays a hard rule).
+   keepNets runs a change with the blocks of now; nothing is kept once it returns. */
+const NA_KEPT = new WeakMap();
+
+function keepNets(ev, run) {
+  if (NA_KEPT.has(ev)) return run();
+  NA_KEPT.set(ev, netAllow(ev));
+  try {
+    return run();
+  } finally {
+    NA_KEPT.delete(ev);
+  }
+}
+
 function netAllow(ev) {
   if (netMode(ev) !== 'never') return null;
+  if (NA_KEPT.has(ev)) return NA_KEPT.get(ev);
   const key = [
     ev.days,
     (ev.dayCfg || []).map(c => c.courts).join(),

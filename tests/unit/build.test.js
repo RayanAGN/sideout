@@ -66,12 +66,19 @@ test('every team in the bracket, default settings: the quarter-finals start toge
   same(broken(ev, ms), []);
 });
 
-test('net changes not limited: a quarter-final takes a free court that had the other net height instead of waiting', () => {
+test('net changes not limited: a quarter-final never waits a whole time slot beside a free court, whatever its net height', () => {
+  /* the placer leaves its own courts only to save a whole wave of a round (courtWaits): a court of the other net height counts as
+     any other free court, so no quarter-final waits a slot or more while one is free (its pools over) */
   const cats = [{ gender: 'Men', type: '2x2', n: 12, set: { advAll: 8 } }, { gender: 'Women', type: '2x2', n: 12, set: { advAll: 8 } }];
-  const { ev, po } = build(beach(6, cats));
+  const { ev, ms, po } = build(beach(6, cats));
+  const slot = 45 * app.MIN;
+  const step = 5 * app.MIN;
+  const freeCourts = t => 6 - ms.filter(m => m.start <= t && t < app.mEnd(m)).length;
   ev.divs.forEach(d => {
-    const qf = po.filter(m => m.div === d.id && /^QF/.test(m.label));
-    assert.ok(starts(qf).length === 1 || atOnce(po.filter(m => m.start === qf[0].start)) === 6, d.name + ' quarter-finals at ' + starts(qf));
+    const over = Math.max(...ms.filter(m => m.div === d.id && m.stage === 'pool').map(app.mEnd));
+    po.filter(m => m.div === d.id && /^QF/.test(m.label)).forEach(m => {
+      for (let t = over; t <= m.start - slot; t += step) assert.equal(freeCourts(t), 0, m.label + ' of ' + d.name + ' waits at ' + hm(t));
+    });
   });
 });
 
@@ -204,4 +211,28 @@ test('a Swiss pool with matches longer than the slot: once given their real time
     const first = Math.min(...pool.filter(m => m.swiss === r).map(m => m.start));
     assert.ok(!app.backToBack(last, first), 'round ' + r + ' starts at ' + hm(first) + ', right after round ' + (r - 1));
   }
+});
+
+test('the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end by closing time', () => {
+  /* what a first-time organizer gets with the app's defaults (Rayan, 15 Dec. 2026: the defaults give a good schedule): 1-hour
+     matches, 4 matches promised, so two pools of 6; their old order took 7 rounds and the final ended at 19:00 */
+  const B25 = { early: 'b3-25-15', qf: 'b3-25-15', sf: 'b3-25-15', f: 'b3-25-15', cons: 'b3-25-15' };
+  const cat = { gender: 'Coed', type: '6x6', n: 12, set: { fmt: 'f2-25', advAll: 8, rfmt: B25 } };
+  const { ev, ms } = build({ courts: 4, slot: 60, set: { minGames: 4 }, cats: [cat] });
+  assert.ok(end(ms) <= '18:00', 'the day ends at ' + end(ms));
+  same(broken(ev, ms), []);
+});
+
+test('pool matches shorter than the slot use the time they free: a pool of 4 in 30-minute matches on a grid of 1 hour', () => {
+  const { ev, ms, pool } = build({ courts: 1, slot: 60, set: { minGames: 3 }, cats: [{ type: '2x2', n: 4, set: { mlen: 30 } }] });
+  assert.ok(end(pool) <= '12:30', 'the pool ends at ' + end(pool));
+  same(broken(ev, ms), []);
+});
+
+test('a start time between two slots is kept to the minute', () => {
+  const cats = [{ type: '2x2', n: 4 }, { gender: 'Men', type: '2x2', n: 4, set: { startAt: '09:20' } }];
+  const { ev, ms, pool } = build({ courts: 2, slot: 45, set: { minGames: 3 }, cats });
+  const men = pool.filter(m => m.div === ev.divs[1].id);
+  assert.equal(starts(men)[0], '09:20');
+  same(broken(ev, ms), []);
 });

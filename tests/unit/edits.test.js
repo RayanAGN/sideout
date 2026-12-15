@@ -197,3 +197,42 @@ test('« Never change nets »: a category redone with longer matches never goes 
       assert.ok(out() <= was, end + ' ' + mlen + ': ' + was + ' -> ' + out());
     }
 });
+
+test('« Never change nets »: a team that leaves is not refused for matches that did not move', () => {
+  /* the blocks of courts of each net height are sized by their matches: a team that left moved the line between two heights, and
+     the safety net counted matches that never moved as being on the other net (review of pass 3: three tools refused) */
+  const refused = [];
+  for (const [men, women, courts] of [[5, 5, 3], [6, 7, 3], [8, 4, 4], [9, 7, 4]]) {
+    const cats = [{ gender: 'Men', type: '2x2', n: men }, { gender: 'Women', type: '2x2', n: women }];
+    const ev = tournament(app, { courts, slot: 45, set: { netMode: 'never', minGames: 3 }, cats });
+    app.buildEvent(ev);
+    const d = ev.divs[0];
+    const p = d.pools.slice().sort((x, y) => y.teams.length - x.teams.length)[0];
+    const r = app.absentTeam(ev, d, p.teams[p.teams.length - 1]);
+    if (r.refused) refused.push(men + '+' + women + ' on ' + courts + ': ' + r.refused);
+  }
+  same(refused, []);
+});
+
+test('the playoffs rebuilt after a chain of tools: no seat may be a team still playing', () => {
+  /* review of pass 3: a category redone with longer matches, a team that leaves, a pool in 3 sets, then « rebuild the playoffs »
+     left a playoff match while a team it may turn out to be still played its pool */
+  const ev = tournament(app, {
+    courts: 3,
+    slot: 45,
+    dayCfg: [{ pauses: [{ start: '12:00', end: '13:00' }] }],
+    set: { minGames: 3, b3Min: 60 },
+    cats: [{ gender: 'Men', type: '2x2', n: 7, set: { mlen: 50, rfmt: B3 } }, { gender: 'Women', type: '2x2', n: 5, set: { mlen: 40, rfmt: B3 } }]
+  });
+  app.buildEvent(ev);
+  const [men, women] = ev.divs;
+  men.mlen = 60;
+  app.relayApply(ev, men);
+  const p = women.pools[women.pools.length - 1];
+  app.absentTeam(ev, women, p.teams[p.teams.length - 1]);
+  const w = ev.divs[1];
+  const q = w.pools.find(x => x.teams.length >= 3) || w.pools[0];
+  app.absent3Plan(ev, w, q.teams[q.teams.length - 1], true);
+  app.rebuildPlayoffs(ev);
+  same(app.schedViolations(ev, mine(ev)).map(v => v.rule).filter(r => r === 'TEAM_MAYBE'), []);
+});

@@ -68,3 +68,20 @@ test('playoff places are shared between the pools by their size', () => {
   same(q.qm, [2, 2]);
   assert.equal(q.qc.reduce((a, x) => a + x, 0), 2);
 });
+
+test('a pool of 6 where every team plays 4: 6 rounds of 2 matches, never 3 in a row, the same last round as before', () => {
+  /* the old order needed 7 rounds on 2 courts with « max 2 in a row », so the default tournament of 12 teams ended an hour after
+     closing time (Rayan, 13 Dec. 2026: a default order may be changed when that removes a round, its last round kept) */
+  const [d] = drawn([{ n: 6, plan: [{ size: 6, games: 4 }] }]);
+  const p = d.pools[0];
+  const l = places(d, p);
+  assert.equal(l.length, 12);
+  const rounds = [0, 2, 4, 6, 8, 10].map(i => l.slice(i, i + 2));
+  rounds.forEach(r => assert.equal(new Set(r.flat()).size, 4, 'a team twice in round ' + JSON.stringify(r)));
+  for (let t = 1; t <= 6; t++) {
+    const on = rounds.map(r => r.flat().includes(t));
+    assert.equal(on.filter(Boolean).length, 4, 'team ' + t + ' plays 4');
+    on.forEach((x, i) => assert.ok(!(x && on[i + 1] && on[i + 2]), 'team ' + t + ' plays 3 rounds in a row'));
+  }
+  same(rounds[5], [[1, 5], [4, 6]]);
+});

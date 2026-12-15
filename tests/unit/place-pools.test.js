@@ -49,3 +49,20 @@ test('a court per pool: when the referees may come from the other categories, th
     assert.ok(Math.max(...Object.values(n)) <= 4, 'matches at once: ' + Math.max(...Object.values(n)));
   });
 });
+
+test('pool matches longer than the slot: a match goes to the court that takes it first rather than wait for its own', () => {
+  /* review of pass 3: longer matches were only pushed later on their own court, so a court left free never took them */
+  const ev = tournament(app, { courts: 2, slot: 45, cats: [{ type: '2x2', n: 4, set: { mlen: 60 } }, { gender: 'Men', type: '2x2', n: 4, set: { mlen: 60 } }] });
+  const [a, b] = ev.divs;
+  app.makePools(a);
+  app.makePools(b);
+  const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
+  const mk = (d, k, hhmm) => {
+    const [h, w] = app.poolMatches(d, d.pools[0])[k];
+    return { id: d.id + k, ev: ev.id, div: d.id, pool: d.pools[0].id, stage: 'pool', home: h, away: w, start: t(hhmm), court: 'Court 1' };
+  };
+  const ms = [mk(a, 0, '09:00'), mk(b, 0, '09:45')];
+  app.retimePools(ev, ev.divs, ms);
+  assert.equal(app.hm(ms[1].start), '09:00');
+  assert.equal(ms[1].court, 'Court 2');
+});

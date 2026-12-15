@@ -39,15 +39,17 @@ function keepRules(ev, run, skip) {
     if (net && !(skip || []).includes('NET_NEVER')) n.NET_NEVER = net;
     return n;
   };
-  const before = count();
-  let broken = [];
-  const kept = out => {
-    const after = count();
-    broken = Object.keys(after).filter(k => after[k] > (before[k] || 0));
-    return !!out && !broken.length;
-  };
-  const out = simulate({ ev, deep: true, keep: kept }, run);
-  return out && broken.length ? { refused: broken } : out;
+  return keepNets(ev, () => {
+    const before = count();
+    let broken = [];
+    const kept = out => {
+      const after = count();
+      broken = Object.keys(after).filter(k => after[k] > (before[k] || 0));
+      return !!out && !broken.length;
+    };
+    const out = simulate({ ev, deep: true, keep: kept }, run);
+    return out && broken.length ? { refused: broken } : out;
+  });
 }
 
 /* What a match waits for, from the matches already placed (D: the end of each match, of each category's pools and of each Swiss round):

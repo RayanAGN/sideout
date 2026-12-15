@@ -7,8 +7,32 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pad = n => String(n).padStart(2, '0');
-const midnight = t => { const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
-const at = (dayTs, hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); const d = new Date(dayTs); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); };
+/* midnight and at are asked hundreds of thousands of times per schedule build (every court hour, pause and start time): each
+   remembers its last answers, since making a Date is what took the time (a third of the pools being retimed). */
+const DAY_SPAN = { from: 0, to: -1 };
+const midnight = t => {
+  if (t >= DAY_SPAN.from && t < DAY_SPAN.to) return DAY_SPAN.from;
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  const from = d.getTime();
+  d.setDate(d.getDate() + 1);
+  DAY_SPAN.from = from;
+  DAY_SPAN.to = d.getTime();
+  return from;
+};
+const AT_MEMO = new Map();
+const at = (dayTs, hhmm) => {
+  const k = dayTs + ' ' + hhmm;
+  let v = AT_MEMO.get(k);
+  if (v !== undefined) return v;
+  const [h, m] = String(hhmm).split(':').map(Number);
+  const d = new Date(dayTs);
+  d.setHours(h || 0, m || 0, 0, 0);
+  v = d.getTime();
+  if (AT_MEMO.size > 5000) AT_MEMO.clear();
+  AT_MEMO.set(k, v);
+  return v;
+};
 const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };

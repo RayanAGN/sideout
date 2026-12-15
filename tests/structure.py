@@ -80,7 +80,6 @@ KNOWN_LONG = {
     "packTape": (441, "pass 4 (pools): the column placer, with its steps 1 and 2; one pool placer is left by that pass"),
     "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
     "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
-    "polish": (85, "pass 4 (pools): swaps of pool matches to shorten the long breaks"),
 }
 
 # What only the working notes of the clean-up use (sched-clean-notes/, deleted before the merge): their file names, and the codes they
