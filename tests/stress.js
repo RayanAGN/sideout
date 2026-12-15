@@ -516,7 +516,10 @@ function pageBench(){
       B.check(ev, r, (k, d) => { r.counts[k] = (r.counts[k] || 0) + 1; if (r.fails.filter(f => f.rule === k).length < 2) r.fails.push({ rule: k, detail: d }); }, { hardOnly: true, skip: new Set(skip || []) });
       if (spec.validate) out.vdiff = (out.vdiff || []).concat(B.vdiff(ev, r.counts, op, skip || []));
       Object.entries(r.counts).forEach(([k, n]) => { const extra = n - (base[k] || 0); if (extra > 0) flag(op, k, (r.fails.find(f => f.rule === k) || {}).detail, extra); }); };
-    const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
+    /* Not by the time the build took, as before 15 Dec. 2026: on a busy machine a scenario then skipped its two extra builds and its
+       counts came out lower than the baseline's, with the same schedules (a reviewer of the reorganisation saw it once). A scenario
+       that is too slow now fails loudly on the timeout instead. */
+    const heavy = spec.heavy;
     out.ops = {};
     const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); BUILD = null;
       try { const res = f() || { skipped: true }, also = res.also; delete res.also; out.ops[name] = Object.assign({ ms: 0 }, res); out.ops[name].ms = Math.round(performance.now() - t0); out.fp[name] = B.fp(ev, out.ids, also); }

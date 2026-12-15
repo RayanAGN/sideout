@@ -34,6 +34,9 @@ function specFor(s, G) {
   return { size: s, cross: false, games: G };
 }
 
+/* How many ways to split a category into pools are offered to the organizer. The reason for this value was not recorded. */
+const PLAN_IDEAS_KEPT = 6;
+
 function planIdeas(n, G) {
   const out = [];
   const ok = s => !!specFor(s, G);
@@ -56,7 +59,7 @@ function planIdeas(n, G) {
     c.length * 10 +
     c.reduce((x, [, s]) => x + exact(s) * 3, 0) +
     Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
-  return out.sort((a, b) => score(a) - score(b)).slice(0, 6);
+  return out.sort((a, b) => score(a) - score(b)).slice(0, PLAN_IDEAS_KEPT);
 }
 
 /* Every team in a bracket: the main one keeps the size the organizer wants (8 unless changed by hand), the others go to the consolation;
@@ -114,7 +117,7 @@ function makePools(div) {
     /* issue #14 (Duo, 18.73): pools picked on the category page for 8 teams, a 9th team joins: the category goes back to the way chosen
        on Capacity (it was still playing the way of the old pick, while Capacity no longer named it as having its own pools). Also runs on
        the scratch copies of capProbe, which are thrown away. */
-    if (ev && ev.minWay && div.plan && div.plan.length && !div.planAuto) div.minMode = ev.minWay;
+    if (minWayOf(ev) && div.plan && div.plan.length && !div.planAuto) div.minMode = minWayOf(ev);
     const au = ev ? autoPlan(ev, div, n) : null;
     if (au) {
       div.plan = au.plan;
@@ -232,11 +235,12 @@ const poolFmt = (d, p) => planOf(d, p).fmt || d.fmt;
    21-21-15 at 60 min, 1 set at 25 min). */
 const fmtW = fk => F(fk).to.reduce((a, x) => a + x, 0) || 1;
 
-const scaleLen = (base, from, to) => (from === to ? base : clamp(Math.round((base * fmtW(to)) / fmtW(from) / 5) * 5, 5, 240));
+const scaleLen = (base, from, to) =>
+  from === to ? base : matchLen(Math.round((base * fmtW(to)) / fmtW(from) / MATCH_LEN.step) * MATCH_LEN.step);
 
 const poolLen = (ev, d, p) => {
   const x = planOf(d, p);
-  return +x.len ? clamp(+x.len, 5, 240) : scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt);
+  return +x.len ? matchLen(+x.len) : scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt);
 };
 
 /* Swiss pool: everyone plays the same number of rounds; round 1 by seeds, then each round pairs teams with the same record
@@ -335,7 +339,7 @@ function poQuotas(d) {
 }
 
 function poolQ(d, p) {
-  if (d.poMode === 'overall' || !d.pools.length) return 1;
+  if (poOverall(d) || !d.pools.length) return 1;
   const q = (poQuotas(d).qm || [])[d.pools.indexOf(p)] || 1;
   return Math.max(1, Math.min(q, p.teams.length - 1));
 }

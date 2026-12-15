@@ -74,6 +74,10 @@ function courtOpen(ev, t, courtName) {
   return at(day, w.start) <= t && t + slotMin(ev) * MIN <= at(day, w.end);
 }
 
+/* Keeps the hours per court of one day (Chris's « heures par terrain ») in step with the day: one entry per court, a court without
+   hours of its own takes the day's, and the day then starts with its first court and ends with its last. The only place that
+   WRITES the settings of a day; syncDays (model.js, loaded before this file) calls it when the days or the courts change, never
+   while the scripts load. The rest of this file counts on it: closesLast and courtWin read byCourt without holes. */
 function fitDayToCourts(c) {
   if (!c.byCourt) return;
   c.byCourt.length = Math.max(1, c.courts);

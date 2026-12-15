@@ -211,15 +211,19 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   the order of the categories in `placePlayoffs`. (3) The referees: `evenRefs` and `pickBracketRef`. A priority that the
   placers work against never reaches `SCORE`. A full bench before and after, compared (`tools/check.sh --full ref.json`),
   shows every schedule that changed.
-- *Change how wide the search is.* The table `SEARCH` in `build.js` (how many draws, layouts and retries). Nobody asked for
-  these numbers; each one changes which schedules exist, so a change is judged on a whole bench.
+- *Change how wide the search is.* The table `SEARCH` in `build.js` (how many draws, layouts and retries), and two widths
+  that sit with the pool placers in `place-pools.js`: `TAPE_ORDERS` (how many orders of the categories are drawn above 4
+  categories) and `POLISH_TRIES` (swaps tried per pool match). Nobody asked for these numbers; each one changes which
+  schedules exist, so a change is judged on a whole bench.
 - *Add a tool that changes a schedule after generation.* In `edits.js`, as a pair: `xPlan(ev, …)` changes nothing and returns
   what would happen (run it inside `simulate`), `xApply` does it. Place with `placeFree`. The window goes in
   `js/organizer.js`, the click in `js/actions.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
 - *Change a number that is not a setting* (a threshold, a limit of a search). Each has a name and a comment that says who
   asked, or that the reason was not recorded: `IN_ROW_GAP`, `CLASH_LOOK_BACK`, `SEAT_DEPTH` (ledger), `GRID_SLOTS`
   (calendar), `FMT_MIN` (brackets-model), `REF_PICK` (referees), `PAUSE_HOPS` (place-pools), `FIT_TRIES` (place-playoffs),
-  `REF_SPREAD_NONE`, `DELAY_GAIN` (objective), `SEARCH` (build), `NOW_STEP`, `FREE_SPAN` (edits), `DELAY_*` (report).
+  `REF_SPREAD_NONE`, `DELAY_GAIN` (objective), `SEARCH` (build), `NOW_STEP`, `FREE_SPAN` (edits), `DELAY_*` (report),
+  `MATCH_LEN` (contract: a match lasts 5 minutes to 4 hours), `PLAN_IDEAS_KEPT` (pools-model), `FILL_GUARD`, `TAPE_ORDERS`,
+  `POLISH_TRIES` (place-pools), `LEVEL_GUARD` (referees). Still bare numbers: the weights inside the placers (debt 4).
 - *Reproduce a schedule an organizer finds bad.* Describe his tournament as a named scenario in `tests/stress.js` (settings and
   team counts only, fictional names), then `TZ=America/Toronto node tests/stress.js --only <id> --grid` prints the grid
   (`--dump`: every match, one per line), with the hard rules it breaks and its measures. The scenario stays in the bench for good.
@@ -299,8 +303,9 @@ the baseline says; with `--same`, which `tools/check.sh` always gives, it also f
   after-generation tool: the passes bring these counts down, and a count that goes up fails.
 - To see how a change moved the measures (end of the day, court changes, breaks), which the baseline does not hold: keep the
   result of a run before the change (`--label before` writes `bench-before.json` in the system's temporary folder, under
-  `sideout-bench`; `--out` to choose the folder) and compare: `node tests/stress.js --compare bench-before.json bench-after.json`
-  (`--same` fails on any difference; `tools/check.sh [--full] bench-before.json` does both). Two files only compare when their
+  `sideout-bench`; `--out` to choose the folder) and compare, with the full path of both files:
+  `node tests/stress.js --compare "$TMPDIR/sideout-bench/bench-before.json" "$TMPDIR/sideout-bench/bench-after.json"`
+  (`--same` fails on any difference; `tools/check.sh [--full] <full path of bench-before.json>` does both). Two files only compare when their
   fingerprints hold the same fields (`fpv` in the file); `--compare` says so instead of calling every schedule different.
 
 `tests/structure.py` reads the code as text. It cannot see a call made through a name built at run time, a page that reads
@@ -317,17 +322,20 @@ window (the quick button writes the winner's points only; a set with one side em
 Not covered by any automatic check: the server, two people editing at once, a real phone keyboard, dragging a match
 with a mouse or a finger, installing on an iPhone, payments. Those need a person.
 
-A check that fails without a cause, seen once (14 Dec. 2026): `tests/regression.py --ui` said `BROKEN: guaranteed` (the
-capacity card had no option yet, `"options": []`) one run in ten on unchanged code, then passed nine times in a row. That
-section waits, by the clock, for a search that runs in the background of the page (`capKick`). The cause was not found: the
-wait may be too short on a busy machine, or the search may stop when the card leaves the page for a moment (`c.halted`).
-When it happens, run it again; if it fails twice, it is real.
+Two checks failed once on unchanged code, and why (15 Dec. 2026), so the next one is not taken for bad luck:
+- `tests/regression.py --ui` said `BROKEN: guaranteed` one run in ten. The capacity card searches twice: the first search
+  sets the maximums to what fits, which starts a second one about 4 ms later with an empty list; the test looked every
+  250 ms and sometimes read between the two. It now needs two looks in a row that say « finished ».
+- The bench gave a scenario fewer broken rules than the baseline, with the same schedules. A heavy scenario skipped its two
+  extra builds when its first build took over 15 s, which a busy machine decides. Nothing in the bench depends on the speed
+  of the machine any more: a scenario that is too slow fails on its timeout.
+A check that fails without a cause is a bug of the check: find it before running again.
 
 ## Known debt, in the order to pay it
 
 The schedule generator comes first. It is organised (`js/sched/`, pass 0) and each of its debts below has the pass that
-pays it: 1 the objective and the referees, 2 the playoffs, 3 hours and durations, 4 the pools, 5 explicit imports, 6 a last
-review. The structure check keeps the lists that can be checked by a machine (`KNOWN_WRONG_WAY`, `KNOWN_LONG`).
+pays it: 1 the objective and the referees, 2 the playoffs, 3 hours and durations, 4 the pools, 6 a last review (5,
+explicit imports, is postponed until after it: Rayan, 15 Dec. 2026). The structure check keeps the lists that can be checked by a machine (`KNOWN_WRONG_WAY`, `KNOWN_LONG`).
 
 1. **Before publishing the branch `sched-clean`: the version must change** (`python3 tools/set_version.py`). The files of
    the generator moved without a new version, and a phone keeps each script it already fetched under its `?v=`: with the
@@ -338,13 +346,15 @@ review. The structure check keeps the lists that can be checked by a machine (`K
    urgency of `packTape` and by `objective` only (`breakRuns`, `poolBreaks`, `breakTeams` and `fairness` count runs of 3
    whatever it says). The worth of a later start (`delayGain`) weighs a team with 3 breaks 60 where `SCORE.breaks` weighs a
    run of breaks 45: they do not count the same thing (teams, runs), and nobody recorded why the numbers differ.
+   `report.over` is written false by every build and true by nothing, so the later-start search never runs for a schedule
+   whose only fault is to end after closing time (`delayTries` in `report.js`): make it true or remove it.
 3. **Three ways to pick the first referee of a pool match** (pass 1): inside `packPools`, inside `packTape` (two copies of
    about the same code), and in `placeFree`. `refCap` answers 1 without a number while `DEF_RULES` says 2 (only a tournament
    built by hand has none). The playoff referees have their own ranking (`REF_PICK` in `referees.js`), apart from `SCORE`.
 4. **The placers rank their own tries with numbers written in place** (passes 1, 2 and 4, see the recipe on priorities),
    and so do the plan ideas of `pools-model.js` (pools of 4 to 9, at most 8 pools, the weights of their ranking). The
-   thresholds and limits that are not weights have a name (see the recipe « Change a number that is not a setting »), but
-   for most the name is all that is known: the comment says « reason not recorded ».
+   thresholds, guards and search widths have a name (see the recipe « Change a number that is not a setting »), but for
+   most the name is all that is known: the comment says « reason not recorded ».
 5. **State left on the tournament** (pass 2): `ev.divCourts` and `ev.courtNet` are written for every candidate and read by
    the playoff placer; they are right at the end only because the schedule kept is built once more, last.
    **The format of a playoff round is worked out twice** (pass 2): `fmtForRound` gives a quarter-final with no format of
@@ -369,7 +379,8 @@ review. The structure check keeps the lists that can be checked by a machine (`K
    `packPools`, `tapeOptions`, `polish` (4), `placeBracket`, `placePlayoffs` (2), `schedScore` (1), `placeFree`,
    `adjustPlan`, `absentTeam` (3). Just under the limit and doing more than one thing: `evenRefs`, `absent3Plan`,
    `makePools` (the plan and the draw), `findDelays`.
-8. **Settings read raw**: `d.startAt`, `d.advAll`, `d.consAll` are read in several files without a reader. Preferred courts
+8. **Settings read raw**: `d.startAt`, `d.advAll`, `d.consAll` are read in several files without a reader (`poOverall`,
+   `thirdPlace` and `minWayOf` are the readers of `d.poMode`, `d.third` and `ev.minWay`). Preferred courts
    go through `prefOf` (only the courts that exist) everywhere except one line of `autoSplit` (`place-pools.js`), which
    asks « did any category ask for courts » of the raw list: a category whose preferred courts were all removed since
    still turns the automatic split off there, while `prefOf` says it asks for nothing. Making them agree changes the
@@ -384,4 +395,12 @@ review. The structure check keeps the lists that can be checked by a machine (`K
 14. The page in plain French for Rayan, « Comment le code de l'horaire est organisé » (the layers, each file in one
     sentence, where to look for each request of Chris and JF), is written at the last review (pass 6), when the files no
     longer move; until then this map is the explanation. Unit tests per file (`tests/unit/`) start with pass 1.
+15. **Small copies left** (the pass that touches each file): a court's name is built by hand (`'Court ' + (c + 1)`) in 8
+    places of `build.js`, `edits.js`, `objective.js` and `place-playoffs.js`, while its inverse `courtNo` lives in
+    `calendar.js`; the « Uses » line of a header may name only some of what a file takes from another (the check holds what
+    is named true, not that the list is complete); `findDelays` itself is not run by the bench (its two parts `delayTries`
+    and `probeStart` are), so the wiring between them is proven by reading only.
+16. **The rest of the app** (Rayan, 15 Dec. 2026: the week after the schedule passes, when he starts it): the page files
+    (`organizer.js`, `actions.js`, `views.js`) get what the generator got: readable lines, one file per responsibility, a
+    structure check, this map. No change of behaviour. Explicit imports (pass 5) are postponed until after the last review.
 

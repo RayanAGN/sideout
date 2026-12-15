@@ -190,7 +190,7 @@ function rulesBracketRounds(V, d, mine) {
       want[stage + ':' + (k + 1)] = r.m;
     });
     /* the match for 3rd place, in the final's round */
-    if (stage === 'main' && d.third && l.length > 1 && l[l.length - 2].m === 2) want['main:' + l.length]++;
+    if (stage === 'main' && thirdPlace(d) && l.length > 1 && l[l.length - 2].m === 2) want['main:' + l.length]++;
   };
   rounds('main', poSeeds(d, 'main').length);
   rounds('cons', consSeeds(d).length);

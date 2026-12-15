@@ -7,8 +7,8 @@
              bracketsOf (the brackets a category has: their matches made new, not placed, in the order they are placed); mkBracket
              (one bracket; outside this file only the bench calls it); guarantee.
    Inside:   seedOrder (who meets whom in the first round), FMT_MIN (the length of a format nobody gave a length to).
-   Uses:     contract.js (mkMatch, evOfDiv, b3Of), pools-model.js (the playoff shares, Swiss rounds), utils.js (clamp), model.js
-             (formats, standings).
+   Uses:     contract.js (mkMatch, evOfDiv, b3Of, matchLen, poOverall, thirdPlace), pools-model.js (the playoff shares, Swiss
+             rounds), model.js (formats, standings).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
 
 function seedOrder(N) {
@@ -58,11 +58,12 @@ function fmtForRound(div, stage, left) {
    of its first set's points (to 25: 60 min, Chris's « 2 de 3 = 1 h »), a best of 5 about 4 sets. Rounded to 5 minutes, never under
    10 minutes (20 for a best of 3 or 5). Only « 25 points = 25 min » and « best of 3 = 1 h » were asked for (Chris); the reason for
    the other numbers was not recorded. */
-const FMT_MIN = { step: 5, least: 10, leastBestOf: 20, setsBestOf3: 2.4, setsBestOf5: 4 };
+const FMT_MIN = { least: 10, leastBestOf: 20, setsBestOf3: 2.4, setsBestOf5: 4 };
 
 function fmtMinutes(fk) {
   const f = F(fk);
-  const { step, least, leastBestOf } = FMT_MIN;
+  const { least, leastBestOf } = FMT_MIN;
+  const step = MATCH_LEN.step;
   if (f.fixed) return Math.max(least, Math.round(f.to.reduce((a, x) => a + x, 0) / step) * step);
   if (f.bestOf === 1) return Math.max(least, Math.round(f.to[0] / step) * step);
   return Math.max(leastBestOf, Math.round((f.to[0] * (f.bestOf === 3 ? FMT_MIN.setsBestOf3 : FMT_MIN.setsBestOf5)) / step) * step);
@@ -75,18 +76,18 @@ const isB3 = fk => {
 
 /* 18.33: a playoff round lasts, in this order: the length typed for that round of that category; the tournament's length for a
    best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format.
-   Known limit, for the pass on the playoffs: the format is worked out here a second time, as rFmt does (the round's own, else the
-   final's), not as fmtForRound does. A quarter-final with no format of its own therefore PLAYS the earlier rounds' format
+   Known limit, for the pass on the playoffs: the format comes from rFmt (the round's own, else the final's), not from
+   fmtForRound. A quarter-final with no format of its own therefore PLAYS the earlier rounds' format
    (fmtForRound) and is TIMED with the final's. Only a category saved before the quarter-finals had their own format is concerned
    (the app now writes one for every round). Left as found: making them agree changes the length of those quarter-finals. */
 const roundMin = (d, k) => {
-  const fk = (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt;
-  return clamp(+(d.rdur || {})[k] || (isB3(fk) && b3Of(evOfDiv(d))) || fmtMinutes(fk), 5, 240);
+  const fk = rFmt(d, k);
+  return matchLen(+(d.rdur || {})[k] || (isB3(fk) && b3Of(evOfDiv(d))) || fmtMinutes(fk));
 };
 
 function poSeeds(d, stage) {
   const nT = d.teams.length;
-  if (d.poMode === 'overall') {
+  if (poOverall(d)) {
     const from = stage === 'main' ? 1 : (d.advAll || 0) + 1;
     const n = stage === 'main' ? d.advAll : d.consAll || 0;
     return Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
@@ -168,7 +169,7 @@ function mkBracket(ev, div, stage, seeds) {
     if (specs.length === 1) {
       // optional match for 3rd place between the two semifinal losers
       const fin = out[out.length - 1];
-      if (stage === 'main' && div.third && fin && fin.label === 'F' && /^W:/.test(fin.hs || '') && /^W:/.test(fin.as || ''))
+      if (stage === 'main' && thirdPlace(div) && fin && fin.label === 'F' && /^W:/.test(fin.hs || '') && /^W:/.test(fin.as || ''))
         out.push(
           mkMatch({
             ev: ev.id,
@@ -206,7 +207,7 @@ function bracketsOf(ev, d) {
 function guarantee(d) {
   if (!d.pools.length) return null;
   const nT = d.teams.length;
-  const ov = d.poMode === 'overall';
+  const ov = poOverall(d);
   // a rank plays at least one playoff game if it lands in a bracket of 2 teams or more
   let inBr;
   if (ov) {

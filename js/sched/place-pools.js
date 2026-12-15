@@ -28,6 +28,10 @@ const poolPace = (n, mp, wide) => Math.max(1, Math.min(poolCap(n, mp, wide), (n 
    referees come from elsewhere */
 const poolCap = (n, mp, wide) => Math.max(1, Math.floor((wide ? n : n - 1) / 2));
 
+/* How many slots the filling of one pool may look at before it gives up: a guard against a loop that never ends, far above what a
+   day holds. The reason for this value was not recorded. */
+const FILL_GUARD = 600;
+
 /* Chris's layout: each pool gets its own court(s) for the whole pool phase (teams play, rest and referee on the same court),
    the pools of a division sit on courts side by side, and a court changes net height as rarely as possible.
    A pool of n teams uses floor(n/3) courts (2 teams play and a team of the pool referees each match). */
@@ -118,7 +122,7 @@ function packPools(ev, divs, slots, R, early) {
     const fill = spill => {
       let s = best.s0;
       let guard = 0;
-      while (pend.length && s < slots.length && guard++ < 600) {
+      while (pend.length && s < slots.length && guard++ < FILL_GUARD) {
         /* its own courts; if they close before the pool is over, any court still free at that time (never a match left out) */
         const open = spill
           ? slots[s].avail.filter(c => (spill === 'any' || !ok || ok.has(c)) && !placed.some(y => y.s === s && y.c === c))
@@ -805,6 +809,11 @@ function poPriority(ev, divs, T, slot) {
   return out;
 }
 
+/* With more than 4 categories every order of the categories cannot be tried: this many orders are drawn, always the same ones
+   for a number of categories (the same tournament gives the same schedule). Part of how wide the search is, with the table
+   SEARCH of build.js. The reason for these values was not recorded. */
+const TAPE_ORDERS = { draws: 30, seed: 4242 };
+
 /* The layouts tried: pool-phase heights from the minimum up, both snake directions, several category orders
    (same net height together, the original order, early divisions first, largest first, a few shuffles). */
 function tapeOptions(ev, divs, slots, pickOrders) {
@@ -877,8 +886,8 @@ function tapeOptions(ev, divs, slots, pickOrders) {
       };
       perm(idx);
     } else {
-      const R2 = rng(4242 + divs.length);
-      for (let k = 0; k < 30; k++) pool.push(idx.slice().sort(() => R2() - 0.5));
+      const R2 = rng(TAPE_ORDERS.seed + divs.length);
+      for (let k = 0; k < TAPE_ORDERS.draws; k++) pool.push(idx.slice().sort(() => R2() - 0.5));
     }
     orders.push(
       ...pickOrders(
@@ -971,6 +980,10 @@ function tapeOptions(ev, divs, slots, pickOrders) {
   return out;
 }
 
+/* How many swaps of two matches the polishing tries, per pool match. Part of how wide the search is, with the table SEARCH of
+   build.js. The reason for this value was not recorded. */
+const POLISH_TRIES = 80;
+
 /* Polish one layout without changing which category plays on which court and when: inside a category, two matches swap
    their slots (same pool or another pool of the category) when that shortens the longest waits (never 3 matches in a row,
    never a team twice in a round, always a free team of the category to referee, Chris's fixed orders untouched). */
@@ -1046,7 +1059,7 @@ function polish(ev, slots, r, R, divs) {
       [a.s, b.s] = [b.s, a.s];
       [a.c, b.c] = [b.c, a.c];
     };
-    for (let it = 0; it < 80 * L.length && cur > 0; it++) {
+    for (let it = 0; it < POLISH_TRIES * L.length && cur > 0; it++) {
       const a = L[Math.floor(R() * L.length)];
       const b = L[Math.floor(R() * L.length)];
       if (a === b || a.s === b.s) continue;

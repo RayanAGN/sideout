@@ -3,8 +3,9 @@
 
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
-   Offers:   mkMatch, evOfDiv, BUILD / newBuild, and the setting readers slotMin, catLen, b3Of, minOf, maxPlay, maxBreak, refCap,
-             refWide, refPair, keepCourts, netMode, prefOf, poDayOf.
+   Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
+             refCap, refWide, refPair, keepCourts, netMode, prefOf, poDayOf, poOverall, thirdPlace; the bounds of a match length
+             MATCH_LEN and matchLen.
    Uses:     utils.js (uid, clamp), model.js (S, DEF_RULES: the default of every rule of the organizer).
    Does not: decide anything. No pool, no court, no time is chosen here. A setting that needs a calculation (the length of a pool
              match, the net height of a category, the start time of a pool) is worked out in the layer that owns the subject.
@@ -14,6 +15,8 @@
    Tournament (ev)
      R  id, name (in the notices edits.js writes), date (midnight of day 1), days (1 to 7), dayCfg[day] = { start, end 'HH:MM',
         courts, byCourt[court] = { start, end }, pauses[] = { start, end, label } }: read through calendar.js only.
+     W  dayCfg[day].byCourt, by fitDayToCourts (calendar.js) alone: one entry per court, each inside the hours of the day. It is
+        called by syncDays (model.js) whenever the days or the courts change, never while the scripts load.
      R  slot (minutes: the step of the pool grid and the default length of a pool match; read through slotMin only), b3Min (length
         of a best-of-3 playoff round), poDay (the playoffs start no earlier than that day), minGames and minWay (matches promised
         to every team), netMode ('' | 'few' | 'never'), started, finished.
@@ -46,6 +49,7 @@
         rank, 'W:id' / 'L:id' winner / loser of a match, 'SW2' a Swiss round to pair), court ('Court 3'), start (ms), dur (minutes;
         absent on a pool match that lasts ev.slot), fmt, ref (team id), refSpec (a seat, playoffs), refCoi (the referee waits for
         the winner), refDouble (covered by a team that referees another court then), refManual (set by the organizer's picker).
+        court and start are absent on a playoff match the placer could not fit (the hard rules then count it as missing).
      R  status, sets, live, forfeit (through played() and res() of model.js); log is appended to.
    A stored field is never renamed: saved tournaments hold these names. */
 
@@ -144,6 +148,21 @@ const keepCourts = ev => !!(ev.rules && ev.rules.keepCourts);
 /* ev.netMode (18.59, Rayan's two choices): 'few' = a court changes net height as rarely as possible; 'never' = each court keeps one
    net height all day (netAllow, calendar.js, gives each height its own block of courts). '' = no wish. */
 const netMode = ev => (ev.netMode === 'few' || ev.netMode === 'never' ? ev.netMode : '');
+
+/* How the teams enter the playoffs: by their place in their pool (the default), or by one ranking of the whole category
+   (d.poMode 'overall'). */
+const poOverall = d => d.poMode === 'overall';
+
+/* A match for the third place is played (d.third, a switch of the category). */
+const thirdPlace = d => !!d.third;
+
+/* ev.minWay: the organizer's choice of how the promised matches are kept ('pool' or 'po'), '' when the app chooses. */
+const minWayOf = ev => (ev && ev.minWay) || '';
+
+/* A match lasts between 5 minutes and 4 hours, in steps of 5 minutes when the length is worked out from a format. The bounds were
+   written as bare numbers in three places; the reason for these values was not recorded. */
+const MATCH_LEN = { least: 5, most: 240, step: 5 };
+const matchLen = x => clamp(x, MATCH_LEN.least, MATCH_LEN.most);
 
 /* Preferred courts of a category (Chris: "courts 1 to 5 for the men"), 0-based, only the ones that exist among nC courts. */
 const prefOf = (d, nC) => [...new Set((d.prefCourts || []).filter(c => c >= 0 && c < nC))].sort((a, b) => a - b);

@@ -129,7 +129,10 @@ function delayTries(ev) {
   const r = ev.report;
   if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
   const me = r.me;
-  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !r.over) return []; /* 18.25: also when the day ends after closing time */
+  /* 18.25 meant the search to run also when the day ends after closing time. It does not: report.over is written false by every
+     build and true by nothing, so a schedule whose only fault is to end late gets no later-start search. Left as found (making it
+     fire changes what the organizer is offered); the pass on the objective settles it. */
+  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !r.over) return [];
   const open = hmMin(dayCfg(ev, 0).start);
   const len = slotMin(ev);
   const inv = new Set();

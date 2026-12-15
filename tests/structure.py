@@ -476,7 +476,18 @@ def lists_only_shrink(errors):
     """Check 10. Returns the sentence the summary ends with."""
     ref = base_commit()
     base = lists_at(ref) if ref else None
-    if not base or "KNOWN_LONG" not in base or "KNOWN_WRONG_WAY" not in base:
+    has = lambda b: bool(b) and "KNOWN_LONG" in b and "KNOWN_WRONG_WAY" in b
+    if not has(base):
+        # The branch left main before the lists existed (reviewers of the reorganisation, 15 Dec. 2026: the check then passed
+        # without comparing anything, so a pass could add to the lists unseen): compare with the oldest commit of this history that
+        # holds them with their lengths. In a checkout with no history (GitHub) there is none, and the check says so.
+        log = subprocess.run(["git", "log", "--reverse", "--format=%H", "--", "tests/structure.py"], cwd=ROOT, capture_output=True, text=True)
+        for c in log.stdout.split() if log.returncode == 0 else []:
+            b = lists_at(c)
+            if has(b) and all(isinstance(v, tuple) for v in b["KNOWN_LONG"].values()):
+                ref, base = c, b
+                break
+    if not has(base):
         return "the two lists NOT compared with an earlier commit (%s)" % (
             "no commit to compare with" if not ref else "%s has no such lists" % ref[:9] if base is not None else "%s cannot be read" % ref[:9])
     was = base["KNOWN_WRONG_WAY"]

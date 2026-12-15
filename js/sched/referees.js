@@ -11,6 +11,10 @@
    inside the two pool placers (packPools and packTape of place-pools.js, twice the same way), and a third way by placeFree (edits.js)
    for the matches it places after the build; adjustPlan (edits.js) takes a referee off with its own test of who is busy. */
 
+/* How many duties the evening-out may move in one group of teams before it stops: a guard against a loop that never ends. The
+   reason for this value was not recorded. */
+const LEVEL_GUARD = 300;
+
 /* 18.23 (Chris, 7 Dec.: "avoid teams that referee 3 games while others referee 1"). After the first draw, duties move from the teams
    that referee the most to the teams that referee the least: inside each pool first, then inside the category, one duty at a time or
    along a chain (A hands a match to B, B hands one to C). Never to a team that plays or referees at that time; among the teams that
@@ -41,7 +45,7 @@ function evenRefs(placed, slots, divs) {
   };
   const level = (teams, mine) => {
     if (teams.length < 2) return;
-    for (let guard = 0; guard < 300; guard++) {
+    for (let guard = 0; guard < LEVEL_GUARD; guard++) {
       const cnt = teams.map(n);
       if (Math.max(...cnt) - Math.min(...cnt) < 2) return;
       let moved = false;
@@ -142,7 +146,7 @@ function pairRefs(ev, ms) {
 function bracketTokens(div, queue, t0) {
   const tok = new Map();
   const mk = () => ({ ready: t0, busy: 0, refs: 0 });
-  if (div.poMode === 'overall') div.teams.forEach((_, i) => tok.set('#' + (i + 1), mk()));
+  if (poOverall(div)) div.teams.forEach((_, i) => tok.set('#' + (i + 1), mk()));
   else {
     /* a pool rank that goes to a bracket is the same team as one of the '@' seeds: only the ranks that are out can referee by name */
     const { qm, qc } = poQuotas(div);

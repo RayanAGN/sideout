@@ -37,8 +37,9 @@ jobs:
         run: python3 tests/structure.py
       - name: A new version when the files of the site changed
         # A phone keeps each script under its ?v=: the same version with other files would mix old and new scripts and the page would
-        # not start (reviewers of the reorganisation, 15 Dec. 2026: nothing automatic stopped such a push).
-        if: github.event_name == 'push' && env.CHECK_BASE != ''
+        # not start (reviewers of the reorganisation, 15 Dec. 2026: nothing automatic stopped such a push). Also on a pull request, so
+        # the red cross comes before the merge and not after the test site has taken it.
+        if: env.CHECK_BASE != ''
         run: tools/version_check.sh --strict "$CHECK_BASE"
       - name: Install the browser
         run: |
