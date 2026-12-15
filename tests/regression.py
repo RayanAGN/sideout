@@ -68,8 +68,15 @@ async def run(ui):
                   const left = ev.divs[2].pools[2].teams, games = left.map(t => S.matches.filter(m => m.ev === ev.id && m.stage === 'pool' && (m.home === t || m.away === t)).length);
                   return Object.assign(RT.stats(ev), { gamesPerTeam: [...new Set(games)].sort().join('/'), sig: RT.sig(ev) }); }""")
                 out['absent']['sig'] = md5(out['absent']['sig'])
-                out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[1], X = d.pools[0].teams[4], p = absent3Plan(ev, d, X, true);
-                  return p ? Object.assign(RT.stats(ev), { format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }""")
+                # a pool in 3 sets is only offered when it fits in the pool's own court time: with one court per referee team a pool
+                # of 5 has its court for ten rounds (with two it plays on two courts at once and the 3 sets no longer fit). The
+                # tournament is built that way for this step only (simulate puts everything back), in the first pool that offers it.
+                out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(); return simulate({ ev, deep: true }, () => {
+                  ev.rules.refCourts = 1; buildEvent(ev); let p = null, where = '';
+                  for (let i = 0; i < ev.divs.length && !p; i++) for (let j = 0; j < ev.divs[i].pools.length && !p; j++) {
+                    const X = ev.divs[i].pools[j].teams[4]; if (!X || !absent3Plan(ev, ev.divs[i], X, false)) continue;
+                    p = absent3Plan(ev, ev.divs[i], X, true); where = (i + 1) + '/' + (j + 1); }
+                  return p ? Object.assign(RT.stats(ev), { where, format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }); }""")
                 if 'sig' in out['absent3Sets']: out['absent3Sets']['sig'] = md5(out['absent3Sets']['sig'])
                 # 4b. (18.81, Rayan) started, then a longer pool match and one court less: what is under way stays, the rest adjusts
                 out['adjustStarted'] = await pg.evaluate("""() => { const ev = OEV0(), all = () => S.matches.filter(m => m.ev === ev.id), ms = all().sort((a, b) => a.start - b.start), cut = ms[Math.floor(ms.length / 3)].start;

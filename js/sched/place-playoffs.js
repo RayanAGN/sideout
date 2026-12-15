@@ -1,178 +1,187 @@
 /* Sideout · js/sched/place-playoffs.js
-   Layer 7: the playoff matches get a time and a court.
+   Layer 8: the playoff matches get a time and a court.
 
-   For:      placing the brackets of every category after its pools, round by round, on as few courts as it takes.
-   Offers:   placePlayoffs (every category: the order they go in, the courts each takes, several tries kept by its own ranking).
-   Inside:   placeBracket (one bracket, on the courts and from the time it is given); in it, fit0 is the earliest time a court can
-             take a match (its hours, the pauses, the next day, and after closing only a court that closes last).
-   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, roundMin, rKey), calendar.js, referees.js
-             (bracketTokens, pickBracketRef), utils.js (rng), model.js.
-   Does not: touch a pool match.
+   For:      placing the brackets of every category after its pools, round by round: each match as early as its two teams and a
+             court allow. A match never waits for a referee (Rayan, 13 Dec. 2026): the referees are named afterwards, on these
+             times (referees.js).
+   Offers:   placePlayoffs (every category: the order they go in, the courts each takes, several tries; the judge of objective.js
+             keeps one).
+   Inside:   placeBracket (one bracket, on the courts and from the time it is given: round by round or not, on few courts or on
+             every free one, the judge keeps one), bracketVector (what the judge compares between two such tries), ROUND (the
+             minutes that decide inside a round), courtFit (the earliest time a court can take a match: its hours, the pauses, the
+             next day, and after closing only a court that closes last).
+   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, roundMin, rKey), calendar.js,
+             objective.js (objCmp, objPlaced, objVec: every choice between two tries), utils.js, model.js.
+   Does not: touch a pool match, or name a referee.
    Reads ev.divCourts and ev.courtNet (the courts of each category and the last net on each court, left by the pool phase) and writes
-   ev.courtNet back: the one piece of state that travels on the tournament instead of in the arguments. It keeps its own ranking of the
-   tries, apart from objective.js. Both are for the pass on the playoffs. */
+   ev.courtNet back: the one piece of state that travels on the tournament instead of in the arguments.
+   Not the judge's yet, for the pass on the playoffs: inside a round, three choices are still made in minutes (ROUND below). A court
+   is chosen by a cost (PEN: how long a match waits for one of its own courts before it takes another); one more court is given to
+   the round only when the round then ends sooner (Chris, 7 Dec.: a round on few courts, in waves; the teams of the other wave are
+   there to referee); and the matches of a wave are made to start together when the round then ends hardly later. Whole tries of a
+   bracket, and whole tries of all the brackets, are compared by the judge. */
 
 /* How many times the search for the earliest time on a court may step forward (to the court's opening, the end of a pause, the next
    day) before it stops: a guard against a calendar that never opens, not a setting. The reason for 400 was not recorded. */
 const FIT_TRIES = 400;
 
+/* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
+function courtFit(ev, c, t, len) {
+  for (let i = 0; i < FIT_TRIES; i++) {
+    const d = schedDay(ev, t);
+    const cfg = dayCfg(ev, d);
+    const last = d === ev.days - 1;
+    const next = () => at(dayTs(ev, d + 1), dayCfg(ev, d + 1).start);
+    if (c >= cfg.courts) {
+      if (last) return Infinity;
+      t = next();
+      continue;
+    }
+    const w = courtWin(ev, d, c);
+    const ws = at(dayTs(ev, d), w.start);
+    if (t < ws) {
+      t = ws;
+      continue;
+    }
+    if (t + len > at(dayTs(ev, d), w.end)) {
+      if (!last) {
+        t = next();
+        continue;
+      }
+      /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that
+         already closed */
+      if (!closesLast(ev, d, c)) return Infinity;
+    }
+    const pz = pauseHit(ev, t, len);
+    if (!pz) return t;
+    t = pz.e;
+  }
+  return t;
+}
+
+/* The minutes that decide inside one round of a bracket (placeBracket), until these choices are the judge's:
+     askedWait   how much longer a match waits for one of its own courts before it takes a court asked by a category whose playoffs
+                 are still to come, on top of the wait for any other court. Set in 18.23 on Chris's tournaments; the reason for 30
+                 minutes was not recorded.
+     lateSlots   a round that ends past closing time counts as this many time slots later, on top of the minutes past (18.4, Muse:
+                 never past closing time to keep a category on its courts). The reason for 4 was not recorded.
+     waveSlack   Chris, 8 Dec. (the matches of a wave start together): a round placed again from the latest start of its first wave
+                 is kept when it ends at most this much later. The reason for 10 minutes was not recorded.
+     sameTime    two times closer than this are the same time (the schedule is in whole minutes). */
+const ROUND = { askedWait: 30 * MIN, lateSlots: 4, waveSlack: 10 * MIN, sameTime: MIN / 2 };
+
+/* What the judge compares between two ways to place one bracket (objCmp, objective.js), in the judge's own terms: no match forgotten
+   (hard), minutes past closing time (lateMin), the final (finMax), then the end of the whole bracket (finSum), then the matches
+   away from the category's own courts (catChg: each one is a court that changes category). queue: its matches; plan: those placed
+   ({ m, en: its end, rk: the rank of its court }); t0: the end of its pools; lastClose: the closing time of the last day. */
+function bracketVector(queue, plan, t0, lastClose) {
+  const end = plan.length ? Math.max(...plan.map(x => x.en)) : t0;
+  const fin = plan.find(x => x.m.stage === 'main' && x.m.label === 'F');
+  return objVec({
+    hard: queue.length - plan.length,
+    lateMin: Math.max(0, end - lastClose) / MIN,
+    finMax: ((fin ? fin.en : end) - t0) / MIN,
+    finSum: (end - t0) / MIN,
+    catChg: plan.filter(x => x.rk > 0).length
+  });
+}
+
 /* 18.23 (Chris, 7 Dec.: "use only 2 courts for 2 rounds of quarter-finals, then semi-finals and final").
-   A bracket is placed round by round, on as few courts as it takes to end the round as early as possible: a round with more
-   matches than the category has courts is played in waves on its own courts (4 quarter-finals on 2 courts: 2 then 2) instead of
-   spilling onto another category's courts. A round starts when the round before is over (no semi-final beside a quarter-final),
-   and a team that still has to play in the round referees only when nobody else can (it would hold its own match back). */
-function placeBracket(ev, div, queue, C, R) {
-  const { free, cn, t0, nC, dayOpen, dayClose } = C;
-  const K = bracketTokens(div, queue, t0);
-  const tok = K.tok;
+   A bracket is placed round by round, each match as early as its two teams and a court allow. Which courts: its own first; another
+   one when the category then ends sooner, which the judge decides between whole tries (a round in waves on its own courts, or on
+   every free court at once). C: free (when each court is free), cn (the last net height on each court), t0 (the end of its pools),
+   home (its own courts), claimed (courts held for a category whose playoffs come later), asked (courts such a category asked for). */
+function placeBracket(ev, div, queue, C) {
+  const { free, cn, t0, nC, home, claimed, asked, memo } = C;
   const net = netOf(div);
   const slotLen = slotMin(ev) * MIN;
-  const home = C.home || new Set();
+  const few = netMode(ev) === 'few';
   const mine = new Set([...((ev.divCourts || {})[div.id] || []), ...prefOf(div, nC)]);
-  const others = new Set(ev.divs.filter(o => o.id !== div.id).flatMap(o => prefOf(o, nC))); /* courts another division asked for */
-  /* 0: its own courts (the ones it asked for, the ones it ends its pools on) · 3: a court of a category whose playoffs are still to come ·
-     2: asked by another category, or another net height · 1: free for all */
-  const claimed = C.claimed || new Set();
-  /* 18.27: a court another category asked for is never "its own", even if it borrowed it for a pool match */
-  const rank = c =>
-    home.has(c)
-      ? 0
-      : claimed.has(c)
-        ? 3
-        : others.has(c)
-          ? 2
-          : mine.has(c)
-            ? 0
-            : !cn[c] || cn[c] === net
-              ? 1
-              : netMode(ev) === 'few'
-                ? 3
-                : 2;
-  let NOREF = 0;
-  /* set for each round: another court only if it saves a whole wave of the round (another net height: 30 minutes more; a court another
-     category still needs: 2 time slots) */
+  /* another net height was last played on court c, the same day (the nets are set again before a day starts) */
+  const otherNet = (c, last, st) => !!cn[c] && cn[c] !== net && schedDay(ev, last) === schedDay(ev, st);
+  /* 0: its own courts (the ones it asked for, the ones it ends its pools on) · 1: free for all; another net height too unless the
+     organizer limits net changes (Rayan, 13 Dec. 2026: then it is a tie-breaker only) · 2: asked by a category whose playoffs are
+     still to come (one whose playoffs are placed no longer needs it: the court is borrowed) · 3: held for such a category, or
+     another net height with « Limit net changes » */
+  const rank = (c, other) => (home.has(c) ? 0 : claimed.has(c) ? 3 : asked.has(c) ? 2 : mine.has(c) ? 0 : other && few ? 3 : 1);
+  /* set for each round: how long a match waits for a better court (see `whole`) */
   let PEN = [0, 0, 0, 0];
-  /* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
-  const memo = C.memo || new Map();
   const fit = (c, t, len) => {
     const k = c + '|' + t + '|' + len;
     let v = memo.get(k);
     if (v === undefined) {
-      v = fit0(c, t, len);
+      v = courtFit(ev, c, t, len);
       memo.set(k, v);
     }
     return v;
   };
-  const fit0 = (c, t, len) => {
-    for (let i = 0; i < FIT_TRIES; i++) {
-      const d = schedDay(ev, t);
-      const cfg = dayCfg(ev, d);
-      const last = d === ev.days - 1;
-      if (c >= cfg.courts) {
-        if (!last) {
-          t = dayOpen(d + 1);
-          continue;
-        }
-        return Infinity;
-      }
-      const w = courtWin(ev, d, c);
-      const ws = at(dayTs(ev, d), w.start);
-      const we = at(dayTs(ev, d), w.end);
-      if (t < ws) {
-        t = ws;
-        continue;
-      }
-      if (t + len > we) {
-        if (!last) {
-          t = dayOpen(d + 1);
-          continue;
-        }
-        /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that
-           already closed */
-        if (!closesLast(ev, d, c)) return Infinity;
-      }
-      const pz = pauseHit(ev, t, len);
-      if (pz) {
-        t = pz.e;
-        continue;
-      }
-      return t;
-    }
-    return t;
-  };
-  const lastClose = dayClose(ev.days - 1);
+  const lastClose = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
   const all = Array.from({ length: nC }, (_, c) => c);
-  const tok0 = new Map([...tok].map(([k, v]) => [k, Object.assign({}, v)]));
-  const free0 = free.slice();
+  /* when the team of a seat is known: a seed at the end of the pools, the winner or the loser of a match at its end (done: the
+     end of each match placed) */
+  const known = (done, sp) => (!sp ? undefined : /^[WL]:/.test(sp) ? done.get(sp.slice(2)) : t0);
   /* the whole bracket, round after round. strict: a round starts when the round before is over (no semi-final beside a quarter-final).
      Not strict: a match starts as soon as its two teams are known (useful when the first round is short: the teams with a bye play at
-     once). */
-  const whole = strict => {
-    const F0 = free0.slice();
-    const TK0 = new Map([...tok0].map(([k, v]) => [k, Object.assign({}, v)]));
+     once). wide: every court that is not held for another category is taken at once; else another court than its own only when it
+     saves a whole wave of the round (a court asked by a category still to come: 30 minutes more). */
+  const whole = (strict, wide) => {
+    const F0 = free.slice();
+    const done0 = new Map();
     const stEnd = {};
     const usedC = new Set();
     const plan = [];
     let held = false;
+    let spared = false;
     let floorT = 0;
     /* one round tried on the courts W: each match as early as its teams and a court allow. Nothing is kept until a try is chosen. */
     const run = (M, W) => {
       const F = F0.slice();
-      const TK = new Map([...TK0].map(([k, v]) => [k, Object.assign({}, v)]));
-      const KK = Object.assign({}, K, { tok: TK });
+      const done = new Map(done0);
       const pend = M.slice();
       const pl = [];
       let cost = 0;
       while (pend.length) {
         let best = null;
         for (const m of pend) {
-          const a = TK.get(m.hs);
-          const b = TK.get(m.as);
-          if (!a || !b) continue;
-          const tk = Math.max(a.ready, b.ready, a.busy, b.busy, t0, floorT);
+          const a = known(done, m.hs);
+          const b = known(done, m.as);
+          if (a === undefined || b === undefined) continue;
+          const tk = Math.max(a, b, t0, floorT);
           const tr = strict ? Math.max(tk, stEnd[m.stage] ?? t0) : tk;
-          const len = m.dur * MIN;
           if (tr > tk) held = true;
           for (const c of W) {
-            const st = fit(c, Math.max(tr, F[c]), len);
+            const st = fit(c, Math.max(tr, F[c]), m.dur * MIN);
             if (st === Infinity) continue;
-            const key = st + PEN[rank(c)];
-            if (!best || key < best.key) best = { m, c, st, key };
+            const rk = rank(c, otherNet(c, F[c], st));
+            if (!best || st + PEN[rk] < best.key) best = { m, c, st, rk, key: st + PEN[rk] };
           }
         }
         if (!best) return null;
-        const { m, c, st } = best;
+        const { m, c, st, rk } = best;
         const en = st + m.dur * MIN;
         pend.splice(pend.indexOf(m), 1);
-        KK.wait = new Set(pend.flatMap(x => [x.hs, x.as]));
-        pickBracketRef(KK, m, st, en, R);
-        pl.push({ m, c, st, en, ref: m.refSpec, coi: m.refCoi });
+        pl.push({ m, c, st, en, rk });
         F[c] = en;
+        done.set(m.id, en);
         /* 18.4 (Muse): never past closing time to keep a category on its courts */
-        cost = Math.max(cost, en + PEN[rank(c)] + (en > lastClose ? 4 * slotLen + (en - lastClose) : 0));
+        cost = Math.max(cost, en + PEN[rk] + (en > lastClose ? ROUND.lateSlots * slotLen + (en - lastClose) : 0));
       }
-      cost += pl.filter(x => !x.ref).length * NOREF; /* a match without a referee: rather one wave later with one */
-      return { pl, F, TK, cost };
+      return { pl, F, done, cost, end: Math.max(...pl.map(x => x.en)) };
     };
     for (const r of [...new Set(queue.map(m => m.round))].sort((x, y) => x - y)) {
       const M = queue.filter(m => m.round === r);
       const tr0 = Math.min(
-        ...M.map(m =>
-          Math.max(
-            strict ? (stEnd[m.stage] ?? t0) : t0,
-            ...[m.hs, m.as].map(sp => {
-              const v = TK0.get(sp);
-              return v ? Math.max(v.ready, v.busy) : t0;
-            })
-          )
-        )
+        ...M.map(m => Math.max(strict ? (stEnd[m.stage] ?? t0) : t0, ...[m.hs, m.as].map(sp => known(done0, sp) ?? t0)))
       );
       const len0 = Math.max(...M.map(m => m.dur)) * MIN;
       const p1 = Math.min(slotLen, len0) - MIN;
-      PEN = [0, p1, p1 + 30 * MIN, Math.max(2 * slotLen, len0 + slotLen)];
-      NOREF = len0 + slotLen;
-      /* the courts in the order the category would take them: free first, its own, the ones its bracket already uses */
+      PEN = [0, wide ? 0 : p1, wide ? 0 : p1 + ROUND.askedWait, Math.max(2 * slotLen, len0 + slotLen)];
+      /* the courts in the order the category would take them: free first, its own, the ones its bracket already uses, its net */
       const ord0 = all.map(c => ({ c, k: fit(c, Math.max(tr0, F0[c]), len0) })).filter(x => x.k !== Infinity);
+      ord0.forEach(x => {
+        x.other = otherNet(x.c, F0[x.c], x.k);
+        x.rk = rank(x.c, x.other);
+      });
       const NA = netAllow(ev);
       const okC = NA && NA[div.id];
       /* 'never': only its net's courts (all courts if none of them can take the round: counted in the report) */
@@ -180,22 +189,34 @@ function placeBracket(ev, div, queue, C, R) {
       const order = (ordOk.length ? ordOk : ord0)
         .sort(
           (x, y) =>
-            x.k + PEN[rank(x.c)] - (y.k + PEN[rank(y.c)]) ||
+            x.k + PEN[x.rk] - (y.k + PEN[y.rk]) ||
             (usedC.has(y.c) ? 1 : 0) - (usedC.has(x.c) ? 1 : 0) ||
-            rank(x.c) - rank(y.c) ||
+            x.rk - y.rk ||
+            x.other - y.other ||
             x.c - y.c
         )
         .map(x => x.c);
       let best = null;
-      /* one more court only when the round then ends sooner */
+      /* one more court only when the round then ends sooner (Chris, 7 Dec.: 4 quarter-finals on 2 courts, in 2 waves) */
       for (let k = 1; k <= Math.min(M.length, order.length); k++) {
         const res = run(M, order.slice(0, k));
-        if (res && (!best || res.cost < best.cost - MIN / 2)) best = res;
+        if (!res) continue;
+        if (!best || res.cost < best.cost - ROUND.sameTime) best = res;
       }
       if (!best) break;
+      /* waiting for its own courts made this round end later than it could on every court not held for another category: the try
+         on every free court is worth making (the judge then says which whole bracket is better) */
+      const last = Math.max(...best.pl.map(x => x.st));
+      if (!wide && !spared && ord0.some(x => (x.rk === 1 || x.rk === 2) && x.k < last - ROUND.sameTime)) {
+        const pen = PEN;
+        PEN = [0, 0, 0, pen[3]];
+        const open = run(M, order);
+        PEN = pen;
+        spared = !!open && open.end < best.end - ROUND.sameTime;
+      }
       /* 18.27 (Chris, 8 Dec.: "the finals have all kinds of lengths, it looks weird"): the matches of a wave start together. When the
          courts of the first wave free up a few minutes apart, the round is placed again from the latest of those times, and kept if
-         it does not end more than 10 minutes later. */
+         it hardly ends later (ROUND.waveSlack). */
       {
         const s0 = Math.min(...best.pl.map(x => x.st));
         const e0 = Math.min(...best.pl.map(x => x.en));
@@ -210,70 +231,42 @@ function placeBracket(ev, div, queue, C, R) {
           floorT = 0;
           Object.keys(stEnd).forEach(k => delete stEnd[k]);
           Object.assign(stEnd, keepE);
-          if (
-            al &&
-            Math.max(...al.pl.map(x => x.en)) <= Math.max(...best.pl.map(x => x.en)) + 10 * MIN &&
-            al.pl.filter(x => !x.ref).length <= best.pl.filter(x => !x.ref).length
-          )
-            best = al;
+          if (al && al.end <= best.end + ROUND.waveSlack) best = al;
         }
       }
-      const e = {};
       best.pl.forEach(x => {
         plan.push(x);
         usedC.add(x.c);
-        e[x.m.stage] = Math.max(e[x.m.stage] || 0, x.en);
+        stEnd[x.m.stage] = Math.max(stEnd[x.m.stage] || 0, x.en);
       });
-      Object.assign(stEnd, e);
       best.F.forEach((t, c) => {
         F0[c] = t;
       });
-      TK0.clear();
-      best.TK.forEach((v, k) => TK0.set(k, v));
+      best.done.forEach((v, k) => done0.set(k, v));
     }
-    return {
-      plan,
-      F: F0,
-      TK: TK0,
-      end: plan.length ? Math.max(...plan.map(x => x.en)) : t0,
-      n: plan.length,
-      noRef: plan.filter(x => !x.ref).length,
-      held
-    };
+    return { plan, F: F0, v: bracketVector(queue, plan, t0, lastClose), held, spared };
   };
-  const A = whole(true);
-  const B = A.held || A.n < queue.length ? whole(false) : A;
-  const val = x => [-x.n, x.noRef, x.end];
-  const va = val(A);
-  const vb = val(B);
-  const i = vb.findIndex((x, k) => (k < 2 ? x !== va[k] : x <= va[k] - slotLen + MIN / 2));
-  /* round by round, unless the other way places more matches, leaves fewer without a referee or ends a whole time slot sooner (18.27) */
-  const res = i >= 0 && vb[i] < va[i] ? B : A;
-  /* the tries leave their referees on the matches */
-  queue.forEach(m => {
-    m.refSpec = null;
-    m.refCoi = false;
-  });
-  res.plan.forEach(({ m, c, st, ref, coi }) => {
+  /* round by round on its own courts first; the other ways only where they can differ. Among equals, the first is kept. */
+  const tries = [whole(true, false)];
+  const loose = tries[0].held || tries[0].plan.length < queue.length;
+  if (loose) tries.push(whole(false, false));
+  if (tries.some(x => x.spared)) tries.push(whole(true, true), ...(loose ? [whole(false, true)] : []));
+  const res = tries.reduce((a, b) => (objCmp(b.v, a.v) < 0 ? b : a));
+  res.plan.forEach(({ m, c, st }) => {
     m.start = st;
     m.court = 'Court ' + (c + 1);
-    m.refSpec = ref;
-    m.refCoi = coi;
     cn[c] = net;
   });
   res.F.forEach((t, c) => {
     free[c] = t;
   });
-  tok.clear();
-  res.TK.forEach((v, k) => tok.set(k, v));
 }
 
-/* Playoffs are placed after each division's last pool match, on the division's courts first (same net height next),
-   one after the other in real time with the length of each round. They can be rebuilt alone: the pool matches never move. */
-function placePlayoffs(ev, divs, poolMs, base) {
+/* Playoffs are placed after each division's last pool match, on the division's courts first, one after the other in real time
+   with the length of each round. They can be rebuilt alone: the pool matches never move. */
+function placePlayoffs(ev, divs, poolMs) {
   const nC = evCourts(ev);
   const dayOpen = d => at(dayTs(ev, d), dayCfg(ev, d).start);
-  const dayClose = d => at(dayTs(ev, d), dayCfg(ev, d).end);
   const onC = Array.from({ length: nC }, (_, c) => poolMs.filter(m => m.court === 'Court ' + (c + 1)).sort((a, b) => mEnd(a) - mEnd(b)));
   const free0 = onC.map(l => (l.length ? mEnd(l[l.length - 1]) : dayOpen(0)));
   const lastOn = onC.map(l => (l.length ? l[l.length - 1].div : null));
@@ -287,17 +280,11 @@ function placePlayoffs(ev, divs, poolMs, base) {
     queue.forEach(m => {
       m.dur = roundMin(d, rKey(m.stage, m.label));
     });
-    const asked = new Set(divs.filter(o => o.id !== d.id).flatMap(o => prefOf(o, nC)));
-    return {
-      d,
-      i,
-      t0,
-      queue,
-      home: new Set([...prefOf(d, nC), ...lastOn.map((x, c) => (x === d.id && !asked.has(c) ? c : -1)).filter(c => c >= 0)])
-    };
+    const others = new Set(divs.filter(o => o.id !== d.id).flatMap(o => prefOf(o, nC)));
+    const own = lastOn.map((x, c) => (x === d.id && !others.has(c) ? c : -1)).filter(c => c >= 0);
+    return { d, i, t0, queue, pref: prefOf(d, nC), home: new Set([...prefOf(d, nC), ...own]) };
   });
-  /* the categories are served in the order their pools end; the list order and the reverse are tried too, the day that ends first is kept
-     (then the categories that end first, then the fewest matches away from their own courts) */
+  /* the categories are served in the order their pools end; the list order and the reverse are tried too */
   const sigO = o => o.map(j => j.i).join(',');
   const orders = [
     jobs.slice().sort((a, b) => a.t0 - b.t0 || a.i - b.i),
@@ -305,64 +292,37 @@ function placePlayoffs(ev, divs, poolMs, base) {
     jobs.slice().sort((a, b) => b.t0 - a.t0 || a.i - b.i)
   ].filter((o, k, l) => l.findIndex(x => sigO(x) === sigO(o)) === k);
   const memo = new Map();
+  const all = jobs.flatMap(j => j.queue);
   const play = (order, hold) => {
     const free = free0.slice();
     const cn = (ev.courtNet || []).slice();
-    jobs.forEach(j =>
-      j.queue.forEach(m => {
-        delete m.start;
-        delete m.court;
-        m.refSpec = null;
-        m.refCoi = false;
-      })
-    );
+    all.forEach(m => Object.assign(m, { start: undefined, court: undefined }));
     order.forEach((j, k) => {
-      const claimed = new Set();
-      if (hold) order.slice(k + 1).forEach(o => o.home.forEach(c => claimed.add(c)));
-      placeBracket(ev, j.d, j.queue, { free, cn, t0: j.t0, nC, dayOpen, dayClose, claimed, home: j.home, memo }, rng(base + 17));
+      /* the courts the categories still to come keep (hold) or asked for */
+      const later = order.slice(k + 1);
+      const claimed = new Set(hold ? later.flatMap(o => [...o.home]) : []);
+      const asked = new Set(later.flatMap(o => o.pref));
+      placeBracket(ev, j.d, j.queue, { free, cn, t0: j.t0, nC, claimed, asked, home: j.home, memo });
     });
-    const ends = jobs.map(j => Math.max(j.t0, ...j.queue.filter(m => m.start).map(mEnd)));
-    return {
-      order,
-      cn,
-      keep: jobs.flatMap(j => j.queue.map(m => [m, m.start, m.court, m.refSpec, m.refCoi])),
-      score: [
-        jobs.reduce((a, j) => a + j.queue.filter(m => !m.start).length, 0),
-        jobs.reduce((a, j) => a + j.queue.filter(m => m.start && !m.refSpec).length, 0),
-        Math.max(0, ...ends),
-        ends.reduce((a, x) => a + x, 0),
-        jobs.reduce((a, j) => a + j.queue.filter(m => m.start && !j.home.has(courtNo(m.court) - 1)).length, 0)
-      ]
-    };
-  };
-  const less = (x, y) => {
-    for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i];
-    return false;
+    const placed = all.filter(m => m.start);
+    return { cn, keep: all.map(m => [m, m.start, m.court]), v: objPlaced(ev, poolMs.concat(placed), all.length - placed.length) };
   };
   /* Chris (13 Dec., « pas capable d'utiliser les terrains disponibles »): keeping the courts of a category whose playoffs come later left
-     free courts empty while a quarter-final waited a whole time slot. Each order is also tried without holding those courts; the
-     score keeps whichever ends the day (then the categories) sooner. */
+     free courts empty while a quarter-final waited a whole time slot. Each order is also tried without holding those courts. The
+     judge keeps one try (objective.js: no match forgotten, the day, each final, the courts); among equals, the first. */
   let best = null;
   orders.forEach(o =>
     [true, false].forEach(hold => {
       const r = play(o, hold);
-      if (!best || less(r.score, best.score)) best = r;
+      if (!best || objCmp(r.v, best.v) < 0) best = r;
     })
   );
-  /* the matches hold the times of the order kept */
-  best.keep.forEach(([m, st, court, ref, coi]) => {
-    if (st) {
-      m.start = st;
-      m.court = court;
-    } else {
-      delete m.start;
-      delete m.court;
-    }
-    m.refSpec = ref;
-    m.refCoi = coi;
+  /* the matches hold the times of the try kept */
+  best.keep.forEach(([m, st, court]) => {
+    Object.assign(m, { start: st, court });
+    if (!st) ['start', 'court'].forEach(k => delete m[k]);
   });
-  const out = jobs.flatMap(j => j.queue);
-  const ms = poolMs.concat(out);
+  const ms = poolMs.concat(all);
   ev.courtNet = best.cn;
   // number the matches of each round in the order they are played (QF 1 first), so the schedule reads in order
   const grp = {};
@@ -375,5 +335,5 @@ function placePlayoffs(ev, divs, poolMs, base) {
       m.label = m.label.replace(/\d+$/, String(i + 1));
     });
   });
-  return out;
+  return all;
 }

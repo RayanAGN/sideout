@@ -8,7 +8,7 @@
              for). The advice of a later start: findDelays (the search, in the background of the page), delayTries (the starts it
              will try), probeStart (one try, which leaves no trace), delayRun (the search running now).
    Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, objective.js
-             (breakRuns, courtChanges, delayGain), build.js (simulate, buildEvent0), utils.js (midnight), model.js.
+             (breakRuns, courtChanges, objCmp, OBJ_MAIN), build.js (simulate, buildEvent0), utils.js (midnight), model.js.
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
@@ -92,15 +92,13 @@ const DELAY_NOON = 12 * 60;
 /* later starts tried by one search (each is a whole quick build): the reason for 12 was not recorded */
 const DELAY_TRIES = 12;
 
-/* A later start is only suggested when it is worth this much (delayGain, objective.js, in the points of the score: about a
-   quarter of a category change on a court). The best DELAY_FULL categories of the quick search are tried again with the full
-   search, and at most DELAY_SHOWN suggestions are shown. The reasons for 50, 3 and 2 were not recorded. */
-const DELAY_MIN_GAIN = 50;
-
+/* The best DELAY_FULL categories of the quick search are tried again with the full search, and at most DELAY_SHOWN suggestions are
+   shown. The reasons for 3 and 2 were not recorded. */
 const DELAY_FULL = 3;
 
 const DELAY_SHOWN = 2;
 
+/* One later start tried, which leaves no trace: the report of the schedule it gives (me: its measures; v: how the judge sees it). */
 function probeStart(ev, d, to, lite) {
   const base = ev.report.base;
   return simulate(
@@ -116,8 +114,8 @@ function probeStart(ev, d, to, lite) {
     },
     () => {
       try {
-        buildEvent0(ev, base, null, null, lite);
-        return ev.report.me;
+        buildEvent0(ev, base, null, lite);
+        return { me: ev.report.me, v: ev.report.v };
       } catch (e) {
         return null;
       }
@@ -129,10 +127,8 @@ function delayTries(ev) {
   const r = ev.report;
   if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
   const me = r.me;
-  /* 18.25 meant the search to run also when the day ends after closing time. It does not: report.over is written false by every
-     build and true by nothing, so a schedule whose only fault is to end late gets no later-start search. Left as found (making it
-     fire changes what the organizer is offered); the pass on the objective settles it. */
-  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !r.over) return [];
+  /* nothing to gain: the schedule kept has no compromise (18.25: ending after closing time is one) */
+  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !me.late) return [];
   const open = hmMin(dayCfg(ev, 0).start);
   const len = slotMin(ev);
   const inv = new Set();
@@ -170,17 +166,12 @@ function findDelays(ev, doneFor) {
   }
   r.delayState = 'busy';
   const stamp = ev.builtAt;
-  const me = r.me;
-  const len = slotMin(ev) * MIN;
   const res = [];
   delayRun = { id: ev.id, stamp };
-  const gain = (m, k) => delayGain(me, m, k, len);
-  const ok = m =>
-    m &&
-    m.end <= me.end &&
-    m.noRef <= me.noRef &&
-    m.prefOver <= me.prefOver &&
-    (m.teams3 < me.teams3 || m.changes < me.changes || m.end < me.end);
+  /* a later start is suggested when the judge ranks its schedule before the one kept, for one of the priorities (never for a
+     tie-breaker); among several, the best schedule first, then the shortest delay */
+  const ok = x => !!x && !!r.v && objCmp(x.v, r.v, OBJ_MAIN) < 0;
+  const byGain = (a, b) => objCmp(a.v, b.v, OBJ_MAIN) || a.k - b.k;
   const alive = () => evById(ev.id) === ev && ev.builtAt === stamp && ev.report === r;
   let i = 0;
   let phase = 'lite';
@@ -197,25 +188,25 @@ function findDelays(ev, doneFor) {
     if (phase === 'lite') {
       const t = tries[i++];
       const d = ev.divs.find(x => x.id === t.div);
-      const m = d && probeStart(ev, d, t.to, true);
-      if (ok(m) && gain(m, t.k) >= DELAY_MIN_GAIN) res.push(Object.assign({}, t, { g: gain(m, t.k) }));
+      const x = d && probeStart(ev, d, t.to, true);
+      if (ok(x)) res.push(Object.assign({}, t, { v: x.v }));
       if (i >= tries.length) {
         phase = 'full';
         i = 0;
         const seen = new Set();
         top = res
-          .sort((a, b) => b.g - a.g)
+          .sort(byGain)
           .filter(x => !seen.has(x.div) && seen.add(x.div))
           .slice(0, DELAY_FULL);
       }
     } else {
       const t = top[i++];
       const d = t && ev.divs.find(x => x.id === t.div);
-      const m = d && probeStart(ev, d, t.to, false);
-      if (ok(m) && gain(m, t.k) >= DELAY_MIN_GAIN) r.delays.push({ div: t.div, from: t.from, to: t.to, m, g: gain(m, t.k) });
+      const x = d && probeStart(ev, d, t.to, false);
+      if (ok(x)) r.delays.push({ div: t.div, from: t.from, to: t.to, k: t.k, m: x.me, v: x.v });
     }
     if (phase === 'full' && i >= top.length) {
-      r.delays = r.delays.sort((a, b) => b.g - a.g).slice(0, DELAY_SHOWN);
+      r.delays = r.delays.sort(byGain).slice(0, DELAY_SHOWN);
       r.delayState = 'done';
       delayRun = null;
       if (onDone) onDone();

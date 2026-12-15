@@ -1,0 +1,54 @@
+/* Unit tests of js/sched/place-playoffs.js: when and where the playoff matches go, on small tournaments built in full (the
+   playoff placer reads the pool schedule it follows). Who referees them is not its business: see referees.test.js and
+   build.test.js. */
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load, tournament } = require('./load.js');
+
+const app = load('js/sched/build.js');
+const B3 = { early: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', f: 'b3-21-15', cons: 'b3-21-15' };
+const cat = (gender, n, set) => ({ gender, type: '2x2', n, set: Object.assign({ rfmt: B3 }, set) });
+const build = spec => {
+  const ev = tournament(app, Object.assign({ slot: 45, set: { minGames: 3, b3Min: 60 } }, spec));
+  app.buildEvent(ev);
+  const ms = app.run('S.matches').filter(m => m.ev === ev.id);
+  return { ev, ms, po: d => ms.filter(m => m.div === d.id && m.stage !== 'pool') };
+};
+const hm = t => app.hm(t);
+const starts = l => [...new Set(l.map(m => hm(m.start)))].sort();
+const courts = l => [...new Set(l.map(m => m.court))].sort();
+
+test('a court another category asked for is borrowed when that category does not need it then', () => {
+  /* the men asked for courts 1-2, the women for courts 3-4. When the men's pools end, the women only have their final left: the
+     four quarter-finals of the men start together on the four courts instead of two of them waiting an hour beside a free court */
+  const { ev, ms, po } = build({ courts: 4, cats: [cat('Men', 12, { advAll: 8, prefCourts: [0, 1] }), cat('Women', 4, { advAll: 2, prefCourts: [2, 3] })] });
+  const qf = po(ev.divs[0]).filter(m => /^QF/.test(m.label));
+  assert.equal(qf.length, 4);
+  assert.equal(starts(qf).length, 1, 'quarter-finals at ' + starts(qf));
+  assert.equal(courts(qf).length, 4);
+  assert.equal(hm(Math.max(...ms.map(m => app.mEnd(m)))), '16:30');
+});
+
+test('a court another category asked for is left to it while its own playoffs are still to come', () => {
+  const { ev, po } = build({ courts: 4, cats: [cat('Men', 8, { advAll: 4, prefCourts: [0, 1] }), cat('Women', 8, { advAll: 4, prefCourts: [2, 3] })] });
+  ev.divs.forEach((d, i) => {
+    const mine = i ? ['Court 3', 'Court 4'] : ['Court 1', 'Court 2'];
+    assert.ok(courts(po(d)).every(c => mine.includes(c)), d.name + ' playoffs on ' + courts(po(d)));
+  });
+});
+
+test('« Never change nets »: a playoff match never goes to a court of the other net height, even to start sooner', () => {
+  const { ev, ms } = build({ courts: 4, set: { minGames: 3, b3Min: 60, netMode: 'never' }, cats: [cat('Men', 8, { advAll: 8 }), cat('Women', 8, { advAll: 4 })] });
+  assert.equal(app.netOut(ev, ms, m => app.courtNo(m.court) - 1), 0);
+});
+
+test('a final is not played before the semi-finals that feed it are over, whatever the lengths of the rounds', () => {
+  const { ev, po } = build({ courts: 4, cats: [cat('Men', 6, { advAll: 4, rdur: { sf: 50, f: 75 } })] });
+  const l = po(ev.divs[0]);
+  const f = l.find(m => m.label === 'F');
+  const sf = l.filter(m => /^SF/.test(m.label));
+  assert.equal(sf.length, 2);
+  assert.ok(sf.every(m => app.mEnd(m) <= f.start), 'final at ' + hm(f.start));
+  assert.equal(app.mEnd(f) - f.start, 75 * 60000);
+});

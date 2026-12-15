@@ -149,7 +149,7 @@ function seed(){
   const TN = ['Sand Storm','Bump Kings','Ace Cadets','Tip Top','Hit Squad','Net Ninjas','Dig It','Pancake House','Roof Club','Shank You','Kong Block','Spike Force','Set Point','Floaters','Jump Servers','Last Rally'];
   TN.forEach((nm, i) => td.teams.push(addTeam(nm, 't1', 't1d1', i === 0 ? ['u1','u5','u6','u7'] : i === 15 ? ['u2', ...gen(3)] : gen(4), { strength: R(), at: now - 40 * DAY + i * MIN })));
   T1.divs = [td]; S.events.push(T1);
-  buildEvent(T1, 5); T1.report.over = false; /* live demo: times follow the clock */ T1.started = true; T1.published = true; T1.startedAt = now - 2 * DAY;
+  buildEvent(T1, 5); /* live demo: times follow the clock */ T1.started = true; T1.published = true; T1.startedAt = now - 2 * DAY;
   S.matches.filter(m => m.ev === 't1' && m.stage === 'pool').forEach(m => {
     if (m.start + T1.slot * MIN <= now){ m.sets = fakeSets(R, m.fmt, S.teams[m.home].strength, S.teams[m.away].strength); m.status = 'confirmed';
       m.log.push({ at: m.start + 26 * MIN, who: S.teams[m.ref]?.captain || S.teams[m.home].captain, k:'entered {0} (referee)', a:[setsText(m.sets)] }); }

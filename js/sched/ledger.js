@@ -5,7 +5,7 @@
              once, max matches in a row, pauses, court hours, start times, playoffs after the pools, nets that must not change).
    Offers:   inRow, inRowSlots (matches in a row, in real time and on the slot grid) and IN_ROW_GAP (how close two matches are to be
              in a row); netOut (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard
-             rule broken, as data).
+             rule broken, as data); seatTeams (the teams a bracket seat or a Swiss round not paired yet may turn out to be).
    Inside:   schedViolations is a list of rule families, RULE_FAMILIES at the end of the file, checked one after the other on the same
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
              finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
@@ -44,7 +44,8 @@ const inRowSlots = (A, s, slots) =>
     k => (k + 1 < slots.length && A.has(k + 1) && slots[k + 1].day === slots[s].day ? k + 1 : null)
   );
 
-/* matches placed on a court of another net height ('never' mode): counted, and weighed like a disaster, so a clean schedule always wins */
+/* The matches of a list that are on a court of another net height, when « Never change nets » is asked and the courts can be split
+   (netAllow, calendar.js; 0 otherwise). The judge counts each one as a broken hard rule (objective.js). */
 const netOut = (ev, list, courtOf) => {
   const A = netAllow(ev);
   return A ? list.filter(x => A[x.div] && !A[x.div].has(courtOf(x))).length : 0;
@@ -340,30 +341,34 @@ function rulesSeats(V) {
   });
 }
 
+/* The teams a seat may turn out to be (spec: « the winner of match X », a rank of a pool, a seed among all the pools, a Swiss round
+   not paired yet; m: the match the seat is in; d: its category; byId: the matches by id). The one definition: the hard rule below
+   and the referee assigner (referees.js) read it. */
+function seatTeams(byId, d, m, spec, depth = 0) {
+  if (!spec || depth > SEAT_DEPTH) return [];
+  if (/^[WL]:/.test(spec)) {
+    const s = byId[spec.slice(2)];
+    if (!s) return [];
+    return [s.home, s.away].filter(Boolean).concat(seatTeams(byId, d, s, s.hs, depth + 1), seatTeams(byId, d, s, s.as, depth + 1));
+  }
+  if (/^SW/.test(spec)) {
+    const p = d.pools.find(q => q.id === m.pool);
+    return p ? p.teams : d.teams;
+  }
+  if (spec[0] === '#' || spec[0] === '@') return d.teams;
+  const p = d.pools.find(q => q.id === spec[0]);
+  return p ? p.teams : d.teams;
+}
+
 /* a team named in a match while it may be in a bracket seat or a Swiss round of its own category at that time (Rayan, 13 Dec.: a referee
    « cannot be playing then ») */
 function rulesMaybe(V) {
   const { byId, dOf } = V;
-  /* the teams a seat may turn out to be */
-  const could = (d, m, spec, depth) => {
-    if (!spec || depth > SEAT_DEPTH) return [];
-    if (/^[WL]:/.test(spec)) {
-      const s = byId[spec.slice(2)];
-      return s ? [s.home, s.away].filter(Boolean).concat(could(d, s, s.hs, depth + 1), could(d, s, s.as, depth + 1)) : [];
-    }
-    if (/^SW/.test(spec)) {
-      const p = d.pools.find(q => q.id === m.pool);
-      return p ? p.teams : d.teams;
-    }
-    if (spec[0] === '#' || spec[0] === '@') return d.teams;
-    const p = d.pools.find(q => q.id === spec[0]);
-    return p ? p.teams : d.teams;
-  };
   const seats = V.ok
     .filter(m => (m.hs || m.as || m.refSpec) && dOf[m.div])
     .map(m => {
       const d = dOf[m.div];
-      return { m, who: new Set([m.hs, m.as, m.refSpec].flatMap(sp => could(d, m, sp, 0))) };
+      return { m, who: new Set([m.hs, m.as, m.refSpec].flatMap(sp => seatTeams(byId, d, m, sp))) };
     });
   Object.entries(V.uses).forEach(([t, l]) => {
     const d = V.teamDiv[t];

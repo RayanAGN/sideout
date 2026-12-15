@@ -12,9 +12,9 @@
    const ev = tournament(app, { courts: 4, cats: [{ type: '4x4', n: 8 }] })      a small tournament made by hand, fictional teams
    same(got, expected)                                deep equality on the values (see below)
 
-   Stubs: only what the generator really touches outside the language itself. `window`, because build.js reads window.SCHED_DEBUG
-   (the bench's switch), and `performance`, because build.js times its steps. Nothing of the page (document, localStorage): a script
-   that starts to need one at load time, or a generator function that starts to draw, fails here, on purpose. */
+   Stubs: only what the scripts touch outside the language itself: `window` (the scripts loaded before the generator name it) and
+   `performance` (for a test that times a build). Nothing of the page (document, localStorage): a script that starts to need one at load time, or a generator
+   function that starts to draw, fails here, on purpose. */
 'use strict';
 const fs = require('fs'),
   path = require('path'),

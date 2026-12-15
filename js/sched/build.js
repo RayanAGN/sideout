@@ -4,21 +4,26 @@
    For:      trying many layouts of the pools, completing the best ones with their playoffs, keeping the best schedule and the other
              options shown to the organizer; trying something without leaving a trace.
    Offers:   buildEvent (the entry point of « Generate ») and buildEvent0 (one build, no touch-up; lite = the quick search of the
-             trials); around a build: simulate (run anything, then put everything back), strSeed.
+             trials); around a build: simulate (run anything, then put everything back).
    Inside:   buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps:
-               1. the pool layouts   packPools (place-pools.js) for a few draws, then columnLayouts (the courts filled in columns);
-               2. their ranking      rankLayouts (a quick score of each, the most promising polished);
-               3. whole schedules    completeLayout (one layout with its playoffs: schedFrom, itself layoutMatches, numberRounds,
-                                     reserveSwiss), sequenceLayouts, retryBest (the best ones again with other referee draws);
-               4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions).
-             SEARCH says how many candidates each step tries.
+               1. the pool layouts   poolLayouts (packPools of place-pools.js: a court per pool), then columnLayouts (the courts
+                                     filled in columns);
+               2. their ranking      rankLayouts (the quick vector of each, the most promising polished);
+               3. whole schedules    completeLayout (one layout with its playoffs and its referees: schedFrom, itself
+                                     layoutMatches, numberRounds, reserveSwiss), cleanestLayouts (the layouts that keep the
+                                     categories on their courts best, completed too), sequenceLayouts, retryBest (the best ones
+                                     again with other draws of the polish), completeUntilSound (more layouts while every
+                                     schedule breaks a hard rule);
+               4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
+                                     schedule without each compromise, never one that breaks more hard rules).
+             SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, mkMatch, the setting readers), pools-model.js (makePools, the matches and the Swiss rounds of a
-             pool), calendar.js (slotsOf, netAllow, the clock), referees.js (pairRefs), place-pools.js (packPools, packTape,
-             tapeOptions, autoSplit, polish, retimePools), place-playoffs.js (placePlayoffs), objective.js (quickScore, schedScore,
-             the measures of the report); model.js (S, sig, syncDays), utils.js (rng).
-             One call goes the wrong way, to a later layer: buildEvent ends by redoing, with relayPlan and relayApply of edits.js,
-             each category whose pools have longer matches. It goes when the placers place real durations (the pass on hours and
-             durations).
+             pool), calendar.js (slotsOf, netAllow, the clock), objective.js (quickScore, objective, objCmp, objTerm), referees.js
+             (assignRefs), place-pools.js (packPools, packTape, tapeOptions, autoSplit, polish, retimePools), place-playoffs.js
+             (placePlayoffs); model.js (S, sig, syncDays), utils.js (rng).
+             One call goes the wrong way, to a later layer: buildEvent ends by redoing, with relayApply of edits.js, each
+             category whose pools have longer matches, and keeps it when the judge says the whole schedule is better. It goes
+             when the placers place real durations (the pass on hours and durations).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched after the build), or draw anything on a page.
 
@@ -33,13 +38,13 @@
      swissBusy (edits.js)      syncSwiss is running.
      SLOT_C, SLOT_AT, NA_MEMO  small memories of calendar.js, keyed by the object they describe.
      DIV_EV (contract.js)      the tournament of a category.
-     window.SCHED_DEBUG        the bench only: when set, buildEvent logs every complete candidate in it.
-   The draws: in a build, every random choice comes from rng(seed) with a seed derived from the categories and their teams
-   (strSeed(sig(ev))), so the same tournament with the same settings always gives the same schedule. The ORDER in which candidates
-   are tried is part of the result, and so are the numbers each draw's seed is made of (base * 7919 + ..., base * 13 + ...): changing
-   one changes every schedule.
-   Two draws come from the clock instead, outside a build, and are not repeatable: the « random draw » of the teams into pools
-   (makePools, pools-model.js) and the referees of a bracket drawn again when a team is absent (absentTeam, edits.js). */
+   The draws: the pool placers, the playoff placer and the referee assigner draw nothing. The one random choice of a build is the
+   polish of a pool layout (which matches it tries to swap), drawn from rng(seed) with a seed derived from the categories and their
+   teams (strSeed(sig(ev))), so the same tournament with the same settings always gives the same schedule. The ORDER in which
+   candidates are tried is part of the result (among equals the first is kept), and so are the numbers each seed is made of
+   (base * 13 + ...): changing one changes schedules.
+   One draw comes from the clock instead, outside a build, and is not repeatable: the « random draw » of the teams into pools
+   (makePools, pools-model.js). */
 
 /* One way to try something without leaving a trace: the capacity trial (capProbe), a later start (probeStart), a fit lever (probeWith),
    the preview of a rebuild (schedPreview), the referee advice (refMissing), a category redone (relayPlan), a pool in 3 sets (absent3Plan).
@@ -104,7 +109,6 @@ function layoutMatches(ev, divs, slots, best, ms) {
             stage: 'pool',
             home: x.h,
             away: x.a,
-            ref: x.ref,
             court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1),
             start: slots[s].t,
             fmt: poolFmt(
@@ -183,9 +187,10 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
   );
 }
 
-/* Matches of one candidate layout: its pool matches, the Swiss rounds and the playoffs (on the division's courts, right after its pools).
-   Leaves on the tournament what the playoff placer reads (ev.divCourts, ev.courtNet: see the top of this file). */
-function schedFrom(ev, divs, slots, best, base) {
+/* Matches of one candidate layout: its pool matches, the Swiss rounds, the playoffs (on the division's courts, right after its
+   pools), then the referees of them all. Leaves on the tournament what the playoff placer reads (ev.divCourts, ev.courtNet: see the
+   top of this file). */
+function schedFrom(ev, divs, slots, best) {
   const ms = [];
   const occ = layoutMatches(ev, divs, slots, best, ms);
   numberRounds(ms);
@@ -193,8 +198,9 @@ function schedFrom(ev, divs, slots, best, base) {
   ev.divCourts = Object.fromEntries(Object.entries(best.divCourts || {}).map(([k, v]) => [k, [...v]]));
   ev.courtNet = best.lastNet || [];
   retimePools(ev, divs, ms);
-  if (refPair(ev)) pairRefs(ev, ms); /* after the pool times are final (review of 18.87) */
-  ms.push(...placePlayoffs(ev, divs, ms, base));
+  ms.push(...placePlayoffs(ev, divs, ms));
+  /* the referees last, on the real times: a match never waits for one (Rayan, 13 Dec. 2026) */
+  assignRefs(ev, ms, null, true);
   return ms;
 }
 
@@ -203,8 +209,6 @@ function schedFrom(ev, divs, slots, best, base) {
    were set by hand, version after version, on Chris's tournaments, so that a build stays between 1 and 2 seconds. Changing one
    changes which schedules are tried, so which one wins: compare a whole bench before and after (tools/check.sh --full). */
 const SEARCH = {
-  /* referee draws of the court-per-pool layout (every other one lets the categories that start first pick their courts first) */
-  poolDraws: { full: 8, lite: 2 },
   /* the orders of categories are ranked with the columns filled both ways, unless there are more orders than this */
   bothDirsUpTo: 24,
   /* lite: orders of categories kept for each column height (full: as many as tapeOptions asks for) */
@@ -215,58 +219,56 @@ const SEARCH = {
   waves: { full: 6, lite: 2 },
   /* best layouts polished (fewer long breaks) */
   polished: { full: 10, lite: 4 },
-  /* best layouts completed with their playoffs and scored for real */
+  /* best layouts completed with their playoffs and judged for real */
   completed: { full: 14, lite: 4 },
-  /* draws of the court-per-pool layout that are always completed, even ranked lower (full only) */
-  formerKept: 3,
-  /* retryBest (full only): the best complete schedules again with other draws. big: a tournament of more than bigFrom pool matches
-     gets a little less, to stay quick. */
-  retry: {
-    bigFrom: 150,
-    /* more referee draws of the court-per-pool layout, and how many of them are completed (fewer from hugeFrom pool matches on) */
-    poolDraws: { usual: 16, big: 8 },
-    poolKept: 16,
-    hugeFrom: 200,
-    poolKeptHuge: 4,
-    /* other draws of the playoff referees for each schedule retried */
-    refDraws: { usual: 8, big: 4 },
-    /* column layouts retried, and the pool draws tried for each */
-    layouts: { usual: 5, big: 3 },
-    layoutDraws: { usual: 4, big: 2 },
-    /* the court-per-pool layout when no column layout retried left it its turn: draws, and how many are completed */
-    latePoolDraws: 8,
-    latePoolKept: 4
-  }
+  /* cleanestLayouts: layouts completed on top of the best ones because they keep the categories on their courts better than
+     every layout ranked before them. Set on the first-time organizer's tournaments of the bench (15 Dec. 2026). */
+  cleanest: { full: 3, lite: 1 },
+  /* completeUntilSound: layouts completed on top of the others while every schedule breaks a hard rule. Set on the bench of
+     15 Dec. 2026: the five scenarios that get a schedule without a broken rule this way find it within 93 more layouts (18 in the
+     quick search); the five that never do pay for all of them, about half a build more. */
+  moreIfBroken: { full: 100, lite: 20 },
+  /* retryBest (full only): the best column layouts again, each with other draws of the polish. big: a tournament of more than
+     bigFrom pool matches gets a little less, to stay quick. */
+  retry: { bigFrom: 150, layouts: { usual: 5, big: 3 }, draws: { usual: 4, big: 2 } }
 };
+
+/* The court-per-pool layouts (packPools): with one court per referee team (Chris's grid: a free team of the pool for each match)
+   and with the tournament's number (JF, 12 Dec. 2026: a pool of 5 then plays on 2 courts), each with the categories served in
+   the order of the list, then the ones that start first served first. */
+function poolLayouts(ev, divs, slots) {
+  const out = [];
+  [...new Set([1, refCap(ev)])].forEach(cap => [false, true].forEach(early => out.push(packPools(ev, divs, slots, early, cap))));
+  return out;
+}
 
 /* The column layouts worth trying (tapeOptions), each placed for real (packTape) and added to cands; then the same with a block of
    courts per category (autoSplit). pickOrders ranks the orders of categories tapeOptions hands it (pool) and keeps the k best. */
-function columnLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
+function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
   const every = lite ? SEARCH.liteEvery : 1;
   const pickOrders = (pool, T, k) =>
     pool
       .map(order => {
-        let q = Infinity;
+        let q = null;
         for (const dir of pool.length > SEARCH.bothDirsUpTo ? [0] : [0, 1])
           for (const fill of divs.length > 1 ? ['div', 'all'] : ['div']) {
-            /* the same fixed draw for every order and every tournament: the orders tried never depend on luck */
-            const r = packTape(ev, divs, slots, rng(7919 + 50), { order, T, dir, big: false, fill, w: 1, pair: false, oi: -1, dT: 0 });
+            const r = packTape(ev, divs, slots, { order, T, dir, big: false, fill, w: 1, pair: false, oi: -1, dT: 0 });
             if (r.placed.length < want) continue;
             qOf(r);
-            q = Math.min(q, r.q);
+            if (!q || objCmp(r.q, q) < 0) q = r.q;
           }
         return { order, q };
       })
-      .sort((a, b) => a.q - b.q)
+      .sort((a, b) => (a.q && b.q ? objCmp(a.q, b.q) : (a.q ? 0 : 1) - (b.q ? 0 : 1)))
       .slice(0, lite ? SEARCH.liteOrders : k)
       .map(x => x.order);
   tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
-    if (i % every === 0 && !netAllow(ev)) cands.push(packTape(ev, divs, slots, rng(base * 7919 + 100 + i), o));
+    if (i % every === 0 && !netAllow(ev)) cands.push(packTape(ev, divs, slots, o));
   });
   /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »). With no preferred courts, the layouts
      above never tried giving each category its own block of courts, so a schedule with categories mixed on the last courts was kept
-     even when a clean one ends at the same time (as with preferred courts). The same layouts are now also tried with an automatic
-     split; the ranking then keeps the clean one unless mixing saves a whole round. */
+     even when a clean one ends at the same time (as with preferred courts). The same layouts are also tried with an automatic
+     split; the judge then keeps the clean one unless mixing ends the day or a final sooner. */
   const split = autoSplit(ev, divs, slots);
   if (!split) return;
   const had = divs.map(d => d.prefCourts);
@@ -280,7 +282,7 @@ function columnLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   try {
     tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
       if (i % every) return;
-      cands.push(packTape(ev, divs, slots, rng(base * 7919 + 300 + i), Object.assign({}, o, { pref })));
+      cands.push(packTape(ev, divs, slots, Object.assign({}, o, { pref })));
     });
   } finally {
     divs.forEach((d, i) => {
@@ -290,10 +292,25 @@ function columnLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   }
 }
 
-/* Ranks the pool layouts with the quick score and polishes the most promising (cands is sorted in place, best first). Returns apart the
-   layouts where a category ends early to play its playoffs in waves: the quick score cannot see their playoffs. */
+/* Chris's model for the pools (7 Dec. 2026): every pool match has a free team to referee it. The placers plan each round with
+   that in mind (refRoom, contract.js), and a layout where a category still plays more matches at once than its free teams can
+   referee (refShort, objective.js) is not kept, as long as one layout does better. No match is held back for a referee once it has
+   its time: the referees are named last, on the real times (Rayan, 13 Dec. 2026). */
+const refFit = r => !objTerm(r.q, 'noRef');
+
+/* What tells two pool layouts apart: which match is on which court in which round. Two layouts with the same key give the same
+   schedule (the playoff placer and the referee assigner draw nothing). */
+const layoutKey = r =>
+  r.placed
+    .map(x => x.s + '.' + x.c + '.' + x.h + '.' + x.a)
+    .sort()
+    .join('|');
+
+/* Ranks the pool layouts with their quick vector and polishes the most promising (cands is sorted in place, best first). Returns
+   apart the layouts where a category ends early to play its playoffs in waves: the quick vector cannot see their playoffs. */
 function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   const mode = lite ? 'lite' : 'full';
+  const byQ = (a, b) => objCmp(a.q, b.q);
   /* a layout that leaves a pool match out is never kept (Chris: no match forgotten) */
   for (let i = cands.length - 1; i >= 0; i--) if (cands[i].placed.length < want && cands.length > 1) cands.splice(i, 1);
   /* 18.23: the layouts where a category ends early are ranked apart (the quick ranking cannot see their playoffs): the usual ones are
@@ -303,29 +320,25 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
     if (cands[i].tape && cands[i].tape.pri && cands.length > 1) priC.unshift(cands.splice(i, 1)[0]);
   cands.forEach(qOf);
   priC.forEach(qOf);
+  if (cands.some(refFit)) for (let i = cands.length - 1; i >= 0; i--) if (!refFit(cands[i])) cands.splice(i, 1);
   {
     const seenP = new Set();
-    const keyP = r =>
-      r.placed
-        .map(x => x.s + '.' + x.c + '.' + x.h + '.' + x.a)
-        .sort()
-        .join('|');
     for (let i = cands.length - 1; i >= 0; i--) {
-      const k = keyP(cands[i]); /* the same layout reached twice: keep one */
+      const k = layoutKey(cands[i]); /* the same layout reached twice: keep one */
       if (seenP.has(k)) cands.splice(i, 1);
       else seenP.add(k);
     }
     priC = priC
       .filter(r => {
-        const k = keyP(r);
+        const k = layoutKey(r);
         if (seenP.has(k)) return false;
         seenP.add(k);
         return true;
       })
-      .sort((a, b) => a.q - b.q)
+      .sort(byQ)
       .slice(0, SEARCH.waves[mode]);
   }
-  cands.sort((a, b) => a.q - b.q);
+  cands.sort(byQ);
   /* polish the most promising layouts (fewer long breaks), then rank them again */
   const RP = rng(base * 13 + 3);
   cands.slice(0, SEARCH.polished[mode]).forEach(r => {
@@ -334,7 +347,7 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
       qOf(r);
     }
   });
-  cands.sort((a, b) => a.q - b.q);
+  cands.sort(byQ);
   {
     const RQ = rng(base * 13 + 4);
     priC.forEach(r => {
@@ -345,112 +358,88 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   return priC;
 }
 
-/* The bench only (window.SCHED_DEBUG): what the ranking of the layouts looked like. */
-function logLayouts(DBG, cands, tA) {
-  DBG.tCands = performance.now() - tA;
-  DBG.n = cands.length;
-  DBG.rect = cands
-    .filter(r => r.tape && (r.tape.rect || r.tape.pair))
-    .slice(0, 6)
-    .map(r => ({
-      q: r.q,
-      qp: r.qp,
-      rank: cands.indexOf(r),
-      o: JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') }))
-    }));
-  DBG.greedy = cands
-    .filter(r => r.tape && !r.tape.T)
-    .map(r => ({
-      q: r.q,
-      qp: r.qp,
-      rank: cands.indexOf(r),
-      o: JSON.stringify(r.tape).slice(0, 90),
-      last: Math.max(...r.placed.map(x => x.s))
-    }));
-}
-
-/* The bench only: the layouts that were completed first, as ranked. */
-function logCompleted(DBG, cands) {
-  DBG.c = cands.slice(0, SEARCH.completed.full).map(r => ({
-    q: r.q,
-    qp: r.qp,
-    tape: r.tape && { order: r.tape.order.join(''), T: r.tape.T, dir: r.tape.dir, big: r.tape.big, fill: r.tape.fill },
-    last: Math.max(...r.placed.map(x => x.s))
-  }));
-}
-
-/* The best complete schedules again with other referee draws and touch-ups (tryFull keeps one only if it is better): the result depends
-   much less on luck. full: the complete schedules built so far, tryFull adds to it. */
+/* The best complete schedules so far, their column layout once more with other draws of the polish (tryFull adds each to full;
+   the judge keeps the best at the end): the result depends much less on luck. The pool placers and the referees draw nothing, so
+   a layout placed again is the same layout; only the polish differs, and a draw that ends on a layout already completed is not
+   completed again (it would be the same schedule). */
 function retryBest(ev, divs, slots, base, want, qOf, full, tryFull) {
   const RE = SEARCH.retry;
   /* big tournaments: a little less, to stay quick */
   const size = want > RE.bigFrom ? 'big' : 'usual';
-  /* the court-per-pool layout with `draws` more referee draws, the `kept` best built for real */
-  const morePools = (draws, kept) => {
-    const more = [];
-    for (let j = 0; j < draws; j++) {
-      const r = packPools(ev, divs, slots, rng(base * 7919 + 7000 + j * 31), j % 2 === 1);
-      if (r.placed.length < want) continue;
-      qOf(r);
-      more.push(r);
-    }
-    more
-      .sort((a, b) => a.q - b.q)
-      .slice(0, kept)
-      .forEach(r => tryFull(r));
-  };
-  /* the same pool layout with other playoff referee draws */
-  const moreRefDraws = f => {
-    for (let j = 1; j <= RE.refDraws[size]; j++) tryFull(f.r, base + j * 101);
-  };
   const seenO = new Set();
+  const seenP = new Set(full.map(f => layoutKey(f.r)));
   let n = 0;
-  let poolsDone = false;
-  for (const f of full.slice().sort((a, b) => a.e.score - b.e.score)) {
-    if (!f.r.tape) {
-      if (poolsDone) continue;
-      poolsDone = true;
-      morePools(RE.poolDraws[size], want < RE.hugeFrom ? RE.poolKept : RE.poolKeptHuge);
-      moreRefDraws(f);
-      continue;
-    }
+  for (const f of full.slice().sort((a, b) => objCmp(a.v, b.v))) {
+    if (!f.r.tape) continue;
     const k = JSON.stringify(f.r.tape);
     if (seenO.has(k)) continue;
     seenO.add(k);
     if (++n > RE.layouts[size]) break;
-    for (let j = 1; j <= RE.layoutDraws[size]; j++) {
-      const r = packTape(ev, divs, slots, rng(base * 7919 + 5000 + n * 97 + j * 13), f.r.tape);
+    for (let j = 1; j <= RE.draws[size]; j++) {
+      const r = packTape(ev, divs, slots, f.r.tape);
       if (r.placed.length < want) continue;
       polish(ev, slots, r, rng(base * 13 + 3 + j * 7), divs);
+      if (seenP.has(layoutKey(r))) continue;
+      seenP.add(layoutKey(r));
       qOf(r);
       tryFull(r);
     }
-    moreRefDraws(f);
   }
-  /* 18.4: the court-per-pool layout always gets its own draws, even when the column layouts retried all rank before it (a lucky draw
-     can end sooner) */
-  if (!poolsDone && full.some(f => !f.r.tape)) morePools(RE.latePoolDraws, RE.latePoolKept);
 }
 
-/* The other options, for the organizer (« Choices made »): for each compromise of the kept schedule (me: its measures), the best
-   schedule tried without it, or with less of it. rec: the schedule the generator recommends; picked: the organizer chose another. */
-function otherOptions(ev, full, me, rec, picked) {
+/* The quick vector only estimates when the finals end (the playoffs are not placed yet) and, like the owner's order, it ranks them
+   before the court changes. A layout that keeps the categories on their courts better than every layout ranked before it can so
+   be left out although its real finals end no later (a first-time organizer's 6 + 8 + 10 teams on 4 courts ended 15 minutes later
+   for that). The layouts ranked from `from` on that are cleaner than every layout before them, first ranked first, at most max. */
+function cleanestLayouts(cands, from, max) {
+  const changes = r => objTerm(r.q, 'catChg');
+  let least = Math.min(...cands.slice(0, from).map(changes));
+  const out = [];
+  for (const r of cands.slice(from)) {
+    if (out.length >= max) break;
+    if (changes(r) >= least) continue;
+    least = changes(r);
+    out.push(r);
+  }
+  return out;
+}
+
+/* The owner's order (13 Dec. 2026) puts the hard rules first, and the quick vector that ranks the layouts cannot see the rules a
+   schedule breaks once its playoffs and its real match lengths are placed. So while every schedule completed breaks a hard rule, the
+   next layouts of the ranking are completed too, until one breaks none (at most max more). */
+function completeUntilSound(cands, full, tryFull, max) {
+  const sound = () => full.some(f => !objTerm(f.v, 'hard'));
+  let n = 0;
+  for (const r of cands) {
+    if (sound() || n >= max) return;
+    if (full.some(f => f.r === r)) continue;
+    const had = full.length;
+    tryFull(r);
+    n += full.length - had;
+  }
+}
+
+/* An option shown to the organizer never ends more than this many time slots after the schedule kept. The reason for 2 was not
+   recorded. */
+const OPTION_LATER = 2;
+
+/* The other options, for the organizer (« Choices made »): for each compromise of the schedule kept, the best schedule tried
+   without it, or with less of it (the best: as the judge ranks them). A schedule that breaks more hard rules than the one kept is
+   never an option: the owner's order (13 Dec. 2026) puts the hard rules before everything else, the end of the day included.
+   rec: the schedule the generator recommends; picked: the organizer chose another. */
+function otherOptions(ev, full, kept, rec, picked) {
   const alts = [];
+  const me = kept.m;
   const lenMs = slotMin(ev) * MIN;
   const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
   /* an organizer would not take an option that ends much later or after closing time */
-  const sane = m => m.end <= me.end + 2 * lenMs && (m.end <= closeT || m.end <= me.end);
-  [
-    ['end', m => m.end],
-    ['teams3', m => m.teams3],
-    ['changes', m => m.changes],
-    ['noRef', m => m.noRef],
-    ['prefOver', m => m.prefOver]
-  ].forEach(([k, f]) => {
-    const l = full.filter(x => f(x.e.m) < f(me) && sane(x.e.m)).sort((a, b) => a.e.score - b.e.score);
-    if (l.length) alts.push({ kind: k, sig: l[0].sig, m: l[0].e.m, rec: l[0] === rec });
+  const sane = m => m.end <= me.end + OPTION_LATER * lenMs && (m.end <= closeT || m.end <= me.end);
+  const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m));
+  ['end', 'teams3', 'changes', 'noRef', 'prefOver'].forEach(k => {
+    const l = sound.filter(x => x.m[k] < me[k]).sort((a, b) => objCmp(a.v, b.v));
+    if (l.length) alts.push({ kind: k, sig: l[0].sig, m: l[0].m, rec: l[0] === rec });
   });
-  if (picked && !alts.some(a => a.rec)) alts.push({ kind: 'rec', sig: rec.sig, m: rec.e.m, rec: true });
+  if (picked && !alts.some(a => a.rec)) alts.push({ kind: 'rec', sig: rec.sig, m: rec.m, rec: true });
   return alts;
 }
 
@@ -475,29 +464,23 @@ const poolMatchCount = divs =>
     0
   );
 
-/* One pool layout (r) completed into a whole schedule (schedFrom), scored (schedScore) and added to full. pb: the draw of the playoff
-   referees, the build's own (base) unless another one is being tried. Each entry of full: { r, e: the score with its measures
-   (e.m: what the organizer is shown), pb, sig }. sig is what finds this very schedule again when the organizer picks it in
-   « Choices made »: its layout, its quick score and its rank among the schedules completed. */
-function completeLayout(ev, divs, slots, base, DBG, full, r, pb) {
-  if (r.refs) r.refs();
-  const ms = schedFrom(ev, divs, slots, r, pb);
-  const e = schedScore(ev, divs, slots, r, ms);
-  e.m = {
-    end: ms.length ? Math.max(...ms.map(mEnd)) : 0,
-    changes: e.parts.changes,
-    teams3: breakTeams(r.placed, slots),
-    noRef: e.parts.noRef,
-    prefOver: e.parts.prefOver
-  };
+/* What the organizer is shown of a schedule (« Choices made »), from its measures (objective). */
+const shownMeasures = o => ({ end: o.endAt, late: o.lateMin, changes: o.catChg, teams3: o.teams3, noRef: o.noRef, prefOver: o.pref });
+
+/* One pool layout (r) completed into a whole schedule (schedFrom), judged (objective) and added to full. Each entry of full:
+   { r, v: its vector for the judge, m: what the organizer is shown of it, sig }. sig is what finds this very schedule again when
+   the organizer picks it in « Choices made »: its layout, its quick vector and its rank among the schedules completed. */
+function completeLayout(ev, divs, slots, full, r) {
+  const ms = schedFrom(ev, divs, slots, r);
+  /* the tie-breakers only the layout knows are the last term of its quick vector */
+  const o = objective(ev, ms, objTerm(r.q, 'minor'));
+  const m = shownMeasures(o);
   const tape = r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools';
-  const sig = tape + '|' + Math.round(r.q) + '|' + full.length + (pb !== base ? '|p' + pb : '');
-  full.push({ r, e, pb, sig });
-  if (DBG) DBG.full.push({ tape, q: r.q, score: e.score, parts: e.parts, v: objective(ev, ms) });
+  full.push({ r, v: o.v, m, sig: tape + '|' + r.q.join('.') + '|' + full.length });
 }
 
-/* The complete schedule with the lowest score; among equals, the one completed first. */
-const bestOf = full => full.reduce((best, f) => (!best || f.e.score < best.e.score ? f : best), null);
+/* The complete schedule the judge ranks first; among equals, the one completed first. */
+const bestOf = full => full.reduce((best, f) => (!best || objCmp(f.v, best.v) < 0 ? f : best), null);
 
 /* 18.24: the layouts completed so far, once more with the pools following Chris's sequences (o.soft of packTape), when a pool of
    more than 4 teams has one */
@@ -506,8 +489,8 @@ function sequenceLayouts(ev, divs, slots, base, want, qOf, layouts, tryFull) {
   const RS = rng(base * 13 + 6);
   layouts
     .filter(r => r.tape && !r.tape.rect)
-    .forEach((r, i) => {
-      const t = packTape(ev, divs, slots, rng(base * 7919 + 9000 + i), Object.assign({}, r.tape, { soft: true }));
+    .forEach(r => {
+      const t = packTape(ev, divs, slots, Object.assign({}, r.tape, { soft: true }));
       if (t.placed.length < want) return;
       polish(ev, slots, t, RS, divs);
       qOf(t);
@@ -518,37 +501,32 @@ function sequenceLayouts(ev, divs, slots, base, want, qOf, layouts, tryFull) {
 /* The schedule kept goes into S.matches and the tournament gets its report. It is built once more, last: schedFrom leaves on the
    tournament the courts of the schedule it builds (ev.divCourts, ev.courtNet), which must be those of the schedule kept.
    rec: the schedule the generator recommends; kept: the same, or the option the organizer picked. */
-function keepSchedule(ev, divs, slots, base, full, rec, kept, DBG) {
+function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;
-  const me = kept.e.m;
-  const alts = otherOptions(ev, full, me, rec, picked);
-  const ms = schedFrom(ev, divs, slots, kept.r, kept.pb);
-  if (DBG) DBG.best = { q: kept.r.q, e: kept.e };
-  S.matches.push(...ms);
+  const alts = otherOptions(ev, full, kept, rec, picked);
+  S.matches.push(...schedFrom(ev, divs, slots, kept.r));
   const tape = kept.r.tape;
   ev.schedSig = sig(ev);
   ev.schedStale = false;
   ev.poStale = false;
   ev.builtAt = Date.now();
   ev.report = {
-    over: false,
     base,
-    pb: kept.pb,
     picked,
-    me,
+    me: kept.m,
+    v: kept.v,
     alts,
     slot: slotMin(ev),
     layout: tape ? 'tape' : 'pools',
     pri: tape && tape.pri ? divs.filter((d, i) => tape.pri[i] > 0).map(d => d.id) : [],
-    parts: kept.e.parts,
     opt: tape ? { T: tape.T, dir: tape.dir, big: tape.big, fill: tape.fill, w: tape.w, oi: tape.oi } : null
   };
 }
 
 /* One build, with no touch-up afterwards (buildEvent adds it). seedNum: the draw to use (a rebuild that must give the same schedule),
-   else the tournament's own. DBG: the bench's log. pick: the signature of the option to keep instead of the best one. lite: the
-   quick search of the trials (SEARCH). */
-function buildEvent0(ev, seedNum, DBG, pick, lite) {
+   else the tournament's own. pick: the signature of the option to keep instead of the best one. lite: the quick search of the
+   trials (SEARCH). */
+function buildEvent0(ev, seedNum, pick, lite) {
   const mode = lite ? 'lite' : 'full';
   const divs = startBuild(ev);
   const outer = BUILD;
@@ -557,60 +535,65 @@ function buildEvent0(ev, seedNum, DBG, pick, lite) {
     const slots = slotsOf(ev);
     /* the same categories and teams always give the same draws, so the same schedule while the settings do not change */
     const base = seedNum ?? strSeed(sig(ev));
-    /* 1. the pool layouts: a court per pool (a few referee draws, both placement orders), then the columns */
-    const cands = [];
-    for (let i = 0; i < SEARCH.poolDraws[mode]; i++) cands.push(packPools(ev, divs, slots, rng(base * 7919 + i), i % 2 === 1));
+    /* 1. the pool layouts: a court per pool, then the columns */
+    const pools = poolLayouts(ev, divs, slots);
+    const cands = pools.slice();
     const want = poolMatchCount(divs);
-    const qOf = r => quickScore(ev, divs, slots, r, DBG);
-    const tA = performance.now();
-    columnLayouts(ev, divs, slots, base, lite, want, qOf, cands);
-    /* 2. a quick score of each layout (quickScore, objective.js), the most promising polished */
+    const qOf = r => quickScore(ev, divs, slots, r);
+    columnLayouts(ev, divs, slots, lite, want, qOf, cands);
+    /* 2. the quick vector of each layout (quickScore, objective.js), the most promising polished */
     const priC = rankLayouts(ev, divs, slots, base, lite, want, qOf, cands);
-    if (DBG) logLayouts(DBG, cands, tA);
-    /* 3. whole schedules for the best layouts, each scored for real */
+    /* 3. whole schedules for the best layouts, each judged for real */
     const full = [];
-    const tryFull = (r, pb = base) => completeLayout(ev, divs, slots, base, DBG, full, r, pb);
+    const fit = cands.some(refFit);
+    const tryFull = r => (fit && !refFit(r) ? null : completeLayout(ev, divs, slots, full, r));
     const top = cands.slice(0, SEARCH.completed[mode]);
-    top.forEach(r => tryFull(r));
-    priC.forEach(r => tryFull(r));
+    top.forEach(tryFull);
+    cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
+    priC.forEach(tryFull);
     sequenceLayouts(ev, divs, slots, base, want, qOf, top.concat(priC), tryFull);
-    if (DBG) logCompleted(DBG, cands);
     if (!lite) {
-      /* the court-per-pool layout always stays in the running (its best draws: the quick ranking can misjudge it) */
-      cands
-        .filter(r => !r.tape)
-        .slice(0, SEARCH.formerKept)
-        .forEach(r => {
-          if (!top.includes(r)) tryFull(r, base);
-        });
+      /* the court-per-pool layouts always stay in the running (the quick ranking can misjudge them) */
+      cands.filter(r => pools.includes(r) && !top.includes(r)).forEach(tryFull);
       retryBest(ev, divs, slots, base, want, qOf, full, tryFull);
     }
+    completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
     const rec = bestOf(full);
-    keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec, DBG);
+    keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
   } finally {
     BUILD = outer;
   }
 }
 
-/* pick: the signature of another option shown to the organizer ("Choices made"): rebuilds with the same draw and keeps that option */
+/* « Generate ». pick: the signature of another option shown to the organizer ("Choices made"): rebuilds with the same draw and
+   keeps that option, as it was shown.
+   18.39: a category that has pools with longer matches is then placed again on its own, the others frozen (on Chris's tournament,
+   a pool at 60 min among pools at 45: pools end at 16:45 instead of 17:30). The judge says whether the whole schedule is better
+   that way, like every other choice of a build: a category that ends sooner but breaks a hard rule is not kept. */
 function buildEvent(ev, seedNum, pick) {
   syncDays(ev);
-  /* test harness only: each full candidate with its schedScore and its objective vector */
-  const DBG = window.SCHED_DEBUG ? (window.SCHED_DEBUG = { full: [], keys: objKeys(ev) }) : null;
-  buildEvent0(ev, seedNum, DBG, pick);
-  /* 18.39: a category that has pools with longer matches is then placed again on its own, the others frozen, and kept when it ends
-     sooner (on Chris's tournament, a pool at 60 min among pools at 45: pools end at 16:45 instead of 17:30) */
-  {
-    const slot = slotMin(ev);
-    ev.divs.forEach(d => {
-      if (!S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage === 'pool' && (m.dur || slot) > slot)) return;
-      const p = relayPlan(ev, d);
-      if (p && !p.anyPlayed && p.end < p.endWas - MIN && p.poolEnd <= p.poolEndWas) relayApply(ev, d);
-    });
-  }
-  if (ev.report) {
-    ev.report.delays = null;
-    ev.report.delayState = null;
-  }
+  buildEvent0(ev, seedNum, pick);
+  const slot = slotMin(ev);
+  const mine = () => S.matches.filter(m => m.ev === ev.id);
+  const better = (o, was) => !!o && objCmp(o.v, was.v, OBJ_MAIN) < 0;
+  /* the trial works on copies of the matches (the referees are completed in place), and the pools drawn again are put back */
+  const redone = d => {
+    S.matches = S.matches.map(m => (m.ev === ev.id ? Object.assign({}, m) : m));
+    return relayApply(ev, d) && objective(ev, mine());
+  };
+  ev.divs.forEach(d => {
+    if (ev.report.picked || !mine().some(m => m.div === d.id && m.stage === 'pool' && (m.dur || slot) > slot)) return;
+    const was = objective(ev, mine());
+    const had = [d.pools, d.plan];
+    const now = simulate({ ev, keep: o => better(o, was) }, () => redone(d));
+    if (better(now, was)) Object.assign(ev.report, { me: shownMeasures(now), v: now.v });
+    else {
+      d.pools = had[0];
+      if (had[1] === undefined) delete d.plan;
+      else d.plan = had[1];
+    }
+  });
+  ev.report.delays = null;
+  ev.report.delayState = null;
 }

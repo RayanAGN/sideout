@@ -23,7 +23,16 @@ const minHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m 
 
 /* Length of a match. Pool matches use the tournament's time per match; playoff matches have their own length per round
    (Chris: best of 3 = 1 h, 1 set to 25 = 25 min), editable in the playoff settings. */
-const mLen = m => ((m && m.dur) || slotMin(evById(m.ev) || {})) * MIN;
+const mLen = m => ((m && m.dur) || slotOfMatch(m)) * MIN;
+
+/* The time slot of a match's tournament: the length of a pool match that has none of its own. During a build the answer is kept in
+   the build's memory (BUILD.slot, contract.js) and forgotten with it. */
+const slotOfMatch = m => {
+  if (!BUILD) return slotMin(evById(m.ev) || {});
+  let v = BUILD.slot.get(m.ev);
+  if (v === undefined) BUILD.slot.set(m.ev, (v = slotMin(evById(m.ev) || {})));
+  return v;
+};
 
 const mEnd = m => m.start + mLen(m);
 
@@ -202,7 +211,13 @@ function startSlot(slots, d, p) {
 const tooEarly = (t, ts, ref) => {
   if (!BUILD) return tooEarly0(t, ts, ref);
   let m = BUILD.tooEarly.get(t);
-  if (!m) BUILD.tooEarly.set(t, (m = new Map()));
+  if (m === undefined) {
+    /* most teams have no start time of their own, and neither has their pool or their category: never too early, nothing to keep */
+    const T0 = S.teams[t];
+    m = T0 && (T0.notBefore || divStartOf(T0)) ? new Map() : null;
+    BUILD.tooEarly.set(t, m);
+  }
+  if (!m) return false;
   const k = ref ? -ts : ts;
   let v = m.get(k);
   if (v === undefined) {
