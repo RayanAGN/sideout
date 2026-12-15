@@ -65,9 +65,9 @@ async function emails(mails: Mail[]) {
   const key = Deno.env.get("RESEND_KEY"); if (!key) { console.error("emails: RESEND_KEY is not set"); return; }
   await Promise.all(mails.map(async (m) => {
     const { data } = await db.auth.admin.getUserById(m.user); const to = data?.user?.email; if (!to) return;
-    const text = `Bonne nouvelle ! Une place s’est libérée et ton équipe ${m.team} est maintenant inscrite : ${m.ev} · ${m.div}.\n\nVoir le tournoi : ${SITE}${m.url}\n\nSideout`;
+    const text = `Bonne nouvelle ! Une place s’est libérée et votre équipe ${m.team} est maintenant inscrite : ${m.ev} · ${m.div}.\n\nVoir le tournoi : ${SITE}${m.url}\n\nSideout`;
     try { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: "Sideout <noreply@sideoutvolley.ca>", to: [to], subject: `Ton équipe est inscrite · ${m.ev}`, text }) });
+        body: JSON.stringify({ from: "Sideout <noreply@sideoutvolley.ca>", to: [to], subject: `Votre équipe est inscrite · ${m.ev}`, text }) });
       if (!r.ok) console.error("emails: Resend", r.status, await r.text()); }
     catch (e) { console.error("emails:", e); }
   }));

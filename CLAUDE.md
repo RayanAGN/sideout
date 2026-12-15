@@ -85,7 +85,8 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
    time.
 7. **Texts.** Code and comments in English. Every text shown goes through `T('English text', ...args)`; add the French
    in `js/lang-fr.js` and the Spanish in `js/lang.js` (new lines go right after the `"Upcoming"` entry of each
-   dictionary). The organizer side says "vous".
+   dictionary). The French says "vous" everywhere, to players and organizers alike, server emails included (Rayan,
+   15 Dec. 2026), with a space before « ? ! ; : », and « éliminatoires » for the playoffs (never « séries »).
 8. **Comments say why.** A comment names the request or the bug that led to the code, not what the next line does.
 9. **The whole app is kept clean, not only the schedule generator** (Rayan, 15 Dec. 2026: when he asks for a change, where to
    make it must be obvious). The owner decides WHAT changes outside the generator; the code follows the same organisation
