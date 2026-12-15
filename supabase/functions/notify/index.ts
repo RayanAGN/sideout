@@ -90,8 +90,8 @@ Deno.serve(async (req) => {
     const notes: Note[] = [];
     for (const r of (due || []) as Record<string, any>[]) {
       const court = String(r.court || "").replace(/^Court\s*/i, "Terrain "), at = hm(r.start), url = "/#ev-" + r.event;
-      for (const u of r.players || []) if (isUuid(u)) notes.push({ user: u, event: r.event, k: "Your match starts at {0} · {1}: {2} vs {3}.", a: [at, court, r.home, r.away], go: "#ev-" + r.event, mid: r.match, title: r.evName, body: `Ton match commence à ${at} · ${court} : ${r.home} c. ${r.away}`, url });
-      for (const u of r.refs || []) if (isUuid(u)) notes.push({ user: u, event: r.event, k: "You referee at {0} · {1}: {2} vs {3}.", a: [at, court, r.home, r.away], go: "#ev-" + r.event, mid: r.match, title: r.evName, body: `Tu arbitres à ${at} · ${court} : ${r.home} c. ${r.away}`, url });
+      for (const u of r.players || []) if (isUuid(u)) notes.push({ user: u, event: r.event, k: "Your match starts at {0} · {1}: {2} vs {3}.", a: [at, court, r.home, r.away], go: "#ev-" + r.event, mid: r.match, title: r.evName, body: `Votre match commence à ${at} · ${court} : ${r.home} c. ${r.away}`, url });
+      for (const u of r.refs || []) if (isUuid(u)) notes.push({ user: u, event: r.event, k: "You referee at {0} · {1}: {2} vs {3}.", a: [at, court, r.home, r.away], go: "#ev-" + r.event, mid: r.match, title: r.evName, body: `Vous arbitrez à ${at} · ${court} : ${r.home} c. ${r.away}`, url });
     }
     return json({ reminders: (due || []).length, sent: await deliver(notes) });
   }
