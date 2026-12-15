@@ -77,7 +77,6 @@ KNOWN_WRONG_WAY = {
 # that grows; when one gets shorter its number is lowered with it, and the entry leaves when the function is short.
 MAX_FUNC = 80
 KNOWN_LONG = {
-    "packTape": (441, "pass 4 (pools): the column placer, with its steps 1 and 2; one pool placer is left by that pass"),
     "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
     "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
 }
