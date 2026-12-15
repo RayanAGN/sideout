@@ -3,17 +3,24 @@
 
    For:      the pools of a category and the matches each pool plays: the pool plan (sizes, crossed pools, number of matches, Swiss rounds,
              a format or a length per pool), the draw of the teams into pools, the pairs and their order, and who goes to the playoffs.
-   Offers:   the plan: specFor (what a pool of a given size plays), planIdeas, autoPlan, planOk, ownPools, ensurePlan, syncPlan, planOf,
-             poolSpec, poolFmt, poolLen, scaleLen; every team in a bracket: coverAll, uncoverAll; the draw: makePools, poolsMatch;
-             the matches: poolMatches, poolOrd, poolPairs, crossPairs, halves (the two sides of a crossed pool), autoPairs (Chris's
-             orders: SEQ_DEF, SEQ_4G); Swiss: isSwiss, swissRounds, swissFirst, swissStand, swissPair; the playoff shares: quotas,
-             poQuotas, poolQ, largestRem.
+   Offers:   the plan: specFor (what a pool of a given size plays), planIdeas, planOk, ownPools, ensurePlan, syncPlan, planOf,
+             poolSpec, poolFmt, poolLen, scaleLen; every team in a bracket: coverAll; the draw: makePools, poolsMatch; the matches:
+             poolMatches (the pairs of a pool, in order), poolOrd (is that order fixed?), halves (the two sides of a crossed pool);
+             Swiss: isSwiss, swissRounds, swissFirst, swissPair; the playoff shares: poQuotas, largestRem.
+   Inside:   the plan that keeps the promised matches: autoPlan, and uncoverAll (the organizer's brackets given back); the pairs of a
+             pool and their order: autoPairs (Chris's orders, the tables SEQ_DEF and SEQ_4G), else poolPairs, crossPairs for a
+             crossed pool; swissStand; the shares: quotas, poolQ.
    Uses:     contract.js (BUILD, catLen, evOfDiv, minOf), utils.js (clamp, rng), model.js (formats F, results).
    Does not: know the courts, the hours or the day. Nothing here gives a match a time, a court or a referee.
-   The order of the pairs is made here, and it is a wish: the pool placers (place-pools.js) keep it strictly only for a pool of 3 or 4
-   and for an order the organizer typed (poolOrd says which); in a bigger pool they keep the big matches for the end and may play the
-   others in another order. The plan ideas hold numbers of their own (pools of 4 to 9, at most 8 pools, the weights of their ranking):
-   for the pass on the pools.
+   The order of the pairs is made here. A pool has a FIXED order (poolOrd answers true) when the organizer typed one (the plan row's
+   seq) or when autoPairs finds one of Chris's: SEQ_DEF for a whole round robin of 4 or 5 teams, SEQ_4G when every team plays 4
+   matches in a pool of 6, 7 or 9 or a crossed pool of 8. Any other pool (a pool of 3 among them) gets the pairs of poolPairs with
+   the big matches moved to the end (1 vs 2, and the match that decides who qualifies), and no fixed order.
+   How strictly a fixed order is kept is decided by the two pool placers (place-pools.js), and they differ: packPools keeps every
+   fixed order strictly; packTape keeps a typed order strictly, Chris's order strictly up to 4 teams only, and above 4 teams
+   follows it loosely (its option soft) or not at all, keeping only the big matches for the end. One rule for both is for the pass
+   on the pools. The plan ideas hold numbers of their own (pools of 4 to 9, at most 8 pools, the weights of their ranking): for the
+   same pass.
    Not from the settings: makePools with « random draw » shuffles the teams with the clock (rng(Date.now())), on purpose. */
 
 /* Pool combinations that add up to n teams, where every team plays exactly G pool games:

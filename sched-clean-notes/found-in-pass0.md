@@ -3,12 +3,19 @@
 Pass 0 changed no behaviour. What follows was seen while moving the code and is left exactly as it was, for the pass named.
 Line numbers are those of `js/sched/` at the end of pass 0.
 
+**This file is removed with the folder before the merge. Everything a later person needs from it is in `CLAUDE.md` (« Known
+debt », « Testing », the recipes) or in the header of the file concerned; this list only keeps the trail of pass 0.**
+
 ## One setting read several ways
 
-1. **Max matches in a row** was read three ways in `js/sched/` (the reader, `Math.max(1, +(ev.rules || {}).maxPlay || 2)` in
-   `placeFree` and `adjustPlan`, the raw `rules.maxPlay` in `fairness`). Done in the fix of pass 0: all of `js/sched/` reads
-   `maxPlay(ev)`, whose default is `DEF_RULES.maxPlay` (the same 2). Left: the page files (`organizer.js` line 764,
-   `tournament.js` line 75) still write `|| 2` themselves.
+1. **Max matches in a row** was read three ways in `js/sched/`: `ev.rules.maxPlay || 2` (the placers and the hard rule),
+   `Math.max(1, +(ev.rules || {}).maxPlay || 2)` in `placeFree` and `adjustPlan`, the raw `rules.maxPlay` in `fairness`.
+   All of `js/sched/` now reads `maxPlay(ev)`, which keeps the guard of the two tools and the default of `DEF_RULES` (the
+   same 2). These three reads were NOT the same for a tournament that is not the app's: no `ev.rules` (the placers threw,
+   now 2), no number (`fairness` flagged nothing, now flags a run over 2), a text, 0 or a negative number. None of these
+   reaches the app (`load()` and `mkEv` merge `DEF_RULES`, the stepper keeps 1 to 6), and the bench is identical; it is the
+   one place where the program is not literally the one of before pass 0. Said in the comment of the reader. Left: the page
+   files (`organizer.js`, `tournament.js`) still write `|| 2` themselves.
 2. **The time slot**: `slotMin(ev)` everywhere in `js/sched/` (`mLen` included since the fix of pass 0). The page files still
    write `ev.slot || 30` about a dozen times (`organizer.js`, `actions.js`, `tournament.js`, `views.js`, `grid.js`).
 2b. **Courts one referee team covers** (`refCap`, `contract.js`): without a number the reader answers 1, `DEF_RULES.refCourts`
@@ -20,7 +27,24 @@ Line numbers are those of `js/sched/` at the end of pass 0.
 4. **`ev.rules.refPreferBreak`** (« Give referee duty to teams with 2 breaks in a row ») is stored, shown as a switch and set by
    default, and read by nothing in the generator.
 5. **`ev.rules.keepCourts`** is read by `objKeys` only (the vector that is logged, not the score that decides).
-6. `d.prefCourts`, `d.startAt`, `d.advAll`, `d.consAll` are read raw in several files; only `prefOf` has a reader.
+6. `d.startAt`, `d.advAll`, `d.consAll` are read raw in several files. `d.prefCourts`: every read of `js/sched/` goes
+   through `prefOf` since the second fix of pass 0 (`prefOut`, `placeFree`, the `own` of `autoSplit`: the same answer for
+   the sorted lists without doubles that the app writes), except the test « did any category ask for courts » of
+   `autoSplit`, which a category whose courts were all removed still answers yes to: making it agree with `prefOf` changes
+   the schedule of such a tournament (pass 4).
+6b. **The closing rule** (« after closing, only the courts that close last keep going ») was written four times
+   (`courtOpen`, `slotsOf`, `rulesCourtHours`, `fit0` of `placeBracket`); one helper now, `closesLast` (`calendar.js`).
+   Three of the four copies read the raw `byCourt` list and the fourth the hours with their fallback: the same once the
+   day went through `syncDays` (every tournament made, loaded or built), not for a day written by hand with holes in it,
+   where the three found no last court at all.
+6c. **Which brackets a category has** was written three times (`placePlayoffs`, `absentTeam`, `rulesBracketRounds`): one
+   place now, `bracketsOf` and `consSeeds` (`brackets-model.js`).
+6d. **« In a row » is counted four ways** (`rulesInRow`, `inRowSlots`, `placeFree`/`adjustPlan`, `fairness`); not merged,
+   it changes schedules and warnings (around a pause, the slot grid and `fairness` say « in a row », the hard rule does
+   not). `IN_ROW_GAP` names the 5 minutes. CLAUDE.md known debt 6.
+6e. **The format of a playoff round** is worked out by `fmtForRound` and again by `roundMin`, which disagree for a
+   quarter-final with no format of its own (played in the earlier rounds' format, timed with the final's). As found;
+   CLAUDE.md known debt 5.
 
 ## Two mechanisms for one job
 
@@ -41,9 +65,15 @@ Line numbers are those of `js/sched/` at the end of pass 0.
    the plan ideas (`planIdeas`, `pools-model.js`: pools of 4 to 9, at most 8 pools, weights 10 and 3). What pass 0 did
    name: the width of the search (`SEARCH`, `build.js`: how many draws, layouts and retries) and the thresholds of the
    search for a later start (`DELAY_*`).
-9b. **The order of the pairs** made by `pools-model.js` is kept strictly by the placers only for a pool of 3 or 4 and for an
-   order the organizer typed (`poolOrd`); `packTape` sets `j.ord = false` for a bigger pool and keeps only the big matches
-   for the end (`o.soft` follows Chris's sequence more closely). The headers of both files now say so.
+9b. **The order of the pairs.** A pool has a fixed order when the organizer typed one or when `autoPairs` finds one of
+   Chris's (`SEQ_DEF`: 4 and 5 teams; `SEQ_4G`: 6, 7, 9 and the crossed 8 with 4 matches each); a pool of 3 has none.
+   `packPools` keeps every fixed order strictly; `packTape` keeps a typed order strictly, Chris's strictly up to 4 teams,
+   and sets `j.ord = false` above (the big matches for the end; `o.soft` follows his sequence more closely). An earlier
+   version of this note and of the headers said « strictly only for pools of 3 and 4 », which was wrong for `packPools`
+   (reviewer of pass 0); the headers of `pools-model.js` and `place-pools.js` and the map of CLAUDE.md now say the above.
+9c. **Thresholds with no name** outside the placers' weights were named in the second fix of pass 0, each with what is
+   known of its reason: `IN_ROW_GAP`, `CLASH_LOOK_BACK`, `SEAT_DEPTH`, `GRID_SLOTS`, `FMT_MIN`, `REF_PICK`, `PAUSE_HOPS`,
+   `FIT_TRIES`, `REF_SPREAD_NONE`, `NOW_STEP`, `FREE_SPAN`, `SLOT_DEF`. For most, the reason was never recorded.
 10. **A later start**: `delayGain` (`objective.js`) weighs a team with 3 breaks 60 where `SCORE.breaks` weighs a run 45 (they
     do not count the same thing: teams, runs). Left as found.
 11. **Longer pools** are handled twice in a build: `retimePools` inside `schedFrom`, then `relayPlan`/`relayApply` at the end
@@ -96,6 +126,7 @@ Line numbers are those of `js/sched/` at the end of pass 0.
     had no option yet, `"options": []`), then passed nine times in a row with nothing changed. That section waits, by the
     clock, for a search that runs in the background of the page. The cause was not established: it may be the wait, or a
     search that stops when the card leaves the page for a moment (`c.halted` in `capKick`). To watch; a rerun settles it.
+    Now in CLAUDE.md, « Testing ».
 
 ## The tests themselves
 
@@ -103,12 +134,22 @@ Line numbers are those of `js/sched/` at the end of pass 0.
     court, time, length and referee of each match, but not its format, its Swiss round, how its referee was found
     (`refCoi`, `refDouble`), the report of the build (`ev.report`: options offered, measures, layout) nor what an operation
     returns; and nothing ran the search for a later start. The fix of pass 0 widened it (`B.fp` in `tests/stress.js`, and a
-    new operation `delays`). The code before pass 0 (commit 08662ff) was run again with the wide fingerprint: that run is the
-    reference for the next passes, `/tmp/claude-0/clean/bench-pass0-base-wide.json` (the narrow one,
-    `bench-pass0-base.json`, stays valid for the old `tests/stress.js`). A reference lives outside the repo: when the
-    folder is gone, make it again with `git worktree add <dir> 08662ff`, the current `tests/stress.js` copied into it, and
-    `node tests/stress.js --label pass0-base-wide`.
+    new operation `delays`). The code before pass 0 (commit 08662ff) was run again with the wide fingerprint:
+    `/tmp/claude-0/clean/bench-pass0-base-wide.json` (the narrow one, `bench-pass0-base.json`, only compares with the old
+    `tests/stress.js`).
+    Second fix of pass 0: (a) a bench file now says which fingerprint it holds (`fpv`; a file without it is told by the
+    operation `delays`), and `--compare` refuses two different ones instead of « 382 of 382 differ »; (b) **the reference
+    is in the repo**, `tests/bench-baseline.json` (hard-rule counts and fingerprints of the 382 scenarios), identical to the
+    run of the code before pass 0, and every run of the bench judges itself against it (a run with nothing to compare with
+    could not fail before); (c) the result files go to the system's temporary folder, no longer to a folder of the author.
+    See CLAUDE.md, « Testing ».
 23. **What `tests/structure.py` cannot see** (its header lists it): it reads text, so a call through a name built at run time,
     and a local variable named like a top-level function of a PAGE file (26 such names today: `go`, `stage`, `cap`, `load`,
     `pick`...), escape it. Between the files of `js/sched/` a local variable may no longer be named like a function of a
     lower layer. A word as common as `check` counts as used when any file writes it.
+    Second fix of pass 0 (reviewers): the header is now checked both ways and part by part (« Offers » names only what the
+    file declares and another file uses, « Uses » only files and names it takes; « Inside » for the rest); a known wrong-way
+    call is excused for one calling function, not a file; a long function is listed with its length and may not grow; the
+    two lists are compared with the commit the work started from and only get shorter; a comment may not carry the code of
+    a finding (F14, R62, L2). In « Offers » a plain lowercase word that happens to be a function of ANOTHER file is not
+    seen as a false offer (only names written like names are).

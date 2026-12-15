@@ -3,15 +3,28 @@
 
    For:      counting matches in a row, and checking a whole schedule against every hard rule (a team, a court or a referee twice at
              once, max matches in a row, pauses, court hours, start times, playoffs after the pools, nets that must not change).
-   Offers:   inRow, inRowSlots (matches in a row, in real time and on the slot grid); netOut (matches off their net's courts); overHours
-             (matches past closing time); schedViolations (every hard rule broken, as data).
-             schedViolations is a list of rule families, RULE_FAMILIES at the end of the file, checked one after the other on the same
+   Offers:   inRow, inRowSlots (matches in a row, in real time and on the slot grid) and IN_ROW_GAP (how close two matches are to be
+             in a row); netOut (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard
+             rule broken, as data).
+   Inside:   schedViolations is a list of rule families, RULE_FAMILIES at the end of the file, checked one after the other on the same
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
-             finds to V.out. A new hard rule is a new family in that list, or a line in the family it belongs to.
+             finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
+             family in that list, or a line in the family it belongs to.
    Uses:     contract.js (maxPlay, poDayOf, refCap), pools-model.js, brackets-model.js, calendar.js, utils.js, model.js.
    Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/tournament.js, js/organizer.js).
    Known limit, kept for the pass on hours and durations: the placers (place-pools.js, place-playoffs.js, edits.js) still each keep
    their own table of who is busy when; this file checks the result, it is not yet what they ask before placing. */
+
+/* Two matches of a team are « in a row », in real time, when the second starts less than this after the first ends. 5 minutes: on a
+   grid of slots two matches back to back are 0 minutes apart, and a match moved by hand or given a longer length is still in a row
+   when only a few minutes are left between the two (the smallest step of a time in the app is 5 minutes). Read by the hard rule
+   below (rulesInRow) and by the two tools of edits.js that place a match after the build.
+   Known limit, for the pass on hours and durations: « in a row » is still counted four ways. (1) rulesInRow here: real time, this
+   gap, pool matches of the same day. (2) inRowSlots here: next to each other on the slot grid, which is what the two pool placers
+   ask while they place. (3) placeFree and adjustPlan (edits.js): this gap, backwards only, on their own table of who is busy.
+   (4) fairness (report.js), the warning the organizer reads: back to back among the start times used that day by the whole
+   tournament. The warning and the hard rule can therefore disagree on a schedule whose matches are not on one grid. */
+const IN_ROW_GAP = 5 * MIN;
 
 /* Max matches in a row (a hard rule): how many matches a team plays back to back with the one at s. back(x) / fwd(x) step to the match
    right before / after x, null when there is none. On the slot grid both ways (inRowSlots: A = the slots where the team plays, same day);
@@ -180,7 +193,7 @@ function rulesBracketRounds(V, d, mine) {
     if (stage === 'main' && d.third && l.length > 1 && l[l.length - 2].m === 2) want['main:' + l.length]++;
   };
   rounds('main', poSeeds(d, 'main').length);
-  if ((d.consAll || 0) > 1) rounds('cons', poSeeds(d, 'cons').length);
+  rounds('cons', consSeeds(d).length);
   const got = {};
   mine
     .filter(m => m.stage !== 'pool')
@@ -193,6 +206,11 @@ function rulesBracketRounds(V, d, mine) {
   });
 }
 
+/* A match is compared with this many matches before it on its court (in order of start), not with all of them: the check runs on
+   every schedule the bench builds. A clash with a match further back needs a match longer than six others in a row on the same
+   court; the bench's own checker uses the same 6. The reason for this exact number was not recorded. */
+const CLASH_LOOK_BACK = 6;
+
 /* one match per court at a time */
 function rulesCourtClash(V) {
   const byCourt = {};
@@ -200,7 +218,7 @@ function rulesCourtClash(V) {
   Object.values(byCourt).forEach(l => {
     l.sort((a, b) => a.start - b.start);
     for (let i = 1; i < l.length; i++)
-      for (let j = i - 1; j >= 0 && j >= i - 6; j--) if (overlap(l[i], l[j])) V.bad('COURT_CLASH', [l[j], l[i]]);
+      for (let j = i - 1; j >= 0 && j >= i - CLASH_LOOK_BACK; j--) if (overlap(l[i], l[j])) V.bad('COURT_CLASH', [l[j], l[i]]);
   });
 }
 
@@ -229,13 +247,7 @@ function rulesCourtHours(V) {
     if (mEnd(m) > we) {
       if (d < last) bad('LATE_DAY', [m]);
       else {
-        const ends = cfg.byCourt
-          ? cfg.byCourt
-              .slice(0, cfg.courts)
-              .map(x => x.end)
-              .sort()
-          : [cfg.end];
-        if (w.end !== ends[ends.length - 1]) bad('COURT_CLOSED', [m]);
+        if (!closesLast(ev, d, c)) bad('COURT_CLOSED', [m]);
         else if (!late.has(m.id)) bad('LATE_UNFLAGGED', [m]);
       }
     }
@@ -269,6 +281,10 @@ function rulesTeams(V) {
   });
 }
 
+/* How far a seat (« the winner of match X ») is followed from match to match: 10 rounds is a bracket of 1 024 teams, so the limit
+   only stops a schedule whose seats point at each other in a circle. */
+const SEAT_DEPTH = 10;
+
 /* bracket seats: a seat plays once, after its feeder ends; a referee seat exists by then, is not playing, and has not moved on to a match
    at that time */
 function rulesSeats(V) {
@@ -292,7 +308,7 @@ function rulesSeats(V) {
     };
     const next = (k, depth) => {
       const p = (plays[k] || [])[0];
-      if (!p || depth > 10) return [];
+      if (!p || depth > SEAT_DEPTH) return [];
       const ks = ['W:' + p.id, 'L:' + p.id];
       return ks.concat(...ks.map(x => next(x, depth + 1)));
     };
@@ -330,7 +346,7 @@ function rulesMaybe(V) {
   const { byId, dOf } = V;
   /* the teams a seat may turn out to be */
   const could = (d, m, spec, depth) => {
-    if (!spec || depth > 10) return [];
+    if (!spec || depth > SEAT_DEPTH) return [];
     if (/^[WL]:/.test(spec)) {
       const s = byId[spec.slice(2)];
       return s ? [s.home, s.away].filter(Boolean).concat(could(d, s, s.hs, depth + 1), could(d, s, s.as, depth + 1)) : [];
@@ -360,7 +376,7 @@ function rulesMaybe(V) {
   });
 }
 
-/* max matches in a row, in real time (the next pool match within 5 minutes of the end of the previous one) */
+/* max matches in a row, in real time (the next pool match within IN_ROW_GAP of the end of the previous one) */
 function rulesInRow(V) {
   const ev = V.ev;
   const mp = maxPlay(ev);
@@ -368,7 +384,7 @@ function rulesInRow(V) {
     const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m);
     let run = 1;
     for (let i = 1; i < p.length; i++) {
-      if (schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start) && p[i].start - mEnd(p[i - 1]) < 5 * MIN) {
+      if (schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start) && p[i].start - mEnd(p[i - 1]) < IN_ROW_GAP) {
         if (++run > mp) V.bad('MAX_IN_ROW', [p[i]], { t });
       } else run = 1;
     }

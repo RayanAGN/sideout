@@ -3,8 +3,10 @@
 
    For:      the brackets: their shape (rounds, byes), the seats of each match (a pool rank, the winner or loser of a match), the format
              and the length of each round, and the matches promised to every team.
-   Offers:   bracketShape, seedOrder, leftOf, roundKey, rKey; rFmt, fmtForRound, fmtMinutes, isB3, roundMin; poSeeds, tierRank;
-             mkBracket (the matches of a bracket, not placed), guarantee.
+   Offers:   bracketShape, leftOf, roundKey, rKey; rFmt, fmtForRound, fmtMinutes, isB3, roundMin; poSeeds, tierRank; consSeeds and
+             bracketsOf (the brackets a category has: their matches made new, not placed, in the order they are placed); mkBracket
+             (one bracket; outside this file only the bench calls it); guarantee.
+   Inside:   seedOrder (who meets whom in the first round), FMT_MIN (the length of a format nobody gave a length to).
    Uses:     contract.js (mkMatch, evOfDiv, b3Of), pools-model.js (the playoff shares, Swiss rounds), utils.js (clamp), model.js
              (formats, standings).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
@@ -51,11 +53,19 @@ function fmtForRound(div, stage, left) {
   return k === 'qf' ? (div.rfmt || {}).qf || rFmt(div, 'early') : rFmt(div, k);
 }
 
+/* The length of a match when nobody typed one, from its format, at about one minute per point: a fixed number of sets lasts the
+   sum of its sets' points (2 sets to 21: 40 min after rounding), one set its points (25: 25 min, Chris), a best of 3 about 2.4 sets
+   of its first set's points (to 25: 60 min, Chris's « 2 de 3 = 1 h »), a best of 5 about 4 sets. Rounded to 5 minutes, never under
+   10 minutes (20 for a best of 3 or 5). Only « 25 points = 25 min » and « best of 3 = 1 h » were asked for (Chris); the reason for
+   the other numbers was not recorded. */
+const FMT_MIN = { step: 5, least: 10, leastBestOf: 20, setsBestOf3: 2.4, setsBestOf5: 4 };
+
 function fmtMinutes(fk) {
   const f = F(fk);
-  if (f.fixed) return Math.max(10, Math.round(f.to.reduce((a, x) => a + x, 0) / 5) * 5);
-  if (f.bestOf === 1) return Math.max(10, Math.round(f.to[0] / 5) * 5);
-  return Math.max(20, Math.round((f.to[0] * (f.bestOf === 3 ? 2.4 : 4)) / 5) * 5);
+  const { step, least, leastBestOf } = FMT_MIN;
+  if (f.fixed) return Math.max(least, Math.round(f.to.reduce((a, x) => a + x, 0) / step) * step);
+  if (f.bestOf === 1) return Math.max(least, Math.round(f.to[0] / step) * step);
+  return Math.max(leastBestOf, Math.round((f.to[0] * (f.bestOf === 3 ? FMT_MIN.setsBestOf3 : FMT_MIN.setsBestOf5)) / step) * step);
 }
 
 const isB3 = fk => {
@@ -64,7 +74,11 @@ const isB3 = fk => {
 };
 
 /* 18.33: a playoff round lasts, in this order: the length typed for that round of that category; the tournament's length for a
-   best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format. */
+   best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format.
+   Known limit, for the pass on the playoffs: the format is worked out here a second time, as rFmt does (the round's own, else the
+   final's), not as fmtForRound does. A quarter-final with no format of its own therefore PLAYS the earlier rounds' format
+   (fmtForRound) and is TIMED with the final's. Only a category saved before the quarter-finals had their own format is concerned
+   (the app now writes one for every round). Left as found: making them agree changes the length of those quarter-finals. */
 const roundMin = (d, k) => {
   const fk = (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt;
   return clamp(+(d.rdur || {})[k] || (isB3(fk) && b3Of(evOfDiv(d))) || fmtMinutes(fk), 5, 240);
@@ -175,6 +189,18 @@ function mkBracket(ev, div, stage, seeds) {
     round++;
   }
   return out;
+}
+
+/* Which brackets a category has: always the main one; a consolation when at least 2 teams go to it. consSeeds: the seats of the
+   consolation (none when there is no consolation). bracketsOf: the matches of both, made new and not placed, in the order they are
+   placed: round by round, the main bracket first. The one place that says it, for the playoff placer, for the bracket drawn again
+   when a team is absent and for the check of the hard rules. */
+const consSeeds = d => ((d.consAll || 0) > 1 ? poSeeds(d, 'cons') : []);
+
+function bracketsOf(ev, d) {
+  const main = mkBracket(ev, d, 'main', poSeeds(d, 'main'));
+  const cons = mkBracket(ev, d, 'cons', consSeeds(d));
+  return [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
 }
 
 function guarantee(d) {

@@ -2,25 +2,25 @@
    Layer 9: one build, from the tournament's settings to the schedule in S.matches.
 
    For:      trying many layouts of the pools, completing the best ones with their playoffs, keeping the best schedule and the other
-             options shown to the organizer; trying something without leaving a trace; looking for a later start that helps.
+             options shown to the organizer; trying something without leaving a trace.
    Offers:   buildEvent (the entry point of « Generate ») and buildEvent0 (one build, no touch-up; lite = the quick search of the
-             trials). buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps:
+             trials); around a build: simulate (run anything, then put everything back), strSeed.
+   Inside:   buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps:
                1. the pool layouts   packPools (place-pools.js) for a few draws, then columnLayouts (the courts filled in columns);
                2. their ranking      rankLayouts (a quick score of each, the most promising polished);
                3. whole schedules    completeLayout (one layout with its playoffs: schedFrom, itself layoutMatches, numberRounds,
                                      reserveSwiss), sequenceLayouts, retryBest (the best ones again with other referee draws);
                4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions).
              SEARCH says how many candidates each step tries.
-             Around a build: simulate (run anything, then put everything back), strSeed; probeStart, delayTries, findDelays (the
-             search for later starts, in the background) and delayRun (the search running now).
    Uses:     contract.js (BUILD, mkMatch, the setting readers), pools-model.js (makePools, the matches and the Swiss rounds of a
              pool), calendar.js (slotsOf, netAllow, the clock), referees.js (pairRefs), place-pools.js (packPools, packTape,
              tapeOptions, autoSplit, polish, retimePools), place-playoffs.js (placePlayoffs), objective.js (quickScore, schedScore,
-             the measures of the report, delayGain); model.js (S, sig, syncDays), utils.js (rng).
+             the measures of the report); model.js (S, sig, syncDays), utils.js (rng).
              One call goes the wrong way, to a later layer: buildEvent ends by redoing, with relayPlan and relayApply of edits.js,
              each category whose pools have longer matches. It goes when the placers place real durations (the pass on hours and
              durations).
-   Does not: change a schedule once it exists (edits.js), or draw anything on a page.
+   Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
+             searched after the build), or draw anything on a page.
 
    What outlives a call in the whole generator, all of it (nothing else is kept between two builds):
      BUILD (contract.js)       the build's own memory, made at the start of buildEvent0 and put back at its end. A variable of the
@@ -29,7 +29,7 @@
      ev.report, ev.schedSig, ev.schedStale, ev.poStale, ev.builtAt   the result, written on the tournament (the list BUILT).
      ev.divCourts, ev.courtNet written by schedFrom for EVERY candidate tried, read by the playoff placer during the build and again by
                                rebuildPlayoffs later: they must match the schedule kept, which keepSchedule sees to.
-     delayRun                  which search for later starts is running (so that a newer build cancels an older search).
+     delayRun (report.js)      which search for later starts is running (so that a newer build cancels an older search).
      swissBusy (edits.js)      syncSwiss is running.
      SLOT_C, SLOT_AT, NA_MEMO  small memories of calendar.js, keyed by the object they describe.
      DIV_EV (contract.js)      the tournament of a category.
@@ -613,146 +613,4 @@ function buildEvent(ev, seedNum, pick) {
     ev.report.delays = null;
     ev.report.delayState = null;
   }
-}
-
-/* Chris: suggest starting a category later (at most 2 h 30 after the gym opens) when that removes a compromise without ending
-   later. Searched in the background after the schedule is built: each try rebuilds with the same draw, then puts everything back,
-   so the numbers shown are exactly what the organizer gets by tapping "Apply". */
-const DELAY_MAX = 150;
-
-/* 18.24 (Chris, 4 Dec.: "noon at most"): on a day that opens in the morning, no later start is suggested past noon (minutes of the day) */
-const DELAY_NOON = 12 * 60;
-
-/* later starts tried by one search (each is a whole quick build): the reason for 12 was not recorded */
-const DELAY_TRIES = 12;
-
-/* A later start is only suggested when it is worth this much (delayGain, objective.js, in the points of the score: about a
-   quarter of a category change on a court). The best DELAY_FULL categories of the quick search are tried again with the full
-   search, and at most DELAY_SHOWN suggestions are shown. The reasons for 50, 3 and 2 were not recorded. */
-const DELAY_MIN_GAIN = 50;
-
-const DELAY_FULL = 3;
-
-const DELAY_SHOWN = 2;
-
-function probeStart(ev, d, to, lite) {
-  const base = ev.report.base;
-  return simulate(
-    {
-      ev,
-      mutate: () => {
-        const old = d.startAt;
-        d.startAt = to;
-        return () => {
-          d.startAt = old;
-        };
-      }
-    },
-    () => {
-      try {
-        buildEvent0(ev, base, null, null, lite);
-        return ev.report.me;
-      } catch (e) {
-        return null;
-      }
-    }
-  );
-}
-
-function delayTries(ev) {
-  const r = ev.report;
-  if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
-  const me = r.me;
-  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !r.over) return []; /* 18.25: also when the day ends after closing time */
-  const open = hmMin(dayCfg(ev, 0).start);
-  const len = slotMin(ev);
-  const inv = new Set();
-  const lim = open < DELAY_NOON ? DELAY_NOON : open + DELAY_MAX;
-  breakRuns(ev).forEach(b => {
-    const d = ev.divs.find(x => x.teams.includes(b.t));
-    if (d) inv.add(d.id);
-  });
-  courtChanges(ev).forEach(c => {
-    inv.add(c.from);
-    inv.add(c.to);
-  });
-  prefOut(ev).forEach(x => inv.add(x.d.id));
-  const load = d => d.pools.reduce((a, p) => a + poolMatches(d, p).length, 0);
-  const divs = ev.divs.filter(d => d.teams.length >= 2).sort((a, b) => inv.has(b.id) - inv.has(a.id) || load(a) - load(b));
-  const out = [];
-  divs.forEach(d => {
-    const from = Math.max(open, d.startAt ? hmMin(d.startAt) : open);
-    for (let t = from + len; t <= lim; t += len) out.push({ div: d.id, from: minHm(from), to: minHm(t), k: (t - from) / len });
-  });
-  return out.slice(0, DELAY_TRIES);
-}
-
-let delayRun = null; /* the search running now (a 'busy' state saved in a report is only shown while it really runs) */
-
-function findDelays(ev, doneFor) {
-  const onDone = doneFor ? doneFor(ev) : null;
-  const r = ev.report;
-  if (!r || !r.me) return;
-  const tries = delayTries(ev);
-  r.delays = [];
-  if (!tries.length) {
-    r.delayState = 'done';
-    return;
-  }
-  r.delayState = 'busy';
-  const stamp = ev.builtAt;
-  const me = r.me;
-  const len = slotMin(ev) * MIN;
-  const res = [];
-  delayRun = { id: ev.id, stamp };
-  const gain = (m, k) => delayGain(me, m, k, len);
-  const ok = m =>
-    m &&
-    m.end <= me.end &&
-    m.noRef <= me.noRef &&
-    m.prefOver <= me.prefOver &&
-    (m.teams3 < me.teams3 || m.changes < me.changes || m.end < me.end);
-  const alive = () => evById(ev.id) === ev && ev.builtAt === stamp && ev.report === r;
-  let i = 0;
-  let phase = 'lite';
-  let top = [];
-  const step = () => {
-    if (!alive()) {
-      if (delayRun && delayRun.id === ev.id && delayRun.stamp === stamp) delayRun = null;
-      /* the same schedule came back from the server as a new object (live sync): search again on it */
-      const cur = evById(ev.id);
-      if (cur && cur !== ev && cur.builtAt === stamp && cur.report && cur.report.me && cur.report.delayState === 'busy')
-        findDelays(cur, doneFor);
-      return;
-    }
-    if (phase === 'lite') {
-      const t = tries[i++];
-      const d = ev.divs.find(x => x.id === t.div);
-      const m = d && probeStart(ev, d, t.to, true);
-      if (ok(m) && gain(m, t.k) >= DELAY_MIN_GAIN) res.push(Object.assign({}, t, { g: gain(m, t.k) }));
-      if (i >= tries.length) {
-        phase = 'full';
-        i = 0;
-        const seen = new Set();
-        top = res
-          .sort((a, b) => b.g - a.g)
-          .filter(x => !seen.has(x.div) && seen.add(x.div))
-          .slice(0, DELAY_FULL);
-      }
-    } else {
-      const t = top[i++];
-      const d = t && ev.divs.find(x => x.id === t.div);
-      const m = d && probeStart(ev, d, t.to, false);
-      if (ok(m) && gain(m, t.k) >= DELAY_MIN_GAIN) r.delays.push({ div: t.div, from: t.from, to: t.to, m, g: gain(m, t.k) });
-    }
-    if (phase === 'full' && i >= top.length) {
-      r.delays = r.delays.sort((a, b) => b.g - a.g).slice(0, DELAY_SHOWN);
-      r.delayState = 'done';
-      delayRun = null;
-      if (onDone) onDone();
-      return;
-    }
-    setTimeout(step, 0);
-  };
-  setTimeout(step, 0);
 }

@@ -30,8 +30,8 @@
    Category (d in ev.divs; only a category of 2 teams or more is scheduled)
      R  id, fmt, mlen, net, gender, type, drawMode, poolCount, poolSize, gamesPer, minOwn, poMode ('pool' | 'overall'), third,
         rfmt { early, qf, sf, f, cons }, rdur { same keys }, max.
-     R  startAt and prefCourts (0-based): a trial of build.js (a later start, the automatic split of the courts) sets one for the
-        length of the trial and puts the organizer's value back.
+     R  startAt and prefCourts (0-based): a trial (a later start, report.js; the automatic split of the courts, build.js) sets one
+        for the length of the trial and puts the organizer's value back.
      RW teams (in seeding order; absentTeam of edits.js takes a team out), pools[] = { id: 'A', teams }, manual, plan[] (one row per
         pool: { size, cross, games, seq, swiss, rounds, fmt, len, startAt }), planAuto, minMode (makePools puts the tournament's
         minWay back on a category whose own pools no longer fit its teams), advAll and consAll (teams in the main bracket and in
@@ -82,8 +82,12 @@ const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap() });
 /* ---------------------------------------------------------------- the organizer's settings, one reader each */
 
 /* The time slot of the tournament, in minutes: the step of the pool grid and the length of a pool match that has no length of
-   its own. 30 when it was never set. */
-const slotMin = ev => ev.slot || 30;
+   its own. SLOT_DEF when it was never set: the 30 minutes a new tournament is made with (mkEv, model.js, and the creation window).
+   A setting kept on the tournament or the category itself (not in ev.rules) has no table of defaults like DEF_RULES: its fallback
+   is a named constant next to its reader, as here. The page files still write « ev.slot || 30 » themselves. */
+const SLOT_DEF = 30;
+
+const slotMin = ev => ev.slot || SLOT_DEF;
 
 /* Length of a pool match of a category: « Length of a match » of the category, else the tournament's time slot. */
 const catLen = (ev, d) => +d.mlen || slotMin(ev);
@@ -103,11 +107,16 @@ const minOf = (ev, d) => {
   return g >= 3 ? g : 0;
 };
 
-/* A reader holds no default of its own: the default of a rule is DEF_RULES (model.js), the same object the app copies on every
-   tournament it makes or loads. */
+/* The reader of a rule (ev.rules.x) holds no default of its own: the default of a rule is DEF_RULES (model.js), the same object
+   the app copies on every tournament it makes or loads. The readers below count on that: a tournament of the app always has
+   ev.rules, with a number for each rule. */
 
-/* « Max matches in a row » (pool play, a hard rule). */
-const maxPlay = ev => ev.rules.maxPlay || DEF_RULES.maxPlay;
+/* « Max matches in a row » (pool play, a hard rule): a number, never under 1. Before the generator was split, this setting was read
+   three ways: « rules.maxPlay || 2 » by the placers and the hard rule, with this guard (a tournament without rules, a typed value)
+   by the two tools that place a match after the build, and raw by the warning of the schedule page, which then said nothing when
+   the number was missing. All of them ask here now. For a tournament of the app (1 to 6, set by a stepper) nothing differs; a
+   tournament built by hand without the number is now held to DEF_RULES.maxPlay everywhere, the warning included. */
+const maxPlay = ev => Math.max(1, +(ev.rules || {}).maxPlay || DEF_RULES.maxPlay);
 
 /* How many time slots in a row a team may wait without playing before it counts as a long break (2, so 3 in a row is flagged, as
    Chris asked) unless the tournament holds its own number. */

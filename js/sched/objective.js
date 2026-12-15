@@ -2,12 +2,13 @@
    Layer 8: how good a schedule is. The one place where the priorities are written.
 
    For:      measuring a schedule (when it ends, court changes, long breaks, matches without referee, preferred courts) and comparing two.
-   Offers:   the measures: courtChanges, prefOut, breakRuns, idleCourts, poolBreaks, breakTeams, refSpread, refShort, poEstimate;
-             the weights, in one table: SCORE, and CHG (a category change on a court); schedScore (a complete schedule as one number,
-             lower is better: what chooses the schedule today), quickScore (the same for a pool layout whose playoffs do not exist
-             yet), delayGain (what a later start is worth); objective, OBJ_KEYS, objKeys, objCmp (the same judgment as a vector
-             compared term by term, in the order Rayan gave on 13 Dec. 2026: it chooses nothing yet. objective and objKeys are
-             logged by a build for the bench; objCmp is called by the bench only, tests/stress.js --objective).
+   Offers:   the measures: courtChanges, breakRuns, breakTeams, refSpread; schedScore (a complete schedule as one number, lower is
+             better: what chooses the schedule today), quickScore (the same for a pool layout whose playoffs do not exist yet),
+             delayGain (what a later start is worth); objective, objKeys, objCmp (the same judgment as a vector compared term by
+             term, in the order Rayan gave on 13 Dec. 2026: it chooses nothing yet. objective and objKeys are logged by a build for
+             the bench; objCmp is called by the bench only, tests/stress.js --objective).
+   Inside:   the weights, in one table: SCORE, and CHG (a category change on a court); OBJ_KEYS (the order of the vector); the
+             measures only the scores read: idleCourts, poolBreaks, refShort, poEstimate.
    Uses:     contract.js (keepCourts, maxBreak, netMode, prefOf, slotMin), brackets-model.js, calendar.js, ledger.js (netOut, overHours,
              schedViolations), utils.js, model.js.
    Does not: place, move or build anything.
@@ -80,18 +81,6 @@ function courtChanges(ev, list) {
         out.push({ court: l[i].court, from: l[i - 1].div, to: l[i].div, at: l[i].start, net: net[l[i].div] !== net[l[i - 1].div] });
   });
   return out.sort((a, b) => a.at - b.at || a.court.localeCompare(b.court, undefined, { numeric: true }));
-}
-
-/* matches a division plays outside its preferred courts (signalled on the schedule) */
-function prefOut(ev) {
-  return ev.divs
-    .map(d => {
-      const pc = (d.prefCourts || []).filter(c => c < evCourts(ev));
-      if (!pc.length) return null;
-      const off = S.matches.filter(m => m.ev === ev.id && m.div === d.id && !pc.includes(courtNo(m.court) - 1));
-      return off.length ? { d, n: off.length, courts: [...new Set(off.map(m => courtNo(m.court) - 1))] } : null;
-    })
-    .filter(Boolean);
 }
 
 /* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
@@ -187,13 +176,18 @@ function breakTeams(placed, slots) {
   return n;
 }
 
+/* In refSpread (how unevenly the referee duties are shared: the most duties of a team minus the fewest), a match with no referee
+   counts like 20 duties of difference, so that a draw that leaves a match without a referee never looks more even than one that
+   covers it. The reason for 20 was not recorded. */
+const REF_SPREAD_NONE = 20;
+
 function refSpread(placed) {
   const c = {};
   placed.forEach(x => {
     if (x.ref) c[x.ref] = (c[x.ref] || 0) + 1;
   });
   const v = Object.values(c);
-  return v.length ? Math.max(...v) - Math.min(...v) + placed.filter(x => !x.ref).length * 20 : 0;
+  return v.length ? Math.max(...v) - Math.min(...v) + placed.filter(x => !x.ref).length * REF_SPREAD_NONE : 0;
 }
 
 /* matches that cannot have a referee of their category: in a round, a category needs one free team per match */
@@ -214,7 +208,8 @@ function refShort(placed, divs) {
 }
 
 /* Quick estimate of when each category ends: its playoff rounds placed one after the other on the courts left free,
-   the categories whose pools end first served first (used to rank the layouts before building them for real). */
+   the categories whose pools end first served first (used to rank the layouts before building them for real). A round looks for
+   free courts no further than the length of the slot grid (GRID_SLOTS, calendar.js) after the round before it. */
 function poEstimate(ev, divs, slots, placed) {
   const len = slotMin(ev);
   const use = {};
@@ -238,7 +233,7 @@ function poEstimate(ev, divs, slots, placed) {
         let done = t;
         for (let j = 0; j < m; j++) {
           let s = t;
-          while (s < t + 400 && ![...Array(rows).keys()].every(q => free(s + q) > 0)) s++;
+          while (s < t + GRID_SLOTS && ![...Array(rows).keys()].every(q => free(s + q) > 0)) s++;
           for (let q = 0; q < rows; q++) use[s + q] = (use[s + q] || 0) + 1;
           done = Math.max(done, s + rows);
         }
@@ -387,7 +382,7 @@ function schedScore(ev, divs, slots, cand, ms) {
   };
 }
 
-/* What a later start of a category is worth (findDelays, build.js): what the schedule tried (m) saves on the one kept (me), in the
+/* What a later start of a category is worth (findDelays, report.js): what the schedule tried (m) saves on the one kept (me), in the
    points of SCORE, less a little for each time slot of delay. me and m: the measures kept in a report (end in ms, changes, teams3,
    noRef, prefOver); len: a time slot in ms. A team with 3 breaks weighs 60 here and each slot of delay 10: numbers not explained. */
 const DELAY_GAIN = { teams3: 60, perSlot: 10 };

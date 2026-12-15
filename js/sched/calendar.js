@@ -3,9 +3,12 @@
 
    For:      the days, each court's hours, the pauses, the grid of pool time slots, the start time asked for a category, a pool or a team,
              and the net heights (which courts a category may use when nets must not change).
-   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, evCourts, courtWin, courtOpen, fitDayToCourts; pauses: pausesOn,
-             pauseHit; the slot grid: slotsOf, slotCourts, startSlot; start times: poolStartHM, divStartHM, divStartOf, tooEarly; nets:
-             NETS, netAuto, netH, netOf, shareCourts, netAllow.
+   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, evCourts, courtWin, courtOpen, closesLast (the courts that keep
+             going after closing time), fitDayToCourts; pauses: pausesOn, pauseHit; the slot grid: slotsOf, GRID_SLOTS (how many slots
+             it holds), slotCourts, startSlot; start times: poolStartHM, tooEarly; nets: NETS, netAuto, netH, netOf, shareCourts,
+             netAllow.
+   Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
+             SLOT_AT and NA_MEMO, each keyed by the object it describes.
    Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
@@ -43,6 +46,18 @@ function courtWin(ev, d, i) {
   return { start: (w && w.start) || c.start, end: (w && w.end) || c.end };
 }
 
+/* When a schedule does not fit in the day, the matches left go on after closing time on the courts that close last that day, never
+   on a court that already closed (15.5, then the hours per court). The one place that says which courts those are: the slot grid
+   (slotsOf), a manual move (courtOpen), the playoff placer (placeBracket) and the hard rule (rulesCourtHours, ledger.js) all ask
+   here. Without hours per court every court closes with the day, so all of them do. */
+function lastCourts(ev, d) {
+  const ends = Array.from({ length: Math.max(1, dayCfg(ev, d).courts) }, (_, i) => courtWin(ev, d, i).end);
+  const last = ends.slice().sort()[ends.length - 1];
+  return ends.map((_, i) => i).filter(i => ends[i] === last);
+}
+
+const closesLast = (ev, d, i) => lastCourts(ev, d).includes(i);
+
 function courtOpen(ev, t, courtName) {
   let d = dayIndex(ev, t);
   if (d < 0) return true;
@@ -53,13 +68,7 @@ function courtOpen(ev, t, courtName) {
   const i = courtNo(courtName) - 1;
   if (i >= c.courts) return false;
   /* after hours: only the courts that close last */
-  if (late || t >= at(dayTs(ev, d), c.end)) {
-    const ends = c.byCourt
-      .slice(0, c.courts)
-      .map(w => w.end)
-      .sort();
-    return courtWin(ev, d, i).end === ends[ends.length - 1];
-  }
+  if (late || t >= at(dayTs(ev, d), c.end)) return closesLast(ev, d, i);
   const w = courtWin(ev, d, i);
   const day = dayTs(ev, d);
   return at(day, w.start) <= t && t + slotMin(ev) * MIN <= at(day, w.end);
@@ -94,6 +103,11 @@ function pauseHit(ev, t, len) {
   return pausesOn(ev, d).find(p => t < p.e && t + len > p.s) || null;
 }
 
+/* The grid of pool time slots always holds this many slots: the ones of the days, then slots after the closing time of the last day
+   (marked over), so that a schedule that does not fit is still placed whole and shown as running late. 400 slots is far more than
+   any tournament uses (7 days of 12 hours in 15-minute slots are 336); the reason for this exact number was not recorded. */
+const GRID_SLOTS = 400;
+
 function slotsOf(ev) {
   const out = [];
   const len = slotMin(ev) * MIN;
@@ -124,13 +138,8 @@ function slotsOf(ev) {
   const c = dayCfg(ev, d);
   let t = out.length ? out[out.length - 1].t + len : at(dayTs(ev, d), c.start);
   // after hours (schedule does not fit): only the courts that stay open the latest keep going, never a court that already closed
-  const nC = Math.max(1, c.courts);
-  const endOf = i => courtWin(ev, d, i).end;
-  const lastEnd = Array.from({ length: nC }, (_, i) => endOf(i))
-    .sort()
-    .slice(-1)[0];
-  const allC = Array.from({ length: nC }, (_, i) => i).filter(i => !c.byCourt || endOf(i) === lastEnd);
-  while (out.length < 400) {
+  const allC = lastCourts(ev, d);
+  while (out.length < GRID_SLOTS) {
     out.push({ day: d, t, courts: allC.length, avail: allC, over: true });
     t += len;
   }

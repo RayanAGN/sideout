@@ -3,9 +3,11 @@
 
    For:      placing every pool match on the slot grid, in two layouts: a court (or two) per pool for the whole pool phase, and Chris's
              columns (courts filled one after the other like columns of the same height).
-   Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), autoSplit and poPriority
-             (which categories end early to play their playoffs in waves), polish (fewer long breaks, same courts), retimePools (pools
-             with longer matches get their real times), poolPace and poolCap (matches a pool can play at once).
+   Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), autoSplit (a block of
+             courts per category), polish (fewer long breaks, same courts), retimePools (pools with longer matches get their real
+             times).
+   Inside:   poolPace and poolCap (matches a pool can play at once), poPriority (which categories end early to play their playoffs
+             in waves).
    Uses:     contract.js (maxPlay, maxBreak, netMode, prefOf, refWide, slotMin), pools-model.js, brackets-model.js (lengths of the
              playoff rounds, to leave them room), calendar.js, ledger.js (inRowSlots), referees.js (evenRefs), utils.js (rng), model.js
              (schedDay).
@@ -125,7 +127,8 @@ function packPools(ev, divs, slots, R, early) {
         const got = [];
         for (const x of pend.slice()) {
           if (got.length >= open.length) break;
-          if (ord && pend.some(y => y.si < x.si && !got.includes(y))) break; /* fixed sequence: strictly in order */
+          /* a fixed order (Chris's for 4, 5, 6, 7, 9 and the crossed 8, or one the organizer typed): strictly in order here */
+          if (ord && pend.some(y => y.si < x.si && !got.includes(y))) break;
           if (
             here.has(x.h) ||
             here.has(x.a) ||
@@ -283,7 +286,9 @@ function packTape(ev, divs, slots, R, o) {
     if (o.big) ps.sort((a, b) => b.M - a.M);
     jobs.push(...ps);
   });
-  /* Chris's fixed orders are kept strictly for pools of 3 and 4 and for a custom order.
+  /* In the columns, a fixed order (Chris's for a pool of 4, an order the organizer typed) is kept strictly up to 4 teams, and for a
+     typed order whatever the size. A bigger pool that has one of Chris's orders (5, 6, 7, 9, the crossed 8) is NOT held to it here
+     (j.ord is turned off below), while packPools keeps every fixed order strictly.
      18.24 (Chris, 1 and 2 Dec.: "fix the sequences", "you keep the big match for the end"): with o.soft, in every pool the matches kept
      for the end (the last round of his sequence, else 1 vs 2 and the match that decides who qualifies) are never played while another
      match of the pool is still to come, and a bigger pool that has one of his sequences follows it as he does on his own grids: never
@@ -439,7 +444,8 @@ function packTape(ev, divs, slots, R, o) {
     j.pc = pcOf(j.d);
   });
   const tired = (j, t, s) => !!j.at[t] && inRowSlots(j.at[t], s, slots) > mp;
-  /* the next matches a pool can play at round s (fixed order for Chris's pools of 3 and 4; otherwise the teams that waited longest) */
+  /* the next matches a pool can play at round s (strictly in order when j.ord: a pool of up to 4 teams with a fixed order, or an order
+     the organizer typed; otherwise the teams that waited longest) */
   const choose = (j, s, k) => {
     const got = [];
     const here = new Set();
@@ -736,7 +742,8 @@ function autoSplit(ev, divs, slots) {
         .map(Number)
         .filter(x => !isNaN(x));
       if (!C.length) return;
-      const own = i => (divs[i].prefCourts || []).filter(c => C.includes(c));
+      /* C: courts of this net height, all among the courts every day has (netAllow) */
+      const own = i => prefOf(divs[i], evCourts(ev, true)).filter(c => C.includes(c));
       if (ix.length > C.length || ix.some(i => own(i).length)) {
         ix.forEach(i => {
           out[i] = own(i).length ? own(i) : C;
@@ -756,7 +763,10 @@ function autoSplit(ev, divs, slots) {
     /* a category outside every block (no teams yet): no split */
     return divs.length >= 2 && out.every(x => x.length) ? out : null;
   }
-  /* a category with nothing to place would hold a court for nothing */
+  /* a category with nothing to place would hold a court for nothing.
+     Preferred courts are read raw here, on purpose for now: a category that asked for courts turns the automatic split off even when
+     none of them exists any more (courts removed since), while prefOf, the reader, would say it asked for nothing. Making the two
+     agree changes the schedules of such a tournament: for the pass on the pools. */
   if (divs.length < 2 || divs.length > nC || !tot || load.some(x => !x) || divs.some(d => (d.prefCourts || []).length)) return null;
   const n = shareCourts(load, nC);
   if (!n) return null;
@@ -1058,6 +1068,10 @@ function polish(ev, slots, r, R, divs) {
   });
 }
 
+/* A match moved later by retimePools that lands in a pause starts when the pause ends; it is checked again there, at most this many
+   times (a day with more than 6 pauses one after the other is not expected). The reason for 6 was not recorded. */
+const PAUSE_HOPS = 6;
+
 /* Pool matches are packed on one grid (the tournament's length). When a pool's matches are longer, every match keeps its court and its
    place in the order, and starts as soon as its court and its three teams (the referee too) are free: later matches move down, nothing
    overlaps, pauses are respected. Shorter matches keep their grid time and simply end sooner. */
@@ -1088,7 +1102,7 @@ function retimePools(ev, divs, ms) {
     const L = mLen(m);
     let t = Math.max(m.start, cFree[m.court] || 0, ...who.map(x => tFree[x] || 0));
     if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);
-    for (let g = 0; g < 6; g++) {
+    for (let g = 0; g < PAUSE_HOPS; g++) {
       const pz = pausesOn(ev, schedDay(ev, t)).find(q => t < q.e && t + L > q.s);
       if (!pz) break;
       t = pz.e;

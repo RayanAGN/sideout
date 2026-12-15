@@ -177,6 +177,19 @@ function bracketTokens(div, queue, t0) {
   return { tok, byeSeeds, nextOpp };
 }
 
+/* How pickBracketRef ranks the seats free to referee a playoff match (the highest total referees), in points:
+     nextOpp  -80  the seat that plays the winner of this very match: last choice (it would referee its next opponent; when it is
+                   picked all the same the match is marked refCoi and the pages say so);
+     waits    -45  a seat whose own match of the round would wait for it (Chris: a team that still has to play in the round referees
+                   only when nobody else can);
+     duty     -10  for each match the seat already referees (duties shared equally, Chris);
+     loser    +30  a team just eliminated (it is free for good);
+     bye      +50  in the first round, a team that has a bye (it is waiting anyway);
+     luck       2  times a random draw of the build, so that equal seats do not always fall the same way.
+   Who asked for each rule is above; the sizes of the numbers were never recorded. They are the playoff referees' own ranking, apart
+   from objective.js: the pass on the objective and the referees gives it one home. */
+const REF_PICK = { nextOpp: 80, waits: 45, duty: 10, loser: 30, bye: 50, luck: 2 };
+
 function pickBracketRef(K, m, st, end, R) {
   const { tok, byeSeeds, nextOpp } = K;
   let ref = null;
@@ -185,12 +198,12 @@ function pickBracketRef(K, m, st, end, R) {
     if (k === m.hs || k === m.as || v.ready > st || v.busy > st || (K.skip && K.skip.has(k))) return;
     /* K.wait: its own match of the round would wait for it */
     const sc =
-      (nextOpp[m.id] === k ? -80 : 0) +
-      R() * 2 -
-      v.refs * 10 +
-      (k.startsWith('L:') ? 30 : 0) +
-      (m.round === 1 && byeSeeds.has(k) ? 50 : 0) -
-      (K.wait && K.wait.has(k) ? 45 : 0);
+      (nextOpp[m.id] === k ? -REF_PICK.nextOpp : 0) +
+      R() * REF_PICK.luck -
+      v.refs * REF_PICK.duty +
+      (k.startsWith('L:') ? REF_PICK.loser : 0) +
+      (m.round === 1 && byeSeeds.has(k) ? REF_PICK.bye : 0) -
+      (K.wait && K.wait.has(k) ? REF_PICK.waits : 0);
     if (sc > bs) {
       bs = sc;
       ref = k;

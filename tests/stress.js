@@ -4,6 +4,7 @@
    TZ=America/Toronto node tests/stress.js [--n 300] [--seed 1] [--only <id,...|/regex/>] [--grid] [--label base]
                                            [--workers 4] [--named-only] [--table] [--timeout 180] [--validate] [--objective]
    TZ=America/Toronto node tests/stress.js --compare a.json b.json [--same]
+   TZ=America/Toronto node tests/stress.js --update-baseline            (on purpose only, as tests/regression.py --update)
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
    - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits)
@@ -30,11 +31,24 @@
    refSpec|court|start|dur|fmt|swiss|refDouble|refCoi of every match, ids replaced by positions so that two runs compare; then the
    report of the build: over, picked, the measures, the options offered, the slot, the layout kept and its parts; then what the
    operation itself returns when it has something of its own, as the later starts tried). It holds what the generator writes, not what
-   a page draws (tests/regression.py --ui does that). A bench file written before 14 Dec. 2026 has the narrower fingerprint of the
-   first version and does not compare with a new one. --compare lists every fingerprint that
+   a page draws (tests/regression.py --ui does that). What a fingerprint holds has a version, FPV, written in every bench file (fpv).
+   A file with no fpv was written before the version was stamped (15 Dec. 2026) and is told apart by what it holds: the wider
+   fingerprint came together with the operation « delays », so such a file is version 2 when a scenario has that operation and
+   version 1 otherwise (fpvOf). --compare refuses to compare the fingerprints of two different versions (it says so and exits with
+   code 2) instead of calling every schedule different. Otherwise --compare lists every fingerprint that
    differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure, or a scenario
    that only one run holds, unless --subset says one run is a part of the other, as --named-only is).
-   Writes /tmp/claude-0/clean/bench-<label>.json (--out to change the folder). --compare prints per-scenario deltas.
+   The baseline (reviewers of pass 0: a run with no file to compare with could not fail, and the reference lived in a temporary
+   folder): tests/bench-baseline.json, committed, holds the hard-rule counts and the fingerprints of every scenario as they are
+   known and accepted today (--update-baseline writes it from a whole run: all the named scenarios and the 300 random ones). It is
+   to the bench what tests/golden.json is to tests/regression.py. Every run ends by judging itself against it and exits with code 1
+   when a scenario throws, times out or raises a page error, or when a hard rule is broken more often than the baseline says (a new
+   failure). It also says how many schedules differ from the baseline; with --same that fails too (a change of organisation must
+   change none: tools/check.sh always asks for it). A change of behaviour made on purpose updates the baseline in the same commit,
+   and the commit says which scenarios changed and why. The baseline holds no measure (end of the day, court changes...): to see
+   how a change moved those, keep the bench-<label>.json of a run before the change and --compare it with a run after.
+   Writes bench-<label>.json in the system's temporary folder, under sideout-bench (--out to change the folder). --compare prints
+   per-scenario deltas.
    Team names are the app's fictional test names (genTest); the real layouts keep only their settings and team counts. */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -42,8 +56,12 @@ const fs = require('fs'), path = require('path'), os = require('os');
 /* ---------------------------------------------------------------- arguments */
 const argv = process.argv.slice(2), has = k => argv.includes(k), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
 const ROOT = path.resolve(__dirname, '..');
+/* What a fingerprint holds (B.fp), as a version: 1 = the matches only (teams, court, time, length, referee); 2 = also the format, the
+   Swiss round, how the referee was found, the report of the build and what an operation returns. Raise it with every change to B.fp. */
+const FPV = 2, BASELINE = path.join(ROOT, 'tests', 'bench-baseline.json');
+const fpvOf = X => X.fpv || (X.scenarios.some(r => r.fp && 'delays' in r.fp) ? 2 : 1);   /* a file written before fpv was stamped */
 const OPT = { n: +arg('--n', 300), seed: +arg('--seed', 1), only: arg('--only', ''), grid: has('--grid'), dump: has('--dump'), label: arg('--label', 'run'), workers: +arg('--workers', Math.max(1, Math.min(4, os.cpus().length))),
-  out: arg('--out', '/tmp/claude-0/clean'), ops: !has('--no-ops'), validate: has('--validate'), objective: has('--objective'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
+  out: arg('--out', path.join(os.tmpdir(), 'sideout-bench')), ops: !has('--no-ops'), validate: has('--validate'), objective: has('--objective'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
 
 /* ---------------------------------------------------------------- small seeded random (scenario generator, Node side) */
 function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -96,7 +114,7 @@ const VRS = [
 NAMED.push(...VRS);
 NAMED.push({ id: 'fx-big-10-courts', desc: 'regression fixture big-10-courts (4 categories, 10 courts)', fixture: 'tests/fixtures/big-10-courts.json' },
   { id: 'fx-sequences-45-min', desc: 'regression fixture sequences-45-min (Chris sequences, cross 8)', fixture: 'tests/fixtures/sequences-45-min.json' });
-/* repro cases of the audits (/tmp/claude-0/audit/*): one line each */
+/* repro cases of the audits of December 2026: one line each */
 const A = (id, desc, ev, cats) => NAMED.push({ id, desc, ev, cats });
 const off = { minGames: 0 };
 A('a-pool6-4g-4c', 'pool of 6 with 4 games (Chris order), 4 courts', { preset: 'beach2', courts: 4, minGames: 4 }, [C('Women', '2x2', 6)]);
@@ -620,13 +638,51 @@ async function bench(){
   const wall = Math.round((Date.now() - t0) / 1000);
   let git = {}; try { const cp = require('child_process'); git = { head: cp.execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(), dirty: cp.execSync('git status --short js', { cwd: ROOT }).toString().trim().split('\n').filter(Boolean) }; } catch (_) {}
   const summary = summarize(results);
-  const doc = { label: OPT.label, at: new Date().toISOString(), git, args: { n: OPT.n, seed: OPT.seed, only: OPT.only, workers: OPT.workers }, wallSec: wall, bootErrors: [...new Set(bootErrs)], summary, scenarios: results };
+  const doc = { label: OPT.label, fpv: FPV, at: new Date().toISOString(), git, args: { n: OPT.n, seed: OPT.seed, only: OPT.only, workers: OPT.workers }, wallSec: wall, bootErrors: [...new Set(bootErrs)], summary, scenarios: results };
   fs.mkdirSync(OPT.out, { recursive: true }); const file = path.join(OPT.out, 'bench-' + OPT.label + '.json'); fs.writeFileSync(file, JSON.stringify(doc, null, 1));
   printTable(results, OPT.table || !!OPT.only); printSummary(summary, wall, file);
   if (OPT.validate){ const vd = results.filter(r => (r.vdiff || []).length); console.log(`schedViolations() vs this checker: ${vd.length ? vd.reduce((a, r) => a + r.vdiff.length, 0) + ' differences in ' + vd.length + ' scenarios' : 'the same counts everywhere'}`);
     vd.slice(0, 20).forEach(r => console.log('  ' + r.id.padEnd(24) + r.vdiff.slice(0, 6).map(x => x.at + ':' + x.rule + ' bench ' + x.bench + ' app ' + x.app).join(', '))); }
   if (OPT.objective){ const ob = results.filter(r => r.obj), diff = ob.filter(r => r.obj.other); console.log(`objective vs schedScore: another winner in ${diff.length} of ${ob.length} scenarios`); }
   if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
+  if (has('--update-baseline')) writeBaseline(results, list.length);
+  else if (!judge(results)) process.exitCode = 1;
+}
+
+/* ---------------------------------------------------------------- the committed baseline (tests/bench-baseline.json) */
+/* a scenario that could not be judged at all: the generator or a tool threw, hung, or the page raised an error */
+const BROKEN = /(^|:)(EXCEPTION|TIMEOUT|PAGE_ERROR)$/;
+const brokenOf = rs => rs.filter(r => Object.keys(r.counts || {}).some(k => BROKEN.test(k))).map(r => r.id + ' [' + Object.keys(r.counts).filter(k => BROKEN.test(k)).join(', ') + ']');
+function writeBaseline(rs, n){
+  const whole = !OPT.only && !OPT.namedOnly && OPT.ops && OPT.n === 300 && OPT.seed === 1 && n === NAMED.length + 300, bad = brokenOf(rs);
+  if (!whole || bad.length){ console.log('\nbaseline NOT written: ' + (whole ? 'a scenario threw, timed out or raised a page error: ' + bad.slice(0, 10).join(', ') : 'it is made from a whole run (no --only, --named-only, --no-ops, --n or --seed)')); process.exitCode = 1; return; }
+  /* one scenario per line, so that a commit shows which schedules a change moved; SLOW depends on the machine and is left out */
+  const row = r => ' ' + JSON.stringify(r.id) + ': ' + JSON.stringify({ counts: Object.fromEntries(Object.entries(r.counts || {}).filter(([k]) => k !== 'SLOW').sort(([a], [b]) => a < b ? -1 : 1)), fp: r.fp || {} });
+  fs.writeFileSync(BASELINE, '{"fpv": ' + FPV + ', "scenarios": {\n' + rs.map(row).join(',\n') + '\n}}\n');
+  console.log('\nbaseline written: ' + path.relative(ROOT, BASELINE) + ' (' + rs.length + ' scenarios). Commit it with the change, and say in the commit which schedules changed and why.');
+}
+/* Judges a run: true when nothing is broken and no hard rule is broken more often than the baseline says. Prints what differs. */
+function judge(rs){
+  let ok = true; const bad = brokenOf(rs), cut = (l, n) => l.slice(0, n).forEach(x => console.log('  ' + x)) || (l.length > n ? console.log('  ... and ' + (l.length - n) + ' more') : 0);
+  console.log('');
+  if (bad.length){ ok = false; console.log('BROKEN: ' + bad.length + ' scenario(s) threw, timed out or raised a page error'); cut(bad, 20); }
+  let base = null; try { base = JSON.parse(fs.readFileSync(BASELINE, 'utf8')); } catch (_) {}
+  if (!base){ console.log('baseline: ' + path.relative(ROOT, BASELINE) + ' is missing or unreadable, so only exceptions are judged (make it: --update-baseline)'); return ok; }
+  if (base.fpv !== FPV){ console.log('baseline: made with fingerprint version ' + base.fpv + ', this bench writes version ' + FPV + ': make it again (--update-baseline) on the code it described'); return false; }
+  const up = [], down = [], fpd = [], unknown = []; let n = 0;
+  rs.forEach(r => { const b = base.scenarios[r.id]; if (!b){ unknown.push(r.id); return; } n++;
+    const ks = [...new Set([...Object.keys(r.counts || {}), ...Object.keys(b.counts)])].filter(k => k !== 'SLOW' && (OPT.ops || !/^OP:/.test(k))), d = k => k + ' ' + (b.counts[k] || 0) + '->' + ((r.counts || {})[k] || 0);
+    const u = ks.filter(k => ((r.counts || {})[k] || 0) > (b.counts[k] || 0)), dn = ks.filter(k => ((r.counts || {})[k] || 0) < (b.counts[k] || 0));
+    if (u.length) up.push(r.id + ' [' + u.map(d).join(', ') + ']'); if (dn.length) down.push(r.id + ' [' + dn.map(d).join(', ') + ']');
+    const f = Object.keys(r.fp || {}).filter(k => r.fp[k] !== b.fp[k]); if (f.length) fpd.push(r.id + ' [' + f.join(', ') + ']'); });
+  console.log('baseline (' + path.relative(ROOT, BASELINE) + '): ' + n + ' scenarios of this run are in it' + (unknown.length ? ', ' + unknown.length + ' are not (only exceptions are judged for those)' : ''));
+  if (up.length){ ok = false; console.log('hard rules broken MORE than the baseline: ' + up.length + ' scenario(s)'); cut(up, 40); }
+  else console.log('hard rules: none broken more than the baseline');
+  if (down.length){ console.log('hard rules broken less than the baseline: ' + down.length + ' scenario(s) (when meant: --update-baseline)'); cut(down, 40); }
+  if (fpd.length){ console.log('schedules: ' + fpd.length + ' of ' + n + ' differ from the baseline (build = the schedule as generated, else after that operation)' + (has('--same') ? '' : '; meant: --update-baseline; not meant: find out why')); cut(fpd, 60); if (has('--same')) ok = false; }
+  else console.log('schedules: identical to the baseline in all ' + n + ' scenarios, after the build and after every operation');
+  console.log(ok ? 'BENCH OK' : 'BENCH FAILED: see above');
+  return ok;
 }
 const weight = s => s.fixture ? 60 : (s.cats || []).reduce((a, c) => a + c.n, 0) * (s.cats || []).length;   /* biggest first, so the slowest scenario does not run last */
 
@@ -688,7 +744,8 @@ function compare(fa, fb){
   const mDiff = []; B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a) return; const ma = a.m || {}, mb = b.m || {}, d = [...new Set([...Object.keys(ma), ...Object.keys(mb)])].filter(k => JSON.stringify(ma[k]) !== JSON.stringify(mb[k])); if (d.length) mDiff.push(b.id + ' [' + d.slice(0, 8).join(', ') + ']'); });
   console.log('measures: ' + (mDiff.length ? mDiff.length + ' scenarios differ' : 'the same in every scenario')); mDiff.slice(0, 40).forEach(x => console.log('  ' + x));
   /* fingerprints: the schedule itself, after the build and after each operation */
-  const fpDiff = [], noFp = [A, B].filter(X => !X.scenarios.some(r => r.fp)); let fpN = 0;
+  const fpDiff = [], noFp = [A, B].filter(X => !X.scenarios.some(r => r.fp)), verOf = X => fpvOf(X) + (X.fpv ? '' : ' (not stamped: told by its operations)'), mixed = !noFp.length && fpvOf(A) !== fpvOf(B); let fpN = 0;
+  if (mixed){ console.log('fingerprints: NOT COMPARABLE. ' + path.basename(fa) + ' holds fingerprint version ' + verOf(A) + ', ' + path.basename(fb) + ' version ' + verOf(B) + ': they do not describe a schedule with the same fields, so every scenario would look different. Run the older code again with this tests/stress.js.'); process.exitCode = 2; if (has('--same')) console.log('NOT THE SAME: the fingerprints could not be compared'); return; }
   B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a || !a.fp || !b.fp) return; fpN++; const d = [...new Set([...Object.keys(a.fp), ...Object.keys(b.fp)])].filter(k => a.fp[k] !== b.fp[k]); if (d.length) fpDiff.push(b.id + ' [' + d.join(', ') + ']'); });
   if (noFp.length) console.log('fingerprints: none recorded in ' + noFp.map(X => X.label).join(' and ') + ' (made before the fingerprints existed)');
   else { console.log('fingerprints: ' + (fpDiff.length ? fpDiff.length + ' of ' + fpN + ' scenarios differ (build = the schedule as generated, else the operation)' : 'identical in all ' + fpN + ' scenarios, after the build and after every operation')); fpDiff.slice(0, 60).forEach(x => console.log('  ' + x)); }

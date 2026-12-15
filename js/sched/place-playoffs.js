@@ -2,14 +2,19 @@
    Layer 7: the playoff matches get a time and a court.
 
    For:      placing the brackets of every category after its pools, round by round, on as few courts as it takes.
-   Offers:   placeBracket (one bracket, on the courts and from the time it is given), placePlayoffs (every category: the order they go
-             in, the courts each takes, several tries kept by its own ranking).
-   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (mkBracket, poSeeds, roundMin), calendar.js, referees.js
+   Offers:   placePlayoffs (every category: the order they go in, the courts each takes, several tries kept by its own ranking).
+   Inside:   placeBracket (one bracket, on the courts and from the time it is given); in it, fit0 is the earliest time a court can
+             take a match (its hours, the pauses, the next day, and after closing only a court that closes last).
+   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, roundMin, rKey), calendar.js, referees.js
              (bracketTokens, pickBracketRef), utils.js (rng), model.js.
    Does not: touch a pool match.
    Reads ev.divCourts and ev.courtNet (the courts of each category and the last net on each court, left by the pool phase) and writes
    ev.courtNet back: the one piece of state that travels on the tournament instead of in the arguments. It keeps its own ranking of the
    tries, apart from objective.js. Both are for the pass on the playoffs. */
+
+/* How many times the search for the earliest time on a court may step forward (to the court's opening, the end of a pause, the next
+   day) before it stops: a guard against a calendar that never opens, not a setting. The reason for 400 was not recorded. */
+const FIT_TRIES = 400;
 
 /* 18.23 (Chris, 7 Dec.: "use only 2 courts for 2 rounds of quarter-finals, then semi-finals and final").
    A bracket is placed round by round, on as few courts as it takes to end the round as early as possible: a round with more
@@ -59,7 +64,7 @@ function placeBracket(ev, div, queue, C, R) {
     return v;
   };
   const fit0 = (c, t, len) => {
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < FIT_TRIES; i++) {
       const d = schedDay(ev, t);
       const cfg = dayCfg(ev, d);
       const last = d === ev.days - 1;
@@ -84,13 +89,7 @@ function placeBracket(ev, div, queue, C, R) {
         }
         /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that
            already closed */
-        const ends = cfg.byCourt
-          ? cfg.byCourt
-              .slice(0, cfg.courts)
-              .map(x => x.end)
-              .sort()
-          : [cfg.end];
-        if (w.end !== ends[ends.length - 1]) return Infinity;
+        if (!closesLast(ev, d, c)) return Infinity;
       }
       const pz = pauseHit(ev, t, len);
       if (pz) {
@@ -284,10 +283,7 @@ function placePlayoffs(ev, divs, poolMs, base) {
     const pm = poolMs.filter(m => m.div === d.id);
     let t0 = pm.length ? Math.max(...pm.map(mEnd)) : dayOpen(0);
     if (poDay) t0 = Math.max(t0, dayOpen(poDay));
-    const main = mkBracket(ev, d, 'main', poSeeds(d, 'main'));
-    const cs = (d.consAll || 0) > 1 ? poSeeds(d, 'cons') : [];
-    const cons = cs.length >= 2 ? mkBracket(ev, d, 'cons', cs) : [];
-    const queue = [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
+    const queue = bracketsOf(ev, d);
     queue.forEach(m => {
       m.dur = roundMin(d, rKey(m.stage, m.label));
     });
