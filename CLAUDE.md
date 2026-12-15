@@ -124,6 +124,10 @@ of scripts: each one is cached the first time it is fetched, under its `?v=` (so
 
 ### The schedule generator (`js/sched/`)
 
+The same, in plain French for the owner and a new reader: `docs/horaire.md` (« Comment le code de l'horaire est organisé »:
+the layers, each file, the path of a build, where to go for each request of Rayan, Chris and JF, how to check a change, what is
+left).
+
 Rayan, 14 Dec. 2026: « PAS DE SPAGHETTI CODE ». One folder, one file per responsibility, in layers. **A file only uses the
 files above it in this table** (the order `index.html` loads them in); `python3 tests/structure.py` fails otherwise. Each file
 starts with a header: what it is for (`For:`), the names the other files use (`Offers:`, the future exports), the names worth
@@ -186,8 +190,9 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   organizer picked in « Choices made »). `keepSchedule` puts it in `S.matches`; `ev.report` keeps the draw, the measures,
   the vector (`report.v`) and the other options (`otherOptions`: never a schedule that breaks more hard rules than the one
   kept).
-- The pages then check and explain: `schedViolations`, `overHours`, `fairness`, `breakRuns`, `prefOut`; `findDelays`
-  (`report.js`) looks for a later start that helps, in the background.
+- The pages then explain: `overHours`, `fairness`, `breakRuns`, `prefOut`, `netOff`; `findDelays` (`report.js`) looks for a
+  later start that helps, in the background. `schedViolations` judges every schedule (the first term of the judge) and the
+  tools (`keepRules`); no page lists what it finds (see the known debt).
 
 **Recipes**
 
