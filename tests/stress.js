@@ -473,8 +473,9 @@ function pageBench(){
       lateN: oh ? oh.n : 0, lateMin: Math.max(0, Math.round((lastEnd - close) / MN)), close: hm(close) });
     M.cats = cat.map(c => ({ di: c.di, n: c.n, end: Math.round(c.end), lb: Math.round(c.lb), poolEnd: Math.round(c.poolEnd), poolLB: Math.round(c.poolLB), fin: Math.round(c.fin), finLB: Math.round(c.finLB), poSlack: Math.round(c.poSlack) }));
     /* Chris: the consolation final and the main final line up. Minutes between the start of the two finals of a category, summed over
-       the categories that have both */
-    { const fin = (d, st) => ok.find(m => m.div === d.id && m.stage === st && m.label === 'F'), both = divs.filter(d => fin(d, 'main') && fin(d, 'cons'));
+       the categories that have both and whose consolation is no longer than the main bracket (a longer one cannot line up) */
+    { const fin = (d, st) => ok.find(m => m.div === d.id && m.stage === st && m.label === 'F'), rounds = (d, st) => Math.max(0, ...ok.filter(m => m.div === d.id && m.stage === st).map(m => m.round || 0)),
+        both = divs.filter(d => fin(d, 'main') && fin(d, 'cons') && rounds(d, 'cons') <= rounds(d, 'main'));
       if (both.length) M.finApart = both.reduce((a, d) => a + Math.abs(fin(d, 'main').start - fin(d, 'cons').start) / MN, 0); }
     /* referees */
     const pool = ok.filter(m => m.stage === 'pool'), po = ok.filter(m => m.stage !== 'pool');

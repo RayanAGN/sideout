@@ -122,8 +122,9 @@ function bracketPlace(ev, div, queue, C) {
   const lastClose = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
   const slotLen = slotMin(ev) * MIN;
   const NA = netAllow(ev);
+  const last = {};
+  queue.forEach(m => (last[m.stage] = Math.max(last[m.stage] || 0, m.round)));
   return {
-    ev,
     queue,
     t0,
     net,
@@ -133,6 +134,9 @@ function bracketPlace(ev, div, queue, C) {
     all: Array.from({ length: nC }, (_, c) => c),
     /* 'never': only the courts of its net height (all of them when none can take a round: counted in the report) */
     netCourts: NA && NA[div.id],
+    /* a consolation no longer than the main bracket is counted back from the final and waits for the main round before it; a longer
+       one cannot line up with the main final, so it keeps its own rounds and waits for nothing (pass 2 review: r1-94, r1-58) */
+    waitsMain: stage => stage !== 'main' && (last[stage] || 0) <= (last.main || 0),
     /* another net height was last played on court c, the same day (the nets are set again before a day starts) */
     otherNet: (c, last, st) => !!cn[c] && cn[c] !== net && schedDay(ev, last) === schedDay(ev, st),
     /* 0: its own courts (the ones it asked for, the ones it played its pools on) · 1: free for all; another net height too unless
@@ -157,11 +161,14 @@ function bracketPlace(ev, div, queue, C) {
   };
 }
 
-/* The earliest a match may start, by the rounds before it: a consolation match waits for the main bracket's round before it (the rounds
-   are counted back from the final), so its teams are free to referee that round and the two finals line up (Chris); a main match
-   never waits for the consolation. With the rounds played one after the other (strict), a match also waits for the round before it
-   in its own bracket. */
-const roundOver = (B, T, m) => Math.max(T.strict ? (T.stEnd[m.stage] ?? B.t0) : B.t0, m.stage === 'main' ? B.t0 : (T.stEnd.main ?? B.t0));
+/* The earliest a match may start, by the rounds before it: a consolation match no longer than the main bracket (waitsMain) waits for
+   the main bracket's round before it (the rounds are counted back from the final), so its teams are free to referee that round and
+   the two finals line up (Chris); a main match never waits for the consolation. With the rounds played one after the other
+   (strict), a match also waits for the round before it in its own bracket. */
+const roundOver = (B, T, m) => {
+  const own = T.strict ? (T.stEnd[m.stage] ?? B.t0) : B.t0;
+  return Math.max(own, B.waitsMain(m.stage) ? (T.stEnd.main ?? B.t0) : B.t0);
+};
 
 /* The match of the round to place next and its court: of the matches whose two teams are known, the one that starts first on a
    court of W once the court's wait is added (courtWaits); among equals the first in the round, so a main match before a

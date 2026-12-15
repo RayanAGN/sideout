@@ -98,3 +98,18 @@ test('with a consolation, the main quarter-finals do not wait beside a free cour
   assert.equal(qf.length, 4);
   assert.equal(starts(qf).length, 1, 'quarter-finals at ' + qf.map(m => hm(m.start) + ' ' + m.court));
 });
+
+test('a consolation longer than the main bracket keeps its own rounds: only a consolation no longer than it waits for the main rounds', () => {
+  /* review of pass 2 (bench r1-94, r1-58): a consolation of 3 rounds beside a main bracket of 2 cannot line up with the main final;
+     waiting for each main round pushed its final an hour later and past closing */
+  const ev = tournament(app, { courts: 4, slot: 60, cats: [{ gender: 'Coed', type: '6x6', n: 12, set: { advAll: 4, consAll: 8 } }] });
+  const C = { free: [], cn: [], t0: 0, nC: 4, home: new Set(), claimed: new Set(), asked: new Set(), mine: new Set(), memo: new Map() };
+  const wait = (main, cons) => {
+    const q = [{ stage: 'main', round: main }, { stage: 'cons', round: cons }];
+    return app.bracketPlace(ev, ev.divs[0], q, C).waitsMain('cons');
+  };
+  assert.equal(wait(2, 3), false, 'longer: keeps its own rounds');
+  assert.equal(wait(3, 2), true, 'shorter: counted back from the final');
+  assert.equal(wait(3, 3), true, 'as long: counted back from the final');
+  assert.equal(app.bracketPlace(ev, ev.divs[0], [{ stage: 'main', round: 3 }], C).waitsMain('main'), false);
+});
