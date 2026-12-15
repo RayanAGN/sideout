@@ -429,12 +429,29 @@ const prefStale = ev => !ev.started && ev.schedStale && S.matches.some(m => m.ev
 /* 18.59 (Rayan: two choices to limit the net changes). Shown under the preferred courts: the heights in use, then « limit » and « never »
    (one or the other). netAllow (js/sched/calendar.js) does the work; the report says when there were not enough courts to keep the nets apart. */
 const netTxt = h => (LANG === 'en' ? h : h.replace('.', ',')) + '\u00a0m';
-function netCard(ev){ const H = {}; ev.divs.forEach(d => { (H[netH(d)] = H[netH(d)] || []).push(esc(d.name)); }), hs = Object.keys(H).sort((a, b) => b - a), m = netMode(ev), out = ((ev.report || {}).parts || {}).netOut || 0;
+/* The two warnings of « Never change the net », worked out on the schedule as it is (netOff and netShort, js/sched/report.js):
+   shown under the setting and at the top of the schedule page. */
+function netWarnings(ev) {
+  const out = netOff(ev);
+  const short = netShort(ev);
+  let h = '';
+  if (out) h += `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>`;
+  if (short) h += `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', short.n, short.c)}</div>`;
+  return h;
+}
+function netCard(ev) {
+  const H = {};
+  ev.divs.forEach(d => {
+    (H[netH(d)] = H[netH(d)] || []).push(esc(d.name));
+  });
+  const hs = Object.keys(H).sort((a, b) => b - a);
+  const m = netMode(ev);
   if (hs.length < 2) return `<span class="hint">${T('All categories use the same net: nothing to separate.')}</span>`;
   return `<span class="hint">${T('Nets: {0}', hs.map(h => netTxt(h) + ' (' + H[h].join(', ') + ')').join(' · '))}</span>
     ${tog('netMode', m === 'few', T('Limit net changes'), T('A court changes net height as rarely as possible, even if the day ends a little later.'), 'data-v="few"')}
     ${tog('netMode', m === 'never', T('Never change the net'), T('Each court keeps one net height all day: the courts are split between the net heights (over several days, by the day with the fewest courts).'), 'data-v="never"')}
-    ${m === 'never' && out ? `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>` : ''}${netShort(ev) ? `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', netShort(ev).n, netShort(ev).c)}</div>` : ''}`; }
+    ${netWarnings(ev)}`;
+}
 function courtTable(ev){ const nC = courtsOf(ev), hue = i => { const [h, sa] = DIV_HUE[i % DIV_HUE.length]; return `hsl(${h} ${sa}% 45%)`; };
   const any = ev.divs.some(d => (d.prefCourts || []).length);   /* 18.57 (Rayan: « rajoute un bouton réinitialiser »): clears every category's courts at once */
   return fold('prefc', `<div class="sec-h"><h2>${T('Preferred courts')}</h2>${any && !ev.started ? `<button class="btn ghost sm" data-act="prefReset">${T('Reset')}</button>` : ''}</div>`, `<span class="hint">${T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.')}</span>
@@ -470,27 +487,71 @@ function schedPreview(ev){ const c = JSON.parse(JSON.stringify(ev));
       return { ms, days, names: c.divs.map(d => d.name), noRef: ms.filter(noRefM).length, cells: ms.map(m => ({ di: c.divs.findIndex(d => d.id === m.div), c: courtNo(m.court) - 1, s: m.start, e: mEnd(m), pool: m.stage === 'pool' ? m.pool : '', label: m.label || '' })) }; }
     catch (e) { console.warn('schedule preview', e); return null; } }); }
 function pCourts(ev){ return pageHead(T('Courts, times and pauses'), T('When and where matches are played, for every category.')) + schedSettings(ev) + (capShown(ev) ? '' : ruleCards(ev)); }
-function pSchedule(ev){
+function pSchedule(ev) {
   const R = ev.rules;
-  let h = capShown(ev) ? pageHead(T('Schedule'), T('Courts, times and pauses have their own page; the fair schedule and the referees are in Capacity.')) + `<div class="row" style="gap:8px"><button class="btn sm" data-act="opage" data-v="courts">${T('Courts, times and pauses')}</button><button class="btn sm" data-act="capFix">${T('Capacity')}</button></div>`
-    : pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) + `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
-  { const out = ((ev.report || {}).parts || {}).netOut || 0; if (netMode(ev) === 'never' && out) h += `<div class="banner warn">${T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', out)}</div>`; const sh = netShort(ev); if (sh) h += `<div class="banner warn">${T('Not enough courts: {0} net heights for {1} courts, so some courts change nets.', sh.n, sh.c)}</div>`; }
+  let h = capShown(ev)
+    ? pageHead(T('Schedule'), T('Courts, times and pauses have their own page; the fair schedule and the referees are in Capacity.')) +
+      `<div class="row" style="gap:8px"><button class="btn sm" data-act="opage" data-v="courts">${T('Courts, times and pauses')}</button><button class="btn sm" data-act="capFix">${T('Capacity')}</button></div>`
+    : pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) +
+      `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
+  h += netWarnings(ev);
   h += `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
-  if (!ev.divs.some(d => d.teams.length >= 2)) h += `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span><button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`;   /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
+  if (!ev.divs.some(d => d.teams.length >= 2))
+    h += `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span><button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`; /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
   if (S.matches.some(m => m.ev === ev.id) && !stale(ev)) h += choicesCard(ev);
-  if (S.matches.some(m => m.ev === ev.id)){
-    const issues = fairness(ev), missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;
-    h += prefOut(ev).map(x => `<div class="banner warn"><span class="grow">${x.n === 1 ? T('{0}: 1 match outside its preferred courts (court {1}), so the day ends earlier.', esc(x.d.name), fmtCourts(x.courts)) : T('{0}: {1} matches outside its preferred courts (courts {2}), so the day ends earlier.', esc(x.d.name), x.n, fmtCourts(x.courts))}</span></div>`).join('');
+  if (S.matches.some(m => m.ev === ev.id)) {
+    const issues = fairness(ev),
+      missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;
+    h += prefOut(ev)
+      .map(
+        x =>
+          `<div class="banner warn"><span class="grow">${x.n === 1 ? T('{0}: 1 match outside its preferred courts (court {1}), so the day ends earlier.', esc(x.d.name), fmtCourts(x.courts)) : T('{0}: {1} matches outside its preferred courts (courts {2}), so the day ends earlier.', esc(x.d.name), x.n, fmtCourts(x.courts))}</span></div>`
+      )
+      .join('');
     h += `<div class="banner ${missing ? 'bad' : 'good'}">${missing ? (missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)) : T('Every match has a referee.')}</div>
-     ${(() => { const other = issues.filter(x => x.kind !== 'break'), green = !issues.length && !overHours(ev); /* green only when every limit really holds (breaks have their own red banner below) */
-       return other.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('{0} rule breaks', other.length)}</b>${other.slice(0, 6).map(x => `<span class="issue">${issueText(ev, x)}</span>`).join('')}</div>`
-         : green ? `<div class="banner good">${T('All teams within limits: max {0} matches in a row, never 3 breaks in a row (refereeing counts as a break).', R.maxPlay)}</div>` : ''; })()}
-     ${(() => { const o = overHours(ev); return o ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${o.n === 1 ? T('1 match goes past closing time') : T('{0} matches go past closing time', o.n)}</b><span class="small">${T('The gym closes at {0} but the last match ends at {1}. Add courts, shorten the matches, start earlier or send fewer teams to the playoffs.', fTime(o.close), overEnd(o))}</span>${ev.started ? '' : `<button class="btn sm" data-act="overFix" style="margin-top:6px">${T('Find how to make it fit')}</button>`}</div>` : ''; })()}
-     ${(() => { const br = breakRuns(ev), nT = new Set(br.map(r => r.t)).size; return br.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${nT === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', nT)}</b><span class="small">${T('Refereeing counts as a break. Circled in red in the grid: move a match to fix it.')}</span><div class="brklist">${br.slice(0, 8).map(r => `<span class="issue">${tl(r.t)} · ${T('{0} slots without playing, {1} to {2}', r.run, fTime(r.from), fTime(r.to))}${r.refs ? ' · ' + (r.refs === 1 ? T('1 refereeing') : T('{0} refereeing', r.refs)) : ''}</span>`).join('')}</div></div>` : ''; })()}
+     ${(() => {
+       const other = issues.filter(x => x.kind !== 'break'),
+         green = !issues.length && !overHours(ev); /* green only when every limit really holds (breaks have their own red banner below) */
+       return other.length
+         ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('{0} rule breaks', other.length)}</b>${other
+             .slice(0, 6)
+             .map(x => `<span class="issue">${issueText(ev, x)}</span>`)
+             .join('')}</div>`
+         : green
+           ? `<div class="banner good">${T('All teams within limits: max {0} matches in a row, never 3 breaks in a row (refereeing counts as a break).', R.maxPlay)}</div>`
+           : '';
+     })()}
+     ${(() => {
+       const o = overHours(ev);
+       return o
+         ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${o.n === 1 ? T('1 match goes past closing time') : T('{0} matches go past closing time', o.n)}</b><span class="small">${T('The gym closes at {0} but the last match ends at {1}. Add courts, shorten the matches, start earlier or send fewer teams to the playoffs.', fTime(o.close), overEnd(o))}</span>${ev.started ? '' : `<button class="btn sm" data-act="overFix" style="margin-top:6px">${T('Find how to make it fit')}</button>`}</div>`
+         : '';
+     })()}
+     ${(() => {
+       const br = breakRuns(ev),
+         nT = new Set(br.map(r => r.t)).size;
+       return br.length
+         ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${nT === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', nT)}</b><span class="small">${T('Refereeing counts as a break. Circled in red in the grid: move a match to fix it.')}</span><div class="brklist">${br
+             .slice(0, 8)
+             .map(
+               r =>
+                 `<span class="issue">${tl(r.t)} · ${T('{0} slots without playing, {1} to {2}', r.run, fTime(r.from), fTime(r.to))}${r.refs ? ' · ' + (r.refs === 1 ? T('1 refereeing') : T('{0} refereeing', r.refs)) : ''}</span>`
+             )
+             .join('')}</div></div>`
+         : '';
+     })()}
      <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2><div class="seg" style="flex:none"><button data-act="schedView" data-v="grid" aria-pressed="${(ui.schedView || 'grid') === 'grid'}">${T('Grid')}</button><button data-act="schedView" data-v="list" aria-pressed="${ui.schedView === 'list'}">${T('List')}</button></div></div>
       ${ev.divs.length > 1 ? divFilter(ev) : ''}
-      ${(ui.schedView || 'grid') === 'grid' ? `<span class="hint">${T('Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.')}</span>${gridHtml(ev, ui.schedDiv)}`
-        : `<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label><span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>${/* Rayan, 11 Dec.: the team chips of the grid in the list too, as on the public page (16.9) */ (() => { const t = hlTeamOf(ev, false); return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, true, ui.schedDiv, t && team(t) ? t : null); })()}`}
+      ${
+        (ui.schedView || 'grid') === 'grid'
+          ? `<span class="hint">${T('Drag ⠿ to move a match (on a phone: tap ⠿, then tap the new cell). Dropping on a match swaps them. Tap a match to change its referee.')}</span>${gridHtml(ev, ui.schedDiv)}`
+          : `<label class="check"><input type="checkbox" data-ui="onlyNoRef" ${ui.onlyNoRef ? 'checked' : ''}>${T('Only matches without a referee')}</label><span class="hint">${T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.')}</span>${
+              /* Rayan, 11 Dec.: the team chips of the grid in the list too, as on the public page (16.9) */ (() => {
+                const t = hlTeamOf(ev, false);
+                return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, true, ui.schedDiv, t && team(t) ? t : null);
+              })()
+            }`
+      }
       <div class="row"><button class="btn sm" data-act="exportSched">${ic('dl', 16)} ${T('Export schedule (CSV)')}</button><button class="btn sm" data-act="print">${T('Print')}</button></div></section>`;
   }
   return h;

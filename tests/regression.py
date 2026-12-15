@@ -186,6 +186,21 @@ async def run(ui):
           try { await withdrawTeam(ev, 'wa'); r.again = 'ok'; } catch (e) { r.again = e.message; }
           S.me = 'u5'; S.matches.push({ id: 'mwd', ev: ev.id, div: d.id, home: 'wb', away: null, ref: null, start: Date.now(), court: 'Court 1', stage: 'pool', sets: [], log: [] });
           try { await withdrawTeam(ev, 'wb'); r.scheduled = 'ok'; } catch (e) { r.scheduled = e.message; } S.matches = S.matches.filter(m => m.id !== 'mwd'); return r; }""")
+        # 12. « Never change the net » (15 Dec. 2026): a match moved by hand to a court of another net height is counted on the schedule
+        #     as it is and said at the top of the schedule page (the count was read from a field the builder no longer writes)
+        out['netWarning'] = await pg.evaluate("""() => { S.me = 'u1'; const ev = neBuild({ from: '', name: 'nets', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
+            cats: ['Men', 'Women'].map(g => ({ gender: g, type: '2x2', level: 'Intermediate', max: 6 })) }); ev.org = (myOrgs()[0] || {}).id; S.events.push(ev);
+          ev.divs.forEach((d, i) => { for (let k = 0; k < 6; k++){ const id = 'nw' + i + '_' + k; S.teams[id] = { id, name: 'N' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } });
+          ev.netMode = 'never'; buildEvent(ev); const ms = S.matches.filter(m => m.ev === ev.id), r = { asBuilt: netOff(ev) };
+          ms.find(m => m.div === ev.divs[0].id).court = ms.find(m => m.div === ev.divs[1].id).court; r.afterMove = netOff(ev);
+          ui.orgEv = ev.id; ui.op = 'schedule'; go('organize'); r.said = document.querySelector('#app').innerHTML.includes(T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', 1));
+          return r; }""")
+        # 13. the courts one referee team covers (15 Dec. 2026): with « each team takes 2 courts » the number kept is the number shown
+        #     and used, and the stepper cannot go below 2 (it showed 2 while 1 was kept, and its minus button did nothing)
+        out['refCourts'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), tap = (act, v, k) => { const b = document.createElement('button'); b.dataset.act = act; b.dataset.v = v; if (k) b.dataset.k = k; document.querySelector('#app').appendChild(b); b.click(); };
+          const now = () => [ev.rules.refCourts, refCap(ev)], r = {}; ev.rules.refCourts = 1; ev.rules.refPair = false; r.one = now();
+          tap('refPair', '1'); r.pairOn = now(); tap('stp', '-1', 'rules:refCourts'); r.minus = now(); tap('stp', '1', 'rules:refCourts'); r.plus = now();
+          tap('refPair', '0'); r.pairOff = now(); return r; }""")
         out['withdrawErrors'] = errs[:]; await b.close()
         # 10. real-data mode, signed in, no server reachable (18.76, #21): the first page draws and the start still tries the server
         b = await pw.chromium.launch(); pg = await b.new_page(viewport={'width': 800, 'height': 812}); errs = []

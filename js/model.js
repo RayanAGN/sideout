@@ -235,7 +235,7 @@ function migrate(o){
 
 function migrate7(o){
   S = o; S.v = 7; S.templates = S.templates || []; delete S.subs; delete S.subInv; Object.values(S.teams || {}).forEach(t => delete t.subIn);
-  S.events.forEach(ev => { ev.rules = Object.assign({}, DEF_RULES, ev.rules || {}); ev.rules.refCourts = clamp(+ev.rules.refCourts || 2, 1, 3); delete ev.rules.refDouble;
+  S.events.forEach(ev => { ev.rules = Object.assign({}, DEF_RULES, ev.rules || {}); ev.rules.refCourts = clamp(+ev.rules.refCourts || DEF_RULES.refCourts, 1, 3); delete ev.rules.refDouble;
     ev.divs.forEach(d => { if (!d.tb || d.tb.join(',') === OLD_TB) d.tb = DEF_TB.slice(); }); });
   return S;
 }

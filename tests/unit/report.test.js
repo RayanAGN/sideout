@@ -39,3 +39,20 @@ test('a later start tried gives the measures and the vector the judge compares w
   assert.equal(JSON.stringify(app.run('S.matches').map(m => [m.id, m.start, m.court, m.ref])), kept, 'the trial leaves no trace');
   assert.equal(ev.divs[1].startAt, undefined);
 });
+
+test('with « Never change the net », the matches on a court of another net height are counted on the schedule as it is', () => {
+  /* men (high net) and women (low net) on 4 courts: each net height gets its own courts */
+  const cats = [
+    { gender: 'Men', type: '2x2', n: 6 },
+    { gender: 'Women', type: '2x2', n: 6 }
+  ];
+  const ev = built({ courts: 4, set: { netMode: 'never' }, cats });
+  assert.equal(app.netOff(ev), 0, 'the schedule as generated keeps the nets apart');
+  /* the organizer moves a men's match to a court of the women by hand */
+  const ms = app.run('S.matches');
+  const theirs = ms.find(m => m.div === 'c2').court;
+  ms.find(m => m.div === 'c1').court = theirs;
+  assert.equal(app.netOff(ev), 1);
+  ev.netMode = 'few';
+  assert.equal(app.netOff(ev), 0, 'asked only with « Never change the net »');
+});

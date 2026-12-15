@@ -260,6 +260,33 @@
   "again": "not your team",
   "scheduled": "schedule"
  },
+ "netWarning": {
+  "asBuilt": 0,
+  "afterMove": 1,
+  "said": true
+ },
+ "refCourts": {
+  "one": [
+   1,
+   1
+  ],
+  "pairOn": [
+   2,
+   2
+  ],
+  "minus": [
+   2,
+   2
+  ],
+  "plus": [
+   3,
+   3
+  ],
+  "pairOff": [
+   3,
+   3
+  ]
+ },
  "withdrawErrors": [],
  "liveBoot": {
   "drawn": true,

@@ -4,11 +4,13 @@
    For:      the warnings shown on the schedule page, worked out on the real schedule (after manual moves too), and the one piece of
              advice the app looks for by itself: a category that would do better starting later.
    Offers:   the warnings: fairness (teams that play too many in a row, referee too much or too little, wait too long), netShort
-             (« Never change nets » asked with more net heights than courts), prefOut (matches off the courts their category asked
-             for). The advice of a later start: findDelays (the search, in the background of the page), delayTries (the starts it
-             will try), probeStart (one try, which leaves no trace), delayRun (the search running now).
-   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, objective.js
-             (breakRuns, courtChanges, objCmp, OBJ_MAIN), build.js (simulate, buildEvent0), utils.js (midnight), model.js.
+             (« Never change nets » asked with more net heights than courts), netOff (how many matches are on a court of another
+             net height all the same), prefOut (matches off the courts their category asked for). The advice of a later start:
+             findDelays (the search, in the background of the page), delayTries (the starts it will try), probeStart (one try, which
+             leaves no trace), delayRun (the search running now).
+   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, ledger.js (netOut),
+             objective.js (breakRuns, courtChanges, objCmp, OBJ_MAIN), build.js (simulate, buildEvent0), utils.js (midnight),
+             model.js.
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
@@ -65,6 +67,15 @@ const netShort = ev => {
   const c = evCourts(ev, true);
   return n > c ? { n, c } : null;
 };
+
+/* « Never change nets » asked: how many matches of the real schedule (after manual moves too) are on a court of another net height.
+   The builder counts each one as a broken hard rule and keeps none when it can; the pages say how many are left. */
+const netOff = ev =>
+  netOut(
+    ev,
+    S.matches.filter(m => m.ev === ev.id && m.court),
+    m => courtNo(m.court) - 1
+  );
 
 /* The matches a category plays off the courts it asked for (said on the schedule page; a later start is also tried for these
    categories). Preferred courts are read as everywhere else (prefOf): only the ones that exist. */
