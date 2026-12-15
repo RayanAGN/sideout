@@ -64,3 +64,37 @@ test('a quarter-final never waits beside an idle court when starting on it does 
   assert.equal(qf.filter(m => m.start === first).length, 3, 'quarter-finals at ' + qf.map(m => hm(m.start) + ' ' + m.court));
   assert.equal(courts(qf).length, 3);
 });
+
+test('a consolation of 4 beside a main bracket of 8: the two finals start together, the quarter-finals keep every court they need', () => {
+  /* Chris: the consolation final and the main final line up. Counted from the start of each bracket, the consolation played its
+     semi-finals beside the quarter-finals and its final before the main semi-finals, and every team played at once: nobody was
+     free to referee the quarter-finals. */
+  const ev = tournament(app, { courts: 6, slot: 60, cats: [{ gender: 'Coed', type: '6x6', n: 12, set: { advAll: 8, consAll: 4 } }] });
+  app.buildEvent(ev);
+  const l = app.run('S.matches').filter(m => m.stage !== 'pool');
+  const fin = st => l.find(m => m.stage === st && m.label === 'F');
+  const qf = l.filter(m => /^QF/.test(m.label));
+  assert.equal(hm(fin('cons').start), hm(fin('main').start));
+  assert.equal(starts(qf).length, 1, 'quarter-finals at ' + starts(qf));
+  const qfEnd = Math.max(...qf.map(m => app.mEnd(m)));
+  assert.ok(l.filter(m => m.stage === 'cons').every(m => m.start >= qfEnd), 'no consolation match beside the quarter-finals');
+  assert.ok(qf.every(m => /^@c/.test(m.refSpec || '')), 'the consolation teams referee the quarter-finals');
+});
+
+test('with a consolation, the main quarter-finals do not wait beside a free court for the consolation to end', () => {
+  /* the main quarter-finals and the consolation semi-finals shared a round judged by its last match: on the category's 3 courts
+     with the 2 courts of the other category free, the fourth quarter-final waited a whole match and the final came 40 minutes
+     later */
+  const ev = tournament(app, {
+    courts: 5,
+    slot: 60,
+    cats: [
+      { gender: 'Coed', type: '6x6', n: 12, set: { advAll: 8, consAll: 4, prefCourts: [0, 1, 2] } },
+      { gender: 'Men', type: '6x6', n: 8, set: { advAll: 4, prefCourts: [3, 4] } }
+    ]
+  });
+  app.buildEvent(ev);
+  const qf = app.run('S.matches').filter(m => m.div === ev.divs[0].id && m.stage === 'main' && /^QF/.test(m.label));
+  assert.equal(qf.length, 4);
+  assert.equal(starts(qf).length, 1, 'quarter-finals at ' + qf.map(m => hm(m.start) + ' ' + m.court));
+});

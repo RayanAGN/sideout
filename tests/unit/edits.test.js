@@ -25,6 +25,26 @@ test('the playoffs rebuilt alone are the playoffs of the build, referees include
   same(sig(mine(ev)), was);
 });
 
+test('the playoffs rebuilt alone name the referees of the build, where the pool duties were shared out after the playoffs had theirs', () => {
+  /* the build named the playoff referees together with the pool referees, then shared the pool duties equally; « rebuild the
+     playoffs » named them on the shared duties: the same playoffs got other referees */
+  const ev = tournament(app, {
+    courts: 6,
+    end: '21:00',
+    set: { minGames: 3 },
+    cats: [
+      { gender: 'Women', type: '2x2', n: 4 },
+      { gender: 'Coed', type: '4x4', n: 5 },
+      { gender: 'Men', type: '6x6', n: 4, set: { mlen: 60 } },
+      { gender: 'Women', type: '6x6', n: 4, set: { mlen: 60 } }
+    ]
+  });
+  app.buildEvent(ev);
+  const was = sig(mine(ev));
+  app.rebuildPlayoffs(ev);
+  same(sig(mine(ev)), was);
+});
+
 test('a category redone on its own: every pool match keeps a referee who is free then', () => {
   const ev = tournament(app, spec);
   app.buildEvent(ev);

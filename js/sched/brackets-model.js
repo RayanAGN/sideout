@@ -3,10 +3,12 @@
 
    For:      the brackets: their shape (rounds, byes), the seats of each match (a pool rank, the winner or loser of a match), the format
              and the length of each round, and the matches promised to every team.
-   Offers:   bracketShape, leftOf, roundKey, rKey; rFmt, fmtForRound, fmtMinutes, isB3, roundMin; poSeeds, tierRank; consSeeds and
-             bracketsOf (the brackets a category has: their matches made new, not placed, in the order they are placed); mkBracket
-             (one bracket; outside this file only the bench calls it); guarantee.
-   Inside:   seedOrder (who meets whom in the first round), FMT_MIN (the length of a format nobody gave a length to).
+   Offers:   bracketShape, leftOf, roundKey, rKey; rFmt (the one reader of a round's format), fmtForRound, fmtMinutes, isB3, roundMin;
+             poSeeds, tierRank; consSeeds and bracketsOf (the brackets a category has: their matches made new, not placed, in the
+             order they are placed); playRounds (the same grouped by the round they are played in); mkBracket (one bracket; outside
+             this file only the bench calls it); guarantee.
+   Inside:   seedOrder (who meets whom in the first round), roundFromFinal (the round a match is played in, counted back from the
+             final), FMT_MIN (the length of a format nobody gave a length to).
    Uses:     contract.js (mkMatch, evOfDiv, b3Of, matchLen, poOverall, thirdPlace), pools-model.js (the playoff shares, Swiss
              rounds), model.js (formats, standings).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
@@ -44,14 +46,14 @@ function bracketShape(N) {
 const rKey = (stage, label) => (stage === 'cons' ? 'cons' : label === 'B' ? 'f' : roundKey(leftOf(label)));
 
 /* The format of a playoff round; a round with no format of its own plays the final's (review of 18.63: the path and the matches read the
-   same). */
+   same). The one reader: the matches get their format from it (fmtForRound) and their length (roundMin), so a round is never played
+   in one format and timed with another. */
 const rFmt = (d, k) => (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt;
 
-/* a quarter-final with no format of its own plays the earlier rounds' format before the final's */
-function fmtForRound(div, stage, left) {
-  const k = stage === 'cons' ? 'cons' : roundKey(left);
-  return k === 'qf' ? (div.rfmt || {}).qf || rFmt(div, 'early') : rFmt(div, k);
-}
+/* The format of the matches of a round, by the stage and the teams left: the round's own format, else the final's (rFmt). Until
+   this was made one rule, a quarter-final with no format of its own played the earlier rounds' format and was timed with the
+   final's: only a category saved before every round had its own format is concerned. */
+const fmtForRound = (div, stage, left) => rFmt(div, stage === 'cons' ? 'cons' : roundKey(left));
 
 /* The length of a match when nobody typed one, from its format, at about one minute per point: a fixed number of sets lasts the
    sum of its sets' points (2 sets to 21: 40 min after rounding), one set its points (25: 25 min, Chris), a best of 3 about 2.4 sets
@@ -75,11 +77,7 @@ const isB3 = fk => {
 };
 
 /* 18.33: a playoff round lasts, in this order: the length typed for that round of that category; the tournament's length for a
-   best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format.
-   Known limit, for the pass on the playoffs: the format comes from rFmt (the round's own, else the final's), not from
-   fmtForRound. A quarter-final with no format of its own therefore PLAYS the earlier rounds' format
-   (fmtForRound) and is TIMED with the final's. Only a category saved before the quarter-finals had their own format is concerned
-   (the app now writes one for every round). Left as found: making them agree changes the length of those quarter-finals. */
+   best of 3 (ev.b3Min, 0 or absent = by the format, as before 18.33); else the length of its format (rFmt, as its matches). */
 const roundMin = (d, k) => {
   const fk = rFmt(d, k);
   return matchLen(+(d.rdur || {})[k] || (isB3(fk) && b3Of(evOfDiv(d))) || fmtMinutes(fk));
@@ -194,14 +192,43 @@ function mkBracket(ev, div, stage, seeds) {
 
 /* Which brackets a category has: always the main one; a consolation when at least 2 teams go to it. consSeeds: the seats of the
    consolation (none when there is no consolation). bracketsOf: the matches of both, made new and not placed, in the order they are
-   placed: round by round, the main bracket first. The one place that says it, for the playoff placer, for the bracket drawn again
-   when a team is absent and for the check of the hard rules. */
+   placed. The one place that says it, for the playoff placer, for the bracket drawn again when a team is absent and for
+   the check of the hard rules. */
 const consSeeds = d => ((d.consAll || 0) > 1 ? poSeeds(d, 'cons') : []);
 
+/* The round in which a match of a category's brackets is played. A consolation shorter than the main bracket is counted back from
+   the final (Chris: the consolation final and the main final line up): beside a main bracket of 8, a consolation of 4 plays its
+   semi-finals with the main semi-finals. Counted from the start of each bracket, it played them with the quarter-finals, took
+   courts and free teams from them, and its final went before the main semi-finals. The main bracket is never counted later for a
+   longer consolation: its final as early as possible comes first (Rayan, 13 Dec. 2026). m.round stays the round of the match in
+   its own bracket (what the pages draw). ms: the matches of the category's brackets. */
+function roundFromFinal(ms) {
+  const last = {};
+  ms.forEach(m => {
+    last[m.stage] = Math.max(last[m.stage] || 0, m.round);
+  });
+  return m => (m.stage === 'main' ? m.round : m.round + Math.max(0, (last.main || 0) - last[m.stage]));
+}
+
+/* The matches of bracketsOf grouped by the round they are played in (roundFromFinal), first round first, in the order given. */
+function playRounds(ms) {
+  const playedIn = roundFromFinal(ms);
+  const byRound = new Map();
+  ms.forEach(m => {
+    const r = playedIn(m);
+    if (!byRound.has(r)) byRound.set(r, []);
+    byRound.get(r).push(m);
+  });
+  return [...byRound.keys()].sort((a, b) => a - b).map(r => byRound.get(r));
+}
+
+/* In the order they are placed: round by round (roundFromFinal), the main bracket first. The order inside one bracket's round is the
+   one this comparison has always given (brackets-model.test.js shows it): it decides which match takes a court first among equals,
+   so changing it changes schedules. */
 function bracketsOf(ev, d) {
-  const main = mkBracket(ev, d, 'main', poSeeds(d, 'main'));
-  const cons = mkBracket(ev, d, 'cons', consSeeds(d));
-  return [...main, ...cons].sort((a, b) => a.round - b.round || (a.stage === 'main' ? -1 : 1));
+  const all = [...mkBracket(ev, d, 'main', poSeeds(d, 'main')), ...mkBracket(ev, d, 'cons', consSeeds(d))];
+  const playedIn = roundFromFinal(all);
+  return all.sort((a, b) => playedIn(a) - playedIn(b) || (a.stage === 'main' ? -1 : 1));
 }
 
 function guarantee(d) {

@@ -14,7 +14,7 @@
              calendar.js, ledger.js (inRowSlots), utils.js (rng), model.js (schedDay).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
-             { placed: [{ h, a, pool, div, pk, s, c }], divCourts, lastNet, wait } (h and a: the two teams; pk: category/pool;
+             { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
              s: the slot; c: the court, 0-based; packTape adds what it knows of the match's place in its pool's order), and writes
              nothing in S.matches: layoutMatches (build.js) makes the matches from it.
    Known limits, for the pass on the pools: each placer ranks its own tries with numbers of its own (the cost of a court in packPools,
@@ -211,7 +211,7 @@ function packPools(ev, divs, slots, early, cap) {
       return l.length ? Math.min(...l) - startSlot(slots, d) : 0;
     })
   );
-  return { placed, divCourts, lastNet, wait };
+  return { placed, wait };
 }
 
 /* 18.0 "Column" layout (Chris's own way of drawing a schedule, feedback 4 Dec.):
@@ -660,23 +660,12 @@ function packTape(ev, divs, slots, o) {
         nxt.delete(best.j);
       }
   }
-  return { placed, ...tapeFacts(divs, slots, placed, nC), tape: o, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
+  return { placed, ...tapeFacts(divs, slots, placed), tape: o, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
 }
 
-/* What the build reads of a layout of packTape besides its matches: the courts each category used, the net each court ends on, and
-   the longest wait of a category before its first match (in rounds). */
-function tapeFacts(divs, slots, placed, nC) {
-  const divCourts = {};
-  const lastNet = Array(nC).fill(null);
-  const lastAt = Array(nC).fill(-1);
-  placed.forEach(x => {
-    const d = divs.find(v => v.id === x.div);
-    (divCourts[x.div] = divCourts[x.div] || new Set()).add(x.c);
-    if (x.s >= lastAt[x.c]) {
-      lastAt[x.c] = x.s;
-      lastNet[x.c] = netOf(d);
-    }
-  });
+/* What the build reads of a layout of packTape besides its matches: the longest wait of a category before its first match (in
+   rounds). */
+function tapeFacts(divs, slots, placed) {
   const wait = Math.max(
     0,
     ...divs.map(d => {
@@ -684,7 +673,7 @@ function tapeFacts(divs, slots, placed, nC) {
       return l.length ? Math.min(...l) - startSlot(slots, d) : 0;
     })
   );
-  return { divCourts, lastNet, wait };
+  return { wait };
 }
 
 /* Each category its own block of courts side by side, sized by its pool matches (categories with the same net next to each other).

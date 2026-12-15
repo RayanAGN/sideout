@@ -594,6 +594,9 @@ function absent3Plan(ev, div, X, apply) {
   });
 }
 
+/* « Rebuild the playoffs »: the pool matches stay as they are; the playoffs are placed as the build places them, from those pool matches
+   (placePlayoffs reads nothing else that a build left), then named their referees on the pool duties as they stand, as the build does
+   once the pool referees are named: the same tournament gives the same playoffs as a whole build. */
 function rebuildPlayoffs(ev) {
   syncDays(ev);
   const poolMs = S.matches.filter(m => m.ev === ev.id && m.stage === 'pool');
