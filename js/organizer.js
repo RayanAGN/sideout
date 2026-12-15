@@ -471,7 +471,11 @@ function pCats(ev){
 /* adjustPlan answers a settings change; a team list changed once started still goes through the rebuild, as before */
 /* Rayan (18.91): the « rebuild » call is a floating button on every organizer page, wherever the change was made; it first shows the new
    schedule in a window, drawn like the capacity example. Once the tournament started, the adjustment keeps its own preview. */
-const redoBar = ev => { if (!stale(ev) || isFinished(ev)) return ''; const adj = ev.started && sig(ev) === ev.schedSig;
+/* Rayan (18.100, a playoff setting changed and the button was gone): a change that only touches the playoffs shows the same button;
+   it rebuilds the playoffs alone, every pool match stays where it is */
+const redoBar = ev => { if (isFinished(ev)) return '';
+  if (poOnly(ev)) return `<button class="redofab" data-act="buildPo">${ic('cal', 18)}${T('Rebuild schedule')}</button>`;
+  if (!stale(ev)) return ''; const adj = ev.started && sig(ev) === ev.schedSig;
   return `<button class="redofab" data-act="${adj ? 'adjustSee' : 'redoModal'}">${ic('cal', 18)}${adj ? T('Adjust the schedule') : T('Rebuild schedule')}</button>`; };
 function redoModal(){ const ev = evById(ui.orgEv); if (!ev) return;
   modal(`${head(T('New schedule'))}<div id="redom" class="stack"><span class="hint">${T('Teams or settings changed since the schedule was generated.')}</span>${loading(T('Working out the new schedule…'), Date.now() - 500)}</div>`);
