@@ -26,13 +26,14 @@
 
    What outlives a call in the whole generator, all of it (nothing else is kept between two builds):
      BUILD (contract.js)       the build's own memory, made at the start of buildEvent0 and put back at its end. A variable of the
-                               whole generator for now: the placers read it without being handed it. It becomes an argument in the
-                               passes that rework the placers.
+                               whole generator: the placers read it without being handed it (still a global; CLAUDE.md, Known
+                               debt 6).
      ev.report, ev.schedSig, ev.schedStale, ev.poStale, ev.builtAt   the result, written on the tournament (the list BUILT).
      delayRun (report.js)      which search for later starts is running (so that a newer build cancels an older search).
      swissBusy (edits.js)      syncSwiss is running.
      SLOT_C, SLOT_AT, NA_MEMO  small memories of calendar.js, keyed by the object they describe.
      DIV_EV (contract.js)      the tournament of a category.
+     DAY_SPAN, AT_MEMO (utils.js)  the last answers of midnight and at (a day and a time give the same instant in one page).
    The draws: the pool placers, the playoff placer and the referee assigner draw nothing. The one random choice of a build is the
    polish of a pool layout (which matches it tries to swap), drawn from rng(seed) with a seed derived from the categories and their
    teams (strSeed(sig(ev))), so the same tournament with the same settings always gives the same schedule. The ORDER in which

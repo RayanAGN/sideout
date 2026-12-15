@@ -356,7 +356,7 @@ const NA_MEMO = new WeakMap(); /* review 18.59: computed for every layout tried,
 
 /* The blocks of a schedule that exists stay those it was made with while a tool changes it: the blocks are sized by each height's
    matches, so a team that leaves (or a pool played in 3 sets) would move the line between two heights and put matches that did not
-   move on « the other net » (the review of pass 3 found tools refused for that; Rayan, 15 Dec. 2026: the option stays a hard rule).
+   move on « the other net », and the tool was refused (Rayan, 15 Dec. 2026: the option stays a hard rule).
    keepNets runs a change with the blocks of now; nothing is kept once it returns. */
 const NA_KEPT = new WeakMap();
 

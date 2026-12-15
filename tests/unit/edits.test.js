@@ -214,25 +214,19 @@ test('« Never change nets »: a team that leaves is not refused for matches tha
   same(refused, []);
 });
 
-test('the playoffs rebuilt after a chain of tools: no seat may be a team still playing', () => {
-  /* review of pass 3: a category redone with longer matches, a team that leaves, a pool in 3 sets, then « rebuild the playoffs »
-     left a playoff match while a team it may turn out to be still played its pool */
+test('the playoffs rebuilt: a team that may play a playoff match is not left refereeing a pool match at that time', () => {
+  /* the pool referees stay as they were named; a playoff match placed again may now fall while a team it may turn out to be
+     referees a pool match of another category (Women play their semi-final at 18:00, one of them referees a Men pool match
+     17:45-18:45): that pool match gets another referee */
   const ev = tournament(app, {
-    courts: 3,
+    courts: 2,
     slot: 45,
-    dayCfg: [{ pauses: [{ start: '12:00', end: '13:00' }] }],
-    set: { minGames: 3, b3Min: 60 },
-    cats: [{ gender: 'Men', type: '2x2', n: 7, set: { mlen: 50, rfmt: B3 } }, { gender: 'Women', type: '2x2', n: 5, set: { mlen: 40, rfmt: B3 } }]
+    set: { minGames: 3, netMode: 'off' },
+    cats: [{ gender: 'Men', type: '2x2', n: 5, set: { mlen: 40 } }, { gender: 'Women', type: '2x2', n: 6 }]
   });
   app.buildEvent(ev);
-  const [men, women] = ev.divs;
-  men.mlen = 60;
-  app.relayApply(ev, men);
-  const p = women.pools[women.pools.length - 1];
-  app.absentTeam(ev, women, p.teams[p.teams.length - 1]);
-  const w = ev.divs[1];
-  const q = w.pools.find(x => x.teams.length >= 3) || w.pools[0];
-  app.absent3Plan(ev, w, q.teams[q.teams.length - 1], true);
+  ev.divs[0].mlen = 60;
+  app.relayApply(ev, ev.divs[0]);
   app.rebuildPlayoffs(ev);
   same(app.schedViolations(ev, mine(ev)).map(v => v.rule).filter(r => r === 'TEAM_MAYBE'), []);
 });

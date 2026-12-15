@@ -22,7 +22,7 @@
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
              s: the slot; c: the court, 0-based; packTape adds what it knows of the match's place in its pool's order), and writes
              nothing in S.matches: layoutMatches (build.js) makes the matches from it.
-   Known limits, for the pass on the pools: each placer ranks its own tries with numbers of its own (the cost of a court in packPools,
+   Known limits (CLAUDE.md, Known debt): each placer ranks its own tries with numbers of its own (the cost of a court in packPools,
    of a net change, of a place in packTape, of a move in polish), apart from the order of objective.js; each keeps its own table of
    who is busy when. Both cap what a pool and a category play at once at what their free teams can referee (refRoom), counted
    in teams: a referee team only covers courts side by side, so where the organizer lets the referees come from the other
@@ -1162,7 +1162,7 @@ function polishCategory(slots, mp, L0, L, nT, R) {
    (roam false): the one that ends the pools sooner is kept (poolsEndCmp), the courts of the grid when it is a tie, for fewer court
    changes. Moving to another court can end one pool sooner and another later (bench: three random tournaments ended 40 to 155
    minutes later with it alone). The referees are named afterwards, on the real times. */
-function retimePools(ev, divs, ms, roam = true) {
+function retimePools(ev, divs, ms) {
   const slot = slotMin(ev);
   const dOf = {};
   divs.forEach(d => {
@@ -1182,7 +1182,6 @@ function retimePools(ev, divs, ms, roam = true) {
     pools.forEach((m, i) => {
       [m.start, m.court] = grid[i];
     });
-  if (!roam) return void retimeInOrder(ev, pools, false);
   const roamed = retimeInOrder(ev, pools, true) && pools.map(m => [m.start, m.court]);
   back();
   retimeInOrder(ev, pools, false);

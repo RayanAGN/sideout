@@ -5,7 +5,7 @@
              ONE assigner for all three, with one order of choice.
    Offers:   assignRefs (the assigner: a whole schedule, or only the matches it is given), refFor (the referee of one pool match,
              for the tool that places a match after the build), fillMissingRefs (« complete the referees »: the matches that have
-             none).
+             none), refFacts and refHolds (can the referee a match has still referee it: « rebuild the playoffs »).
    Inside:   refFacts (who plays, who referees and who may be playing, when), nameState and seatState (may this team, or this
              bracket seat, referee that match), mayBeIn, the ranking REF_RANK, serveWave (the matches that start together; choiceAgain:
              the team just taken, looked at again for the other matches of the wave), evenDuties (duties move from the teams that
