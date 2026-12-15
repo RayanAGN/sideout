@@ -67,8 +67,8 @@ function poolRuns(ms) {
 
 /* Who is busy when: the one table the tools that change a schedule ask before they place a match (Rayan, 14 Dec. 2026: the hard rules
    are the ledger's, not copied in each tool). Made from the matches that stay; each match placed is added (add). An interval is
-   [s, e) in ms. skip: a match to leave out of the answer (the match being moved itself).
-     courtFree(c, s, e)          no match on court c then;
+   [s, e) in ms.
+     busyUntil(c, who, s, e)     the end of what keeps court c or the teams who busy then, 0 when all are free;
      playsDuring(t, s, e)        team t plays then;
      teamFree(t, s, e)           team t neither plays nor referees then;
      rowAfter(t, s, e, max)      0 when a pool match of t at [s, e) leaves it at most max pool matches in a row, else a later time
@@ -77,7 +77,7 @@ function busyBook(ms) {
   const courts = {};
   const teams = {};
   const put = (o, k, x) => (o[k] = o[k] || []).push(x);
-  const hits = (l, s, e, skip) => (l || []).filter(x => x.m !== skip && x.s < e && s < x.e);
+  const hits = (l, s, e) => (l || []).filter(x => x.s < e && s < x.e);
   const book = {
     add(m) {
       if (!isFinite(m.start)) return;
@@ -88,17 +88,15 @@ function busyBook(ms) {
       });
       if (m.ref) put(teams, m.ref, Object.assign({ play: false }, x));
     },
-    courtFree: (c, s, e, skip) => !hits(courts[c], s, e, skip).length,
-    playsDuring: (t, s, e, skip) => !!t && hits(teams[t], s, e, skip).some(x => x.play),
-    teamFree: (t, s, e, skip) => !t || !hits(teams[t], s, e, skip).length,
-    /* the end of what keeps the court or the teams busy then (a time to try next), 0 when all are free */
-    busyUntil(c, who, s, e, skip) {
-      const l = hits(courts[c], s, e, skip).concat(...who.filter(Boolean).map(t => hits(teams[t], s, e, skip)));
+    playsDuring: (t, s, e) => !!t && hits(teams[t], s, e).some(x => x.play),
+    teamFree: (t, s, e) => !t || !hits(teams[t], s, e).length,
+    busyUntil(c, who, s, e) {
+      const l = hits(courts[c], s, e).concat(...who.filter(Boolean).map(t => hits(teams[t], s, e)));
       return l.length ? Math.max(...l.map(x => x.e)) : 0;
     },
-    rowAfter(t, s, e, max, skip) {
+    rowAfter(t, s, e, max) {
       if (!t) return 0;
-      const l = (teams[t] || []).filter(x => x.pool && x.m !== skip);
+      const l = (teams[t] || []).filter(x => x.pool);
       const before = lo => l.find(y => y.s < lo && backToBack(y.e, lo));
       const after = (from, end) => l.find(y => y.s > from && backToBack(end, y.s));
       let n = 1;

@@ -175,3 +175,25 @@ test('a Swiss round paired on its slots: a pair goes where it fits, even when th
   app.run('S.matches').push(mk(C, X, '10:25', 33, 'Court 2'), s1, s2);
   same(app.pairsToSlots(ev, [s1, s2], [[A, B], [C, D]]), [[C, D], [A, B]]);
 });
+
+test('« Never change nets »: a category redone with longer matches never goes to a court of the other net height', () => {
+  /* review of pass 3: with its own courts closing early, a match fell back on any court, the other net's too, and the safety net
+     did not count it (Rayan, 15 Dec. 2026: the option stays a hard rule) */
+  for (const end of ['15:00', '16:00', '17:00'])
+    for (const mlen of [60, 75, 90]) {
+      const byCourt = [0, 1, 2, 3].map(i => ({ start: '09:00', end: i < 2 ? '18:00' : end }));
+      const ev = tournament(app, {
+        courts: 4,
+        slot: 45,
+        dayCfg: [{ byCourt }],
+        set: { netMode: 'never' },
+        cats: [{ gender: 'Men', type: '6x6', n: 8 }, { gender: 'Women', type: '6x6', n: 8 }]
+      });
+      app.buildEvent(ev);
+      const out = () => app.netOut(ev, mine(ev), m => app.courtNo(m.court) - 1);
+      const was = out();
+      ev.divs[1].mlen = mlen;
+      app.relayApply(ev, ev.divs[1]);
+      assert.ok(out() <= was, end + ' ' + mlen + ': ' + was + ' -> ' + out());
+    }
+});

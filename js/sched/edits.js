@@ -29,12 +29,14 @@ const nowUp = () => Math.ceil(Date.now() / NOW_STEP) * NOW_STEP;
 function keepRules(ev, run, skip) {
   const count = () => {
     const n = {};
-    schedViolations(
-      ev,
-      S.matches.filter(m => m.ev === ev.id)
-    ).forEach(v => {
+    const ms = S.matches.filter(m => m.ev === ev.id);
+    schedViolations(ev, ms).forEach(v => {
       if (!(skip || []).includes(v.rule)) n[v.rule] = (n[v.rule] || 0) + 1;
     });
+    /* « Never change nets » is a hard rule the judge counts (netOut), not one of schedViolations: a tool never adds a match on a
+       court of another net height (Rayan, 15 Dec. 2026; review of pass 3) */
+    const net = netOut(ev, ms, m => courtNo(m.court) - 1);
+    if (net && !(skip || []).includes('NET_NEVER')) n.NET_NEVER = net;
     return n;
   };
   const before = count();
@@ -121,6 +123,7 @@ function placeFree(ev, d, list, frozen, o) {
   const D = endsOf(frozen);
   const courts = courtsFor(ev, d, list, o);
   const allCourts = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
+  const NAd = (netAllow(ev) || {})[d.id];
   const byId = {};
   frozen.concat(list).forEach(m => {
     byId[m.id] = m;
@@ -137,8 +140,9 @@ function placeFree(ev, d, list, frozen, o) {
         const s = earliestOn(ev, m, c, lo, book, who);
         return isFinite(s) && (!b || s < b.s) ? { s, c } : b;
       }, null);
-    /* none of its own courts can take it (a court that closes earlier, nets kept apart): any court that can, before nothing */
-    const got = best(courts(m)) || (o.until ? null : best(allCourts));
+    /* none of its own courts can take it (a court that closes earlier): any court that can, before nothing; never a court of
+       another net height under « Never change nets » (Rayan, 15 Dec. 2026: that option stays a hard rule; review of pass 3) */
+    const got = best(courts(m)) || (o.until ? null : best(allCourts.filter(c => !NAd || NAd.has(courtNo(c) - 1))));
     if (o.until && (!got || got.s + mLen(m) > o.until)) return false; /* asked to stay inside a window: it does not fit */
     /* never left out: the tool's safety net (keepRules) says what such a match breaks */
     const at0 = got || { s: lo, c: courts(m)[0] || m.court };

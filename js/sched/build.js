@@ -182,7 +182,7 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
         /* the pairs are not known yet: a team of the round's last slot may have played the round before's last slot too. A round on
            several slots still leaves its last slot's teams one match in a row (it was 0, and a round 2 right after could not be
            paired: 4 teams, max 1 in a row) */
-        inRow = new Set(used).size === 1 ? inRow + 1 : 1;
+        if (used.length) inRow = new Set(used).size === 1 ? inRow + 1 : 1; /* a round that placed nothing changes nothing */
       }
     })
   );

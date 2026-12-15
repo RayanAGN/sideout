@@ -83,8 +83,8 @@ test('who is busy when: a team that plays or referees is busy, a court is taken,
   const ms = place(ev, [[1, 2, '09:00', 1, 5], [1, 3, '09:45', 2]]);
   const book = app.busyBook(ms);
   const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
-  assert.equal(book.courtFree('Court 1', t('09:00'), t('09:45')), false);
-  assert.equal(book.courtFree('Court 3', t('09:00'), t('09:45')), true);
+  assert.equal(book.busyUntil('Court 1', [], t('09:00'), t('09:45')), t('09:45'));
+  assert.equal(book.busyUntil('Court 3', [], t('09:00'), t('09:45')), 0);
   assert.equal(book.teamFree(d.teams[4], t('09:15'), t('10:00')), false, 'the referee of the first match');
   assert.equal(book.playsDuring(d.teams[4], t('09:15'), t('10:00')), false, 'refereeing is not playing');
   /* a third match of team 1 at 10:30 would be 3 in a row: the next time to try is 5 minutes after its last match ends */

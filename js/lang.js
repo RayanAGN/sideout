@@ -1206,6 +1206,8 @@ const ES = {
   "a court's hours or a pause": "el horario de una cancha o una pausa",
   "a start time": "una hora de inicio",
   "the order of the matches": "el orden de los partidos",
+  "a court of another net height": "una cancha con otra altura de red",
+  "another rule": "otra regla",
   "Nothing was changed: the new schedule would break a rule ({0}). Generate the schedule again instead.": "No se cambió nada: el nuevo horario rompería una regla ({0}). Genera el horario de nuevo.",
   "When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end of the day, each category's final as early as possible, the courts a category asked for, a referee for every match, each team then each category on the same courts, no 3 breaks in a row. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back.": "Cuando no se pueden cumplir todas las reglas a la vez, Sideout mantiene, en este orden: el fin antes de la hora de cierre, el fin del día más temprano, la final de cada categoría lo antes posible, las canchas que pidió una categoría, un árbitro para cada partido, cada equipo y luego cada categoría en las mismas canchas, sin 3 descansos seguidos. En grupos, nunca 3 partidos seguidos; las horas de inicio y los horarios de las canchas siempre se respetan. En las eliminatorias, un equipo puede jugar sus cuartos, semifinal y final seguidos.",
   "New schedule": "Nuevo horario",

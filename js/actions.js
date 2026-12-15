@@ -825,14 +825,19 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.
 
 /* A tool of js/sched/edits.js that would break a hard rule of the schedule changes nothing (keepRules) and returns the rules: the
    organizer is told, in words (Rayan, 13 Dec. 2026: never a schedule at fault without the organizer knowing). */
+/* The words for each hard rule a tool would break (ledger.js, schedViolations; NET_NEVER: keepRules). A rule with no line here reads
+   as « another rule », never as a wrong one (review of pass 3). */
+const RULE_WORDS = [
+  [/^COURT_CLASH$/, 'two matches on one court at once'],
+  [/^(TEAM_|REF_)/, 'a team in two places at once'],
+  [/^MAX_IN_ROW$/, 'too many matches in a row'],
+  [/^(COURT_CLOSED|LATE_|NO_COURT|PAUSE|BEFORE_DAY1)/, "a court's hours or a pause"],
+  [/^(START_AT|NOT_BEFORE)$/, 'a start time'],
+  [/^(BRACKET|PO_|SWISS_ORDER)/, 'the order of the matches'],
+  [/^NET_NEVER$/, 'a court of another net height']
+];
 function refusedNote(r) {
-  const words = code =>
-    code === 'COURT_CLASH' ? T('two matches on one court at once')
-    : /^(TEAM_|REF_)/.test(code) ? T('a team in two places at once')
-    : code === 'MAX_IN_ROW' ? T('too many matches in a row')
-    : /^(COURT_CLOSED|LATE_|NO_COURT|PAUSE|BEFORE_DAY1)/.test(code) ? T("a court's hours or a pause")
-    : /^(START_AT|NOT_BEFORE)$/.test(code) ? T('a start time')
-    : T('the order of the matches');
+  const words = code => T((RULE_WORDS.find(([re]) => re.test(code)) || [0, 'another rule'])[1]);
   toast(T('Nothing was changed: the new schedule would break a rule ({0}). Generate the schedule again instead.', [...new Set(r.refused.map(words))].join(', ')));
 }
 
