@@ -164,7 +164,7 @@ Si, en codant, une autre découpe se révèle meilleure, change le tableau et di
 | 2. Éliminatoires | Consolation comptée à partir de la finale. Une ronde est jugée par ses matchs principaux. Arbitre qui arbitre trop tôt ou pendant qu'il joue : corrigé. « Refaire les éliminatoires » donne le même résultat que la génération complète. | F9, F10 | Finales alignées. Règles REF_EARLY, REF_PLAYS, TEAM_MAYBE à 0. |
 | 3. Heures et durées | Calendrier et registre utilisés par **tous** les outils. Matchs plus longs ou plus courts que le créneau placés à leur vraie durée (plus de grille fixe + retouches). Jour suivant au lieu du soir. Carte Capacité avec la durée et l'heure de départ de la catégorie. | F3, F6, F8, F16, F17, F21, F22, F25 | Toutes les règles strictes à 0, à la création et après chaque outil. Capacité = horaire réel. |
 | 4. Poules | Ordre optimisé (poule de 6 en 6 tours). Plafond d'arbitres par catégorie (plus de terrains ne fait plus finir plus tard). Petite catégorie qui joue plusieurs matchs à la fois. « Max 1 match de suite » sans tours perdus. Un seul algorithme de placement. | F7, F11, F12, F18, F20, F23 | Écart à la borne minimale : médiane 0. Tournoi par défaut 9 h à 18 h avec 12 équipes : finit à 18 h. |
-| 5. Imports explicites | `js/sched/` passe en modules ES (`import` / `export`), sans compilation. Le hors-ligne (service worker), les tests et les autres fichiers de l'app continuent de marcher. **Aucun changement d'horaire.** | aucun | Empreintes identiques sur les 382 tournois. App testée hors ligne et sur téléphone. |
+| 5. Imports explicites (**reportée**, Rayan, 15 déc. : après la passe 6, quand les horaires sont corrigés) | `js/sched/` passe en modules ES (`import` / `export`), sans compilation. Le hors-ligne (service worker), les tests et les autres fichiers de l'app continuent de marcher. **Aucun changement d'horaire.** | aucun | Empreintes identiques sur les 382 tournois. App testée hors ligne et sur téléphone. |
 | 6. Relecture finale | Relecture de structure de tout `js/sched/` par un relecteur qui ne l'a jamais vu : il doit trouver en moins d'une minute où changer 5 choses qu'on lui nomme. Page d'explication pour Rayan. Retrait de `sched-clean-notes/`. | tous | Les 7 points de la section 1 prouvés. |
 
 Chaque correction va dans le fichier dont c'est la responsabilité. Si une correction ne trouve pas sa place, c'est
@@ -185,7 +185,13 @@ l'organisation qu'on corrige, pas une exception qu'on ajoute.
 - **Vérifications à chaque passe** : aucune règle stricte du banc d'essai n'augmente ; chaque tournoi « pire » est expliqué
   par l'ordre de priorités ou corrigé ; non-régression (mise à jour seulement quand le changement est voulu, et dit dans le
   commit) ; tests unitaires et test de structure verts ; temps de génération pas plus long.
-- **Qualité avant économie** : rien n'est sauté. On évite seulement le travail en double (pas de flotte d'auteurs, tournois
+- **Économies acceptées par Rayan le 15 décembre** (sa limite d'usage hebdomadaire est le souci principal), sans toucher à
+  ce qui protège les horaires : (1) la passe 0 s'arrête après sa 3ᵉ révision, le reste est vérifié à la main ; (2) la passe 5
+  (modules ES) est reportée après les corrections : elle ne change aucun horaire et le test de structure vérifie déjà les
+  couches ; (3) les relecteurs ne relancent pas le banc d'essai complet, ils lisent celui de l'auteur et lancent seulement les
+  tournois qu'ils veulent vérifier. **Jamais coupé** : deux relecteurs indépendants sur les passes 1 à 4, le banc d'essai
+  complet à la fin de chaque passe, le test écrit avant chaque correction de bogue.
+- **Qualité avant économie** : rien d'autre n'est sauté. On évite seulement le travail en double (pas de flotte d'auteurs, tournois
   nommés pendant le développement, banc complet à la fin de la passe).
 - **Publication sur le site de test** : 18.93 après la passe 0 (rien ne change pour l'organisateur, mais on prouve que le
   nouveau découpage marche en vrai), puis une version après chaque passe réussie. Commit et push de la branche à chaque
