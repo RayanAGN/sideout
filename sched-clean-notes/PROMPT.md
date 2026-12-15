@@ -40,6 +40,11 @@ Si un cas ne peut pas être parfait (contraintes impossibles), choisis la meille
 ## 3. Demandes à respecter
 
 ### Rayan (propriétaire) : décisions du 13 décembre, elles l'emportent sur tout ce qui est plus ancien
+- **Le but du produit (Rayan, 15 déc.)** : l'app la plus simple à utiliser. Quelqu'un qui n'a jamais organisé de tournoi entre
+  seulement ce qu'il a (équipes, terrains, heures) et l'algorithme **fait les choix pour lui** : poules, format, terrains,
+  arbitres. Donc les réglages par défaut doivent donner un bon horaire sans rien toucher, aucun réglage n'est nécessaire pour
+  éviter un mauvais horaire, et quand c'est impossible l'app le dit en mots simples avec ce qu'elle a choisi. Le banc d'essai
+  mesure ce cas : des tournois où seuls les équipes, les terrains et les heures sont donnés.
 - **Priorités** : règles strictes, puis finir le plus tôt possible et dans les heures, puis les finales de chaque catégorie le
   plus tôt possible, puis un arbitre pour chaque match, puis moins de changements de terrain, puis pauses équitables.
 - **Nouvelle option** « Garder les équipes sur leurs terrains » (désactivée par défaut) : quand elle est activée, « moins de
