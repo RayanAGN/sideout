@@ -68,8 +68,15 @@ async def run(ui):
                   const left = ev.divs[2].pools[2].teams, games = left.map(t => S.matches.filter(m => m.ev === ev.id && m.stage === 'pool' && (m.home === t || m.away === t)).length);
                   return Object.assign(RT.stats(ev), { gamesPerTeam: [...new Set(games)].sort().join('/'), sig: RT.sig(ev) }); }""")
                 out['absent']['sig'] = md5(out['absent']['sig'])
-                out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[1], X = d.pools[0].teams[4], p = absent3Plan(ev, d, X, true);
-                  return p ? Object.assign(RT.stats(ev), { format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }""")
+                # a pool in 3 sets is only offered when it fits in the pool's own court time: with one court per referee team a pool
+                # of 5 has its court for ten rounds (with two it plays on two courts at once and the 3 sets no longer fit). The
+                # tournament is built that way for this step only (simulate puts everything back), in the first pool that offers it.
+                out['absent3Sets'] = await pg.evaluate("""() => { const ev = OEV0(); return simulate({ ev, deep: true }, () => {
+                  ev.rules.refCourts = 1; buildEvent(ev); let p = null, where = '';
+                  for (let i = 0; i < ev.divs.length && !p; i++) for (let j = 0; j < ev.divs[i].pools.length && !p; j++) {
+                    const X = ev.divs[i].pools[j].teams[4]; if (!X || !absent3Plan(ev, ev.divs[i], X, false)) continue;
+                    p = absent3Plan(ev, ev.divs[i], X, true); where = (i + 1) + '/' + (j + 1); }
+                  return p ? Object.assign(RT.stats(ev), { where, format: p.key, minutes: p.L, placed: p.placed.length, sig: RT.sig(ev) }) : { offered: false }; }); }""")
                 if 'sig' in out['absent3Sets']: out['absent3Sets']['sig'] = md5(out['absent3Sets']['sig'])
                 # 4b. (18.81, Rayan) started, then a longer pool match and one court less: what is under way stays, the rest adjusts
                 out['adjustStarted'] = await pg.evaluate("""() => { const ev = OEV0(), all = () => S.matches.filter(m => m.ev === ev.id), ms = all().sort((a, b) => a.start - b.start), cut = ms[Math.floor(ms.length / 3)].start;
@@ -179,6 +186,24 @@ async def run(ui):
           try { await withdrawTeam(ev, 'wa'); r.again = 'ok'; } catch (e) { r.again = e.message; }
           S.me = 'u5'; S.matches.push({ id: 'mwd', ev: ev.id, div: d.id, home: 'wb', away: null, ref: null, start: Date.now(), court: 'Court 1', stage: 'pool', sets: [], log: [] });
           try { await withdrawTeam(ev, 'wb'); r.scheduled = 'ok'; } catch (e) { r.scheduled = e.message; } S.matches = S.matches.filter(m => m.id !== 'mwd'); return r; }""")
+        # 12. « Never change the net » (15 Dec. 2026): a match moved by hand to a court of another net height is counted on the schedule
+        #     as it is and said at the top of the schedule page (the count was read from a field the builder no longer writes)
+        out['netWarning'] = await pg.evaluate("""() => { S.me = 'u1'; const ev = neBuild({ from: '', name: 'nets', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
+            cats: ['Men', 'Women'].map(g => ({ gender: g, type: '2x2', level: 'Intermediate', max: 6 })) }); ev.org = (myOrgs()[0] || {}).id; S.events.push(ev);
+          ev.divs.forEach((d, i) => { for (let k = 0; k < 6; k++){ const id = 'nw' + i + '_' + k; S.teams[id] = { id, name: 'N' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } });
+          ev.netMode = 'never'; buildEvent(ev); const ms = S.matches.filter(m => m.ev === ev.id), r = { asBuilt: netOff(ev) };
+          ms.find(m => m.div === ev.divs[0].id).court = ms.find(m => m.div === ev.divs[1].id).court; r.afterMove = netOff(ev);
+          ui.orgEv = ev.id; ui.op = 'schedule'; go('organize'); r.said = document.querySelector('#app').innerHTML.includes(T('{0} matches are on a court of another net height: not enough courts to keep the nets apart.', 1));
+          return r; }""")
+        # 13. the courts one referee team covers (15 Dec. 2026): with « each team takes 2 courts » the number kept is the number shown
+        #     and used, and the stepper cannot go below 2 (it showed 2 while 1 was kept, and its minus button did nothing)
+        out['refCourts'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), tap = (act, v, k) => { const b = document.createElement('button'); b.dataset.act = act; b.dataset.v = v; if (k) b.dataset.k = k; document.querySelector('#app').appendChild(b); b.click(); };
+          const now = () => [ev.rules.refCourts, refCap(ev)], r = {}; ev.rules.refCourts = 1; ev.rules.refPair = false; r.one = now();
+          tap('refPair', '1'); r.pairOn = now(); tap('stp', '-1', 'rules:refCourts'); r.minus = now(); tap('stp', '1', 'rules:refCourts'); r.plus = now();
+          /* with the switch on, the card never recommends 1 court (the stepper cannot reach it) and keeps the number it uses */
+          refMissing(ev, 1); const adv = refAdvice(ev);
+          r.advice = [adv.includes(T('Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.')), ev.rules.refCourts === refCap(ev)];
+          tap('refPair', '0'); r.pairOff = now(); return r; }""")
         out['withdrawErrors'] = errs[:]; await b.close()
         # 10. real-data mode, signed in, no server reachable (18.76, #21): the first page draws and the start still tries the server
         b = await pw.chromium.launch(); pg = await b.new_page(viewport={'width': 800, 'height': 812}); errs = []

@@ -1,23 +1,27 @@
 /* Sideout · js/sched/place-pools.js
-   Layer 6: the pool matches get a time slot and a court.
+   Layer 7: the pool matches get a time slot and a court.
 
    For:      placing every pool match on the slot grid, in two layouts: a court (or two) per pool for the whole pool phase, and Chris's
              columns (courts filled one after the other like columns of the same height).
    Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), autoSplit (a block of
              courts per category), polish (fewer long breaks, same courts), retimePools (pools with longer matches get their real
              times).
-   Inside:   poolPace and poolCap (matches a pool can play at once), poPriority (which categories end early to play their playoffs
-             in waves).
-   Uses:     contract.js (maxPlay, maxBreak, netMode, prefOf, refWide, slotMin), pools-model.js, brackets-model.js (lengths of the
-             playoff rounds, to leave them room), calendar.js, ledger.js (inRowSlots), referees.js (evenRefs), utils.js (rng), model.js
-             (schedDay).
-   Does not: compare two schedules (objective.js) or place the playoffs (place-playoffs.js). A placer returns a candidate:
-             { placed: [{ h, a, pool, div, pk, s, c, ref }], divCourts, lastNet, wait } (h and a: the two teams; pk: category/pool;
+   Inside:   poolPace and poolCap (matches a pool can play at once), poolCourts (the courts of one pool in packPools), poPriority
+             (which categories end early to play their playoffs in waves), playedRounds and waitCost (what polish holds against a
+             team's waits).
+   Uses:     contract.js (maxPlay, maxBreak, netMode, prefOf, refCap, refWide, slotMin; refRoom: how many matches a pool can play at
+             once and still referee itself), pools-model.js, brackets-model.js (lengths of the playoff rounds, to leave them room),
+             calendar.js, ledger.js (inRowSlots), utils.js (rng), model.js (schedDay).
+   Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
+             placers only leave room for one, a free team per match). A placer returns a candidate:
+             { placed: [{ h, a, pool, div, pk, s, c }], divCourts, lastNet, wait } (h and a: the two teams; pk: category/pool;
              s: the slot; c: the court, 0-based; packTape adds what it knows of the match's place in its pool's order), and writes
              nothing in S.matches: layoutMatches (build.js) makes the matches from it.
    Known limits, for the pass on the pools: each placer ranks its own tries with numbers of its own (the cost of a court in packPools,
-   of a net change, of a place in packTape, of a move in polish), apart from the weights of objective.js; each keeps its own table of
-   who is busy when; and each draws the first referee of a match itself. */
+   of a net change, of a place in packTape, of a move in polish), apart from the order of objective.js; each keeps its own table of
+   who is busy when. Both cap what a pool and a category play at once at what their free teams can referee (refRoom), counted
+   in teams: a referee team only covers courts side by side, so where the organizer lets the referees come from the other
+   categories a round can still hold more matches than the free teams can reach (those stay without a referee). */
 
 /* Matches of one pool at the same time. With max 2 in a row a team plays at most 2 rounds out of 3, so a pool keeps up
    about a third of its teams' worth of matches per round (pool of 5 → 1.7, of 8 → 2.7); never all its teams at once.
@@ -32,10 +36,54 @@ const poolCap = (n, mp, wide) => Math.max(1, Math.floor((wide ? n : n - 1) / 2))
    day holds. The reason for this value was not recorded. */
 const FILL_GUARD = 600;
 
+/* The courts of one pool in Chris's layout (packPools), side by side: those that finish it earliest, with no net change, next to
+   the category's other courts. L: the layout so far (when each court is free, its last net and category, the courts of each
+   category, NETW: what a net change costs, target: the length aimed at for the pool phase); job: the pool (M matches, not before
+   round st, ok: the courts of its net with « Never change nets », k0: the courts it can referee itself, ord: its fixed order).
+   The reason for each weight of the cost was not recorded.
+   Returns { W: its courts, s0: its first round }. */
+function poolCourts(ev, L, job) {
+  const { nC, free, lastNet, lastDiv, divCourts, NETW, target } = L;
+  const { d, p, M, st, ok, k0, ord } = job;
+  const room = ok ? ok.size : nC;
+  const net = netOf(d);
+  let best = null;
+  const inOk = (c, k) => !ok || Array.from({ length: k }, (_, i) => c + i).every(x => ok.has(x));
+  const k0End =
+    Math.min(
+      ...Array.from({ length: nC - k0 + 1 }, (_, c) => c)
+        .filter(c => inOk(c, k0))
+        .map(c => Math.max(st, ...Array.from({ length: k0 }, (_, i) => free[c + i])))
+    ) + Math.ceil(M / k0);
+  /* an extra court only when the pool would end after the target, and only when somebody can referee on it: the other pools of
+     the category, or anybody when the organizer lets the referees come from the other categories. A category of one pool
+     never plays more matches at once than its own free teams can referee (Chris, 7 Dec. 2026: a free team for every match). */
+  const lent = d.pools.length > 1 || refWide(ev);
+  const kMax = k0End > target && lent ? Math.min(room, Math.max(k0, poolCap(p.teams.length, maxPlay(ev), refWide(ev)))) : k0;
+  for (let k = k0; k <= kMax; k++)
+    for (let c = 0; c + k <= nC; c++) {
+      if (!inOk(c, k)) continue;
+      const W = Array.from({ length: k }, (_, i) => c + i);
+      const s0 = Math.max(st, ...W.map(x => free[x]));
+      const netCh = W.filter(x => lastNet[x] && lastNet[x] !== net).length;
+      const divCh = W.filter(x => lastDiv[x] && lastDiv[x] !== d.id).length;
+      const near = divCourts[d.id] ? Math.min(...W.map(x => Math.min(...[...divCourts[d.id]].map(y => Math.abs(x - y))))) : 0;
+      const idle = W.reduce((a, x) => a + Math.max(0, s0 - free[x]), 0); /* do not leave a court empty before the pool starts */
+      const cost =
+        idle * 0.1 + s0 + Math.ceil(M / k) * (ord && k > k0 ? 1.34 : 1) + (k - k0) * 1.5 + netCh * NETW + divCh * 0.2 + near * 0.05;
+      if (!best || cost < best.cost) best = { W, s0, cost };
+    }
+  /* safety (review 18.59): never stop the build */
+  return best || { W: [ok ? Math.min(...ok) : 0], s0: st, cost: 0 };
+}
+
 /* Chris's layout: each pool gets its own court(s) for the whole pool phase (teams play, rest and referee on the same court),
    the pools of a division sit on courts side by side, and a court changes net height as rarely as possible.
-   A pool of n teams uses floor(n/3) courts (2 teams play and a team of the pool referees each match). */
-function packPools(ev, divs, slots, R, early) {
+   A pool of n teams uses as many courts as it can referee itself (refRoom): 2 teams play each match and a free team of the pool
+   referees `cap` courts. cap: 1 (Chris's grid: a third of the teams, 5 → 1 court, 6 to 8 → 2), or the tournament's courts per
+   referee team (JF, 12 Dec. 2026: with 2 courts per team a pool of 5 plays on 2 courts). early: the category that starts first
+   picks its courts first. */
+function packPools(ev, divs, slots, early, cap) {
   const nC = slotCourts(slots);
   /* a court that opens later is free later */
   const free = Array.from({ length: nC }, (_, c) =>
@@ -47,7 +95,6 @@ function packPools(ev, divs, slots, R, early) {
   const lastNet = Array(nC).fill(null);
   const lastDiv = Array(nC).fill(null);
   const busyAt = slots.map(() => new Set());
-  const refN = {};
   const placed = [];
   const divCourts = {};
   /* 18.59: 'never' keeps each pool in its net's courts (NA); 'few' makes a net change cost much more (NETW) */
@@ -66,7 +113,13 @@ function packPools(ev, divs, slots, R, early) {
       if (!isSwiss(d, p) && p.teams.length >= 2) jobs.push({ d, p, M: poolMatches(d, p).length, st: startSlot(slots, d, p) });
     })
   );
-  const k0Of = p => Math.max(1, Math.min(nC, Math.floor(p.teams.length / 3)));
+  /* the matches a category plays at once never pass what its free teams can referee, each covering the tournament's courts per
+     referee team (the whole tournament together when the organizer lets the referees come from the other categories) */
+  const group = d => (refWide(ev) ? '' : d.id);
+  const size = {};
+  divs.forEach(d => (size[group(d)] = (size[group(d)] || 0) + d.teams.length));
+  const atOnce = slots.map(() => ({}));
+  const k0Of = p => Math.min(nC, refRoom(p.teams.length, cap));
   const lenOf = j => Math.ceil(j.M / k0Of(j.p));
   jobs.sort(
     (x, y) =>
@@ -86,36 +139,10 @@ function packPools(ev, divs, slots, R, early) {
     if (ok && ![...ok].every(c => c < nC)) ok = null;
     const room = ok ? ok.size : nC;
     const net = netOf(d);
-    const k0 = Math.max(1, Math.min(room, Math.floor(p.teams.length / 3)));
+    const k0 = Math.min(room, refRoom(p.teams.length, cap));
     const gp = poolMatches(d, p);
     const ord = poolOrd(d, p, gp);
-    /* choose courts side by side that finish the pool earliest; no net change; next to the division's other courts.
-       One extra court is allowed when it finishes sooner (referees then come from the division). */
-    let best = null;
-    const inOk = (c, k) => !ok || Array.from({ length: k }, (_, i) => c + i).every(x => ok.has(x));
-    const k0End =
-      Math.min(
-        ...Array.from({ length: nC - k0 + 1 }, (_, c) => c)
-          .filter(c => inOk(c, k0))
-          .map(c => Math.max(st, ...Array.from({ length: k0 }, (_, i) => free[c + i])))
-      ) + Math.ceil(M / k0);
-    /* never every team of the pool on court at once: one must stay free to referee */
-    /* an extra court only when the pool would end after the target */
-    const kMax = k0End > target ? Math.min(room, Math.max(k0, poolCap(p.teams.length, maxPlay(ev), refWide(ev)))) : k0;
-    for (let k = k0; k <= kMax; k++)
-      for (let c = 0; c + k <= nC; c++) {
-        if (!inOk(c, k)) continue;
-        const W = Array.from({ length: k }, (_, i) => c + i);
-        const s0 = Math.max(st, ...W.map(x => free[x]));
-        const netCh = W.filter(x => lastNet[x] && lastNet[x] !== net).length;
-        const divCh = W.filter(x => lastDiv[x] && lastDiv[x] !== d.id).length;
-        const near = divCourts[d.id] ? Math.min(...W.map(x => Math.min(...[...divCourts[d.id]].map(y => Math.abs(x - y))))) : 0;
-        const idle = W.reduce((a, x) => a + Math.max(0, s0 - free[x]), 0); /* do not leave a court empty before the pool starts */
-        const cost =
-          idle * 0.1 + s0 + Math.ceil(M / k) * (ord && k > k0 ? 1.34 : 1) + (k - k0) * 1.5 + netCh * NETW + divCh * 0.2 + near * 0.05;
-        if (!best || cost < best.cost) best = { W, s0, cost };
-      }
-    if (!best) best = { W: [ok ? Math.min(...ok) : 0], s0: st, cost: 0 }; /* safety (review 18.59): never stop the build */
+    const best = poolCourts(ev, { nC, free, lastNet, lastDiv, divCourts, NETW, target }, { d, p, M, st, ok, k0, ord });
     const W = best.W;
     const pend = gp.map(([h, a], si) => ({ h, a, si }));
     const at = {};
@@ -129,8 +156,9 @@ function packPools(ev, divs, slots, R, early) {
           : W.filter(c => slots[s].avail.includes(c) && !placed.some(y => y.s === s && y.c === c));
         const here = new Set();
         const got = [];
+        const room = Math.min(open.length, refRoom(size[group(d)], refCap(ev)) - (atOnce[s][group(d)] || 0));
         for (const x of pend.slice()) {
-          if (got.length >= open.length) break;
+          if (got.length >= room) break;
           /* a fixed order (Chris's for 4, 5, 6, 7, 9 and the crossed 8, or one the organizer typed): strictly in order here */
           if (ord && pend.some(y => y.si < x.si && !got.includes(y))) break;
           if (
@@ -153,8 +181,9 @@ function packPools(ev, divs, slots, R, early) {
             (at[t] = at[t] || new Set()).add(s);
             busyAt[s].add(t);
           });
-          placed.push({ h: x.h, a: x.a, pool: p.id, div: d.id, pk: d.id + '/' + p.id, s, c: open[i], ref: null });
+          placed.push({ h: x.h, a: x.a, pool: p.id, div: d.id, pk: d.id + '/' + p.id, s, c: open[i] });
         });
+        atOnce[s][group(d)] = (atOnce[s][group(d)] || 0) + got.length;
         s++;
       }
     };
@@ -173,43 +202,7 @@ function packPools(ev, divs, slots, R, early) {
       lastDiv[c] = d.id;
       (divCourts[d.id] = divCourts[d.id] || new Set()).add(c);
     });
-    /* referees: a team of the pool that is free, preferably one that just played or plays next (it stays at its court) */
-    const plays = t => new Set(used.filter(x => x.h === t || x.a === t).map(x => x.s));
-    const P = {};
-    p.teams.forEach(t => (P[t] = plays(t)));
-    const refAt = {};
-    used
-      .slice()
-      .sort((x, y) => x.s - y.s)
-      .forEach(x => {
-        let pick = null;
-        let bs = -Infinity;
-        const consider = (t, base) => {
-          if (busyAt[x.s].has(t) || tooEarly(t, slots[x.s].t, true)) return;
-          const pa = P[t] || new Set();
-          let sc = base + R() * 2 - (refN[t] || 0) * 6;
-          if (pa.has(x.s - 1)) sc += 4;
-          if (pa.has(x.s + 1)) sc += 3;
-          if (refAt[t] && refAt[t].has(x.s - 1)) sc -= 5;
-          const l = [...pa];
-          if (l.length && (x.s > Math.max(...l) || x.s < Math.min(...l))) sc -= 8;
-          if (sc > bs) {
-            bs = sc;
-            pick = t;
-          }
-        };
-        p.teams.forEach(t => consider(t, 50));
-        if (!pick) d.teams.forEach(t => consider(t, 0));
-        if (!pick) divs.flatMap(v => v.teams).forEach(t => consider(t, -40));
-        if (pick) {
-          x.ref = pick;
-          busyAt[x.s].add(pick);
-          refN[pick] = (refN[pick] || 0) + 1;
-          (refAt[pick] = refAt[pick] || new Set()).add(x.s);
-        }
-      });
   });
-  evenRefs(placed, slots, divs);
   /* how long a division waits after its start time before its first match (in slots) */
   const wait = Math.max(
     0,
@@ -228,10 +221,11 @@ function packPools(ev, divs, slots, R, early) {
    Every court is busy from the first round, all pools end about together, and a court changes category only where a column is split.
    Several orders, heights and directions are tried; buildEvent keeps the one that ends first (playoffs included), then the fewest category
    changes. */
-function packTape(ev, divs, slots, R, o) {
+function packTape(ev, divs, slots, o) {
   const nC = slotCourts(slots);
   const mp = maxPlay(ev);
   const wide = refWide(ev);
+  const rc = refCap(ev);
   const NA = netAllow(ev);
   /* o.pref: the automatic split of 18.58, kept in the layout so a re-draw keeps it */
   const pcOf = d =>
@@ -245,7 +239,6 @@ function packTape(ev, divs, slots, R, o) {
   const busyAt = slots.map(() => new Set());
   const taken = slots.map(() => new Set());
   const owner = slots.map(() => Array(nC).fill(null));
-  const refN = {};
   const placed = [];
   let T = Math.min(slots.length, o.rect ? slots.length : o.T);
   /* the tape: courts taken by groups of w side by side (w = 1: one column after the other), each group read round by round, snaking down
@@ -391,7 +384,9 @@ function packTape(ev, divs, slots, R, o) {
     const lastC = {};
     jobs.forEach(j => {
       const n = j.p.teams.length;
-      const w = Math.min(nC, Math.max(1, Math.floor(n / 3)) + (o.wide && n >= 5 && j.d.pools.length > 1 ? 1 : 0));
+      /* o.wide: one court more for a pool of 5 or more beside other pools (a referee comes from them), and never fewer than the pool
+         can referee itself with the tournament's courts per referee team */
+      const w = Math.min(nC, o.wide ? Math.max(refRoom(n, 1) + (n >= 5 && j.d.pools.length > 1 ? 1 : 0), refRoom(n, rc)) : refRoom(n, 1));
       const st = j.st;
       const pc = pcOf(j.d);
       let best = null;
@@ -440,13 +435,26 @@ function packTape(ev, divs, slots, R, o) {
     j.last = {};
     j.at = {};
     j.courts = new Set();
-    /* beyond a third, a referee must come from another pool of the category */
-    j.cap = j.d.pools.length > 1 || wide ? poolCap(j.p.teams.length, mp, wide) : Math.max(1, Math.floor(j.p.teams.length / 3));
+    /* a category of one pool referees itself: as many matches at once as its free teams cover (JF, 12 Dec. 2026: 5 teams and 2
+       courts per referee team play 2 matches at once). Beside other pools, a referee may come from them. */
+    j.cap = j.d.pools.length > 1 || wide ? poolCap(j.p.teams.length, mp, wide) : refRoom(j.p.teams.length, rc);
     j.win = Math.max(4, j.cap + 1); /* how many matches ahead of its sequence a pool may go */
     j.cols = new Set(j.cells.map(x => x[1]));
     j.first = j.cells.length ? Math.min(...j.cells.map(x => x[0])) : Infinity;
     j.pc = pcOf(j.d);
   });
+  /* A category plays no more matches at once than its free teams can referee (Chris's model: a referee comes from the pool, else
+     from the category); with referees from anywhere the whole tournament is the group. */
+  const all = {
+    id: '',
+    room: refRoom(
+      divs.reduce((n, d) => n + d.teams.length, 0),
+      rc
+    )
+  };
+  const groups = {};
+  divs.forEach(d => (groups[d.id] = wide ? all : { id: d.id, room: refRoom(d.teams.length, rc) }));
+  const refGroup = d => groups[d.id];
   const tired = (j, t, s) => !!j.at[t] && inRowSlots(j.at[t], s, slots) > mp;
   /* the next matches a pool can play at round s (strictly in order when j.ord: a pool of up to 4 teams with a fixed order, or an order
      the organizer typed; otherwise the teams that waited longest) */
@@ -529,7 +537,6 @@ function packTape(ev, divs, slots, R, o) {
       pk: j.key,
       s,
       c,
-      ref: null,
       tl: x.si >= j.tailFrom,
       big: x.si >= j.tailAt,
       si: x.si,
@@ -564,6 +571,13 @@ function packTape(ev, divs, slots, R, o) {
     if (!live.length) continue;
     if (o.share) setShare(live, slots[s].avail.length);
     const rowN = new Map(live.map(j => [j, 0]));
+    const divN = {}; /* matches of each category this round */
+    const room = j => Math.min(j.cap - rowN.get(j), refGroup(j.d).room - (divN[refGroup(j.d).id] || 0));
+    const count = j => {
+      rowN.set(j, rowN.get(j) + 1);
+      divN[j.d.id] = (divN[j.d.id] || 0) + 1;
+      if (wide) divN[''] = (divN[''] || 0) + 1;
+    };
     /* own cells first, the pools with the most rounds left choosing first */
     live
       .sort((a, b) => remRows(b, s) - remRows(a, s))
@@ -571,9 +585,9 @@ function packTape(ev, divs, slots, R, o) {
         const mine = slots[s].avail.filter(c => owner[s][c] === j.key && !taken[s].has(c));
         if (!mine.length) return;
         mine.sort((a, b) => (j.courts.has(b) ? 1 : 0) - (j.courts.has(a) ? 1 : 0) || a - b);
-        choose(j, s, Math.min(mine.length, j.cap)).forEach((x, i) => {
+        choose(j, s, Math.min(mine.length, room(j))).forEach((x, i) => {
           put(j, x, s, mine[i]);
-          rowN.set(j, rowN.get(j) + 1);
+          count(j);
         });
       });
     /* cells still free this round */
@@ -605,19 +619,13 @@ function packTape(ev, divs, slots, R, o) {
     };
     /* o.share: each category first takes at most its share of the courts (by its matches), so its pools take turns on them;
        the courts still free then go to anyone (3 pools of 4 on 2 courts: 2 pools play, 1 rests, in turn) */
-    const divN = {};
-    placed.forEach(x => {
-      if (x.s === s) divN[x.div] = (divN[x.div] || 0) + 1;
-    });
     for (const lim of o.share ? [true, false] : [false])
       for (let guard = 0; guard < nC; guard++) {
         const free = slots[s].avail.filter(c => !taken[s].has(c));
         if (!free.length) break;
         let best = null;
-        const cand = live.filter(j => rowN.get(j) < j.cap && j.pend.length && next(j) && (!lim || (divN[j.d.id] || 0) < shareOf[j.d.id]));
+        const cand = live.filter(j => room(j) > 0 && j.pend.length && next(j) && (!lim || (divN[j.d.id] || 0) < shareOf[j.d.id]));
         const rr = new Map(cand.map(j => [j, -remRows(j, s)]));
-        /* a tie-break draw that no longer weighs anything: still drawn so that every seeded schedule (tests/golden.json) stays the same */
-        if (o.share) cand.forEach(() => R());
         if (!cand.length) break;
         for (const c of free) {
           const ow = owner[s][c] && byKey[owner[s][c]];
@@ -648,61 +656,16 @@ function packTape(ev, divs, slots, R, o) {
         }
         if (!best) break;
         put(best.j, best.x, s, best.c);
-        rowN.set(best.j, rowN.get(best.j) + 1);
-        divN[best.j.d.id] = (divN[best.j.d.id] || 0) + 1;
+        count(best.j);
         nxt.delete(best.j);
       }
   }
-  /* 3. referees: a free team of the pool (preferably one that just played or plays next, so it stays at its court), else the division */
-  /* done only for the layouts that are built for real (it does not move any match) */
-  let refsDone = false;
-  const refs = () => {
-    if (refsDone) return;
-    refsDone = true;
-    busyAt.forEach(b => b.clear());
-    /* the polish may have moved matches */
-    placed.forEach(x => {
-      busyAt[x.s].add(x.h);
-      busyAt[x.s].add(x.a);
-    });
-    jobs.forEach(j => {
-      const { d, p } = j;
-      const used = placed.filter(x => x.pk === j.key);
-      const P = {};
-      p.teams.forEach(t => (P[t] = new Set(used.filter(x => x.h === t || x.a === t).map(x => x.s))));
-      const refAt = {};
-      used
-        .sort((x, y) => x.s - y.s)
-        .forEach(x => {
-          let pick = null;
-          let bs = -Infinity;
-          const consider = (t, base) => {
-            if (busyAt[x.s].has(t) || tooEarly(t, slots[x.s].t, true)) return;
-            const pa = P[t] || new Set();
-            let sc = base + R() * 2 - (refN[t] || 0) * 6;
-            if (pa.has(x.s - 1)) sc += 4;
-            if (pa.has(x.s + 1)) sc += 3;
-            if (refAt[t] && refAt[t].has(x.s - 1)) sc -= 5;
-            const l = [...pa];
-            if (l.length && (x.s > Math.max(...l) || x.s < Math.min(...l))) sc -= 8;
-            if (sc > bs) {
-              bs = sc;
-              pick = t;
-            }
-          };
-          p.teams.forEach(t => consider(t, 50));
-          if (!pick) d.teams.forEach(t => consider(t, 0));
-          if (!pick) divs.flatMap(v => v.teams).forEach(t => consider(t, -40));
-          if (pick) {
-            x.ref = pick;
-            busyAt[x.s].add(pick);
-            refN[pick] = (refN[pick] || 0) + 1;
-            (refAt[pick] = refAt[pick] || new Set()).add(x.s);
-          }
-        });
-    });
-    evenRefs(placed, slots, divs);
-  };
+  return { placed, ...tapeFacts(divs, slots, placed, nC), tape: o, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
+}
+
+/* What the build reads of a layout of packTape besides its matches: the courts each category used, the net each court ends on, and
+   the longest wait of a category before its first match (in rounds). */
+function tapeFacts(divs, slots, placed, nC) {
   const divCourts = {};
   const lastNet = Array(nC).fill(null);
   const lastAt = Array(nC).fill(-1);
@@ -721,7 +684,7 @@ function packTape(ev, divs, slots, R, o) {
       return l.length ? Math.min(...l) - startSlot(slots, d) : 0;
     })
   );
-  return { placed, divCourts, lastNet, wait, tape: o, refs, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
+  return { divCourts, lastNet, wait };
 }
 
 /* Each category its own block of courts side by side, sized by its pool matches (categories with the same net next to each other).
@@ -841,7 +804,7 @@ function tapeOptions(ev, divs, slots, pickOrders) {
       if (isSwiss(d, p) || p.teams.length < 2) return;
       const M = poolMatches(d, p).length;
       T0 = Math.max(T0, Math.min(slots.length, startSlot(slots, d, p) + Math.ceil(M / poolPace(p.teams.length, mp, refWide(ev)))));
-      T1 = Math.max(T1, Math.min(slots.length, startSlot(slots, d, p) + Math.ceil(M / Math.max(1, Math.floor(p.teams.length / 3)))));
+      T1 = Math.max(T1, Math.min(slots.length, startSlot(slots, d, p) + Math.ceil(M / refRoom(p.teams.length, 1))));
     })
   );
   const Ts = [...new Set([T0, T0 + 1, T0 + 2, T0 + 3, T1, T1 + 1].filter(t => t >= T0 && t <= slots.length))];
@@ -984,6 +947,44 @@ function tapeOptions(ev, divs, slots, pickOrders) {
    build.js. The reason for this value was not recorded. */
 const POLISH_TRIES = 80;
 
+/* The rounds a team plays in (ms: its matches), in order: a handful of numbers sorted in place (asked four times per swap that
+   polish tries). */
+function playedRounds(ms) {
+  const l = [];
+  for (const x of ms) {
+    let i = l.length;
+    while (i > 0 && l[i - 1] > x.s) {
+      l[i] = l[i - 1];
+      i--;
+    }
+    l[i] = x.s;
+  }
+  return l;
+}
+
+/* What polish holds against the rounds l a team plays in: Infinity for two matches in one round, 1000 for each match over the
+   most a team plays in a row (mp), and for a wait of 3 rounds or more, 20 times the square of what exceeds 2. These weights are
+   the pool placers' own (see the known limits at the top); their reason was not recorded. */
+function waitCost(l, slots, mp) {
+  let c = 0;
+  let run = 1;
+  for (let i = 1; i < l.length; i++) {
+    if (l[i] === l[i - 1]) return Infinity; /* twice in one round */
+    if (slots[l[i]].day !== slots[l[i - 1]].day) {
+      run = 1;
+      continue;
+    }
+    const g = l[i] - l[i - 1] - 1;
+    if (g === 0) {
+      if (++run > mp) c += 1000;
+    } else {
+      run = 1;
+      if (g >= 3) c += 20 * (g - 2) * (g - 2);
+    }
+  }
+  return c;
+}
+
 /* Polish one layout without changing which category plays on which court and when: inside a category, two matches swap
    their slots (same pool or another pool of the category) when that shortens the longest waits (never 3 matches in a row,
    never a team twice in a round, always a free team of the category to referee, Chris's fixed orders untouched). */
@@ -1004,11 +1005,22 @@ function polish(ev, slots, r, R, divs) {
       (byPk[x.pk] = byPk[x.pk] || []).push(x);
       for (const t of [x.h, x.a]) (byT[t] = byT[t] || []).push(x);
     }
+    /* which pools have big matches kept for the end, and which follow a sequence: a swap changes neither, and most pools have
+       none, so the two checks below are skipped for them (they ran at every swap tried) */
+    const hasTail = {};
+    const hasSeq = {};
+    for (const pk in byPk) {
+      hasTail[pk] = byPk[pk].some(x => x.tl);
+      hasSeq[pk] = byPk[pk].some(x => x.sw);
+    }
     const poolBad = pk => {
       const l = byPk[pk];
-      let endS = Infinity;
-      for (const x of l) if (x.tl) endS = Math.min(endS, x.s);
-      for (const x of l) if (!x.tl && x.s > endS) return true; /* 18.24: the big matches stay at the end of their pool */
+      if (hasTail[pk]) {
+        let endS = Infinity;
+        for (const x of l) if (x.tl) endS = Math.min(endS, x.s);
+        for (const x of l) if (!x.tl && x.s > endS) return true; /* 18.24: the big matches stay at the end of their pool */
+      }
+      if (!hasSeq[pk]) return false;
       /* and a pool that follows a sequence stays close to its order */
       const w = l.filter(x => x.sw).sort((a, b) => a.s - b.s);
       let mx = -1;
@@ -1025,26 +1037,7 @@ function polish(ev, slots, r, R, divs) {
       }
       return false;
     };
-    const teamCost = t => {
-      const l = byT[t].map(x => x.s).sort((a, b) => a - b);
-      let c = 0;
-      let run = 1;
-      for (let i = 1; i < l.length; i++) {
-        if (l[i] === l[i - 1]) return Infinity; /* twice in one round */
-        if (slots[l[i]].day !== slots[l[i - 1]].day) {
-          run = 1;
-          continue;
-        }
-        const g = l[i] - l[i - 1] - 1;
-        if (g === 0) {
-          if (++run > mp) c += 1000;
-        } else {
-          run = 1;
-          if (g >= 3) c += 20 * (g - 2) * (g - 2);
-        }
-      }
-      return c;
-    };
+    const teamCost = t => waitCost(playedRounds(byT[t]), slots, mp);
     const rowN = {};
     const tc = {};
     for (const x of L0) rowN[x.s] = (rowN[x.s] || 0) + 1;
@@ -1086,8 +1079,8 @@ function polish(ev, slots, r, R, divs) {
 const PAUSE_HOPS = 6;
 
 /* Pool matches are packed on one grid (the tournament's length). When a pool's matches are longer, every match keeps its court and its
-   place in the order, and starts as soon as its court and its three teams (the referee too) are free: later matches move down, nothing
-   overlaps, pauses are respected. Shorter matches keep their grid time and simply end sooner. */
+   place in the order, and starts as soon as its court and its two teams are free: later matches move down, nothing overlaps, pauses
+   are respected. Shorter matches keep their grid time and simply end sooner. The referees are named afterwards, on the real times. */
 function retimePools(ev, divs, ms) {
   const slot = slotMin(ev);
   const dOf = {};
@@ -1111,7 +1104,7 @@ function retimePools(ev, divs, ms) {
   const tFree = {};
   const swEnd = {};
   order.forEach(m => {
-    const who = [m.home, m.away, m.ref].filter(Boolean);
+    const who = [m.home, m.away].filter(Boolean);
     const L = mLen(m);
     let t = Math.max(m.start, cFree[m.court] || 0, ...who.map(x => tFree[x] || 0));
     if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);

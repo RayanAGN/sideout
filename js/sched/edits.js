@@ -6,9 +6,10 @@
    Offers:   relayPlan / relayApply (redo a category), adjustPlan / adjustApply (adjust the schedule once started), absentTeam,
              absent3Plan, rebuildPlayoffs, syncSwiss (takes the function that tells the teams of a round just paired), applyFormats.
    Inside:   placeFree, the one placer of these tools: each match takes the earliest time when a court and its teams are free.
-   Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js, ledger.js (inRow, IN_ROW_GAP, overHours), referees.js,
-             place-playoffs.js, build.js (simulate, buildEvent0, strSeed), utils.js (midnight, rng); lang.js and model.js for the
-             names in the notices it writes; actions.js (doForfeit: the one call to a page file, see the known limits).
+   Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js, ledger.js (inRow, IN_ROW_GAP), referees.js (refFor,
+             assignRefs, fillMissingRefs), place-playoffs.js, build.js (simulate, buildEvent0), utils.js (midnight); lang.js and
+             model.js for the names in the notices it writes; actions.js (doForfeit: the one call to a page file, see the known
+             limits).
    Does not: draw a page. A plan function (…Plan) changes nothing and returns what would happen; its …Apply does it.
    Known limits, for the pass on hours and durations (what these tools do NOT ask the layers above, so a change made there does not
    reach them):
@@ -17,11 +18,14 @@
                    The schedule check (schedViolations, ledger.js) and overHours see the result afterwards.
      who is busy   each of the two keeps its own table of who plays, referees and which court is taken, and counts the matches in a
                    row from that table.
-     referees      placeFree gives a pool match its referee itself (the first free team of the pool): a third way to pick the first
-                   referee, beside the two pool placers; adjustPlan takes a referee off with its own test of who is busy.
+     referees      adjustPlan takes a referee off with its own test of who is busy. placeFree makes a pool match wait, up to one
+                   match length, for a time when a team of its pool neither plays nor referees: its own test too, where the
+                   assigner (refFor) only names the referee once the time is chosen. Asking the assigner at each time was tried
+                   on the named scenarios of the bench (15 Dec. 2026): « redo a category » then broke « max matches in a row » in
+                   6 scenarios instead of 10, but « adjust » in 43 instead of 37, so it waits for the pass that puts these tools
+                   on the calendar and the ledger.
      page file     absentTeam records the forfeits through js/actions.js (doForfeit).
-   Kept between calls: swissBusy (syncSwiss is running: it is called on every render and must not start itself again).
-   Not from the settings: when a team is absent, the referees of its bracket are drawn again with the clock (rng(Date.now())). */
+   Kept between calls: swissBusy (syncSwiss is running: it is called on every render and must not start itself again). */
 
 /* Once the tournament has started, a match placed again starts no earlier than now, rounded up to the next 5 minutes: every time
    the app shows or lets the organizer type is a multiple of 5 minutes. */
@@ -36,7 +40,8 @@ const FREE_SPAN = DAY;
 
 /* The one placer behind "redo this category" and "play this pool in 3 sets": each match of the list, in order, takes the earliest
    time when a court and its teams are free. frozen: matches that do not move. o.from: not before; o.courts: only these courts;
-   o.until: must end by then (returns false when it does not fit); o.pools: the pools the referees come from. */
+   o.until: must end by then (returns false when it does not fit); o.pools: the pools the referees come from. A pool match whose
+   referee is no longer free gets another from the one assigner (refFor, referees.js). */
 function placeFree(ev, d, list, frozen, o) {
   o = o || {};
   const NAd = (netAllow(ev) || {})[d.id];
@@ -53,6 +58,8 @@ function placeFree(ev, d, list, frozen, o) {
   const byUse = Object.keys(used).sort((a, b) => used[b] - used[a]);
   const endOf = {};
   const busyList = frozen.map(o => ({ s: o.start, e: mEnd(o), c: o.court, who: [o.home, o.away, o.ref], play: [o.home, o.away] }));
+  /* every match that has its time, for the referee of the next one */
+  const done = frozen.slice();
   const hitC = (c, s, e) => busyList.some(q => q.c === c && q.s < e && s < q.e);
   const hitT = (t, s, e) => !!t && busyList.some(q => q.who.includes(t) && q.s < e && s < q.e);
   const row = (t, s) =>
@@ -122,14 +129,11 @@ function placeFree(ev, d, list, frozen, o) {
       const s = Math.max(lo, ...busyList.filter(q => q.c === courts[0]).map(q => q.e));
       got = { s, c: courts[0] };
     }
-    let ref = m.ref;
-    if (isPool(m) && (!ref || hitT(ref, got.s, got.s + Lms))) {
-      const p = (o.pools || d.pools).find(q => q.id === m.pool);
-      ref = ((p && p.teams) || []).find(t => t !== m.home && t !== m.away && !hitT(t, got.s, got.s + Lms)) || null;
-    }
+    const keepRef = m.ref && !hitT(m.ref, got.s, got.s + Lms);
     m.start = got.s;
     m.court = got.c;
-    if (isPool(m)) m.ref = ref;
+    if (isPool(m) && !keepRef) m.ref = refFor(ev, m, done, o.pools || d.pools);
+    done.push(m);
     const e = got.s + Lms;
     endOf[m.id] = e;
     if (isPool(m)) {
@@ -161,7 +165,7 @@ function relayPlan(ev, d) {
     const got = simulate({ events: S.events.concat(sc) }, () => {
       try {
         syncDays(sc);
-        buildEvent0(sc, undefined, null, null, true);
+        buildEvent0(sc, undefined, null, true);
         return { list: JSON.parse(JSON.stringify(S.matches.filter(m => m.ev === sc.id))), pools: sc.divs[0].pools, plan: sc.divs[0].plan };
       } catch (e) {
         return null;
@@ -493,7 +497,6 @@ function absentTeam(ev, div, X) {
       S.matches.push(...br);
       bracket = 'stale';
     } else {
-      refBracketFixed(div, q, rng(Date.now() % 100000));
       S.matches.push(...q);
       bracket = 'redrawn';
     }
@@ -596,12 +599,11 @@ function rebuildPlayoffs(ev) {
   const poolMs = S.matches.filter(m => m.ev === ev.id && m.stage === 'pool');
   S.matches = S.matches.filter(m => !(m.ev === ev.id && m.stage !== 'pool'));
   const divs = ev.divs.filter(d => d.teams.length >= 2);
-  /* same draw as the schedule: same result every time */
-  const po = placePlayoffs(ev, divs, poolMs, (ev.report && ev.report.pb) ?? strSeed(sig(ev)));
+  const po = placePlayoffs(ev, divs, poolMs);
   S.matches.push(...po);
+  assignRefs(ev, poolMs.concat(po), po, false);
   ev.poStale = false;
   ev.schedSig = sig(ev);
-  ev.report = Object.assign(ev.report || {}, { over: !!overHours(ev) });
 }
 
 let swissBusy = false;

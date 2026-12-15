@@ -189,13 +189,42 @@ function onClick(e){
     case 'odiv': ui.odiv = a.dataset.v; render(); break;
     case 'ocat': { const before = NAV.before || navSnap(); ui.odiv = a.dataset.d; ui.op = 'cat'; ui.anim = 'page'; render(); window.scrollTo(0, 0);
       navStep(before); break; }
-    case 'stp': { const ev = OEV0(), k = a.dataset.k, dv = +a.dataset.v;
-      if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2){ const miss = refMissing(ev, 1); if (miss){ ask(T('Are you sure? {0} matches would have no referee with 1 court per referee team.', miss), T('Yes, 1 court'), () => { stepField(k, dv); render(); }, false, T('Keep 2 courts')); break; } }
-      stepField(k, dv); render(); break; }
+    case 'stp': {
+      const ev = OEV0();
+      const k = a.dataset.k;
+      const dv = +a.dataset.v;
+      /* going down to 1 court per referee team (not possible while each team takes 2 courts): say first what it would cost */
+      if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2 && !ev.rules.refPair) {
+        const miss = refMissing(ev, 1);
+        if (miss) {
+          const go1 = () => {
+            stepField(k, dv);
+            render();
+          };
+          ask(T('Are you sure? {0} matches would have no referee with 1 court per referee team.', miss), T('Yes, 1 court'), go1, false, T('Keep 2 courts'));
+          break;
+        }
+      }
+      stepField(k, dv);
+      render();
+      break;
+    }
     case 'listedTog': OEV().listed = !a.checked; render(); break;
     case 'forfeitPtsTog': { const ev = OEV(); ev.rules.forfeitPts = a.checked; toast(a.checked ? T('Forfeit points now count in the point difference.') : T('Forfeit points no longer count in the point difference.')); render(); break; }
     case 'refOther': { const ev = OEV(); ev.rules.refOther = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.67 */
-    case 'refPair': { const ev = OEV(); ev.rules.refPair = a.dataset.v === '1'; if (ev.rules.refPair && refCap(ev) < 2){ ev.rules.refCourts = 2; ev.rules.refSet = true; } if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }   /* 18.87 (JF) */
+    case 'refPair': {
+      /* 18.87 (JF): « each team takes 2 courts » */
+      const ev = OEV();
+      ev.rules.refPair = a.dataset.v === '1';
+      /* a referee team then covers at least 2 courts (refCap, js/sched/contract.js): the number kept is the one shown and used */
+      if (ev.rules.refPair && ev.rules.refCourts < refCap(ev)) {
+        ev.rules.refCourts = refCap(ev);
+        ev.rules.refSet = true;
+      }
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      render();
+      break;
+    }
     case 'refPrefTog': { const ev = OEV(); ev.rules.refPreferBreak = a.checked; if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; render(); break; }
     case 'by2': ODIV().srules.by2 = a.checked; render(); break;
     case 'capTog': { const d = ODIV(), f = F(d.fmt); d.srules.cap = a.checked ? Math.max(f.pts + 5, 30) : 0; render(); break; }
@@ -482,41 +511,190 @@ function promiseChanged(ev){ ev.divs.forEach(d => { if (ownPools(d)) return; if 
 /* +/− buttons on organizer screens. */
 /* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */
 const pinLen = ev => { if (ev.started) S.matches.forEach(m => { if (m.ev === ev.id && !m.dur) m.dur = ev.slot || 30; }); };
-function stepField(k, dv, exact){
-  const ev = OEV0(); if (!ev) return; const p = k.split(':'), structural = () => { if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true; };
-  if (p[0] === 'ev'){ if (p[1] === 'days'){ ev.days = clamp(ev.days + dv, 1, 7); syncDays(ev); if (ev.poDay >= ev.days) ev.poDay = 0; if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1; } if (p[1] === 'slot'){ pinLen(ev); ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120); } if (p[1] === 'b3Min'){ ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180); poChanged(ev); }
-    if (p[1] === 'minGames'){ ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6); promiseChanged(ev); }
-    structural(); return; }
-  if (p[0] === 'day'){ const c = ev.dayCfg[+p[1]]; c.courts = clamp(c.courts + dv, 1, 20); syncDays(ev); structural(); return; }
-  if (p[0] === 'rules'){ const f = p[1]; if (f === 'refCourts') ev.rules.refSet = true; ev.rules[f] = clamp((+ev.rules[f] || (f === 'refCourts' ? 2 : 1)) + dv, 1, f === 'refCourts' ? 3 : 6); structural(); return; }
-  const d = ev.divs.find(x => x.id === p[1]); if (!d) return;
-  if (p[0] === 'div' && p[2] === 'minOwn'){ const v = clamp((minOf(ev, d) || 2) + dv, 2, 6); if (v === (minOf(ev) || 2)) delete d.minOwn; else d.minOwn = v; promiseChanged(ev); structural(); return; }
-  if (p[0] === 'div'){ const f = p[2];
-    if (f === 'max'){ d.maxAuto = false; const lo = Math.max(2, d.teams.length); if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length)); d.max = clamp(d.max + dv, lo, 128); if (dv > 0) promoteNext(ev, d); }
-    if (f === 'advAll'){ const all = d.teams.length || d.max; d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all)); poChanged(ev); }   /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
-    if (f === 'consAll'){ const rest = (d.teams.length || d.max) - d.advAll; if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.')); d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest); poChanged(ev); }   /* Duo (18.70): + at the limit did nothing, with no word */
+function stepField(k, dv, exact) {
+  const ev = OEV0();
+  if (!ev) return;
+  const p = k.split(':'),
+    structural = () => {
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+    };
+  if (p[0] === 'ev') {
+    if (p[1] === 'days') {
+      ev.days = clamp(ev.days + dv, 1, 7);
+      syncDays(ev);
+      if (ev.poDay >= ev.days) ev.poDay = 0;
+      if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
+    }
+    if (p[1] === 'slot') {
+      pinLen(ev);
+      ev.slot = clamp(ev.slot + dv * (exact ? 1 : 5), 10, 120);
+    }
+    if (p[1] === 'b3Min') {
+      ev.b3Min = clamp(b3Shown(ev) + dv * (exact ? 1 : 5), 15, 180);
+      poChanged(ev);
+    }
+    if (p[1] === 'minGames') {
+      ev.minGames = clamp((minOf(ev) || 2) + dv, 2, 6);
+      promiseChanged(ev);
+    }
+    structural();
+    return;
+  }
+  if (p[0] === 'day') {
+    const c = ev.dayCfg[+p[1]];
+    c.courts = clamp(c.courts + dv, 1, 20);
+    syncDays(ev);
+    structural();
+    return;
+  }
+  if (p[0] === 'rules') {
+    const f = p[1];
+    /* courts per referee team: one step from the number shown, which is the one the generator uses (refCap,
+       js/sched/contract.js); never below 2 while each team takes 2 courts */
+    if (f === 'refCourts') {
+      ev.rules.refSet = true;
+      ev.rules.refCourts = clamp(refCap(ev) + dv, ev.rules.refPair ? 2 : 1, 3);
+    } else ev.rules[f] = clamp((+ev.rules[f] || 1) + dv, 1, 6);
+    structural();
+    return;
+  }
+  const d = ev.divs.find(x => x.id === p[1]);
+  if (!d) return;
+  if (p[0] === 'div' && p[2] === 'minOwn') {
+    const v = clamp((minOf(ev, d) || 2) + dv, 2, 6);
+    if (v === (minOf(ev) || 2)) delete d.minOwn;
+    else d.minOwn = v;
+    promiseChanged(ev);
+    structural();
+    return;
+  }
+  if (p[0] === 'div') {
+    const f = p[2];
+    if (f === 'max') {
+      d.maxAuto = false;
+      const lo = Math.max(2, d.teams.length);
+      if (d.max + dv < lo) toast(T('{0} teams are already registered.', d.teams.length));
+      d.max = clamp(d.max + dv, lo, 128);
+      if (dv > 0) promoteNext(ev, d);
+    }
+    if (f === 'advAll') {
+      const all = d.teams.length || d.max;
+      d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all));
+      poChanged(ev);
+    } /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
+    if (f === 'consAll') {
+      const rest = (d.teams.length || d.max) - d.advAll;
+      if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.'));
+      d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest);
+      poChanged(ev);
+    } /* Duo (18.70): + at the limit did nothing, with no word */
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
-    if (f === 'mlen'){ d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240); structural(); }
+    if (f === 'mlen') {
+      d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240);
+      structural();
+    }
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
-    if (f === 'poolSize'){ const cur = d.poolCount > 0 && d.pools.length ? Math.max(...d.pools.map(p => p.teams.length)) : (d.poolSize || 4); d.poolSize = clamp(cur + dv, 2, Math.max(2, Math.min(16, d.teams.length || 16))); d.poolCount = 0; makePools(d); structural(); }
-    if (f === 'poolCount'){ const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4))); d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2))); makePools(d); structural(); }
-    if (f === 'adv'){ d.adv = clamp(d.adv + dv, 0, 8); structural(); }
-    if (f === 'consAdv'){ d.consAdv = clamp(d.consAdv + dv, 1, 8); structural(); }
-    return; }
-  if (p[0] === 'plen'){ const P = ensurePlan(d), x = P[+p[2]]; if (!x) return; const auto = scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt), v = (+x.len || auto) + dv * (exact ? 1 : 5), n = clamp(v, 5, 240); if ((exact && v < 5) || n === auto) delete x.len; else x.len = n; structural(); return; }   /* emptied, or back at the category's length: follows the category again (review 18.60) */   /* a pool's own match length (18.60: a stepper) */
-  if (p[0] === 'fmt'){ const f = F(d.fmt);
-    const pts = p[2] === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts, last = p[2] === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
-    d.fmt = fkey(f.kind, f.n, pts, f.bestOf ? last : pts); applyFormats(ev, d);
-    if (d.srules.cap && d.srules.cap <= pts) d.srules.cap = pts + 5; return; }
-  if (p[0] === 'rf'){ const k = p[2], part = p[3], f = F(rFmt(d, k)); if (roundsDone(ev, d).has(k)) return; d.rfmt = d.rfmt || {}; d.rfmtAuto = false;   /* a playoff round (18.63, roundPath); not one already played, even if scored meanwhile on another phone */
-    if (part === 'len'){ const auto = kk => { const o = (d.rdur || {})[kk]; if (d.rdur) delete d.rdur[kk]; const a = roundMin(d, kk); if (o != null) d.rdur[kk] = o; return a; };
+    if (f === 'poolSize') {
+      const cur = d.poolCount > 0 && d.pools.length ? Math.max(...d.pools.map(p => p.teams.length)) : d.poolSize || 4;
+      d.poolSize = clamp(cur + dv, 2, Math.max(2, Math.min(16, d.teams.length || 16)));
+      d.poolCount = 0;
+      makePools(d);
+      structural();
+    }
+    if (f === 'poolCount') {
+      const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4)));
+      d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2)));
+      makePools(d);
+      structural();
+    }
+    if (f === 'adv') {
+      d.adv = clamp(d.adv + dv, 0, 8);
+      structural();
+    }
+    if (f === 'consAdv') {
+      d.consAdv = clamp(d.consAdv + dv, 1, 8);
+      structural();
+    }
+    return;
+  }
+  if (p[0] === 'plen') {
+    const P = ensurePlan(d),
+      x = P[+p[2]];
+    if (!x) return;
+    const auto = scaleLen(catLen(ev, d), d.fmt, x.fmt || d.fmt),
+      v = (+x.len || auto) + dv * (exact ? 1 : 5),
+      n = clamp(v, 5, 240);
+    if ((exact && v < 5) || n === auto) delete x.len;
+    else x.len = n;
+    structural();
+    return;
+  } /* emptied, or back at the category's length: follows the category again (review 18.60) */ /* a pool's own match length (18.60: a stepper) */
+  if (p[0] === 'fmt') {
+    const f = F(d.fmt);
+    const pts = p[2] === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts,
+      last = p[2] === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
+    d.fmt = fkey(f.kind, f.n, pts, f.bestOf ? last : pts);
+    applyFormats(ev, d);
+    if (d.srules.cap && d.srules.cap <= pts) d.srules.cap = pts + 5;
+    return;
+  }
+  if (p[0] === 'rf') {
+    const k = p[2],
+      part = p[3],
+      f = F(rFmt(d, k));
+    if (roundsDone(ev, d).has(k)) return;
+    d.rfmt = d.rfmt || {};
+    d.rfmtAuto = false; /* a playoff round (18.63, roundPath); not one already played, even if scored meanwhile on another phone */
+    if (part === 'len') {
+      const auto = kk => {
+        const o = (d.rdur || {})[kk];
+        if (d.rdur) delete d.rdur[kk];
+        const a = roundMin(d, kk);
+        if (o != null) d.rdur[kk] = o;
+        return a;
+      };
       const v = clamp(roundMin(d, k) + dv * (exact ? 1 : 5), 5, 240);
-      setRound(ev, d, k, kk => { d.rdur = d.rdur || {}; if (v === auto(kk)) delete d.rdur[kk]; else d.rdur[kk] = v; }, kk => rFmt(d, kk) + '|' + roundMin(d, kk)); poChanged(ev); return; }
-    let key; if (part === 'shape'){ const s = RSHAPES[clamp(RSHAPES.indexOf(kindOf(f)) + Math.sign(dv), 0, RSHAPES.length - 1)]; key = fkey(s[0], +s[1], f.pts, f.last !== f.pts ? f.last : 15); }
-    else { const pts = part === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts, last = part === 'last' ? clamp(f.last + dv, 5, 50) : f.last; key = fkey(f.kind, f.n, pts, f.n > 1 ? last : pts); }
-    setRound(ev, d, k, kk => { d.rfmt[kk] = key; if (part === 'shape' && d.rdur) delete d.rdur[kk]; }, kk => rFmt(d, kk));   /* another number of sets: a length typed for the old one no longer fits */
-    applyFormats(ev, d); poChanged(ev); return; }
-  if (p[0] === 'cap'){ const f = F(d.fmt); d.srules.cap = clamp(d.srules.cap + dv, f.pts + 1, 60); }
+      setRound(
+        ev,
+        d,
+        k,
+        kk => {
+          d.rdur = d.rdur || {};
+          if (v === auto(kk)) delete d.rdur[kk];
+          else d.rdur[kk] = v;
+        },
+        kk => rFmt(d, kk) + '|' + roundMin(d, kk)
+      );
+      poChanged(ev);
+      return;
+    }
+    let key;
+    if (part === 'shape') {
+      const s = RSHAPES[clamp(RSHAPES.indexOf(kindOf(f)) + Math.sign(dv), 0, RSHAPES.length - 1)];
+      key = fkey(s[0], +s[1], f.pts, f.last !== f.pts ? f.last : 15);
+    } else {
+      const pts = part === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts,
+        last = part === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
+      key = fkey(f.kind, f.n, pts, f.n > 1 ? last : pts);
+    }
+    setRound(
+      ev,
+      d,
+      k,
+      kk => {
+        d.rfmt[kk] = key;
+        if (part === 'shape' && d.rdur) delete d.rdur[kk];
+      },
+      kk => rFmt(d, kk)
+    ); /* another number of sets: a length typed for the old one no longer fits */
+    applyFormats(ev, d);
+    poChanged(ev);
+    return;
+  }
+  if (p[0] === 'cap') {
+    const f = F(d.fmt);
+    d.srules.cap = clamp(d.srules.cap + dv, f.pts + 1, 60);
+  }
 }
 /* While a match is being played, the score typed in the sheet is the live score everyone sees. */
 function pushLive(){ if (!ui.draft) return; readDraft(); const m = S.matches.find(x => x.id === ui.draft.id); if (!m || played(m)) return;   /* also a match that starts a bit early: typing a score means it is being played */

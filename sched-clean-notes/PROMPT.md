@@ -47,8 +47,9 @@ Si un cas ne peut pas être parfait (contraintes impossibles), choisis la meille
   mesure ce cas : des tournois où seuls les équipes, les terrains et les heures sont donnés.
 - **Priorités** : règles strictes, puis finir le plus tôt possible et dans les heures, puis les finales de chaque catégorie le
   plus tôt possible, puis un arbitre pour chaque match, puis moins de changements de terrain, puis pauses équitables.
-- **Nouvelle option** « Garder les équipes sur leurs terrains » (désactivée par défaut) : quand elle est activée, « moins de
-  changements de terrain » passe avant « finir plus tôt ».
+- **Pas d'option « Garder les équipes sur leurs terrains »** (Rayan, 15 déc. : elle était prévue le 13, il l'a retirée ;
+  Chris ne l'a jamais demandée). L'ordre de priorités ci-dessus est le seul, pour tout le monde. Règle générale : on n'ajoute
+  pas une fonctionnalité ou un réglage qui apporte peu de valeur ; l'algorithme fait le bon choix sans qu'on lui demande.
 - **Arbitre en éliminatoires** : équipe libre de la catégorie ; sinon équipe libre d'une autre catégorie (qui ne joue pas et ne
   peut pas être en train de jouer) ; sinon le match commence **sans arbitre**. Un match n'attend jamais un arbitre si un
   terrain est libre.
@@ -119,7 +120,7 @@ l'inverse.
 | 5 | `referees.js` | **Le seul** attributeur d'arbitres (poules, éliminatoires, « compléter les arbitres ») | « Qui arbitre ce match ? » |
 | 6 | `place-pools.js` | **Le seul** placement des matchs de poule | « Où et quand va chaque match de poule ? » |
 | 7 | `place-playoffs.js` | Le placement des éliminatoires | « Où et quand va chaque match d'éliminatoires ? » |
-| 8 | `objective.js` | **Le seul** classement : l'ordre de priorités de la section 3, option « Garder les équipes sur leurs terrains » | « Lequel de deux horaires est le meilleur ? » |
+| 8 | `objective.js` | **Le seul** classement : l'ordre de priorités de la section 3 (un seul ordre, sans option) | « Lequel de deux horaires est le meilleur ? » |
 | 9 | `build.js` | Le chef d'orchestre : génère des candidats, garde le meilleur, essais sans laisser de trace (Capacité, aperçu) | « Comment on fabrique l'horaire ? » |
 | 10 | `edits.js` | Les outils après la génération : Ajuster, équipe absente, refaire une catégorie, refaire les éliminatoires, suisse | « Comment on modifie un horaire existant ? » |
 | 11 | `report.js` | Les mesures et avertissements montrés à l'organisateur | « Que dit-on à l'organisateur sur cet horaire ? » |
@@ -165,7 +166,7 @@ Si, en codant, une autre découpe se révèle meilleure, change le tableau et di
 | Passe | Contenu | Bogues de l'audit | Cible mesurée |
 |---|---|---|---|
 | 0. Organisation | Découper `js/schedule.js` en `js/sched/*.js` selon la section 5, code lisible, en-têtes, contrat des données, test de structure, commande unique, carte dans `CLAUDE.md`. **Aucun changement d'horaire.** | aucun | Non-régression identique. Banc d'essai identique sur les 382 tournois. Test de structure vert. |
-| 1. Objectif et arbitres | L'horaire est choisi par l'ordre de priorités. Option « Garder les équipes sur leurs terrains ». Un seul attributeur d'arbitres, poules et éliminatoires, qui applique le réglage de JF. Un match n'attend jamais un arbitre. Autre filet = départage. | F1, F4, F5, F13, F14, F15, F19, F24, F26 | Attentes avec terrain libre en éliminatoires : 0. Matchs sans arbitre évitables : 0. Tâches d'arbitrage égales. |
+| 1. Objectif et arbitres | L'horaire est choisi par l'ordre de priorités. Un seul attributeur d'arbitres, poules et éliminatoires, qui applique le réglage de JF. Un match n'attend jamais un arbitre. Autre filet = départage. | F1, F4, F5, F13, F14, F15, F19, F24, F26 | Attentes avec terrain libre en éliminatoires : 0. Matchs sans arbitre évitables : 0. Tâches d'arbitrage égales. |
 | 2. Éliminatoires | Consolation comptée à partir de la finale. Une ronde est jugée par ses matchs principaux. Arbitre qui arbitre trop tôt ou pendant qu'il joue : corrigé. « Refaire les éliminatoires » donne le même résultat que la génération complète. | F9, F10 | Finales alignées. Règles REF_EARLY, REF_PLAYS, TEAM_MAYBE à 0. |
 | 3. Heures et durées | Calendrier et registre utilisés par **tous** les outils. Matchs plus longs ou plus courts que le créneau placés à leur vraie durée (plus de grille fixe + retouches). Jour suivant au lieu du soir. Carte Capacité avec la durée et l'heure de départ de la catégorie. | F3, F6, F8, F16, F17, F21, F22, F25 | Toutes les règles strictes à 0, à la création et après chaque outil. Capacité = horaire réel. |
 | 4. Poules | Ordre optimisé (poule de 6 en 6 tours). Plafond d'arbitres par catégorie (plus de terrains ne fait plus finir plus tard). Petite catégorie qui joue plusieurs matchs à la fois. « Max 1 match de suite » sans tours perdus. Un seul algorithme de placement. | F7, F11, F12, F18, F20, F23 | Écart à la borne minimale : médiane 0. Tournoi par défaut 9 h à 18 h avec 12 équipes : finit à 18 h. |

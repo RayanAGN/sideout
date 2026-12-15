@@ -57,10 +57,10 @@ LAYERS = [
     "brackets-model",  # which playoff matches exist
     "calendar",        # when and where a match can be played
     "ledger",          # is this schedule valid (the hard rules)
+    "objective",       # which of two schedules is better (the placers and the build ask it)
     "referees",        # who referees a match
     "place-pools",     # where and when each pool match goes
     "place-playoffs",  # where and when each playoff match goes
-    "objective",       # which of two schedules is better
     "build",           # how a schedule is made (candidates, the best one kept, trials that leave no trace)
     "edits",           # how an existing schedule is changed
     "report",          # what the organizer is told about a schedule
@@ -70,9 +70,8 @@ LAYERS = [
 # there. Another function of the same file that starts using the same name fails the check: an entry excuses one call, not a file.
 # Passes: 1 objective + referees, 2 playoffs, 3 hours + durations (calendar and ledger under every tool), 4 pools.
 KNOWN_WRONG_WAY = {
-    ("build.js", "buildEvent", "relayPlan"): "pass 3: buildEvent finishes a build by redoing, with the after-generation tool of edits.js, "
-                                             "each category whose pools have longer matches; it goes when the placers place real durations",
-    ("build.js", "buildEvent", "relayApply"): "pass 3: same touch-up as relayPlan",
+    ("build.js", "buildEvent", "relayApply"): "pass 3: buildEvent finishes a build by redoing, with the after-generation tool of edits.js, "
+                                              "each category whose pools have longer matches; it goes when the placers place real durations",
     ("edits.js", "absentTeam", "doForfeit"): "pass 3: absentTeam records each forfeit through js/actions.js, which also notifies, closes the "
                                              "dialog and redraws the page; it should return the forfeits and let the action record them",
 }
@@ -82,16 +81,14 @@ KNOWN_WRONG_WAY = {
 # that grows; when one gets shorter its number is lowered with it, and the entry leaves when the function is short.
 MAX_FUNC = 80
 KNOWN_LONG = {
-    "packTape": (495, "pass 4 (pools): the column placer, with its steps 1 and 2 and the referees inline; one pool placer is left by that pass"),
-    "packPools": (185, "pass 4 (pools): the court-per-pool placer, with its own referee draw (pass 1 moves the draw to referees.js)"),
+    "packTape": (441, "pass 4 (pools): the column placer, with its steps 1 and 2; one pool placer is left by that pass"),
+    "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
     "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
-    "polish": (93, "pass 4 (pools): swaps of pool matches to shorten the long breaks"),
-    "placeBracket": (246, "pass 2 (playoffs): one bracket placed round by round, two ways, with its own ranking of the tries"),
-    "placePlayoffs": (107, "pass 2 (playoffs): the order of the categories and the courts each one takes"),
-    "schedScore": (97, "pass 1 (objective): the score that decides; the vector of objective() replaces it"),
-    "placeFree": (103, "pass 3 (hours and durations): the placer of the after-generation tools, to be put on the calendar and the ledger"),
+    "polish": (85, "pass 4 (pools): swaps of pool matches to shorten the long breaks"),
+    "placeBracket": (168, "pass 2 (playoffs): one bracket placed round by round, several ways, with its own cost of a court inside a round"),
+    "placeFree": (102, "pass 3 (hours and durations): the placer of the after-generation tools, to be put on the calendar and the ledger"),
     "adjustPlan": (84, "pass 3 (hours and durations): what stays and what is placed again once the tournament has started"),
-    "absentTeam": (167, "pass 3 (hours and durations): the replacement of an absent team, the forfeits and the bracket redrawn, in one function"),
+    "absentTeam": (166, "pass 3 (hours and durations): the replacement of an absent team, the forfeits and the bracket redrawn, in one function"),
 }
 
 # What only the working notes of the clean-up use (sched-clean-notes/, deleted before the merge): their file names, and the codes they

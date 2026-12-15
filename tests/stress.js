@@ -2,19 +2,23 @@
 /* Sideout · tests/stress.js — stress bench of the schedule generator (buildEvent in js/sched/build.js).
 
    TZ=America/Toronto node tests/stress.js [--n 300] [--seed 1] [--only <id,...|/regex/>] [--grid] [--label base]
-                                           [--workers 4] [--named-only] [--table] [--timeout 180] [--validate] [--objective]
+                                           [--workers 4] [--named-only] [--table] [--timeout 180] [--validate]
    TZ=America/Toronto node tests/stress.js --compare a.json b.json [--same]
    TZ=America/Toronto node tests/stress.js --update-baseline            (on purpose only, as tests/regression.py --update)
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
-   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits)
+   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits, the
+     first-time organizer's: only the teams, the courts and the hours are given and every setting is the default)
      plus --n seeded random tournaments that cover every setting the generator reads;
    - hard rules (any violation = FAIL): court, team, referee double booking (bracket seats included), max matches in a
      row, pauses, court hours, category / pool / team start times, playoffs after pools and on poDay, every pool match
      once, every bracket match placed, referee not in its own match, no page error, build time;
    - quality: end vs lower bounds (court time, per-category critical path, referees), finals per category, court time
-     left idle while a match could start, matches without referee, court / category / net changes, long breaks,
-     matches after closing.
+     left idle while a match could start, playoff matches that start 15 minutes or more after a time when their teams and a
+     court were free (poWaits; poWaitsWave: those that follow, on the same court, a match of their own round), matches
+     without referee, court / category / net changes, long breaks,
+     matches after closing, pool matches without a referee while a team of the category was free (noRefAvoid), how unevenly the
+     referee duties are shared (refUneven: per category, the most pool matches a team referees minus the fewest, summed).
    - operations after the build (critic additions, skipped with --no-ops), each from the same built schedule and checked with the
      same hard rules (a failure is OP:<op>:<rule>, counted only above what the build itself already broke): lite build (capacity
      path), rebuild of the playoffs alone, redo of one category (others must not move), refill of cleared referees, absent team,
@@ -23,9 +27,8 @@
      of "Choices made" (its signature must rebuild it) and the search for a later start (delayTries, and the first two tries
      with probeStart: a trial must leave no trace);
    --validate: also runs the app's own schedViolations() (js/sched/ledger.js) wherever the hard rules are checked and lists where its counts differ
-   from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
-   keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj).
-   Neither changes a schedule or a measure.
+   from this checker's (scenario field vdiff); this checker stays the independent judge.
+   It changes no schedule and no measure.
    Fingerprints (reorganisation of the generator, 14 Dec. 2026: the proof that a pass changes no schedule): every scenario keeps a hash of
    its schedule after the build and after each operation (field fp: the sorted list of div|pool|stage|round|label|home|away|hs|as|ref|
    refSpec|court|start|dur|fmt|swiss|refDouble|refCoi of every match, ids replaced by positions so that two runs compare; then the
@@ -61,7 +64,7 @@ const ROOT = path.resolve(__dirname, '..');
 const FPV = 2, BASELINE = path.join(ROOT, 'tests', 'bench-baseline.json');
 const fpvOf = X => X.fpv || (X.scenarios.some(r => r.fp && 'delays' in r.fp) ? 2 : 1);   /* a file written before fpv was stamped */
 const OPT = { n: +arg('--n', 300), seed: +arg('--seed', 1), only: arg('--only', ''), grid: has('--grid'), dump: has('--dump'), label: arg('--label', 'run'), workers: +arg('--workers', Math.max(1, Math.min(4, os.cpus().length))),
-  out: arg('--out', path.join(os.tmpdir(), 'sideout-bench')), ops: !has('--no-ops'), validate: has('--validate'), objective: has('--objective'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
+  out: arg('--out', path.join(os.tmpdir(), 'sideout-bench')), ops: !has('--no-ops'), validate: has('--validate'), table: has('--table'), namedOnly: has('--named-only'), timeout: +arg('--timeout', 180), slowMs: +arg('--slow', 60000) };
 
 /* ---------------------------------------------------------------- small seeded random (scenario generator, Node side) */
 function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -178,6 +181,25 @@ A('a-2courts', '8 teams on 2 courts', { preset: 'beach2', courts: 2 }, [C('Coed'
 A('a-16courts', '4 categories of 16 on 16 courts', { preset: 'beach2', courts: 16, end: '20:00' }, [C('Men', '2x2', 16), C('Women', '2x2', 16), C('Coed', '2x2', 16), C('Open', '4x4', 16)]);
 A('a-adv0', 'no playoffs (advAll 0)', Object.assign({ preset: 'beach2', courts: 4 }, off), [C('Coed', '2x2', 10, { advAll: 0 })]);
 A('a-40-teams', '40 teams in one category, 10 courts', { preset: 'beach2', courts: 10, end: '21:00' }, [C('Coed', '2x2', 40)]);
+A('a-nets-borrow-min2', 'Men 12 adv 8 + Coed 12 adv 4, 6x6, 6 courts until 20:00, 2 matches promised (a free court of the other net height in the playoffs)', { courts: 6, end: '20:00', minGames: 2 }, [C('Men', '6x6', 12, { advAll: 8 }), C('Coed', '6x6', 12, { advAll: 4 })]);
+A('a-nets-off-12+12', 'Men 12 + Women 12 2x2 on 6 courts, every setting default (net changes not limited)', { preset: 'beach2', courts: 6 }, [C('Men', '2x2', 12), C('Women', '2x2', 12)]);
+A('a-20+5-min2', '20 Coed + 5 Women 2x2 on 6 courts, 2 matches promised (a category that is one pool of 5)', { preset: 'beach2', courts: 6, minGames: 2 }, [C('Coed', '2x2', 20), C('Women', '2x2', 5)]);
+A('a-15t-refs-2', '15 teams 6 courts, 2 referee courts per team (the default, beside a-15t-refs-1 and -3)', { preset: 'beach2', courts: 6, rules: { refCourts: 2 } }, [C('Men', '2x2', 15)]);
+A('a-refpair-20t', '20 Coed 4x4 on 6 courts, each referee team takes 2 courts (duties must stay even)', { preset: 'grass4', courts: 6, rules: { refPair: true } }, [C('Coed', '4x4', 20)]);
+A('a-refbreak-on-12t', '12 teams on 4 courts, teams with 2 breaks in a row referee first (the default)', { preset: 'beach2', courts: 4, rules: { refPreferBreak: true } }, [C('Coed', '2x2', 12)]);
+A('a-refbreak-off-12t', 'the same with that option off', { preset: 'beach2', courts: 4, rules: { refPreferBreak: false } }, [C('Coed', '2x2', 12)]);
+A('a-7+14-onepool', 'a category that is one pool of 7 beside a category of 14, 5 courts (the pool of 7 never plays more matches at once than its free teams can referee)', { preset: 'beach2', courts: 5 }, [C('Coed', '2x2', 7), C('Men', '2x2', 14)]);
+A('a-7t-refs-3', 'one pool of 7 on 3 courts, 3 referee courts per team (the free team covers three courts side by side)', { preset: 'beach2', courts: 3, rules: { refCourts: 3 } }, [C('Men', '2x2', 7)]);
+A('a-pref-borrow-12+4', 'Men 12 adv 8 on courts 1-2, Women 4 adv 2 on courts 3-4 (the quarter-finals borrow the courts the women no longer need)', { preset: 'beach2', courts: 4, minGames: 3 }, [C('Men', '2x2', 12, { advAll: 8, prefCourts: [0, 1] }), C('Women', '2x2', 4, { advAll: 2, prefCourts: [2, 3] })]);
+A('a-longpool-close-12', '10 teams, a pool at 60 min among pools at 45, 3 courts of which 2 close at 12:00 (the category is not placed again on its own when that breaks a hard rule)', Object.assign({ preset: 'beach2', courts: 3, slot: 45, dayCfg: [{ byCourt: [0, 1, 2].map(i => i < 1 ? { start: '09:00', end: '18:00' } : { start: '09:00', end: '12:00' }) }] }, off), [C('Coed', '2x2', 10, {}, { plan: [{ size: 5, len: 60 }, { size: 5 }] })]);
+A('a-3cats-33t-6c', '16 Coed + 10 Men + 7 Women 2x2 on 6 courts, defaults (the day ends as early as possible)', { preset: 'beach2', courts: 6 }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
+/* The first-time organizer (Rayan, 15 Dec. 2026: « someone who never organized a tournament enters only what he has (teams, courts,
+   hours) and the algorithm makes the choices for him »): only the type of play, the teams and the courts are given, one day 09:00-18:00,
+   every setting is the one a new tournament gets. The defaults must give a good schedule without touching anything. */
+const N = (preset, courts, ...cats) => A('n-' + cats.map(c => c[1]).join('+') + 't-' + courts + 'c-' + TYPE_OF[preset], 'first-time organizer: ' + cats.map(c => c[1] + ' ' + c[0]).join(' + ') + ' ' + TYPE_OF[preset] + ' on ' + courts + ' courts, 09:00-18:00, defaults', { preset, courts }, cats.map(c => C(c[0], TYPE_OF[preset], c[1])));
+N('beach2', 2, ['Women', 6]); N('grass4', 4, ['Coed', 8]); N('indoor', 6, ['Coed', 10]); N('beach2', 3, ['Coed', 12]); N('indoor', 4, ['Coed', 12]); N('grass4', 4, ['Coed', 16]); N('beach2', 6, ['Men', 16]);
+N('beach2', 4, ['Men', 8], ['Women', 8]); N('grass4', 3, ['Women', 6], ['Coed', 12]); N('indoor', 6, ['Men', 10], ['Women', 14]); N('beach2', 6, ['Men', 16], ['Women', 16]);
+N('beach2', 4, ['Men', 6], ['Women', 8], ['Coed', 10]); N('grass4', 6, ['Men', 8], ['Women', 8], ['Coed', 8]); N('beach2', 6, ['Men', 12], ['Women', 12], ['Coed', 12]); N('indoor', 5, ['Coed', 16], ['Men', 10], ['Women', 6]);
 /* critic additions (18.92 completeness review): settings at the ends of their ranges, pools moved by hand, tiny categories */
 A('e-tiny-cats', 'categories of 2 and 3 teams beside one of 12, plus a category of 1 team (not scheduled)', { preset: 'beach2', courts: 4 }, [C('Men', '2x2', 2), C('Women', '2x2', 3), C('Coed', '2x2', 12), C('Open', '2x2', 1)]);
 A('e-7days', '7 days, playoffs on day 7, day 4 has 2 courts, 3 categories', { courts: 6, days: 7, poDay: 6, dayCfg: [{}, {}, {}, { courts: 2 }] }, [C('Men', '6x6', 16), C('Women', '6x6', 16), C('Coed', '6x6', 12)]);
@@ -311,9 +333,7 @@ function pageBench(){
     const fail = (rule, detail) => { out.counts[rule] = (out.counts[rule] || 0) + 1; if (out.fails.filter(f => f.rule === rule).length < 8) out.fails.push({ rule, detail }); };
     try {
       ev = B.make(spec);
-      if (spec.objective) window.SCHED_DEBUG = true;
       const t0 = performance.now(); buildEvent(ev); out.buildMs = Math.round(performance.now() - t0);
-      if (spec.objective){ out.obj = B.objOf(ev, window.SCHED_DEBUG); window.SCHED_DEBUG = undefined; }
       B.check(ev, out, fail);
       out.ids = B.ids(ev); out.fp = { build: B.fp(ev, out.ids) };
       if (spec.validate) out.vdiff = B.vdiff(ev, out.counts, 'build', []);
@@ -327,10 +347,6 @@ function pageBench(){
   /* --validate: the app's schedViolations() against this checker, rule by rule (skip: the rules an operation does not check) */
   B.vdiff = function(ev, counts, where, skip){ const v = {}; schedViolations(ev, S.matches.filter(m => m.ev === ev.id)).forEach(x => { if (!skip.includes(x.rule)) v[x.rule] = (v[x.rule] || 0) + 1; });
     return [...new Set([...Object.keys(v), ...Object.keys(counts)])].filter(k => (v[k] || 0) !== (counts[k] || 0)).map(k => ({ at: where, rule: k, bench: counts[k] || 0, app: v[k] || 0 })); };
-  /* --objective: the full candidates the build logged; the one schedScore keeps (the first lowest score) and the one objCmp would keep */
-  B.objOf = function(ev, D){ const f = (D && D.full) || []; if (!f.length) return null;
-    const sI = f.reduce((b, x, i) => x.score < f[b].score ? i : b, 0), oI = f.reduce((b, x, i) => objCmp(x.v, f[b].v) < 0 ? i : b, 0), one = i => ({ i, score: Math.round(f[i].score), v: f[i].v, tape: f[i].tape });
-    return { keys: D.keys, n: f.length, s: one(sI), o: one(oI), other: objCmp(f[oI].v, f[sI].v) < 0, final: objective(ev, S.matches.filter(m => m.ev === ev.id)) }; };
 
   /* ======================================================== checks and measures */
   B.check = function(ev, out, fail0, opt){
@@ -457,7 +473,13 @@ function pageBench(){
     const pool = ok.filter(m => m.stage === 'pool'), po = ok.filter(m => m.stage !== 'pool');
     M.noRefPool = pool.filter(m => !m.ref && !(m.swiss && !m.home)).length; M.noRefPO = po.filter(m => !m.ref && !m.refSpec).length; M.noRefSwiss = pool.filter(m => m.swiss && !m.home && !m.ref).length;
     M.refOutPool = pool.filter(m => m.ref && teamPool[m.ref] && teamPool[m.ref].id !== m.pool && teamDiv[m.ref] === dOf[m.div]).length; M.refOtherCat = ok.filter(m => m.ref && teamDiv[m.ref] && teamDiv[m.ref] !== dOf[m.div]).length;
-    { const sp = divs.map(d => { const c = d.teams.map(t => pool.filter(m => m.ref === t).length); return c.length ? Math.max(...c) - Math.min(...c) : 0; }); M.refSpread = Math.max(0, ...sp); }
+    { const sp = divs.map(d => { const c = d.teams.map(t => pool.filter(m => m.ref === t).length); return c.length ? Math.max(...c) - Math.min(...c) : 0; }); M.refSpread = Math.max(0, ...sp); M.refUneven = sp.reduce((a, x) => a + x, 0); }
+    /* pool matches left without a referee although a team of the category could take it: it plays nowhere then (nor may be playing: an
+       unpaired Swiss round), is allowed at that time, and referees nothing then, or fewer than its number of courts and only beside it */
+    { const maybeAt = (t, m) => seatMs.some(x => x.m !== m && x.m.div === m.div && x.who.has(t) && ov(x.m, m)), early = (t, m) => { const T0 = S.teams[t], rp = teamPool[t]; return (T0 && T0.notBefore && T0.lateRefs && hm(m.start) < T0.notBefore) || (rp && dayIndex(ev, m.start) === 0 && m.start < poolStart(dOf[m.div], rp)); };
+      const could = (t, m) => { const l = (uses[t] || []).filter(u => u.m !== m && ov(u.m, m)); if (l.some(u => u.k === 'P') || maybeAt(t, m) || early(t, m)) return false;
+        return !l.length || (l.length < rc && l.every(u => u.m.start === m.start && Math.abs(courtNo(u.m.court) - courtNo(m.court)) <= l.length)); };
+      M.noRefAvoid = pool.filter(m => !m.ref && m.home && dOf[m.div] && dOf[m.div].teams.some(t => t !== m.home && t !== m.away && could(t, m))).length; }
     /* court changes of the teams between their pool matches (same day), category and net changes on the courts */
     { let tot = 0, mx = 0; Object.values(uses).forEach(l => { const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m); let n = 0; for (let i = 1; i < p.length; i++) if (p[i].court !== p[i - 1].court && schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start)) n++; tot += n; mx = Math.max(mx, n); }); M.teamChg = tot; M.teamChgMax = mx; }
     M.catChg = courtChanges(ev).length;
@@ -477,7 +499,7 @@ function pageBench(){
       const readyPO = m => { const deps = [m.hs, m.as].filter(sp => /^[WL]:/.test(sp || '')).map(sp => byId[sp.slice(2)]); return Math.max(catPE[m.div], poOpen, ...deps.map(x => x && isFinite(x.start) ? E(x) : INF)); };
       void poolEndOf;
       const runBefore = (t, s) => { const l = (busyT[t] || []).filter(x => x.stage === 'pool' && (x.home === t || x.away === t) && E(x) <= s + 4 * MN).sort((a, b) => b.start - a.start); let n = 0, cur = s; for (const x of l){ if (cur - E(x) < 5 * MN && schedDay(ev, x.start) === schedDay(ev, s)){ n++; cur = x.start; } else break; } return n; };
-      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitNoRef = 0;
+      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitWave = 0, waitTog = 0; const waitWho = [];
       const stepEnd = Math.min(lastEnd, open0 + 8 * 864e5), nCmax = evCourts(ev);
       for (let t = open0; t < stepEnd; t += 5 * MN){ if (W(t + MN) === W(t)) continue;
         const idleC = []; for (let c = 0; c < nCmax; c++) if (courtOk(c, t, t + 5 * MN) && free(byCourt['Court ' + (c + 1)], t, t + 5 * MN)) idleC.push(c); if (!idleC.length) continue;
@@ -488,8 +510,16 @@ function pageBench(){
         const k1 = Math.min(idleC.length, rp), k2 = Math.min(idleC.length - k1, ro); idlePool += k1 * 5; idlePO += k2 * 5; }
       po.forEach(m => { const r = readyPO(m); if (!isFinite(r)) return; for (let t = Math.ceil(r / (5 * MN)) * 5 * MN; t + 5 * MN <= m.start; t += 5 * MN){ const e = t + mLen(m);
           if (![m.hs, m.as].every(k => !k || free(seatUse[m.div + '|' + k], t, e, m))) continue; let c0 = -1; for (let c = 0; c < nCmax; c++) if (courtOk(c, t, e) && free(byCourt['Court ' + (c + 1)], t, e, m)){ c0 = c; break; }
-          if (c0 >= 0){ const w = (m.start - t) / MN; waitMax = Math.max(waitMax, w); if (w >= 15){ waits++; if (!m.refSpec && !m.ref) waitNoRef++; } break; } } });
-      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits }); }
+          if (c0 >= 0){ const w = (m.start - t) / MN; waitMax = Math.max(waitMax, w); if (w >= 15){ waits++;
+              /* why, as far as the schedule itself tells (the list is printed under --grid, for the one who has to explain each wait):
+                 the match is in a later wave of its own round: it follows, on the same court, a match of that round (Chris, 7 Dec.: a
+                 round on few courts, in waves); else it starts at the very time another match of its round does (Chris, 8 Dec.: the
+                 matches of a wave start together); else neither */
+              const mates = po.filter(x => x !== m && x.div === m.div && x.stage === m.stage && x.round === m.round);
+              const why = mates.some(x => x.court === m.court && E(x) <= m.start) ? 'wave' : mates.some(x => x.start === m.start) ? 'together' : 'other';
+              if (why === 'wave') waitWave++; if (why === 'together') waitTog++;
+              waitWho.push(ev.divs.findIndex(d => d.id === m.div) + ':' + m.stage + ' ' + m.label + ' ' + tm(m.start) + ' on ' + m.court + ', court ' + (c0 + 1) + ' free at ' + tm(t) + ' (' + why + ')'); } break; } } });
+      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits, poWaitsWave: waitWave, poWaitsTogether: waitTog, poWaitWho: waitWho }); }
   };
 
   /* ======================================================== operations after the build (critic additions, 18.92)
@@ -504,7 +534,7 @@ function pageBench(){
   B.ids = function(ev){ const di = {}, ti = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); return { di, ti }; };
   B.fp = function(ev, ids, also){ const list = S.matches.filter(m => m.ev === ev.id), byId = {}; list.forEach(m => { byId[m.id] = m; });
     const tm = t => t == null ? '' : ids.ti[t] || '?' + t, seat = x => x == null ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') + '@' + ((byId[x.slice(2)] || {}).start || '') : x;
-    const r = ev.report, rep = r ? JSON.stringify([r.over, r.picked, r.me, (r.alts || []).map(a => [a.kind, a.m, a.rec]), r.slot, r.layout, (r.pri || []).map(id => ids.di[id]), r.parts, r.opt]) : '';
+    const r = ev.report, rep = r ? JSON.stringify([r.picked, r.me, (r.alts || []).map(a => [a.kind, a.m, a.rec]), r.slot, r.layout, (r.pri || []).map(id => ids.di[id]), r.opt]) : '';
     const text = list.map(m => [ids.di[m.div] ?? '?' + m.div, m.pool ?? '', m.stage, m.round ?? '', m.label ?? '', tm(m.home), tm(m.away), seat(m.hs), seat(m.as), tm(m.ref), seat(m.refSpec), m.court ?? '', m.start ?? '', m.dur ?? '', m.fmt ?? '', m.swiss ?? '', m.refDouble ? 'D' : '', m.refCoi ? 'C' : ''].join('|')).sort().join('\n') + '\nreport|' + rep + '\nalso|' + (also || '');
     let x = 2166136261, y = 40389; for (let i = 0; i < text.length; i++){ x = Math.imul(x ^ text.charCodeAt(i), 16777619) >>> 0; y = Math.imul(y ^ text.charCodeAt(text.length - 1 - i), 2246822519) >>> 0; y = (y << 13 | y >>> 19) >>> 0; }
     return list.length + ':' + x.toString(16).padStart(8, '0') + y.toString(16).padStart(8, '0'); };
@@ -534,7 +564,7 @@ function pageBench(){
       else if (R2.me.end !== a.m.end || R2.me.noRef !== a.m.noRef || R2.me.changes !== a.m.changes || R2.me.teams3 !== a.m.teams3) flag('pick', 'PICK_DIFFERS', a.kind + ': shown ' + JSON.stringify(a.m) + ', got ' + JSON.stringify(R2.me));
       hard('pick'); return { kind: a.kind, picked: !!R2.picked }; });
     /* the quick search of capProbe / probeWith / probeStart (organizer.js:589, tournament.js:73) */
-    op('lite', false, () => { buildEvent0(ev, undefined, null, null, true); hard('lite'); return { n: mine().length }; });
+    op('lite', false, () => { buildEvent0(ev, undefined, null, true); hard('lite'); return { n: mine().length }; });
     /* « Start later » (delayTries and probeStart, which findDelays runs in the background of the schedule page and no build runs): the
        later starts it would try, and what the first two give with the quick search; a trial leaves no trace */
     op('delays', true, () => { const a = JSON.stringify(S.matches) + JSON.stringify(ev), tries = delayTries(ev), got = tries.slice(0, 2).map(t => probeStart(ev, ev.divs.find(d => d.id === t.div), t.to, true));
@@ -617,7 +647,7 @@ async function bench(){
   const { chromium } = require('playwright');
   let list = NAMED.slice(); if (!OPT.namedOnly) for (let i = 0; i < OPT.n; i++) list.push(genRandom(OPT.seed, i));
   if (OPT.only){ const re = /^\/.*\/$/.test(OPT.only) ? new RegExp(OPT.only.slice(1, -1)) : null, ids = OPT.only.split(','); list = list.filter(s => re ? re.test(s.id) : ids.includes(s.id)); }
-  list.forEach((s, i) => { s.ops = OPT.ops; s.heavy = NAMED.includes(s) || +(/-(\d+)$/.exec(s.id) || [0, 1])[1] % 10 === 0; s.seed = hashS('seed', s.id) % 1e6 + 1; if (s.fixture) s.fixtureJson = fs.readFileSync(path.join(ROOT, s.fixture), 'utf8'); if (OPT.grid) s.grid = true; if (OPT.dump) s.dump = true; s.order = i; s.validate = OPT.validate; s.objective = OPT.objective; });
+  list.forEach((s, i) => { s.ops = OPT.ops; s.heavy = NAMED.includes(s) || +(/-(\d+)$/.exec(s.id) || [0, 1])[1] % 10 === 0; s.seed = hashS('seed', s.id) % 1e6 + 1; if (s.fixture) s.fixtureJson = fs.readFileSync(path.join(ROOT, s.fixture), 'utf8'); if (OPT.grid) s.grid = true; if (OPT.dump) s.dump = true; s.order = i; s.validate = OPT.validate; });
   if (!list.length){ console.log('no scenario'); return; }
   const browser = await chromium.launch(), url = 'file://' + path.join(ROOT, 'index.html'), t0 = Date.now();
   const openPage = async () => { const ctx = await browser.newContext(); await ctx.addInitScript(pageFreeze); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e.message || e).slice(0, 300)));
@@ -646,8 +676,7 @@ async function bench(){
   printTable(results, OPT.table || !!OPT.only); printSummary(summary, wall, file);
   if (OPT.validate){ const vd = results.filter(r => (r.vdiff || []).length); console.log(`schedViolations() vs this checker: ${vd.length ? vd.reduce((a, r) => a + r.vdiff.length, 0) + ' differences in ' + vd.length + ' scenarios' : 'the same counts everywhere'}`);
     vd.slice(0, 20).forEach(r => console.log('  ' + r.id.padEnd(24) + r.vdiff.slice(0, 6).map(x => x.at + ':' + x.rule + ' bench ' + x.bench + ' app ' + x.app).join(', '))); }
-  if (OPT.objective){ const ob = results.filter(r => r.obj), diff = ob.filter(r => r.obj.other); console.log(`objective vs schedScore: another winner in ${diff.length} of ${ob.length} scenarios`); }
-  if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
+  if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); ((r.m || {}).poWaitWho || []).forEach(l => console.log('   waits beside a free court: ' + l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
   if (has('--update-baseline')) writeBaseline(results, list.length);
   else if (!judge(results)) process.exitCode = 1;
 }
@@ -694,7 +723,7 @@ function summarize(rs){
   const ok = rs.filter(r => r.m && r.m.gap !== undefined), sum = k => ok.reduce((a, r) => a + (r.m[k] || 0), 0), q = (l, p) => l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(p * l.length))] : 0;
   const bt = rs.map(r => r.buildMs || 0);
   return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
-    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
+    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), poWaitsWave: sum('poWaitsWave'), poWaitsTogether: sum('poWaitsTogether'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
     buildMsSum: bt.reduce((a, x) => a + x, 0), buildMsMax: Math.max(0, ...bt), buildMsP90: q(bt, 0.9),
     opsFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => /^OP:/.test(k))).length, buildFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => !/^OP:/.test(k))).length,
     ops: (() => { const o = {}; rs.forEach(r => Object.entries(r.ops || {}).forEach(([k, v]) => { const x = o[k] = o[k] || { run: 0, skipped: 0, fails: 0, ms: 0 }; if (v.skipped) x.skipped++; else x.run++; x.ms += v.ms || 0;
@@ -712,8 +741,8 @@ function printTable(rs, all){
 }
 function printSummary(s, wall, file){
   console.log(`\n${s.scenarios} scenarios, ${s.failed} with a hard-rule failure${s.failed ? ': ' + Object.entries(s.byRule).map(([k, v]) => k + ' ' + v.scenarios + ' sc/' + v.n).join(', ') : ''}`);
-  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool}, playoffs ${s.noRefPO}`);
-  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
+  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool} (${s.noRefAvoid} while a team of the category was free), playoffs ${s.noRefPO} | uneven referee duties ${s.refUneven}`);
+  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} (${s.poWaitsWave} in a later wave of their round, ${s.poWaitsTogether} to start together with their round) | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
   console.log(`build: total ${(s.buildMsSum / 1000).toFixed(0)} s, p90 ${(s.buildMsP90 / 1000).toFixed(1)} s, max ${(s.buildMsMax / 1000).toFixed(1)} s | wall ${wall} s | ${file}`);
   if (s.ops && Object.keys(s.ops).length > 1) console.log(`after-build operations: ${s.buildFailed} scenarios break a rule in the build itself, ${s.opsFailed} break one more in an operation | ` + Object.entries(s.ops).filter(([k]) => k !== 'notes').map(([k, v]) => `${k} ${v.fails}/${v.run}`).join(', ') + ` (failed/run) | playoffs rebuilt alone differ from the build: ${s.ops.notes.poRebuildDiffers}`);
 }
@@ -726,18 +755,20 @@ async function selftest(){
   const bad = r.filter(x => !x.ok); console.log(bad.length ? bad.length + ' mutation(s) not caught' : 'every mutation caught, the clean schedule passes'); if (bad.length) process.exitCode = 1;
 }
 /* ---------------------------------------------------------------- compare two runs */
-const KEY = r => { const m = r.m || {}; return [r.fails.length ? Object.values(r.counts).reduce((a, x) => a + x, 0) : 0, m.lateN || 0, m.lateMin || 0, m.endW ?? 1e9, m.finGap || 0, (m.noRefPool || 0) + (m.noRefPO || 0), (m.teamChg || 0) + (m.catChg || 0), m.breaks || 0]; };
-const KEYN = ['fails', 'lateN', 'lateMin', 'end', 'finGap', 'noRef', 'changes', 'breaks'];
+/* The owner's order of priorities (Rayan, 13 Dec. 2026): hard rules, minutes past closing, the end of the day, the finals, a referee for
+   every match, court changes, fair breaks. The number of late matches only breaks a tie after the minutes. */
+const KEY = r => { const m = r.m || {}; return [r.fails.length ? Object.values(r.counts).reduce((a, x) => a + x, 0) : 0, m.lateMin || 0, m.lateN || 0, m.endW ?? 1e9, m.finGap || 0, (m.noRefPool || 0) + (m.noRefPO || 0), (m.teamChg || 0) + (m.catChg || 0), m.breaks || 0]; };
+const KEYN = ['fails', 'lateMin', 'lateN', 'end', 'finGap', 'noRef', 'changes', 'breaks'];
 function compare(fa, fb){
   const A = JSON.parse(fs.readFileSync(fa, 'utf8')), B = JSON.parse(fs.readFileSync(fb, 'utf8')), ia = new Map(A.scenarios.map(r => [r.id, r])), out = { better: [], worse: [], same: [] };
   B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a) return; const ka = KEY(a), kb = KEY(b), i = ka.findIndex((x, k) => x !== kb[k]);
     const d = KEYN.map((n, k) => kb[k] - ka[k]).map((x, k) => x ? KEYN[k] + (x > 0 ? '+' : '') + x : '').filter(Boolean).join(' ');
     (i < 0 ? out.same : kb[i] < ka[i] ? out.better : out.worse).push({ id: b.id, d, why: i >= 0 ? KEYN[i] : '', build: ((b.buildMs || 0) - (a.buildMs || 0)) }); });
-  console.log(`${path.basename(fa)} -> ${path.basename(fb)}: ${out.better.length} better, ${out.worse.length} worse, ${out.same.length} same (first difference in: hard fails, matches after closing, minutes after closing, end, finals, referees, changes, breaks)`);
+  console.log(`${path.basename(fa)} -> ${path.basename(fb)}: ${out.better.length} better, ${out.worse.length} worse, ${out.same.length} same (first difference in: hard fails, minutes after closing, matches after closing, end, finals, referees, changes, breaks)`);
   for (const k of ['worse', 'better']){ if (!out[k].length) continue; console.log('\n' + k.toUpperCase()); out[k].sort((x, y) => KEYN.indexOf(x.why) - KEYN.indexOf(y.why)).forEach(x => console.log('  ' + x.id.padEnd(24) + ' [' + x.why + '] ' + x.d + (Math.abs(x.build) > 2000 ? '  build ' + (x.build > 0 ? '+' : '') + (x.build / 1000).toFixed(1) + 's' : ''))); }
   const common = new Set(B.scenarios.filter(b => ia.has(b.id)).map(b => b.id)), sa = summarize(A.scenarios.filter(r => common.has(r.id))), sb = summarize(B.scenarios.filter(r => common.has(r.id)));
   console.log('\n' + common.size + ' scenarios in both runs' + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? ' (the totals below count only those)' : ''));
-  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'idlePool', 'idlePO', 'poWaits', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
+  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'poWaitsWave', 'poWaitsTogether', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
   /* hard-rule counts, rule by rule and scenario by scenario (the totals above can hide a +1 here and a -1 there) */

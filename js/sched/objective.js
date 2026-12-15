@@ -1,65 +1,82 @@
 /* Sideout · js/sched/objective.js
-   Layer 8: how good a schedule is. The one place where the priorities are written.
+   Layer 5: which of two schedules is better. The one place where the priorities are written.
 
-   For:      measuring a schedule (when it ends, court changes, long breaks, matches without referee, preferred courts) and comparing two.
-   Offers:   the measures: courtChanges, breakRuns, breakTeams, refSpread; schedScore (a complete schedule as one number, lower is
-             better: what chooses the schedule today), quickScore (the same for a pool layout whose playoffs do not exist yet),
-             delayGain (what a later start is worth); objective, objKeys, objCmp (the same judgment as a vector compared term by
-             term, in the order Rayan gave on 13 Dec. 2026: it chooses nothing yet. objective and objKeys are logged by a build for
-             the bench; objCmp is called by the bench only, tests/stress.js --objective).
-   Inside:   the weights, in one table: SCORE, and CHG (a category change on a court); OBJ_KEYS (the order of the vector); the
-             measures only the scores read: idleCourts, poolBreaks, refShort, poEstimate.
-   Uses:     contract.js (keepCourts, maxBreak, netMode, prefOf, slotMin), brackets-model.js, calendar.js, ledger.js (netOut, overHours,
-             schedViolations), utils.js, model.js.
-   Does not: place, move or build anything.
-   Known limit, for the pass on the objective: two judgments live side by side (schedScore decides, objective() is only logged), and the
-   pool placers and the playoff placer (place-pools.js, place-playoffs.js) still rank their own tries with numbers of their own. */
+   For:      measuring a schedule and saying which of two is better, in ONE order of priorities, for every choice the generator
+             makes: two whole schedules (build.js), two ways to place the playoffs or one bracket (place-playoffs.js), two pool
+             layouts whose playoffs do not exist yet (the quick ranking of build.js), a later start (report.js).
+   Offers:   objCmp (the one comparison: two vectors, the first term that differs decides); what makes a vector: objective (a whole
+             schedule, with the measures the organizer is shown), objPlaced (a schedule whose referees are not named yet: the tries
+             of the playoff placer), objVec (from the measures a caller has: one bracket being placed), quickScore (a pool layout,
+             its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
+             (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
+             breakRuns.
+   Inside:   OBJ_KEYS (the order), NET_FEW and netMinutes (what « Limit net changes » is worth in time), MINOR (the small weights
+             inside the last term), whenMeasures and whereMeasures (the times and the courts of a schedule), layoutMinor,
+             poEstimate, idleCourts, poolBreaks, refShort.
+   Uses:     contract.js (maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin), brackets-model.js (bracketShape, roundMin,
+             roundKey), calendar.js (netOf, the clock), ledger.js (netOut, overHours, schedViolations), utils.js, model.js.
+   Does not: place, move or build anything, and holds no option: one order for every tournament (Rayan, 15 Dec. 2026). */
 
-/* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »): a category change on a court weighs almost
-   two rounds (it was 90, less than one): a mix is kept only when it saves two rounds, and never past closing time (1000 a round). */
-const CHG = 190;
+/* THE ORDER (Rayan, 13 Dec. 2026). A schedule is a vector of these terms, lower is better, compared term by term (objCmp):
+     hard     hard rules broken (ledger.js), and matches off their net's courts with « Never change nets »;
+     lateMin  minutes the last day ends after its closing time;
+     lateN    matches after hours: only looked at when the minutes are equal (never a reason to end later);
+     end      when the day ends. With « Limit net changes », each net height change on a court counts as NET_FEW time slots more
+              (below): the one place where two measures share a term, because that setting was always worth an amount of time;
+     finMax   each category's final as early as possible: the latest of them,
+     finSum   then all of them together;
+     pref     matches off the courts their category asked for (Chris: « courts 1 to 5 for the men »): left only when the day or a
+              final would end later;
+     noRef    matches without a referee (a match never waits for one: ending sooner comes first);
+     catChg   court changes: of the categories on a court (18.58, Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les
+              mêmes terrains »),
+     teamChg  then of the teams (two duties in a row of a team on the same day, playing or refereeing, on two courts). The owner's
+              order says « fewer court changes » and does not say which of the two counts first: the categories do, because that is
+              the one he asked for in his own words and the only one the former score counted;
+     net      then of the net height, with « Limit net changes » or « Never change nets » (off: a tie-breaker only, in minor);
+     breaks   long breaks: a team that waits more rounds in a row than the tournament's maximum, refereeing included (Chris);
+     minor    tie-breakers, added up with the small weights of MINOR.
+   Times are minutes after the first day opens. */
+const OBJ_KEYS = ['hard', 'lateMin', 'lateN', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net', 'breaks', 'minor'];
 
-/* The weights of the score, in points (lower is better; one round of the day = 100). ONE table, read by schedScore (complete schedules)
-   and quickScore (pool layouts), so the two cannot drift apart. A number changed here changes which schedule is chosen: run the whole
-   bench before and after (tools/check.sh --full). The weight of a category change on a court is CHG, above. Where a line says « number
-   not explained », the code it came from gave the number without a reason. */
-const SCORE = {
-  /* a match off the courts of its net height with « Never change nets » (18.59, Rayan): a disaster, so a clean schedule always wins */
-  netOut: 3000,
-  /* 18.4 (Muse): finishing after closing time is what an organizer avoids first: each round past closing weighs 1100 in all (with
-     `round`), more than 10 category changes */
-  overRound: 1000,
-  /* a match without a referee (Chris: every pool match has a referee from its pool); number not explained */
-  noRef: 500,
-  /* a net height change on a court, with « Limit net changes » (18.59, Rayan); number not explained */
-  netFew: 150,
-  /* the day ends one round later: the unit of the table */
-  round: 100,
-  /* a team that waits 3 time slots in a row (Chris asked for the warning); number not explained */
-  breaks: 45,
-  /* a match outside the preferred courts of its category (Chris: "courts 1 to 5 for the men"); number not explained */
-  pref: 30,
-  /* a category ends one round later: never as much as a round, a category change or two teams with 3 breaks */
-  divEnd: 8,
-  /* the minor terms together never weigh more than this (less than a round): a net change without « Limit net changes », a court left
-     empty while a match could start, a referee from another pool (Chris: the referee comes from the pool), uneven refereeing, a category
-     that waits before its first match */
-  minorCap: 80,
-  netChange: 10,
-  idle: 5,
-  outRef: 3,
-  refSpread: 2,
-  wait: 10,
-  /* 18.24, Chris's match orders: a pair of matches played in the opposite order of the pool's sequence, a big match played before the
-     rest of its pool is over; together never more than seqCap */
-  seqCap: 80,
-  seqInv: 0.5,
-  bigEarly: 10
+/* « Limit net changes » ('few', 18.59, Rayan; 15 Dec. 2026: the setting keeps the strength it had). A net height change on a court is
+   worth this many time slots of the day: a schedule with one more is kept only when the day then ends more than that sooner, and
+   never to end after closing time. One and a half is what it weighed in the former score (150 points against 100 for a round);
+   the reason for that number was not recorded. */
+const NET_FEW = 1.5;
+
+/* The minutes the net changes of a schedule are worth (netChg: how many), with « Limit net changes »; 0 with any other setting. */
+const netMinutes = (ev, netChg) => (netMode(ev) === 'few' ? netChg * NET_FEW * slotMin(ev) : 0);
+
+/* How many terms are priorities: all but the tie-breakers. A later start is only suggested for a gain among these (report.js). */
+const OBJ_MAIN = OBJ_KEYS.length - 1;
+
+/* A vector from the measures a caller has, by name; a measure it does not have counts 0 on both sides of a comparison. netMin: the
+   minutes its net changes are worth (netMinutes), which count with the end of the day. */
+const objVec = o => OBJ_KEYS.map(k => (o[k] || 0) + (k === 'end' ? o.netMin || 0 : 0));
+
+/* One term of a vector, by its name. */
+const objTerm = (v, key) => v[OBJ_KEYS.indexOf(key)];
+
+/* THE comparison of two vectors of the same tournament: negative when a is better. n: only the first n terms. */
+const objCmp = (a, b, n = a.length) => {
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
 };
 
+/* The tie-breakers of the last term, in points. The numbers are those these measures had in the former score, where together
+   they never weighed a round; the reason for each was not recorded.
+     net       a net height change on a court, without « Limit net changes »;
+     outRef    a pool match refereed by a team from outside its pool (Chris: the referee comes from the pool);
+     uneven    in a category, the most pool matches refereed by a team minus the fewest (Chris: duties shared equally);
+     idle      a court left empty in the morning while a category has started (Chris, 17.8: « use every court in the morning »);
+     wait      a category that waits before its first match;
+     seqInv    two matches of a pool played in the opposite order of the pool's sequence (18.24, Chris's match orders);
+     bigEarly  a big match of a pool played before the rest of the pool is over (the same). */
+const MINOR = { net: 10, outRef: 3, uneven: 2, idle: 5, wait: 10, seqInv: 0.5, bigEarly: 10 };
+
 /* where a court goes from one category to another during a day (pools and playoffs), and whether the net height changes with it;
-   list: a candidate schedule not yet in S.matches. The one definition read by the report, schedScore and objective: the score and the
-   report used to count them two different ways. */
+   list: a candidate schedule not yet in S.matches. The one definition, read by the report and by the judge. */
 function courtChanges(ev, list) {
   const seq = {};
   const out = [];
@@ -85,9 +102,9 @@ function courtChanges(ev, list) {
 
 /* Chris: warn when a team has 3 time slots in a row without playing between two of its matches — refereeing counts as a break
    (2 breaks + 1 refereeing, or 2 refereeing + 1 break). Returns one entry per run, with the matches to circle in red.
-   list: a candidate schedule not yet in S.matches; over: the run that counts (3 here, as Chris asked; objective() passes
-   rules.maxBreak + 1, which the report will follow once the choice moves to objective()) */
-function breakRuns(ev, list, over = 3) {
+   list: a candidate schedule not yet in S.matches; over: the run that counts, one more than the tournament's longest break allowed
+   (rules.maxBreak: 2 unless the tournament holds another number, so 3 in a row, as Chris asked) */
+function breakRuns(ev, list, over = maxBreak(ev) + 1) {
   const all = (list || S.matches).filter(m => m.ev === ev.id && m.home && m.away && m.stage === 'pool'),
     out = []; /* pool play: playoff rounds have their own lengths */
   [...new Set(all.map(m => dayIndex(ev, m.start)))].forEach(day => {
@@ -145,8 +162,8 @@ function idleCourts(placed, slots, divs) {
   return n;
 }
 
-/* each round beyond 2 in a row without playing */
-function poolBreaks(placed, slots) {
+/* in a pool layout, each round a team waits beyond the longest break allowed (over: one more than it), between two of its matches */
+function poolBreaks(placed, slots, over) {
   const P = {};
   placed.forEach(x => [x.h, x.a].forEach(t => (P[t] = P[t] || []).push(x.s)));
   let n = 0;
@@ -154,55 +171,27 @@ function poolBreaks(placed, slots) {
     l.sort((a, b) => a - b);
     for (let i = 1; i < l.length; i++) {
       const g = l[i] - l[i - 1] - 1;
-      if (slots[l[i]].day === slots[l[i - 1]].day && g >= 3) n += g - 2;
+      if (slots[l[i]].day === slots[l[i - 1]].day && g >= over) n += g - over + 1;
     }
   });
   return n;
 }
 
-/* teams with 3 time slots or more in a row without playing (refereeing counts as a break), in a layout */
-function breakTeams(placed, slots) {
-  const P = {};
-  placed.forEach(x => [x.h, x.a].forEach(t => (P[t] = P[t] || []).push(x.s)));
-  let n = 0;
-  Object.values(P).forEach(l => {
-    l.sort((a, b) => a - b);
-    for (let i = 1; i < l.length; i++)
-      if (slots[l[i]].day === slots[l[i - 1]].day && l[i] - l[i - 1] - 1 >= 3) {
-        n++;
-        break;
-      }
-  });
-  return n;
-}
-
-/* In refSpread (how unevenly the referee duties are shared: the most duties of a team minus the fewest), a match with no referee
-   counts like 20 duties of difference, so that a draw that leaves a match without a referee never looks more even than one that
-   covers it. The reason for 20 was not recorded. */
-const REF_SPREAD_NONE = 20;
-
-function refSpread(placed) {
-  const c = {};
-  placed.forEach(x => {
-    if (x.ref) c[x.ref] = (c[x.ref] || 0) + 1;
-  });
-  const v = Object.values(c);
-  return v.length ? Math.max(...v) - Math.min(...v) + placed.filter(x => !x.ref).length * REF_SPREAD_NONE : 0;
-}
-
-/* matches that cannot have a referee of their category: in a round, a category needs one free team per match */
-function refShort(placed, divs) {
+/* The matches of a pool layout that cannot have a referee: in a round, the teams of a category left free referee what they can
+   (refCover, contract.js). wide: the organizer lets the referees come from the other categories, so the teams of the whole
+   tournament are counted together. */
+function refShort(placed, divs, cap, wide) {
   const n = {};
+  const size = {};
+  const group = id => (wide ? '' : id);
+  divs.forEach(d => (size[group(d.id)] = (size[group(d.id)] || 0) + d.teams.length));
   placed.forEach(x => {
-    const k = x.div + ':' + x.s;
+    const k = group(x.div) + ':' + x.s;
     n[k] = (n[k] || 0) + 1;
   });
   let short = 0;
-  const size = {};
-  divs.forEach(d => (size[d.id] = d.teams.length));
   Object.entries(n).forEach(([k, m]) => {
-    const free = size[k.split(':')[0]] - 2 * m;
-    if (free < m) short += m - Math.max(0, free);
+    short += Math.max(0, m - refCover(size[k.split(':')[0]], m, cap));
   });
   return short;
 }
@@ -244,11 +233,36 @@ function poEstimate(ev, divs, slots, placed) {
   return ends;
 }
 
-/* The quick score of a pool layout, before its playoffs exist (r: what a pool placer returns): when each category could end (its pools,
-   then one round per playoff round: poEstimate), with the same weights as schedScore. buildEvent0 ranks the layouts with it and builds
-   complete schedules only for the best ones. Writes r.q (and r.qp, the detail, for the bench: DBG). */
-function quickScore(ev, divs, slots, r, DBG) {
+/* The tie-breakers only a pool layout knows (r: what a pool placer returns), in the points of MINOR: courts left empty in the
+   morning, a category that waits, Chris's match orders. A whole schedule made from the layout carries them in its last term. */
+function layoutMinor(r, slots, divs) {
+  const seq = {};
+  const all = {};
+  r.placed.forEach(x => {
+    if (x.sq) (seq[x.pk] = seq[x.pk] || []).push(x);
+    if (x.si !== undefined) (all[x.pk] = all[x.pk] || []).push(x);
+  });
+  let seqInv = 0;
+  Object.values(seq).forEach(l => l.forEach(a => l.forEach(b => a.s < b.s && a.si > b.si && seqInv++)));
+  let bigEarly = 0;
+  Object.values(all).forEach(l => {
+    const last = Math.max(...l.filter(x => !x.big).map(x => x.s), -1);
+    bigEarly += l.filter(x => x.big && x.s < last).length;
+  });
+  const idle = idleCourts(r.placed, slots, divs);
+  return idle * MINOR.idle + Math.max(0, r.wait - 1) * MINOR.wait + seqInv * MINOR.seqInv + bigEarly * MINOR.bigEarly;
+}
+
+/* The vector of a pool layout before its playoffs exist (r: what a pool placer returns), written on it as r.q: the same terms in
+   the same order, with what can be told so early. When each category could end is an estimate (its pools, then one round per
+   playoff round on the courts left free: poEstimate), in minutes of rounds; the matches that cannot have a referee are those a
+   category has too few free teams for; the breaks are counted on the pool grid. THE ONE PRE-FILTER of a build: build.js ranks
+   every layout with it and makes whole schedules, judged for real by objective(), only for the best ones (a whole schedule for
+   each layout would take about ten times longer). */
+function quickScore(ev, divs, slots, r) {
+  const len = slotMin(ev);
   const endD = poEstimate(ev, divs, slots, r.placed);
+  const end = Math.max(0, ...endD);
   const seq = {};
   r.placed
     .slice()
@@ -257,231 +271,122 @@ function quickScore(ev, divs, slots, r, DBG) {
       const k = slots[x.s].day + ':' + x.c;
       (seq[k] = seq[k] || []).push(x.div);
     });
-  let ch = 0;
+  const net = Object.fromEntries(divs.map(d => [d.id, netOf(d)]));
+  let catChg = 0;
+  let netChg = 0;
   Object.values(seq).forEach(l => {
-    for (let i = 1; i < l.length; i++) if (l[i] !== l[i - 1]) ch++;
+    for (let i = 1; i < l.length; i++) {
+      if (l[i] !== l[i - 1]) catChg++;
+      if (net[l[i]] !== net[l[i - 1]]) netChg++;
+    }
   });
-  if (DBG)
-    r.qp = {
-      end: Math.max(0, ...endD),
-      idle: idleCourts(r.placed, slots, divs),
-      ch,
-      br: poolBreaks(r.placed, slots),
-      noRef: r.placed.filter(x => !x.ref).length,
-      wait: r.wait
-    };
-  const ovS = slots.findIndex(x => x.over);
-  r.q =
-    netOut(ev, r.placed, x => x.c) * SCORE.netOut +
-    (ovS >= 0 ? Math.max(0, Math.max(0, ...endD) - ovS) * SCORE.overRound : 0) +
-    Math.max(0, ...endD) * SCORE.round +
-    endD.reduce((a, x) => a + x, 0) * SCORE.divEnd +
-    ch * CHG +
-    poolBreaks(r.placed, slots) * SCORE.breaks +
-    (r.refs ? refShort(r.placed, divs) : r.placed.filter(x => !x.ref).length) * SCORE.noRef +
-    Math.min(SCORE.minorCap, idleCourts(r.placed, slots, divs) * SCORE.idle + Math.max(0, r.wait - 1) * SCORE.wait);
-}
-
-/* How good a whole schedule is, as one number (lower is better): the sum of its measures, each times its weight in SCORE (a category
-   change on a court: CHG). This number is what chooses the schedule today. parts: the measures, kept in the report. */
-function schedScore(ev, divs, slots, cand, ms) {
-  const len = slotMin(ev) * MIN;
-  const dayOf = t => schedDay(ev, t);
-  /* after midnight on the last day: still the same day, later */
-  const rows = t => {
-    const d = dayOf(t);
-    return d * 1000 + (t - at(dayTs(ev, d), dayCfg(ev, d).start)) / len;
-  };
-  const endRow = ms.length ? Math.max(...ms.map(m => rows(mEnd(m)))) : 0;
-  const divEnd = divs.reduce((a, d) => {
-    const l = ms.filter(m => m.div === d.id);
-    return a + (l.length ? Math.max(...l.map(m => rows(mEnd(m)))) : 0);
-  }, 0);
-  const ch = courtChanges(ev, ms);
-  const changes = ch.length;
-  const netCh = ch.filter(c => c.net).length;
   const nC = slotCourts(slots);
-  const prefOver = divs.reduce((a, d) => {
-    const pc = prefOf(d, nC);
-    if (!pc.length) return a;
-    const set = new Set(pc.map(c => 'Court ' + (c + 1)));
-    return a + ms.filter(m => m.div === d.id && !set.has(m.court)).length;
+  const pref = divs.reduce((a, d) => {
+    const pc = new Set(prefOf(d, nC));
+    return a + (pc.size ? r.placed.filter(x => x.div === d.id && !pc.has(x.c)).length : 0);
   }, 0);
-  const noRef = cand.placed.filter(x => !x.ref).length;
-  const PT = {};
-  divs.forEach(d => d.pools.forEach(p => (PT[d.id + '/' + p.id] = new Set(p.teams))));
-  /* Chris: the referee comes from the pool */
-  const outRef = cand.placed.filter(x => x.ref && PT[x.div + '/' + x.pool] && !PT[x.div + '/' + x.pool].has(x.ref)).length;
-  /* 18.24: pairs of matches of a pool played in the opposite order of its sequence (in different rounds), for the pools that have one of
-     Chris's */
-  let seqInv = 0;
-  let bigEarly = 0;
-  {
-    const g = {};
-    const all = {};
-    cand.placed.forEach(x => {
-      if (x.sq) (g[x.pk] = g[x.pk] || []).push(x);
-      if (x.si !== undefined) (all[x.pk] = all[x.pk] || []).push(x);
-    });
-    Object.values(g).forEach(l =>
-      l.forEach(a =>
-        l.forEach(b => {
-          if (a.s < b.s && a.si > b.si) seqInv++;
-        })
-      )
-    );
-    /* big matches played before the rest of their pool is over */
-    Object.values(all).forEach(l => {
-      const last = Math.max(...l.filter(x => !x.big).map(x => x.s), -1);
-      bigEarly += l.filter(x => x.big && x.s < last).length;
-    });
-  }
-  const parts = {
-    endRow,
-    changes,
-    netCh,
-    netOut: netOut(ev, ms, m => courtNo(m.court) - 1),
-    breaks: poolBreaks(cand.placed, slots),
-    noRef,
-    outRef,
-    prefOver,
-    idle: idleCourts(cand.placed, slots, divs),
-    seqInv,
-    bigEarly
-  };
-  /* the weights are the table SCORE; the minor terms together are capped (less than a round) */
-  const few = netMode(ev) === 'few';
-  const minor = Math.min(
-    SCORE.minorCap,
-    (few ? 0 : netCh * SCORE.netChange) +
-      parts.idle * SCORE.idle +
-      outRef * SCORE.outRef +
-      refSpread(cand.placed) * SCORE.refSpread +
-      Math.max(0, cand.wait - 1) * SCORE.wait
-  );
-  parts.minor = minor;
-  /* rounds past closing time. 18.23: counted from the real closing time (it was counted from the end of the last full time slot, so a
-     day that ended a few minutes before closing weighed the same as one that ended after) */
-  const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
-  const lastEnd = ms.length ? Math.max(...ms.map(mEnd)) : 0;
-  parts.overRows = Math.max(0, Math.ceil((lastEnd - closeT) / len - 1e-9));
-  return {
-    parts,
-    score:
-      parts.netOut * SCORE.netOut +
-      (few ? netCh * SCORE.netFew : 0) +
-      endRow * SCORE.round +
-      changes * CHG +
-      parts.breaks * SCORE.breaks +
-      noRef * SCORE.noRef +
-      prefOver * SCORE.pref +
-      minor +
-      divEnd * SCORE.divEnd +
-      parts.overRows * SCORE.overRound +
-      Math.min(SCORE.seqCap, seqInv * SCORE.seqInv + bigEarly * SCORE.bigEarly)
-  };
+  const ovS = slots.findIndex(x => x.over);
+  r.q = objVec({
+    hard: netOut(ev, r.placed, x => x.c),
+    lateMin: ovS >= 0 ? Math.max(0, end - ovS) * len : 0,
+    end: end * len,
+    finMax: end * len,
+    finSum: endD.reduce((a, x) => a + x, 0) * len,
+    pref,
+    noRef: refShort(r.placed, divs, refCap(ev), refWide(ev)),
+    catChg,
+    net: netMode(ev) ? netChg : 0,
+    netMin: netMinutes(ev, netChg),
+    breaks: poolBreaks(r.placed, slots, maxBreak(ev) + 1),
+    minor: layoutMinor(r, slots, divs)
+  });
 }
 
-/* What a later start of a category is worth (findDelays, report.js): what the schedule tried (m) saves on the one kept (me), in the
-   points of SCORE, less a little for each time slot of delay. me and m: the measures kept in a report (end in ms, changes, teams3,
-   noRef, prefOver); len: a time slot in ms. A team with 3 breaks weighs 60 here and each slot of delay 10: numbers not explained. */
-const DELAY_GAIN = { teams3: 60, perSlot: 10 };
-
-const delayGain = (me, m, k, len) =>
-  ((me.end - m.end) / len) * SCORE.round +
-  (me.changes - m.changes) * CHG +
-  (me.teams3 - m.teams3) * DELAY_GAIN.teams3 +
-  (me.noRef - m.noRef) * SCORE.noRef +
-  (me.prefOver - m.prefOver) * SCORE.pref -
-  k * DELAY_GAIN.perSlot;
-
-/* How good a schedule is, as a vector compared term by term, in the order Rayan gave (13 Dec. 2026): hard rules
-   broken; matches after closing and minutes past it; the end of the day; each category's final (the latest, then the sum); preferred
-   courts (left only when the day or a category would end later); matches without referee; the teams' court changes (two
-   duties in a row of a team on the same day, playing or refereeing, on different courts), then the categories' changes on a court
-   (18.58); net changes (only a tie-breaker when « Limit net changes » is off); long breaks (more than rules.maxBreak rounds);
-   tie-breakers. With « Keep teams on their courts » (ev.rules.keepCourts) the teams' court changes come before the end of the day.
-   « hard » also counts the matches off their net's courts with « Never change nets » (a hard block; the bench measures it as
-   netOut, not as a failure). Times are minutes after the first day opens. Read-only for now (the choice still follows schedScore):
-   logged next to it for the bench (window.SCHED_DEBUG). */
-const OBJ_KEYS = ['hard', 'lateN', 'lateMin', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'teamChg', 'catChg', 'net', 'breaks', 'minor'];
-
-const objKeys = ev =>
-  !keepCourts(ev)
-    ? OBJ_KEYS
-    : OBJ_KEYS.slice(0, 3).concat(
-        'teamChg',
-        OBJ_KEYS.slice(3).filter(k => k !== 'teamChg')
-      );
-
-function objective(ev, ms) {
+/* When a schedule ends (ms: matches that all have a time): the day, each category's final (its last match when it has no final),
+   the minutes past the closing time of the last day. end: the real time, for the organizer. */
+function whenMeasures(ev, ms) {
   const open0 = at(dayTs(ev, 0), dayCfg(ev, 0).start);
   const mins = t => Math.round((t - open0) / MIN);
-  const divs = ev.divs.filter(d => d.teams.length >= 2);
-  const nC = evCourts(ev);
   const close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
-  const lastEnd = ms.length ? Math.max(...ms.map(mEnd)) : open0;
-  const oh = overHours(ev, ms);
-  const fin = divs.map(d => {
-    const dm = ms.filter(m => m.div === d.id);
-    const main = dm.filter(m => m.stage === 'main');
-    const f = main.find(m => m.label === 'F');
-    const l = f ? [f] : main.length ? main : dm;
-    return mins(l.length ? Math.max(...l.map(mEnd)) : open0);
+  const last = {};
+  let end = open0;
+  ms.forEach(m => {
+    const e = mEnd(m);
+    if (e > end) end = e;
+    const l = last[m.div] || (last[m.div] = { all: 0, main: 0, f: 0 });
+    l.all = Math.max(l.all, e);
+    if (m.stage === 'main') l.main = Math.max(l.main, e);
+    if (m.stage === 'main' && m.label === 'F') l.f = Math.max(l.f, e);
   });
-  const pref = divs.reduce((a, d) => {
+  const fin = Object.values(last).map(l => mins(l.f || l.main || l.all));
+  return {
+    endAt: end,
+    lateMin: Math.max(0, Math.round((end - close) / MIN)),
+    end: mins(end),
+    finMax: Math.max(0, ...fin),
+    finSum: fin.reduce((a, x) => a + x, 0)
+  };
+}
+
+/* Where a schedule is played: matches off the courts their category asked for, category changes on a court, and the net height
+   changes among them: a tie-breaker, unless the organizer limits them (« Limit net changes »: netMin, the minutes they are worth;
+   « Never change nets »: a term of their own, the matches off their net's courts being a hard rule). */
+function whereMeasures(ev, ms) {
+  const nC = evCourts(ev);
+  const pref = ev.divs.reduce((a, d) => {
     const pc = prefOf(d, nC);
     if (!pc.length) return a;
     const set = new Set(pc.map(c => 'Court ' + (c + 1)));
     return a + ms.filter(m => m.div === d.id && !set.has(m.court)).length;
   }, 0);
-  const noRef = ms.filter(m => (m.stage === 'pool' ? !m.ref && !(m.swiss && !m.home) : !m.ref && !m.refSpec)).length;
-  const duty = {};
-  ms.slice()
-    .sort((a, b) => a.start - b.start)
-    .forEach(m =>
-      [m.home, m.away, m.ref].forEach(t => {
-        if (t) (duty[t] = duty[t] || []).push(m);
-      })
-    );
-  let teamChg = 0;
-  Object.values(duty).forEach(l => {
-    for (let i = 1; i < l.length; i++)
-      if (l[i].court !== l[i - 1].court && schedDay(ev, l[i].start) === schedDay(ev, l[i - 1].start)) teamChg++;
-  });
   const ch = courtChanges(ev, ms);
   const netCh = ch.filter(c => c.net).length;
   const strict = !!netMode(ev);
-  const poolOf = {};
-  divs.forEach(d =>
-    d.pools.forEach(p =>
-      p.teams.forEach(t => {
-        poolOf[t] = d.id + '/' + p.id;
-      })
-    )
-  );
-  /* Chris: the referee comes from the pool */
-  const outRef = ms.filter(m => m.stage === 'pool' && m.ref && poolOf[m.ref] !== m.div + '/' + m.pool).length;
-  const o = {
-    hard: schedViolations(ev, ms).length + netOut(ev, ms, m => courtNo(m.court) - 1),
-    lateN: oh ? oh.n : 0,
-    lateMin: Math.max(0, Math.round((lastEnd - close) / MIN)),
-    end: mins(lastEnd),
-    finMax: Math.max(0, ...fin),
-    finSum: fin.reduce((a, x) => a + x, 0),
-    pref,
-    noRef,
-    teamChg,
-    catChg: ch.length,
-    net: strict ? netCh : 0,
-    breaks: breakRuns(ev, ms, maxBreak(ev) + 1).length,
-    minor: (strict ? 0 : netCh) + outRef
-  };
-  return objKeys(ev).map(k => o[k]);
+  return { pref, catChg: ch.length, net: strict ? netCh : 0, netMin: netMinutes(ev, netCh), minor: strict ? 0 : netCh * MINOR.net };
 }
 
-/* the one comparator of two objective vectors of the same tournament: negative when a is better */
-const objCmp = (a, b) => {
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
-  return 0;
-};
+/* The vector of a schedule whose referees are not named yet (the tries of the playoff placer, which chooses times and courts
+   only). ms: the matches placed so far; open: how many are not placed (they count as hard rules broken: no match forgotten). */
+const objPlaced = (ev, ms, open) => objVec(Object.assign({ hard: open }, whenMeasures(ev, ms), whereMeasures(ev, ms)));
+
+/* A whole schedule as the judge sees it. Returns its measures by name (those of OBJ_KEYS, and for the organizer: endAt, the real
+   time the day ends, and teams3, the teams with a long break), with v: the vector. more: the tie-breakers only the pool layout
+   it was made from knows (layoutMinor). */
+function objective(ev, ms, more = 0) {
+  const o = Object.assign(whenMeasures(ev, ms), whereMeasures(ev, ms));
+  const oh = overHours(ev, ms);
+  o.hard = schedViolations(ev, ms).length + netOut(ev, ms, m => courtNo(m.court) - 1);
+  o.lateN = oh ? oh.n : 0;
+  o.noRef = ms.filter(m => !m.ref && !m.refSpec && !(m.swiss && !m.home)).length;
+  const duty = {};
+  ms.slice()
+    .sort((a, b) => a.start - b.start)
+    .forEach(m => [m.home, m.away, m.ref].forEach(t => t && (duty[t] = duty[t] || []).push(m)));
+  o.teamChg = 0;
+  Object.values(duty).forEach(l => {
+    for (let i = 1; i < l.length; i++)
+      if (l[i].court !== l[i - 1].court && schedDay(ev, l[i].start) === schedDay(ev, l[i - 1].start)) o.teamChg++;
+  });
+  const runs = breakRuns(ev, ms);
+  o.breaks = runs.length;
+  o.teams3 = new Set(runs.map(x => x.t)).size;
+  /* the referees of the pool matches: from outside the pool, and how unevenly each category shares them */
+  let outRef = 0;
+  let uneven = 0;
+  ev.divs.forEach(d => {
+    const n = {};
+    const poolOf = {};
+    d.teams.forEach(t => (n[t] = 0));
+    d.pools.forEach(p => p.teams.forEach(t => (poolOf[t] = p.id)));
+    ms.forEach(m => {
+      if (m.div !== d.id || m.stage !== 'pool' || !m.ref) return;
+      if (poolOf[m.ref] !== m.pool) outRef++;
+      if (m.ref in n) n[m.ref]++;
+    });
+    const l = Object.values(n);
+    if (l.length) uneven += Math.max(...l) - Math.min(...l);
+  });
+  o.minor += outRef * MINOR.outRef + uneven * MINOR.uneven + more;
+  o.v = objVec(o);
+  return o;
+}

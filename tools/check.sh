@@ -1,7 +1,7 @@
 #!/bin/bash
 # The one command to run before a commit that touches the schedule generator (js/sched/).
-#   tools/check.sh [ref.json]         quick (about 2 minutes): every script parses, the structure of js/sched, the regression with
-#                                     the organizer pages, the version, the named scenarios of the stress bench
+#   tools/check.sh [ref.json]         quick (about 2 minutes): every script parses, the structure of js/sched, the unit tests, the
+#                                     regression with the organizer pages, the version, the named scenarios of the stress bench
 #   tools/check.sh --full [ref.json]  the same with every scenario of the bench (about 5 minutes more)
 # The bench is judged against its committed baseline (tests/bench-baseline.json: the hard-rule counts and the fingerprint of every
 # schedule): a broken scenario, a hard rule broken more often or a schedule that differs fails the check.
@@ -16,10 +16,14 @@ fail=0
 step() { echo; echo "== $1"; }
 
 step "every script parses"
-for f in js/*.js js/sched/*.js sw.js tests/stress.js; do node --check "$f" || fail=1; done
+for f in js/*.js js/sched/*.js sw.js tests/stress.js tests/unit/*.js; do node --check "$f" || fail=1; done
 
 step "structure of js/sched (layers, true headers, line and function length, nothing dead)"
 python3 tests/structure.py || fail=1
+
+step "unit tests (tests/unit: each file of js/sched alone, in Node, a few seconds)"
+node --test tests/unit/ 2>&1 | grep -E "^(not ok|# (tests|pass|fail) )" | cut -c1-300
+[ "${PIPESTATUS[0]}" = "0" ] || fail=1
 
 step "regression (schedules of the fixtures and every organizer page)"
 python3 tests/regression.py --ui | tail -3 | cut -c1-600

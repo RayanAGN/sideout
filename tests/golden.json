@@ -1,5 +1,5 @@
 {
- "version": "18.91",
+ "version": "18.93",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -20,8 +20,8 @@
    "courtClash": 0,
    "teamClash": 0,
    "poolNoRef": 0,
-   "endMin": 720,
-   "sig": "e464d21c12d4",
+   "endMin": 690,
+   "sig": "75a5c29471ab",
    "errors": []
   },
   "sequences-45-min": {
@@ -30,60 +30,61 @@
    "teamClash": 0,
    "poolNoRef": 0,
    "endMin": 630,
-   "sig": "7314a6c1a3b3",
+   "sig": "3a208e2d4e28",
    "errors": []
   }
  },
  "ui": {
-  "home": "7e62d97f2a06",
-  "info": "5523d9a0245a",
-  "cats": "89146ff97a24",
-  "cat": "542a9b40daa1",
-  "courts": "2ac67ff676fc",
-  "teams": "dbb5e1849a7b",
-  "schedule": "2662297f3681"
+  "home": "5846b9fca90b",
+  "info": "54a387080427",
+  "cats": "8b9959691822",
+  "cat": "d5963d3d832c",
+  "courts": "2f3c4bf1c079",
+  "teams": "f3923ecf95b5",
+  "schedule": "31e8842228f6"
  },
  "redoCategory": {
   "matches": 134,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 720,
+  "endMin": 715,
   "placed": 53,
   "othersUntouched": true,
-  "sig": "2048b4cf48b9"
+  "sig": "eb2f31bee9e2"
  },
  "absent": {
   "matches": 132,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 720,
+  "endMin": 715,
   "gamesPerTeam": "4",
-  "sig": "54fb9134b8bb"
+  "sig": "cc26a4be7949"
  },
  "absent3Sets": {
   "matches": 128,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 720,
-  "format": "f3-25-15",
+  "endMin": 670,
+  "where": "1/1",
+  "format": "f3-21-15",
   "minutes": 60,
   "placed": 6,
-  "sig": "2d1fe49662d5"
+  "sig": "2183d9ab531b"
  },
  "adjustStarted": {
-  "matches": 128,
+  "matches": 132,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 980,
-  "n": 89,
-  "moved": 82,
+  "endMin": 955,
+  "n": 92,
+  "moved": 92,
   "frozenUntouched": true,
   "overCourts": 0,
-  "sig": "0a3666bcbf4b"
+  "sig": "2dbd13bdca11"
  },
  "capacity": {
   "9": {
@@ -128,8 +129,8 @@
   }
  },
  "wayFirst": {
-  "end": "17 h 30",
-  "poolEnd": "19 h 00",
+  "end": "16 h 30",
+  "poolEnd": "17 h 15",
   "earlier": true,
   "way": [
    "po",
@@ -184,7 +185,7 @@
  "capacityErrors": [],
  "pastMidnight": {
   "matches": 57,
-  "afterMidnight": 1,
+  "afterMidnight": 2,
   "inGrid": 57
  },
  "typedTime": {
@@ -203,6 +204,12 @@
     "po",
     480,
     4
+   ],
+   [
+    5,
+    "po",
+    540,
+    5
    ]
   ],
   "maximums": [
@@ -252,6 +259,37 @@
   },
   "again": "not your team",
   "scheduled": "schedule"
+ },
+ "netWarning": {
+  "asBuilt": 0,
+  "afterMove": 1,
+  "said": true
+ },
+ "refCourts": {
+  "one": [
+   1,
+   1
+  ],
+  "pairOn": [
+   2,
+   2
+  ],
+  "minus": [
+   2,
+   2
+  ],
+  "plus": [
+   3,
+   3
+  ],
+  "advice": [
+   false,
+   true
+  ],
+  "pairOff": [
+   3,
+   3
+  ]
  },
  "withdrawErrors": [],
  "liveBoot": {

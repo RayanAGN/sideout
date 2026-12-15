@@ -46,7 +46,7 @@ function poShortage(ev){   /* 18.4: per category (each category starts its playo
    on raccourcisse les matchs »). Each lever alone is tried on the real tournament (or, before the schedule, on the capacity trial), then
    the useful ones are combined, cheapest first, until the day ends before closing. The search runs in the background (fitStep). */
 function probeWith(ev, mutate, lite){ const base = ev.report ? ev.report.base : undefined;
-  return simulate({ ev, mutate }, () => { try { buildEvent0(ev, base, null, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
+  return simulate({ ev, mutate }, () => { try { buildEvent0(ev, base, null, lite); const ms = S.matches.filter(m => m.ev === ev.id), o = overHours(ev);
     return { end: Math.max(...ms.map(mEnd)), over: o ? o.n : 0, kept: ev.divs.every(d => !minOf(ev, d) || d.teams.length < 2 || ((guarantee(d) || {}).low || 0) >= minOf(ev, d)) }; } catch (e) { return null; } }); }
 /* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
 const b3Shown = ev => b3Of(ev) || (() => { const l = []; ev.divs.forEach(d => ['early','qf','sf','f'].forEach(k => { const fk = (d.rfmt || {})[k]; if (fk && isB3(fk)) l.push(fmtMinutes(fk)); })); return l.length ? Math.max(...l) : 60; })();

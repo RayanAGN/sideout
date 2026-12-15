@@ -4,8 +4,9 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, refWide, refPair, keepCourts, netMode, prefOf, poDayOf, poOverall, thirdPlace; the bounds of a match length
-             MATCH_LEN and matchLen.
+             refCap, refWide, refPair, refRest, netMode, prefOf, poDayOf, poOverall, thirdPlace; the referee model in numbers
+             refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
+             match length MATCH_LEN and matchLen.
    Uses:     utils.js (uid, clamp), model.js (S, DEF_RULES: the default of every rule of the organizer).
    Does not: decide anything. No pool, no court, no time is chosen here. A setting that needs a calculation (the length of a pool
              match, the net height of a category, the start time of a pool) is worked out in the layer that owns the subject.
@@ -21,14 +22,14 @@
         of a best-of-3 playoff round), poDay (the playoffs start no earlier than that day), minGames and minWay (matches promised
         to every team), netMode ('' | 'few' | 'never'), started, finished.
      R  rules = { maxPlay (pool matches in a row), maxBreak, refCourts (courts one referee team covers at once), refPair (two
-        neighbouring courts share a referee team), refOther (referees from another pool), keepCourts (read by the objective only;
-        nothing chooses with it yet) }. rules.refPreferBreak is stored and shown, and read by nothing. The default of a rule is
-        written once, in DEF_RULES (model.js), which the app puts on every tournament it makes or loads.
+        neighbouring courts share a referee team), refOther (referees from another pool), refPreferBreak (teams with 2 breaks
+        in a row referee first) }. The default of a rule is written once, in DEF_RULES (model.js), which the app puts on every
+        tournament it makes or loads.
      W  divCourts { category id: [courts of its pool matches] } and courtNet [net class last played on each court]: left by the last
         build, read again by the playoff placer (place-playoffs.js) when the playoffs are rebuilt alone.
-     W  schedSig, schedStale, poStale, builtAt, and report = { over, base and pb (the draws: the same numbers rebuild the same
-        schedule), picked, me { end, changes, teams3, noRef, prefOver }, alts[] { kind, sig, m, rec }, slot, layout, pri, parts,
-        opt, then delays and delayState written by the delay search }.
+     W  schedSig, schedStale, poStale, builtAt, and report = { base (the draw: the same number rebuilds the same schedule),
+        picked, me { end, late, changes, teams3, noRef, prefOver }, v (the schedule as the judge sees it: objective.js),
+        alts[] { kind, sig, m, rec }, slot, layout, pri, opt, then delays and delayState written by the delay search }.
 
    Category (d in ev.divs; only a category of 2 teams or more is scheduled)
      R  id, fmt, mlen, net, gender, type, drawMode, poolCount, poolSize, gamesPer, minOwn, poMode ('pool' | 'overall'), third,
@@ -78,10 +79,12 @@ const evOfDiv = d => {
      tooEarly: Map team -> Map time -> answer (calendar.js, tooEarly): the same question comes back thousands of times in a build.
      pools:    WeakMap pool -> { d, plan, ms } (pools-model.js, poolMemo): the plan row and the match list of each pool, which do
                not change while a schedule is built (13 000 match lists were made per build before).
+     slot:     Map tournament id -> its time slot in minutes (calendar.js, mLen): the length of a pool match is asked millions of
+               times while the referees are named, and looking the tournament up each time took a tenth of a big build.
    The other things that outlive a build are listed at the top of build.js. */
 let BUILD = null;
 
-const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap() });
+const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap(), slot: new Map() });
 
 /* ---------------------------------------------------------------- the organizer's settings, one reader each */
 
@@ -126,11 +129,26 @@ const maxPlay = ev => Math.max(1, +(ev.rules || {}).maxPlay || DEF_RULES.maxPlay
    Chris asked) unless the tournament holds its own number. */
 const maxBreak = ev => ev.rules.maxBreak || DEF_RULES.maxBreak;
 
-/* « A referee team covers 1, 2 or 3 courts at once » (JF).
-   The one reader that still breaks the rule above: without a number it answers 1, while DEF_RULES says 2. A tournament of the app
-   always holds a number (2 when it is made, and again when it is loaded), so only a tournament built by hand reaches the 1. Which
-   of the two is right is for the pass on the referees to settle with Rayan: changing it here would change schedules. */
-const refCap = ev => clamp(+ev.rules?.refCourts || 1, 1, 3);
+/* « A referee team covers 1, 2 or 3 courts at once » (JF, 12 Dec. 2026: the schedule must really follow it, in the pools and in
+   the playoffs). The courts are neighbours and the matches start together (referees.js). « Each team takes 2 courts » (refPair)
+   means at least 2, whatever the number says: a team cannot take two courts with a limit of one.
+   Without a number the answer is the default of a new tournament (DEF_RULES.refCourts, 2), as for every other rule. It used to
+   be 1 here while the screen showed 2: only a tournament made by hand, outside the app, has no number (the app writes one when
+   it makes a tournament and when it loads one), and such a tournament is now scheduled with 2. */
+const refCap = ev => {
+  const R = ev.rules || {};
+  return Math.max(R.refPair ? 2 : 1, clamp(+R.refCourts || DEF_RULES.refCourts, 1, 3));
+};
+
+/* The referee model in numbers, for the layers that plan before the referees are named (the pool placers, the judge of a pool
+   layout): each match takes two teams, and each team left free covers `cap` courts (Chris's model: a free team per match; JF's
+   setting: the courts one team covers).
+     refCover  how many matches the teams left free can referee when a group of n teams plays m matches at once;
+     refRoom   how many matches the group can play at once and still referee itself: the most m that refCover allows, and never
+               less than 1 (a pool of 2 or 3 plays its match). 5 teams: 1 match with one court per referee team, 2 with two. */
+const refCover = (n, m, cap) => Math.max(0, n - 2 * m) * cap;
+
+const refRoom = (n, cap) => Math.max(1, Math.floor((n * cap) / (2 * cap + 1)));
 
 /* 18.67 (Rayan: « les arbitres d'une autre poule, une option dans l'arbitrage »): a pool may then play one more match at once, its
    referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,
@@ -138,12 +156,12 @@ const refCap = ev => clamp(+ev.rules?.refCourts || 1, 1, 3);
 const refWide = ev => !!(ev && ev.rules && ev.rules.refOther);
 
 /* JF (12 Dec.), « Each team takes 2 courts »: two pool matches of a category played at the same time on neighbouring courts share
-   one referee team (pairRefs, referees.js). */
-const refPair = ev => !!ev.rules.refPair;
+   one referee team, so the other teams get a break (the assigner of referees.js prefers it to a team per court). */
+const refPair = ev => !!(ev.rules && ev.rules.refPair);
 
-/* Rayan (13 Dec.), « Keep teams on their courts »: fewer court changes then comes before ending sooner. Read by the objective
-   vector only; the choice of the schedule does not follow it yet (the pass on the objective makes it). */
-const keepCourts = ev => !!(ev.rules && ev.rules.keepCourts);
+/* « Give referee duty to teams with 2 breaks in a row » (on for a new tournament): among the teams free to referee a pool match,
+   one that sits out two rounds or more around it goes first. Off: the team that just played or plays next on that court. */
+const refRest = ev => !!((ev.rules || {}).refPreferBreak ?? DEF_RULES.refPreferBreak);
 
 /* ev.netMode (18.59, Rayan's two choices): 'few' = a court changes net height as rarely as possible; 'never' = each court keeps one
    net height all day (netAllow, calendar.js, gives each height its own block of courts). '' = no wish. */
