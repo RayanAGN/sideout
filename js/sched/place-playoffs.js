@@ -96,7 +96,8 @@ function bracketPlace(ev, div, queue, C) {
     /* 'never': only the courts of its net height (all of them when none can take a round: counted in the report) */
     netCourts: NA && NA[div.id],
     /* a consolation no longer than the main bracket is counted back from the final and waits for the main round before it; a longer
-       one cannot line up with the main final, so it keeps its own rounds and waits for nothing (pass 2 review: r1-94, r1-58) */
+       one cannot line up with the main final, so it keeps its own rounds and waits for nothing (waiting for the main rounds made such
+       tournaments end up to an hour later) */
     waitsMain: stage => stage !== 'main' && (last[stage] || 0) <= (last.main || 0),
     /* another net height was last played on court c, the same day (the nets are set again before a day starts) */
     otherNet: (c, last, st) => !!cn[c] && cn[c] !== net && schedDay(ev, last) === schedDay(ev, st),

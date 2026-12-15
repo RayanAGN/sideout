@@ -413,19 +413,22 @@ const SEQ_DEF = {
   }
 };
 
-/* Chris (Volley Rive-Sud) standard orders when every team plays 4 matches: pools of 6, 7 and 9, and the crossed pool of 8. */
+/* Chris (Volley Rive-Sud) standard orders when every team plays 4 matches: pools of 6, 7 and 9, and the crossed pool of 8.
+   The pool of 6 was re-ordered (Rayan, 13 Dec. 2026: a default order may be re-optimised when that removes a round, its last
+   round kept): Chris's order needed 7 rounds under max 2 in a row, this one plays in 6 and ends on the same two matches, so a
+   tournament of 12 teams in two pools of 6 on 4 courts ends at 18:00 instead of 19:00. */
 const SEQ_4G = {
   6: [
     [1, 2],
-    [3, 4],
-    [6, 5],
-    [2, 3],
-    [1, 4],
-    [2, 5],
     [6, 3],
-    [4, 5],
+    [3, 4],
+    [2, 5],
+    [6, 5],
+    [1, 4],
     [1, 3],
     [6, 2],
+    [2, 3],
+    [4, 5],
     [1, 5],
     [4, 6]
   ],

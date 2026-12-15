@@ -5,7 +5,8 @@
              referee twice at once, max matches in a row, pauses, court hours, start times, playoffs after the pools, nets that must
              not change).
    Offers:   busyBook (the one table of who is busy when: the courts, the teams that play or referee) and earliestOn (the earliest
-             time a court can take a match by the hard rules): asked before a match is placed after the pool placers; backToBack
+             time a court can take a match by the hard rules, or Infinity when none before a given limit): asked before a match
+             is placed once the pool grid is made; backToBack
              (the one predicate of « in a row »: the next match starts less than IN_ROW_GAP after the previous one ends), poolRuns
              (each team's matches in a row, read by the hard rule and by the warning of report.js), inRowSlots (the same predicate
              on the slot grid, for the pool placers) and IN_ROW_GAP; netOut
@@ -119,14 +120,15 @@ function busyBook(ms) {
    calendar.js: its own hours, the pauses, the next day), after the start times asked (startFloor), its teams free (book: busyBook)
    and, for a pool match, not one match too many in a row. Infinity when the court cannot take it. who: the teams that must be free
    (a playoff seat: every team it may turn out to be, seatTeams). The one answer behind every match
-   placed after the pool placers: the pools given their real lengths (retimePools) and the tools of edits.js. */
-function earliestOn(ev, m, c, lo, book, who = [m.home, m.away]) {
+   placed after the pool placers: the pools given their real lengths (retimePools) and the tools of edits.js. until: give up (Infinity)
+   once the time reaches it, for a caller that only wants a court better than one it has. */
+function earliestOn(ev, m, c, lo, book, who = [m.home, m.away], until = Infinity) {
   const L = mLen(m);
   const max = maxPlay(ev);
   let t = lo;
   for (let i = 0; i < FIT_TRIES; i++) {
     t = courtFit(ev, courtNo(c) - 1, t, L);
-    if (!isFinite(t)) return t;
+    if (!(t < until)) return Infinity;
     const rows = m.stage === 'pool' ? Math.max(...who.map(x => book.rowAfter(x, t, t + L, max))) : 0;
     const later = Math.max(startFloor(ev, m, t), book.busyUntil(c, who, t, t + L), rows);
     if (later <= t) return t;

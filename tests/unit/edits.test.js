@@ -197,3 +197,36 @@ test('« Never change nets »: a category redone with longer matches never goes 
       assert.ok(out() <= was, end + ' ' + mlen + ': ' + was + ' -> ' + out());
     }
 });
+
+test('« Never change nets »: a team that leaves is not refused for matches that did not move', () => {
+  /* the blocks of courts of each net height are sized by their matches: a team that left moved the line between two heights, and
+     the safety net counted matches that never moved as being on the other net (review of pass 3: three tools refused) */
+  const refused = [];
+  for (const [men, women, courts] of [[5, 5, 3], [6, 7, 3], [8, 4, 4], [9, 7, 4]]) {
+    const cats = [{ gender: 'Men', type: '2x2', n: men }, { gender: 'Women', type: '2x2', n: women }];
+    const ev = tournament(app, { courts, slot: 45, set: { netMode: 'never', minGames: 3 }, cats });
+    app.buildEvent(ev);
+    const d = ev.divs[0];
+    const p = d.pools.slice().sort((x, y) => y.teams.length - x.teams.length)[0];
+    const r = app.absentTeam(ev, d, p.teams[p.teams.length - 1]);
+    if (r.refused) refused.push(men + '+' + women + ' on ' + courts + ': ' + r.refused);
+  }
+  same(refused, []);
+});
+
+test('the playoffs rebuilt: a team that may play a playoff match is not left refereeing a pool match at that time', () => {
+  /* the pool referees stay as they were named; a playoff match placed again may now fall while a team it may turn out to be
+     referees a pool match of another category (Women play their semi-final at 18:00, one of them referees a Men pool match
+     17:45-18:45): that pool match gets another referee */
+  const ev = tournament(app, {
+    courts: 2,
+    slot: 45,
+    set: { minGames: 3, netMode: 'off' },
+    cats: [{ gender: 'Men', type: '2x2', n: 5, set: { mlen: 40 } }, { gender: 'Women', type: '2x2', n: 6 }]
+  });
+  app.buildEvent(ev);
+  ev.divs[0].mlen = 60;
+  app.relayApply(ev, ev.divs[0]);
+  app.rebuildPlayoffs(ev);
+  same(app.schedViolations(ev, mine(ev)).map(v => v.rule).filter(r => r === 'TEAM_MAYBE'), []);
+});

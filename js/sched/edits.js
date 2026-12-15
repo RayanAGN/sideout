@@ -9,8 +9,8 @@
              (earliestOn of ledger.js: the court's hours, the start times, who is busy, matches in a row) after the matches it waits
              for (waitsUntil). keepRules, the safety net every tool that moves a match goes through.
    Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js (courtFit, startFloor, the court hours), ledger.js (busyBook,
-             earliestOn, schedViolations), referees.js (refFor, assignRefs, fillMissingRefs), place-playoffs.js, build.js (simulate,
-             buildEvent0), utils.js (midnight); model.js (markForfeit, and the names in the notices it writes), lang.js.
+             earliestOn, schedViolations), referees.js (refFor, assignRefs, fillMissingRefs, refFacts, refHolds), place-playoffs.js,
+             build.js (simulate, buildEvent0), utils.js (midnight); model.js (markForfeit, and the names in the notices it writes), lang.js.
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -34,20 +34,22 @@ function keepRules(ev, run, skip) {
       if (!(skip || []).includes(v.rule)) n[v.rule] = (n[v.rule] || 0) + 1;
     });
     /* « Never change nets » is a hard rule the judge counts (netOut), not one of schedViolations: a tool never adds a match on a
-       court of another net height (Rayan, 15 Dec. 2026; review of pass 3) */
+       court of another net height (Rayan, 15 Dec. 2026) */
     const net = netOut(ev, ms, m => courtNo(m.court) - 1);
     if (net && !(skip || []).includes('NET_NEVER')) n.NET_NEVER = net;
     return n;
   };
-  const before = count();
-  let broken = [];
-  const kept = out => {
-    const after = count();
-    broken = Object.keys(after).filter(k => after[k] > (before[k] || 0));
-    return !!out && !broken.length;
-  };
-  const out = simulate({ ev, deep: true, keep: kept }, run);
-  return out && broken.length ? { refused: broken } : out;
+  return keepNets(ev, () => {
+    const before = count();
+    let broken = [];
+    const kept = out => {
+      const after = count();
+      broken = Object.keys(after).filter(k => after[k] > (before[k] || 0));
+      return !!out && !broken.length;
+    };
+    const out = simulate({ ev, deep: true, keep: kept }, run);
+    return out && broken.length ? { refused: broken } : out;
+  });
 }
 
 /* What a match waits for, from the matches already placed (D: the end of each match, of each category's pools and of each Swiss round):
@@ -141,7 +143,7 @@ function placeFree(ev, d, list, frozen, o) {
         return isFinite(s) && (!b || s < b.s) ? { s, c } : b;
       }, null);
     /* none of its own courts can take it (a court that closes earlier): any court that can, before nothing; never a court of
-       another net height under « Never change nets » (Rayan, 15 Dec. 2026: that option stays a hard rule; review of pass 3) */
+       another net height under « Never change nets » (Rayan, 15 Dec. 2026: that option stays a hard rule) */
     const got = best(courts(m)) || (o.until ? null : best(allCourts.filter(c => !NAd || NAd.has(courtNo(c) - 1))));
     if (o.until && (!got || got.s + mLen(m) > o.until)) return false; /* asked to stay inside a window: it does not fit */
     /* never left out: the tool's safety net (keepRules) says what such a match breaks */
@@ -598,7 +600,9 @@ function absent3Plan(ev, div, X, apply) {
 
 /* « Rebuild the playoffs »: the pool matches stay as they are; the playoffs are placed as the build places them, from those pool matches
    (placePlayoffs reads nothing else that a build left), then named their referees on the pool duties as they stand, as the build does
-   once the pool referees are named: the same tournament gives the same playoffs as a whole build. */
+   once the pool referees are named: the same tournament gives the same playoffs as a whole build. A pool referee that can no longer
+   referee (a team that may play a playoff match placed again at that time) is named again by the same assigner, like
+   « complete the referees »; after a build there is none, so nothing else moves. */
 function rebuildPlayoffs(ev) {
   syncDays(ev);
   const poolMs = S.matches.filter(m => m.ev === ev.id && m.stage === 'pool');
@@ -606,7 +610,11 @@ function rebuildPlayoffs(ev) {
   const divs = ev.divs.filter(d => d.teams.length >= 2);
   const po = placePlayoffs(ev, divs, poolMs);
   S.matches.push(...po);
-  assignRefs(ev, poolMs.concat(po), po, false);
+  const all = poolMs.concat(po);
+  const F = refFacts(ev, all);
+  const lost = poolMs.filter(m => !played(m) && !refHolds(F, m));
+  lost.forEach(m => (m.ref = m.refSpec = null));
+  assignRefs(ev, all, po.concat(lost), false);
   ev.poStale = false;
   ev.schedSig = sig(ev);
 }
