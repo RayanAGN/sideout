@@ -282,6 +282,10 @@
    3,
    3
   ],
+  "advice": [
+   false,
+   true
+  ],
   "pairOff": [
    3,
    3

@@ -386,9 +386,10 @@ explicit imports, is postponed until after it: Rayan, 15 Dec. 2026). The structu
    and search widths have a name (see the recipe « Change a number that is not a setting »), but for most the name is all
    that is known: the comment says « reason not recorded ». In the playoff placer (pass 2), whole tries of a bracket and of
    all the brackets are the judge's, but three choices inside a round are still made in minutes (`ROUND` and `PEN` in
-   `placeBracket`): which court a match takes, one more court for the round only when it then ends sooner (Chris: a round
-   on few courts, in waves, which is why a match can wait beside a free court: the bench counts these apart,
-   `poWaitsWave`), and the matches of a wave made to start together.
+   `placeBracket`): which court a match takes, one more court for the round when it then ends sooner, or when it ends at
+   the same time and its matches start sooner on the category's own courts or on courts nobody asked for (Rayan and Chris,
+   13 Dec.: no quarter-final waiting beside a free court), and the matches of a wave made to start together (Chris, 8 Dec.;
+   the bench counts the waits this leaves apart, `poWaitsTogether`, and lists each one under `--grid`).
 5. **State left on the tournament** (pass 2): `ev.divCourts` and `ev.courtNet` are written for every candidate and read by
    the playoff placer; they are right at the end only because the schedule kept is built once more, last.
    **The format of a playoff round is worked out twice** (pass 2): `fmtForRound` gives a quarter-final with no format of

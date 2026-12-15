@@ -85,7 +85,7 @@ KNOWN_LONG = {
     "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
     "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
     "polish": (85, "pass 4 (pools): swaps of pool matches to shorten the long breaks"),
-    "placeBracket": (170, "pass 2 (playoffs): one bracket placed round by round, several ways, with its own cost of a court inside a round"),
+    "placeBracket": (168, "pass 2 (playoffs): one bracket placed round by round, several ways, with its own cost of a court inside a round"),
     "placeFree": (102, "pass 3 (hours and durations): the placer of the after-generation tools, to be put on the calendar and the ledger"),
     "adjustPlan": (84, "pass 3 (hours and durations): what stays and what is placed again once the tournament has started"),
     "absentTeam": (166, "pass 3 (hours and durations): the replacement of an absent team, the forfeits and the bracket redrawn, in one function"),

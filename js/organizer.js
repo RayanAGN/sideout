@@ -790,7 +790,7 @@ function fitModal(){ const f = ui.fit, ev = f && evById(f.key); if (!ev) return;
 /* Referee coverage: try 1 and 2 courts per referee team and recommend the smallest that leaves no match without a referee. */
 const simCache = {};
 function refMissing(ev, cap, known){
-  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, !!ev.rules.refOther, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())])])].join('|');
+  const key = [ev.id, cap, sig(ev), JSON.stringify([ev.dayCfg, ev.slot, ev.days, ev.rules.maxPlay, ev.rules.maxBreak, !!ev.rules.refOther, ev.poDay, ev.divs.map(d => [d.poolCount, d.poolSize, d.gamesPer, d.advAll, d.consAll, d.adv, d.cons, d.consAdv, d.poMode, d.advAll, d.consAll, d.pools.map(p => p.teams.join())]), !!ev.rules.refPair])].join('|');
   if (key in simCache) return simCache[key];
   if (known !== undefined){ if (known === true) return null; return (simCache[key] = known); }   /* true: only what is known; a number: what the real schedule just gave */
   /* the trial schedule must leave no trace: deep copies of the matches and the event are put back, and nothing is saved meanwhile */
@@ -800,7 +800,8 @@ function refMissing(ev, cap, known){
 }
 function refAdvice(ev){
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
-  const m1 = refMissing(ev, 1, true); if (m1 === null) return ''; const rec = m1 === 0 ? 1 : 2;
+  /* « each team takes 2 courts » (JF, 12 Dec.): 2 courts is the least the organizer can choose, so 1 court is never recommended */
+  const m1 = ev.rules.refPair ? 1 : refMissing(ev, 1, true); if (m1 === null) return ''; const rec = m1 === 0 ? 1 : 2;
   if (!ev.rules.refSet && !S.matches.some(m => m.ev === ev.id) && ev.rules.refCourts !== rec) ev.rules.refCourts = rec;   // start from the recommendation
   let m2 = m1 ? refMissing(ev, 2, true) : 0; if (m2 === null) m2 = 0;
   const cur = refCap(ev), txt = m1 === 0 ? T('Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.') : m2 ? T('Not enough free teams: even when a team referees 2 courts at once, {0} matches have no referee. Use fewer courts at the same time or assign them by hand.', m2) : T('Recommended: a referee team may cover 2 courts at once. With 1 court each, {0} matches would have no referee.', m1);

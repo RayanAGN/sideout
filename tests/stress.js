@@ -499,7 +499,7 @@ function pageBench(){
       const readyPO = m => { const deps = [m.hs, m.as].filter(sp => /^[WL]:/.test(sp || '')).map(sp => byId[sp.slice(2)]); return Math.max(catPE[m.div], poOpen, ...deps.map(x => x && isFinite(x.start) ? E(x) : INF)); };
       void poolEndOf;
       const runBefore = (t, s) => { const l = (busyT[t] || []).filter(x => x.stage === 'pool' && (x.home === t || x.away === t) && E(x) <= s + 4 * MN).sort((a, b) => b.start - a.start); let n = 0, cur = s; for (const x of l){ if (cur - E(x) < 5 * MN && schedDay(ev, x.start) === schedDay(ev, s)){ n++; cur = x.start; } else break; } return n; };
-      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitWave = 0;
+      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitWave = 0, waitTog = 0; const waitWho = [];
       const stepEnd = Math.min(lastEnd, open0 + 8 * 864e5), nCmax = evCourts(ev);
       for (let t = open0; t < stepEnd; t += 5 * MN){ if (W(t + MN) === W(t)) continue;
         const idleC = []; for (let c = 0; c < nCmax; c++) if (courtOk(c, t, t + 5 * MN) && free(byCourt['Court ' + (c + 1)], t, t + 5 * MN)) idleC.push(c); if (!idleC.length) continue;
@@ -511,9 +511,15 @@ function pageBench(){
       po.forEach(m => { const r = readyPO(m); if (!isFinite(r)) return; for (let t = Math.ceil(r / (5 * MN)) * 5 * MN; t + 5 * MN <= m.start; t += 5 * MN){ const e = t + mLen(m);
           if (![m.hs, m.as].every(k => !k || free(seatUse[m.div + '|' + k], t, e, m))) continue; let c0 = -1; for (let c = 0; c < nCmax; c++) if (courtOk(c, t, e) && free(byCourt['Court ' + (c + 1)], t, e, m)){ c0 = c; break; }
           if (c0 >= 0){ const w = (m.start - t) / MN; waitMax = Math.max(waitMax, w); if (w >= 15){ waits++;
-              /* the match is in a later wave of its own round: it follows, on the same court, a match of that round (Chris, 7 Dec.: a round on few courts, in waves) */
-              if (po.some(x => x !== m && x.div === m.div && x.stage === m.stage && x.round === m.round && x.court === m.court && E(x) <= m.start)) waitWave++; } break; } } });
-      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits, poWaitsWave: waitWave }); }
+              /* why, as far as the schedule itself tells (the list is printed under --grid, for the one who has to explain each wait):
+                 the match is in a later wave of its own round: it follows, on the same court, a match of that round (Chris, 7 Dec.: a
+                 round on few courts, in waves); else it starts at the very time another match of its round does (Chris, 8 Dec.: the
+                 matches of a wave start together); else neither */
+              const mates = po.filter(x => x !== m && x.div === m.div && x.stage === m.stage && x.round === m.round);
+              const why = mates.some(x => x.court === m.court && E(x) <= m.start) ? 'wave' : mates.some(x => x.start === m.start) ? 'together' : 'other';
+              if (why === 'wave') waitWave++; if (why === 'together') waitTog++;
+              waitWho.push(ev.divs.findIndex(d => d.id === m.div) + ':' + m.stage + ' ' + m.label + ' ' + tm(m.start) + ' on ' + m.court + ', court ' + (c0 + 1) + ' free at ' + tm(t) + ' (' + why + ')'); } break; } } });
+      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits, poWaitsWave: waitWave, poWaitsTogether: waitTog, poWaitWho: waitWho }); }
   };
 
   /* ======================================================== operations after the build (critic additions, 18.92)
@@ -670,7 +676,7 @@ async function bench(){
   printTable(results, OPT.table || !!OPT.only); printSummary(summary, wall, file);
   if (OPT.validate){ const vd = results.filter(r => (r.vdiff || []).length); console.log(`schedViolations() vs this checker: ${vd.length ? vd.reduce((a, r) => a + r.vdiff.length, 0) + ' differences in ' + vd.length + ' scenarios' : 'the same counts everywhere'}`);
     vd.slice(0, 20).forEach(r => console.log('  ' + r.id.padEnd(24) + r.vdiff.slice(0, 6).map(x => x.at + ':' + x.rule + ' bench ' + x.bench + ' app ' + x.app).join(', '))); }
-  if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
+  if (OPT.grid || OPT.dump) results.forEach(r => { if (r.grid){ console.log('\n--- grid ' + r.id); r.grid.forEach(l => console.log(l)); ((r.m || {}).poWaitWho || []).forEach(l => console.log('   waits beside a free court: ' + l)); } if (r.dump){ console.log('\n--- matches ' + r.id); r.dump.forEach(l => console.log(l)); } });
   if (has('--update-baseline')) writeBaseline(results, list.length);
   else if (!judge(results)) process.exitCode = 1;
 }
@@ -717,7 +723,7 @@ function summarize(rs){
   const ok = rs.filter(r => r.m && r.m.gap !== undefined), sum = k => ok.reduce((a, r) => a + (r.m[k] || 0), 0), q = (l, p) => l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(p * l.length))] : 0;
   const bt = rs.map(r => r.buildMs || 0);
   return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
-    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), poWaitsWave: sum('poWaitsWave'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
+    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), poWaitsWave: sum('poWaitsWave'), poWaitsTogether: sum('poWaitsTogether'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
     buildMsSum: bt.reduce((a, x) => a + x, 0), buildMsMax: Math.max(0, ...bt), buildMsP90: q(bt, 0.9),
     opsFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => /^OP:/.test(k))).length, buildFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => !/^OP:/.test(k))).length,
     ops: (() => { const o = {}; rs.forEach(r => Object.entries(r.ops || {}).forEach(([k, v]) => { const x = o[k] = o[k] || { run: 0, skipped: 0, fails: 0, ms: 0 }; if (v.skipped) x.skipped++; else x.run++; x.ms += v.ms || 0;
@@ -736,7 +742,7 @@ function printTable(rs, all){
 function printSummary(s, wall, file){
   console.log(`\n${s.scenarios} scenarios, ${s.failed} with a hard-rule failure${s.failed ? ': ' + Object.entries(s.byRule).map(([k, v]) => k + ' ' + v.scenarios + ' sc/' + v.n).join(', ') : ''}`);
   console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool} (${s.noRefAvoid} while a team of the category was free), playoffs ${s.noRefPO} | uneven referee duties ${s.refUneven}`);
-  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} (${s.poWaitsWave} in a later wave of their round) | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
+  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} (${s.poWaitsWave} in a later wave of their round, ${s.poWaitsTogether} to start together with their round) | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
   console.log(`build: total ${(s.buildMsSum / 1000).toFixed(0)} s, p90 ${(s.buildMsP90 / 1000).toFixed(1)} s, max ${(s.buildMsMax / 1000).toFixed(1)} s | wall ${wall} s | ${file}`);
   if (s.ops && Object.keys(s.ops).length > 1) console.log(`after-build operations: ${s.buildFailed} scenarios break a rule in the build itself, ${s.opsFailed} break one more in an operation | ` + Object.entries(s.ops).filter(([k]) => k !== 'notes').map(([k, v]) => `${k} ${v.fails}/${v.run}`).join(', ') + ` (failed/run) | playoffs rebuilt alone differ from the build: ${s.ops.notes.poRebuildDiffers}`);
 }
@@ -762,7 +768,7 @@ function compare(fa, fb){
   for (const k of ['worse', 'better']){ if (!out[k].length) continue; console.log('\n' + k.toUpperCase()); out[k].sort((x, y) => KEYN.indexOf(x.why) - KEYN.indexOf(y.why)).forEach(x => console.log('  ' + x.id.padEnd(24) + ' [' + x.why + '] ' + x.d + (Math.abs(x.build) > 2000 ? '  build ' + (x.build > 0 ? '+' : '') + (x.build / 1000).toFixed(1) + 's' : ''))); }
   const common = new Set(B.scenarios.filter(b => ia.has(b.id)).map(b => b.id)), sa = summarize(A.scenarios.filter(r => common.has(r.id))), sb = summarize(B.scenarios.filter(r => common.has(r.id)));
   console.log('\n' + common.size + ' scenarios in both runs' + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? ' (the totals below count only those)' : ''));
-  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'poWaitsWave', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
+  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'poWaitsWave', 'poWaitsTogether', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
   /* hard-rule counts, rule by rule and scenario by scenario (the totals above can hide a +1 here and a -1 there) */

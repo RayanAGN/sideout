@@ -52,3 +52,15 @@ test('a final is not played before the semi-finals that feed it are over, whatev
   assert.ok(sf.every(m => app.mEnd(m) <= f.start), 'final at ' + hm(f.start));
   assert.equal(app.mEnd(f) - f.start, 75 * 60000);
 });
+
+test('a quarter-final never waits beside an idle court when starting on it does not end the round later', () => {
+  /* Chris (13 Dec.: « pas capable d'utiliser les terrains disponibles »), on his own tournament: 4 quarter-finals, 3 courts free
+     when the pools end. Two waves on 2 courts end the round at the same time as 3 courts do, so the third court used to stay
+     empty for an hour while the third quarter-final waited beside it. */
+  const { ev, po } = build({ courts: 3, cats: [cat('Men', 8, { advAll: 8 })] });
+  const qf = po(ev.divs[0]).filter(m => /^QF/.test(m.label));
+  const first = Math.min(...qf.map(m => m.start));
+  assert.equal(qf.length, 4);
+  assert.equal(qf.filter(m => m.start === first).length, 3, 'quarter-finals at ' + qf.map(m => hm(m.start) + ' ' + m.court));
+  assert.equal(courts(qf).length, 3);
+});

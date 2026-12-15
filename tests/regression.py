@@ -200,6 +200,9 @@ async def run(ui):
         out['refCourts'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), tap = (act, v, k) => { const b = document.createElement('button'); b.dataset.act = act; b.dataset.v = v; if (k) b.dataset.k = k; document.querySelector('#app').appendChild(b); b.click(); };
           const now = () => [ev.rules.refCourts, refCap(ev)], r = {}; ev.rules.refCourts = 1; ev.rules.refPair = false; r.one = now();
           tap('refPair', '1'); r.pairOn = now(); tap('stp', '-1', 'rules:refCourts'); r.minus = now(); tap('stp', '1', 'rules:refCourts'); r.plus = now();
+          /* with the switch on, the card never recommends 1 court (the stepper cannot reach it) and keeps the number it uses */
+          refMissing(ev, 1); const adv = refAdvice(ev);
+          r.advice = [adv.includes(T('Recommended: each referee team covers 1 court at a time. There are enough free teams to referee every match.')), ev.rules.refCourts === refCap(ev)];
           tap('refPair', '0'); r.pairOff = now(); return r; }""")
         out['withdrawErrors'] = errs[:]; await b.close()
         # 10. real-data mode, signed in, no server reachable (18.76, #21): the first page draws and the start still tries the server

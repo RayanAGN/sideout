@@ -8,7 +8,8 @@
              keeps one).
    Inside:   placeBracket (one bracket, on the courts and from the time it is given: round by round or not, on few courts or on
              every free one, the judge keeps one), bracketVector (what the judge compares between two such tries), ROUND (the
-             minutes that decide inside a round), courtFit (the earliest time a court can take a match: its hours, the pauses, the
+             minutes that decide inside a round), moreCourts (when a round takes one more court),
+             courtFit (the earliest time a court can take a match: its hours, the pauses, the
              next day, and after closing only a court that closes last).
    Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, roundMin, rKey), calendar.js,
              objective.js (objCmp, objPlaced, objVec: every choice between two tries), utils.js, model.js.
@@ -85,6 +86,15 @@ function bracketVector(queue, plan, t0, lastClose) {
     catChg: plan.filter(x => x.rk > 0).length
   });
 }
+
+/* A round takes one more court when it then ends sooner (Chris, 7 Dec.: 4 quarter-finals on 2 courts, in 2 waves), or when it ends
+   at the same time and its matches start sooner (Chris, 13 Dec.: two quarter-finals waited an hour beside an idle court of their
+   category, because 3 courts ended the round no sooner than 2). The earlier start only on the category's own courts or on courts
+   nobody asked for: borrowing one ends another category later. */
+const moreCourts = (res, best) =>
+  !best ||
+  res.cost < best.cost - ROUND.sameTime ||
+  (res.cost < best.cost + ROUND.sameTime && res.pl.every(x => x.rk <= 1) && res.starts < best.starts - ROUND.sameTime);
 
 /* 18.23 (Chris, 7 Dec.: "use only 2 courts for 2 rounds of quarter-finals, then semi-finals and final").
    A bracket is placed round by round, each match as early as its two teams and a court allow. Which courts: its own first; another
@@ -166,7 +176,7 @@ function placeBracket(ev, div, queue, C) {
         /* 18.4 (Muse): never past closing time to keep a category on its courts */
         cost = Math.max(cost, en + PEN[rk] + (en > lastClose ? ROUND.lateSlots * slotLen + (en - lastClose) : 0));
       }
-      return { pl, F, done, cost, end: Math.max(...pl.map(x => x.en)) };
+      return { pl, F, done, cost, end: Math.max(...pl.map(x => x.en)), starts: pl.reduce((a, x) => a + x.st, 0) };
     };
     for (const r of [...new Set(queue.map(m => m.round))].sort((x, y) => x - y)) {
       const M = queue.filter(m => m.round === r);
@@ -197,11 +207,9 @@ function placeBracket(ev, div, queue, C) {
         )
         .map(x => x.c);
       let best = null;
-      /* one more court only when the round then ends sooner (Chris, 7 Dec.: 4 quarter-finals on 2 courts, in 2 waves) */
       for (let k = 1; k <= Math.min(M.length, order.length); k++) {
         const res = run(M, order.slice(0, k));
-        if (!res) continue;
-        if (!best || res.cost < best.cost - ROUND.sameTime) best = res;
+        if (res && moreCourts(res, best)) best = res;
       }
       if (!best) break;
       /* waiting for its own courts made this round end later than it could on every court not held for another category: the try
