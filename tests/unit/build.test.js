@@ -236,3 +236,47 @@ test('a start time between two slots is kept to the minute', () => {
   assert.equal(starts(men)[0], '09:20');
   same(broken(ev, ms), []);
 });
+
+test('every team gets the pool matches promised, and the same tournament always gives the same schedule', () => {
+  const spec = beach(3, [{ gender: 'Men', type: '2x2', n: 7 }]);
+  const sig = ms => ms.map(m => [m.stage, m.label, m.home, m.away, m.start, m.court, m.ref].join()).join(';'); /* ids are drawn */
+  const first = build(spec);
+  first.ev.divs.forEach(d =>
+    d.teams.forEach(t => assert.ok(first.pool.filter(m => m.home === t || m.away === t).length >= 4, t + ' plays fewer than 4'))
+  );
+  assert.equal(sig(build(spec).ms), sig(first.ms), 'a second build of the same tournament');
+});
+
+test("an order typed by the organizer and Chris's order for a pool of 4 are played in that order", () => {
+  /* a hard rule: the schedule never plays a pair of a fixed order before the pair ahead of it */
+  const typed = [[3, 4], [1, 2], [2, 4], [1, 3], [2, 3], [1, 4]];
+  const cat = { type: '2x2', n: 8, set: { advAll: 4 }, plan: [{ size: 4, seq: typed }, { size: 4 }] };
+  const { ev, pool } = build(beach(4, [cat]));
+  const d = ev.divs[0];
+  d.pools.forEach(p => {
+    const order = app.poolMatches(d, p).map(([a, b]) => [a, b].sort().join());
+    const played = pool.filter(m => m.pool === p.id).sort((x, y) => x.start - y.start);
+    const at = played.map(m => order.indexOf([m.home, m.away].sort().join()));
+    at.forEach((k, i) => i && assert.ok(played[i].start === played[i - 1].start || k > at[i - 1], 'pool ' + p.id + ' plays ' + at));
+  });
+  same(app.poolMatches(d, d.pools[0]).map(([a, b]) => [d.pools[0].teams.indexOf(a) + 1, d.pools[0].teams.indexOf(b) + 1]), typed);
+});
+
+test('the checker of the hard rules names each fault put into a correct schedule', () => {
+  const { ev, ms } = build(beach(4, [{ type: '2x2', n: 8, set: { advAll: 4, startAt: '09:45' } }]));
+  same(broken(ev, ms), []);
+  const pool = ms.filter(m => m.stage === 'pool').sort((a, b) => a.start - b.start);
+  const fin = ms.find(m => m.label === 'F');
+  const semi = ms.find(m => m.label === 'SF1');
+  const with1 = (m, o) => ms.map(x => (x === m ? Object.assign({}, x, o) : x));
+  const other = pool.find(m => m.start === pool[0].start && m !== pool[0]);
+  const has = (l, rule) => assert.ok(broken(ev, l).includes(rule), rule + ' not named: ' + broken(ev, l));
+  has(with1(other, { court: pool[0].court }), 'COURT_CLASH');
+  has(with1(other, { home: pool[0].home }), 'TEAM_TWICE');
+  has(with1(other, { ref: other.home }), 'REF_SELF');
+  has(with1(fin, { start: semi.start }), 'DEP_ORDER');
+  has(with1(semi, { start: pool[0].start }), 'PO_BEFORE_POOLS');
+  has(with1(pool[0], { start: pool[0].start - 60 * 60000 }), 'START_AT');
+  has(with1(pool[0], { start: app.at(app.dayTs(ev, 0), '07:00') }), 'COURT_CLOSED');
+  has(ms.filter(m => m !== pool[0]), 'POOL_MISSING');
+});

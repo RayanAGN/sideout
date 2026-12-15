@@ -70,7 +70,7 @@ const handMade = (more, list) => {
 };
 const inRowWarnings = ev => app.fairness(ev).filter(w => w.kind === 'play');
 
-test('a whole time slot without any match is a rest: no « too many in a row » warning (audit: 12:00 and 14:00 held no match)', () => {
+test('a whole time slot without any match is a rest: no « too many in a row » warning (12:00 and 14:00 held no match)', () => {
   /* max 1 in a row; team 1 plays 11:00 and 13:00, nothing at all is played at 12:00: the warning used to count them in a row */
   const ev = handMade({ rules: { maxPlay: 1 } }, [[1, 2, '11:00', 1], [5, 6, '11:00', 2], [1, 3, '13:00', 1]]);
   assert.equal(inRowWarnings(ev).length, 0);

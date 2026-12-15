@@ -826,7 +826,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.
 /* A tool of js/sched/edits.js that would break a hard rule of the schedule changes nothing (keepRules) and returns the rules: the
    organizer is told, in words (Rayan, 13 Dec. 2026: never a schedule at fault without the organizer knowing). */
 /* The words for each hard rule a tool would break (ledger.js, schedViolations; NET_NEVER: keepRules). A rule with no line here reads
-   as « another rule », never as a wrong one (review of pass 3). */
+   as « another rule », never as a wrong one. */
 const RULE_WORDS = [
   [/^COURT_CLASH$/, 'two matches on one court at once'],
   [/^(TEAM_|REF_)/, 'a team in two places at once'],

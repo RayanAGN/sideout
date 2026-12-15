@@ -51,7 +51,7 @@ test('a court per pool: when the referees may come from the other categories, th
 });
 
 test('pool matches longer than the slot: a match goes to the court that takes it first rather than wait for its own', () => {
-  /* review of pass 3: longer matches were only pushed later on their own court, so a court left free never took them */
+  /* longer matches were only pushed later on their own court, so a court left free never took them */
   const ev = tournament(app, { courts: 2, slot: 45, cats: [{ type: '2x2', n: 4, set: { mlen: 60 } }, { gender: 'Men', type: '2x2', n: 4, set: { mlen: 60 } }] });
   const [a, b] = ev.divs;
   app.makePools(a);

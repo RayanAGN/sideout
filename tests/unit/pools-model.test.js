@@ -85,3 +85,18 @@ test('a pool of 6 where every team plays 4: 6 rounds of 2 matches, never 3 in a 
   }
   same(rounds[5], [[1, 5], [4, 6]]);
 });
+
+test("Chris's order for a pool of 4 that sends 2 teams on: 1 vs 4 first, 2 vs 3 (the match that decides who goes on) last", () => {
+  const [d] = drawn([{ n: 8 }]);
+  d.pools.forEach(p => {
+    same(places(d, p), [[1, 4], [1, 3], [2, 4], [1, 2], [3, 4], [2, 3]]);
+    assert.equal(app.poolOrd(d, p, app.poolMatches(d, p)), true, 'a fixed order');
+  });
+});
+
+test('the plans offered never hold a pool of more than 9 teams (Chris: a pool of 10 is 2 pools of 5)', () => {
+  for (const G of [3, 4, 5, 8])
+    for (const n of [10, 18, 19, 20, 27, 40])
+      app.planIdeas(n, G).forEach(plan => plan.forEach(([, size]) => assert.ok(size <= 9, n + ' teams, ' + G + ' games: a pool of ' + size)));
+  assert.ok(app.planIdeas(10, 4).some(plan => plan.length === 1 && plan[0][0] === 2 && plan[0][1] === 5));
+});
