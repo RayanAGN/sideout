@@ -13,7 +13,7 @@
    - hard rules (any violation = FAIL): court, team, referee double booking (bracket seats included), max matches in a
      row, pauses, court hours, category / pool / team start times, playoffs after pools and on poDay, every pool match
      once, every bracket match placed, referee not in its own match, no page error, build time;
-   - quality: end vs lower bounds (court time, per-category critical path, referees), finals per category, court time
+   - quality: end vs lower bounds (court time, per-category critical path, referees), finals per category, minutes between the consolation final and the main final (finApart), court time
      left idle while a match could start, playoff matches that start 15 minutes or more after a time when their teams and a
      court were free (poWaits; poWaitsWave: those that follow, on the same court, a match of their own round), matches
      without referee, court / category / net changes, long breaks,
@@ -193,6 +193,9 @@ A('a-7t-refs-3', 'one pool of 7 on 3 courts, 3 referee courts per team (the free
 A('a-pref-borrow-12+4', 'Men 12 adv 8 on courts 1-2, Women 4 adv 2 on courts 3-4 (the quarter-finals borrow the courts the women no longer need)', { preset: 'beach2', courts: 4, minGames: 3 }, [C('Men', '2x2', 12, { advAll: 8, prefCourts: [0, 1] }), C('Women', '2x2', 4, { advAll: 2, prefCourts: [2, 3] })]);
 A('a-longpool-close-12', '10 teams, a pool at 60 min among pools at 45, 3 courts of which 2 close at 12:00 (the category is not placed again on its own when that breaks a hard rule)', Object.assign({ preset: 'beach2', courts: 3, slot: 45, dayCfg: [{ byCourt: [0, 1, 2].map(i => i < 1 ? { start: '09:00', end: '18:00' } : { start: '09:00', end: '12:00' }) }] }, off), [C('Coed', '2x2', 10, {}, { plan: [{ size: 5, len: 60 }, { size: 5 }] })]);
 A('a-3cats-33t-6c', '16 Coed + 10 Men + 7 Women 2x2 on 6 courts, defaults (the day ends as early as possible)', { preset: 'beach2', courts: 6 }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
+A('a-cons-aligned-4x4', 'Coed 10 adv 6 + Open 14 adv 10 and consolation 4, 4x4 on 4 courts until 21:00, 2 matches promised (the consolation is counted back from the final: its final beside the main final, not before the main semi-finals)', { preset: 'grass4', courts: 4, end: '21:00', minGames: 2 }, [C('Coed', '4x4', 10, { advAll: 6 }), C('Open', '4x4', 14, { advAll: 10, consAll: 4 })]);
+A('a-cons-main-first-6c', '12 teams 6x6 on 6 courts, 8 to the main bracket and 4 to the consolation (the 4 quarter-finals start together, the final ends by closing time)', Object.assign({ courts: 6 }, off), [C('Coed', '6x6', 12, { advAll: 8, consAll: 4 })]);
+A('a-po-way-12+12-4c', 'Coed 12 + Men 12 6x6 on 4 courts until 21:00, the promise kept by the playoffs (every team in a bracket: a main bracket and a consolation each)', { courts: 4, end: '21:00', minWay: 'po' }, [C('Coed', '6x6', 12, { minMode: 'po' }), C('Men', '6x6', 12, { minMode: 'po' })]);
 /* The first-time organizer (Rayan, 15 Dec. 2026: « someone who never organized a tournament enters only what he has (teams, courts,
    hours) and the algorithm makes the choices for him »): only the type of play, the teams and the courts are given, one day 09:00-18:00,
    every setting is the one a new tournament gets. The defaults must give a good schedule without touching anything. */
@@ -469,6 +472,10 @@ function pageBench(){
       poSlack: Math.round(Math.max(0, ...cat.map(c => c.poSlack))), finGap: Math.round(cat.reduce((a, c) => a + Math.max(0, c.fin - c.finLB), 0)), fin: cat.map(c => c.di + ':' + tm(c.finT) + '(+' + Math.round(c.fin - c.finLB) + ')').join(' '),
       lateN: oh ? oh.n : 0, lateMin: Math.max(0, Math.round((lastEnd - close) / MN)), close: hm(close) });
     M.cats = cat.map(c => ({ di: c.di, n: c.n, end: Math.round(c.end), lb: Math.round(c.lb), poolEnd: Math.round(c.poolEnd), poolLB: Math.round(c.poolLB), fin: Math.round(c.fin), finLB: Math.round(c.finLB), poSlack: Math.round(c.poSlack) }));
+    /* Chris: the consolation final and the main final line up. Minutes between the start of the two finals of a category, summed over
+       the categories that have both */
+    { const fin = (d, st) => ok.find(m => m.div === d.id && m.stage === st && m.label === 'F'), both = divs.filter(d => fin(d, 'main') && fin(d, 'cons'));
+      if (both.length) M.finApart = both.reduce((a, d) => a + Math.abs(fin(d, 'main').start - fin(d, 'cons').start) / MN, 0); }
     /* referees */
     const pool = ok.filter(m => m.stage === 'pool'), po = ok.filter(m => m.stage !== 'pool');
     M.noRefPool = pool.filter(m => !m.ref && !(m.swiss && !m.home)).length; M.noRefPO = po.filter(m => !m.ref && !m.refSpec).length; M.noRefSwiss = pool.filter(m => m.swiss && !m.home && !m.ref).length;
@@ -499,7 +506,7 @@ function pageBench(){
       const readyPO = m => { const deps = [m.hs, m.as].filter(sp => /^[WL]:/.test(sp || '')).map(sp => byId[sp.slice(2)]); return Math.max(catPE[m.div], poOpen, ...deps.map(x => x && isFinite(x.start) ? E(x) : INF)); };
       void poolEndOf;
       const runBefore = (t, s) => { const l = (busyT[t] || []).filter(x => x.stage === 'pool' && (x.home === t || x.away === t) && E(x) <= s + 4 * MN).sort((a, b) => b.start - a.start); let n = 0, cur = s; for (const x of l){ if (cur - E(x) < 5 * MN && schedDay(ev, x.start) === schedDay(ev, s)){ n++; cur = x.start; } else break; } return n; };
-      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitWave = 0, waitTog = 0; const waitWho = [];
+      let idlePool = 0, idlePO = 0, waitMax = 0, waits = 0, waitWave = 0, waitTog = 0, waitAlign = 0; const waitWho = [];
       const stepEnd = Math.min(lastEnd, open0 + 8 * 864e5), nCmax = evCourts(ev);
       for (let t = open0; t < stepEnd; t += 5 * MN){ if (W(t + MN) === W(t)) continue;
         const idleC = []; for (let c = 0; c < nCmax; c++) if (courtOk(c, t, t + 5 * MN) && free(byCourt['Court ' + (c + 1)], t, t + 5 * MN)) idleC.push(c); if (!idleC.length) continue;
@@ -514,12 +521,15 @@ function pageBench(){
               /* why, as far as the schedule itself tells (the list is printed under --grid, for the one who has to explain each wait):
                  the match is in a later wave of its own round: it follows, on the same court, a match of that round (Chris, 7 Dec.: a
                  round on few courts, in waves); else it starts at the very time another match of its round does (Chris, 8 Dec.: the
-                 matches of a wave start together); else neither */
+                 matches of a wave start together); else a consolation match that starts when a main match of its category ends (Chris:
+                 the consolation is counted back from the final and waits for the main round before it, so the two finals line up);
+                 else neither */
               const mates = po.filter(x => x !== m && x.div === m.div && x.stage === m.stage && x.round === m.round);
-              const why = mates.some(x => x.court === m.court && E(x) <= m.start) ? 'wave' : mates.some(x => x.start === m.start) ? 'together' : 'other';
-              if (why === 'wave') waitWave++; if (why === 'together') waitTog++;
+              const why = mates.some(x => x.court === m.court && E(x) <= m.start) ? 'wave' : mates.some(x => x.start === m.start) ? 'together'
+                : m.stage === 'cons' && po.some(x => x.div === m.div && x.stage === 'main' && E(x) === m.start) ? 'aligned' : 'other';
+              if (why === 'wave') waitWave++; if (why === 'together') waitTog++; if (why === 'aligned') waitAlign++;
               waitWho.push(ev.divs.findIndex(d => d.id === m.div) + ':' + m.stage + ' ' + m.label + ' ' + tm(m.start) + ' on ' + m.court + ', court ' + (c0 + 1) + ' free at ' + tm(t) + ' (' + why + ')'); } break; } } });
-      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits, poWaitsWave: waitWave, poWaitsTogether: waitTog, poWaitWho: waitWho }); }
+      Object.assign(M, { idlePool, idlePO, poWaitMax: Math.round(waitMax), poWaits: waits, poWaitsWave: waitWave, poWaitsTogether: waitTog, poWaitWho: waitWho }); if (waitAlign) M.poWaitsAligned = waitAlign; }
   };
 
   /* ======================================================== operations after the build (critic additions, 18.92)
@@ -722,8 +732,8 @@ function summarize(rs){
   const byRule = {}; rs.forEach(r => Object.entries(r.counts || {}).forEach(([k, v]) => { byRule[k] = byRule[k] || { scenarios: 0, n: 0 }; byRule[k].scenarios++; byRule[k].n += v; }));
   const ok = rs.filter(r => r.m && r.m.gap !== undefined), sum = k => ok.reduce((a, r) => a + (r.m[k] || 0), 0), q = (l, p) => l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(p * l.length))] : 0;
   const bt = rs.map(r => r.buildMs || 0);
-  return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
-    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), poWaitsWave: sum('poWaitsWave'), poWaitsTogether: sum('poWaitsTogether'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
+  return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), finApart: sum('finApart'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
+    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), poWaitsWave: sum('poWaitsWave'), poWaitsTogether: sum('poWaitsTogether'), poWaitsAligned: sum('poWaitsAligned'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
     buildMsSum: bt.reduce((a, x) => a + x, 0), buildMsMax: Math.max(0, ...bt), buildMsP90: q(bt, 0.9),
     opsFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => /^OP:/.test(k))).length, buildFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => !/^OP:/.test(k))).length,
     ops: (() => { const o = {}; rs.forEach(r => Object.entries(r.ops || {}).forEach(([k, v]) => { const x = o[k] = o[k] || { run: 0, skipped: 0, fails: 0, ms: 0 }; if (v.skipped) x.skipped++; else x.run++; x.ms += v.ms || 0;
@@ -741,8 +751,8 @@ function printTable(rs, all){
 }
 function printSummary(s, wall, file){
   console.log(`\n${s.scenarios} scenarios, ${s.failed} with a hard-rule failure${s.failed ? ': ' + Object.entries(s.byRule).map(([k, v]) => k + ' ' + v.scenarios + ' sc/' + v.n).join(', ') : ''}`);
-  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool} (${s.noRefAvoid} while a team of the category was free), playoffs ${s.noRefPO} | uneven referee duties ${s.refUneven}`);
-  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} (${s.poWaitsWave} in a later wave of their round, ${s.poWaitsTogether} to start together with their round) | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
+  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum}, consolation final apart from the main final ${s.finApart} min | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool} (${s.noRefAvoid} while a team of the category was free), playoffs ${s.noRefPO} | uneven referee duties ${s.refUneven}`);
+  console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} (${s.poWaitsWave} in a later wave of their round, ${s.poWaitsTogether} to start together with their round, ${s.poWaitsAligned} consolation matches waiting for the main round before them) | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
   console.log(`build: total ${(s.buildMsSum / 1000).toFixed(0)} s, p90 ${(s.buildMsP90 / 1000).toFixed(1)} s, max ${(s.buildMsMax / 1000).toFixed(1)} s | wall ${wall} s | ${file}`);
   if (s.ops && Object.keys(s.ops).length > 1) console.log(`after-build operations: ${s.buildFailed} scenarios break a rule in the build itself, ${s.opsFailed} break one more in an operation | ` + Object.entries(s.ops).filter(([k]) => k !== 'notes').map(([k, v]) => `${k} ${v.fails}/${v.run}`).join(', ') + ` (failed/run) | playoffs rebuilt alone differ from the build: ${s.ops.notes.poRebuildDiffers}`);
 }
@@ -768,7 +778,7 @@ function compare(fa, fb){
   for (const k of ['worse', 'better']){ if (!out[k].length) continue; console.log('\n' + k.toUpperCase()); out[k].sort((x, y) => KEYN.indexOf(x.why) - KEYN.indexOf(y.why)).forEach(x => console.log('  ' + x.id.padEnd(24) + ' [' + x.why + '] ' + x.d + (Math.abs(x.build) > 2000 ? '  build ' + (x.build > 0 ? '+' : '') + (x.build / 1000).toFixed(1) + 's' : ''))); }
   const common = new Set(B.scenarios.filter(b => ia.has(b.id)).map(b => b.id)), sa = summarize(A.scenarios.filter(r => common.has(r.id))), sb = summarize(B.scenarios.filter(r => common.has(r.id)));
   console.log('\n' + common.size + ' scenarios in both runs' + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? ' (the totals below count only those)' : ''));
-  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'poWaitsWave', 'poWaitsTogether', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
+  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'finApart', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'poWaitsWave', 'poWaitsTogether', 'poWaitsAligned', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
   /* hard-rule counts, rule by rule and scenario by scenario (the totals above can hide a +1 here and a -1 there) */
