@@ -87,6 +87,12 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
    in `js/lang-fr.js` and the Spanish in `js/lang.js` (new lines go right after the `"Upcoming"` entry of each
    dictionary). The organizer side says "vous".
 8. **Comments say why.** A comment names the request or the bug that led to the code, not what the next line does.
+9. **The whole app is kept clean, not only the schedule generator** (Rayan, 15 Dec. 2026: when he asks for a change, where to
+   make it must be obvious). The owner decides WHAT changes outside the generator; the code follows the same organisation
+   everywhere: one job per file and per function, one statement per line, no line over 140 characters. The pages
+   (`organizer.js`, `actions.js`, `views.js`) are still written in very long lines: when you change a function there, leave
+   that function in the readable style (the settings are in `.prettierrc.json`; `tools/format.sh` itself only covers
+   `js/sched/` until the pages are reorganised) and keep the map below true.
 
 ## Map of the code
 
