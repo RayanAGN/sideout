@@ -136,12 +136,17 @@ Si, en codant, une autre découpe se révèle meilleure, change le tableau et di
 7. **Les règles strictes sont vérifiées par le registre**, pas recopiées dans chaque outil.
 8. **Les données ont un contrat écrit** : les champs d'un match, d'une catégorie et d'un tournoi que l'algorithme lit et écrit.
 9. **Un test de structure automatique** (`tests/structure.py`, lancé par GitHub avec la non-régression) échoue si : un fichier
-   appelle une couche plus basse, une ligne dépasse la limite, une fonction du dossier ne sert à rien (personne hors du dossier
-   ne l'atteint), un fichier n'a pas son en-tête ou son en-tête ne dit pas vrai (ce qu'il offre, ce qu'il utilise), une
-   fonction dépasse 80 lignes sans être dans la liste des fonctions à découper (avec la passe qui le fera), un commentaire
-   renvoie aux notes de travail. Les deux listes d'exceptions du test ne peuvent que raccourcir.
-10. **Une seule commande** lance toutes les vérifications (non-régression, banc d'essai, structure), pour que la prochaine
+   appelle une couche plus basse, une ligne dépasse la limite, une fonction du dossier n'est appelée nulle part, un fichier n'a
+   pas son en-tête.
+10. **Une seule commande** lance toutes les vérifications (structure, tests unitaires, non-régression, banc d'essai), pour que la prochaine
     personne n'ait pas à deviner.
+11. **Des tests unitaires par fichier** (`tests/unit/`, rapides, sans navigateur quand c'est possible) : chaque brique pure a
+    ses petits tests. Exemples : l'ordre d'une poule de 6 tient en 6 tours ; la forme d'un tableau à 12 équipes ; « ce
+    terrain est-il ouvert à 15 h 30 » ; « cette équipe peut-elle arbitrer ici » ; le classement de deux horaires. Chaque bogue
+    corrigé reçoit le test unitaire qui l'aurait attrapé. Quand un test casse, il dit quelle brique est en cause.
+12. **Des imports explicites** (passe 5) : chaque fichier de `js/sched/` déclare ce qu'il utilise (`import`) et ce qu'il offre
+    (`export`), en modules ES natifs du navigateur, sans étape de compilation. Le reste de l'app continue d'appeler les mêmes
+    noms. Le test de structure vérifie alors les imports au lieu de deviner.
 
 **Documentation à livrer (elle fait partie du travail, pas un extra) :**
 - Dans `CLAUDE.md` : la carte du dossier `js/sched/` (ce tableau, tenu à jour), le trajet d'une génération du début à la fin
@@ -159,7 +164,8 @@ Si, en codant, une autre découpe se révèle meilleure, change le tableau et di
 | 2. Éliminatoires | Consolation comptée à partir de la finale. Une ronde est jugée par ses matchs principaux. Arbitre qui arbitre trop tôt ou pendant qu'il joue : corrigé. « Refaire les éliminatoires » donne le même résultat que la génération complète. | F9, F10 | Finales alignées. Règles REF_EARLY, REF_PLAYS, TEAM_MAYBE à 0. |
 | 3. Heures et durées | Calendrier et registre utilisés par **tous** les outils. Matchs plus longs ou plus courts que le créneau placés à leur vraie durée (plus de grille fixe + retouches). Jour suivant au lieu du soir. Carte Capacité avec la durée et l'heure de départ de la catégorie. | F3, F6, F8, F16, F17, F21, F22, F25 | Toutes les règles strictes à 0, à la création et après chaque outil. Capacité = horaire réel. |
 | 4. Poules | Ordre optimisé (poule de 6 en 6 tours). Plafond d'arbitres par catégorie (plus de terrains ne fait plus finir plus tard). Petite catégorie qui joue plusieurs matchs à la fois. « Max 1 match de suite » sans tours perdus. Un seul algorithme de placement. | F7, F11, F12, F18, F20, F23 | Écart à la borne minimale : médiane 0. Tournoi par défaut 9 h à 18 h avec 12 équipes : finit à 18 h. |
-| 5. Relecture finale | Relecture de structure de tout `js/sched/` par un relecteur qui ne l'a jamais vu : il doit trouver en moins d'une minute où changer 5 choses qu'on lui nomme. Page d'explication pour Rayan. Retrait de `sched-clean-notes/`. | tous | Les 7 points de la section 1 prouvés. |
+| 5. Imports explicites | `js/sched/` passe en modules ES (`import` / `export`), sans compilation. Le hors-ligne (service worker), les tests et les autres fichiers de l'app continuent de marcher. **Aucun changement d'horaire.** | aucun | Empreintes identiques sur les 382 tournois. App testée hors ligne et sur téléphone. |
+| 6. Relecture finale | Relecture de structure de tout `js/sched/` par un relecteur qui ne l'a jamais vu : il doit trouver en moins d'une minute où changer 5 choses qu'on lui nomme. Page d'explication pour Rayan. Retrait de `sched-clean-notes/`. | tous | Les 7 points de la section 1 prouvés. |
 
 Chaque correction va dans le fichier dont c'est la responsabilité. Si une correction ne trouve pas sa place, c'est
 l'organisation qu'on corrige, pas une exception qu'on ajoute.
@@ -170,13 +176,15 @@ l'organisation qu'on corrige, pas une exception qu'on ajoute.
 - **Deux relecteurs indépendants à la fin de CHAQUE passe**, qui n'ont pas écrit le code, sur un autre modèle :
   1. **Exactitude** : cherche les bogues (cas limites, règle stricte contournée, état qui fuit entre deux générations,
      appelant cassé, demande de la section 3 non respectée). Il lance des tournois précis du banc pour prouver un bogue.
-  2. **Structure** : vérifie les 10 règles de la section 5, lit les fonctions touchées en entier, et vérifie que la carte de
+  2. **Structure** : vérifie les règles de la section 5, lit les fonctions touchées en entier, et vérifie que la carte de
      `CLAUDE.md` dit vrai.
   Chaque point trouvé est corrigé ou réfuté avec une preuve, puis relu. On ne passe pas à la passe suivante avec un point
   élevé ou moyen ouvert.
+- **Tests unitaires à partir de la passe 1** : l'auteur écrit d'abord le test qui montre le bogue, puis la correction. À la
+  passe 1, il ajoute aussi les tests des briques pures déjà en place (poules, tableaux, calendrier).
 - **Vérifications à chaque passe** : aucune règle stricte du banc d'essai n'augmente ; chaque tournoi « pire » est expliqué
   par l'ordre de priorités ou corrigé ; non-régression (mise à jour seulement quand le changement est voulu, et dit dans le
-  commit) ; test de structure vert ; temps de génération pas plus long.
+  commit) ; tests unitaires et test de structure verts ; temps de génération pas plus long.
 - **Qualité avant économie** : rien n'est sauté. On évite seulement le travail en double (pas de flotte d'auteurs, tournois
   nommés pendant le développement, banc complet à la fin de la passe).
 - **Publication sur le site de test** : 18.93 après la passe 0 (rien ne change pour l'organisateur, mais on prouve que le
