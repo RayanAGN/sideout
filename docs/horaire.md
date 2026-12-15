@@ -38,7 +38,7 @@ au-dessus (`Uses`), ce qu'il ne fait pas (`Does not`). La vérification de struc
 3. **`brackets-model.js`** : les tableaux d'éliminatoires : leur forme, les places, la ronde de chaque match, le format et la durée de
    chaque ronde.
 4. **`calendar.js`** : le temps et les terrains : les jours, les heures de chaque terrain, les pauses, la grille des créneaux, les
-   heures de début, les hauteurs de filet. C'est le seul endroit qui écrit le nom d'un terrain (« Court 3 »).
+   heures de début, les hauteurs de filet. C'est le seul endroit du générateur qui écrit le nom d'un terrain (« Court 3 ») ; les pages l'écrivent encore elles-mêmes.
 5. **`ledger.js`** : les règles strictes (ce qu'un horaire ne doit jamais faire) et le registre de qui est occupé quand. Une fonction
    par famille de règles, toutes listées dans `RULE_FAMILIES`.
 6. **`objective.js`** : le juge. Il range deux horaires selon l'ordre de priorités de Rayan, un seul ordre pour tout le monde, sans
@@ -81,6 +81,7 @@ au-dessus (`Uses`), ce qu'il ne fait pas (`Does not`). La vérification de struc
 | Une nouvelle règle stricte, par exemple « aucune équipe ne joue avant 9 h 30 le jour 2 » | (exemple) | `ledger.js` : une fonction dans `RULE_FAMILIES` (comme `rulesStartTimes`) et la réponse de `earliestOn` ; `calendar.js` : `startFloor` et `tooEarly` pour que les placeurs la respectent ; le banc d'essai la vérifie (`B.check` dans `tests/stress.js`) |
 | La durée d'une demi-finale ou d'une autre ronde | Chris (2 de 3 = 1 h, 1 set à 25 = 25 min, durée propre à chaque ronde) | `brackets-model.js` : `roundMin` (la durée tapée `d.rdur.sf`, sinon celle du tournoi, sinon le format) et `rFmt` (le format de la ronde) |
 | Ce que coûte « Limiter les changements de filet » contre la fin de la journée | Rayan, 13 et 15 déc. | `objective.js` : `NET_FEW` et `netMinutes` ; pour le placement des poules, `place-pools.js` : `POOL_COURT_COST.netFew` |
+| Pourquoi « Refaire les éliminatoires » ne refuse jamais | Décision de Claude, 15 déc. | `edits.js` : `rebuildPlayoffs` ne passe pas par le filet de sécurité `keepRules` (dette connue) ; il renomme lui-même un arbitre de poule qui ne peut plus arbitrer |
 | Pourquoi un outil a refusé (« rien n'a été changé ») | Rayan, 13 déc. | `edits.js` : `keepRules` (le filet de sécurité) ; le texte montré est `refusedNote` dans `js/actions.js`. « Refaire les éliminatoires » (`rebuildPlayoffs`) ne passe pas par ce filet |
 | Utiliser tous les terrains dès le premier tour et en éliminatoires | Chris, 13 déc. | `place-pools.js` : `POOL_COURT_COST.idle` ; `objective.js` : le terme `idle` de `MINOR` ; `place-playoffs.js` : `courtWaits`, `moreCourts` |
 | Les éliminatoires d'une catégorie dès que ses poules sont finies, une vague qui commence ensemble | Chris | `place-playoffs.js` : `placePlayoffs` (les catégories servies dans l'ordre où leurs poules finissent), `startTogether` |
@@ -142,7 +143,7 @@ Dans l'horaire :
   averti.
 - Après une génération, l'app montre la fin après la fermeture, les pauses, les terrains et les filets, et les outils disent quelle
   règle ils briseraient ; aucune page ne liste toutes les règles strictes vérifiées.
-- Quatre fonctions sont juste sous la limite de 80 lignes et font plus d'une chose.
+- Quatre fonctions longues (de 60 à 79 lignes, la limite est 80) font encore plus d'une chose.
 - Une ligne de la répartition automatique des terrains lit les terrains préférés sans passer par leur lecteur.
 - Les deux placeurs de poules gardent un ordre fixe de deux façons différentes.
 - Les imports explicites entre fichiers sont reportés (Rayan, 15 déc.).

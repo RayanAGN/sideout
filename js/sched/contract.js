@@ -172,7 +172,7 @@ const poOverall = d => d.poMode === 'overall';
 
 /* How many teams of a category go to its main bracket and to its consolation (d.advAll, d.consAll: a total for the whole category
    in both playoff modes), 0 when not set. The organizer sets them on the Brackets page and the Capacity card; coverAll
-   (pools-model.js) writes them when every team must reach a bracket. Everything else reads them here. */
+   (pools-model.js) writes them when every team must reach a bracket. Everything in js/sched reads them here (the pages do not yet). */
 const mainSeats = d => d.advAll || 0;
 
 const consSeats = d => d.consAll || 0;

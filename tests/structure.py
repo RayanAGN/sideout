@@ -485,7 +485,7 @@ def lists_only_shrink(errors):
         elif isinstance(was[nm], tuple) and n > was[nm][0]:
             errors.append("KNOWN_LONG lets %s be %d lines, it was %d in %s: a long function does not grow. Take a step out of it"
                           % (nm, n, was[nm][0], ref[:9]))
-    return "the two lists no longer than in %s" % ref[:9]
+    return "the two lists no longer than in %s" % ref[:7]
 
 
 def main():
