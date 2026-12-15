@@ -146,9 +146,14 @@ async def run(ui):
           ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
           const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")   # 18.81: the capacity card is the end of the Categories step
         # up to 3 minutes: the search runs in the background, and a slow machine (GitHub's) needed more than the 30 s first allowed
+        # The search runs twice: the first one sets the maximums to what fits, which starts a second one a few milliseconds later
+        # with an empty list. A look that fell between the two read no option (1 run in 10 on a busy machine, 14 Dec. 2026), so the
+        # search counts as finished only when two looks in a row say so.
+        calm = 0
         for _ in range(720):
             await pg.wait_for_timeout(250)
-            if await pg.evaluate("() => !!ui.cap && !ui.cap.run && !!ui.cap.opts.length"): break
+            calm = calm + 1 if await pg.evaluate("() => !!ui.cap && !ui.cap.run && !!ui.cap.opts.length") else 0
+            if calm >= 2: break
         out['guaranteed'] = await pg.evaluate("""() => { const ev = evById(ui.orgEv), c = ui.cap, day0 = at(dayTs(ev, 0), dayCfg(ev, 0).start), mins = t => Math.round((t - day0) / 60000);
           const r = { promise: ev.minGames, options: c.opts.map(o => [o.nPer, o.mode, mins(o.end), Math.min(...o.gu.map(g => g[0]))]), maximums: ev.divs.map(d => d.max) };
           ev.divs.forEach((d, i) => { for (let k = 0; k < d.max; k++){ const id = 'gm' + i + '_' + k; S.teams[id] = { id, name: 'G' + i + '.' + k, ev: ev.id, div: d.id, captain: S.me, players: [], strength: .5, paid: true, at: 1 }; d.teams.push(id); } });
