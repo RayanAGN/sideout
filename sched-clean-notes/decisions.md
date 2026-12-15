@@ -4,12 +4,10 @@ Asked directly:
 - O1 Objective order: hard rules first (no team/court/referee double booking, max matches in a row, pauses, court hours, start
   times, notBefore), then finish as early as possible / within the hours, then each category's finals as early as possible, then
   every match refereed, then fewer court changes, then fair breaks.
-  NEW OPTION (Rayan): the organizer can choose to put "teams change courts as little as possible" BEFORE finishing early.
-  Key `ev.rules.keepCourts` (bool, default false). UI: a toggle next to "Limit net changes" in the schedule settings.
-  FR « Garder les équipes sur leurs terrains » / hint « Les équipes changent de terrain le moins possible, même si la journée
-  finit un peu plus tard. » (EN key "Keep teams on their courts" / "Teams change courts as little as possible, even if the day
-  ends a little later."; ES in js/lang.js). Measure = number of times a team's consecutive duties (play, and referee) on the same
-  day are on different courts.
+  NO OPTION (Rayan, 15 Dec. 2026): the option "keep teams on their courts" (ev.rules.keepCourts), planned on 13 Dec., is
+  dropped: Chris never asked for it and it adds little. One order of priorities for everyone; the reader, the default and every
+  use of keepCourts leave the code. Court changes are still counted (a team's consecutive duties of a day, playing or
+  refereeing, on different courts) and still come after the referees in the order.
 - O2 Referee (pools and playoffs alike): a match NEVER waits for a referee when a court is free. Tiers: a free team of the pool /
   bracket, then a free team of the category, then a free team of another category (one that is not playing then AND cannot be
   playing then, i.e. not possibly in its own undecided bracket/swiss match), else no referee (shown as « sans arbitre »).

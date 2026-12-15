@@ -93,6 +93,10 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
    (`organizer.js`, `actions.js`, `views.js`) are still written in very long lines: when you change a function there, leave
    that function in the readable style (the settings are in `.prettierrc.json`; `tools/format.sh` itself only covers
    `js/sched/` until the pages are reorganised) and keep the map below true.
+10. **No feature or setting that adds little** (Rayan, 15 Dec. 2026: « il ne faut pas rajouter des fonctionnalités qui
+    ramènent peu de valeur »). The aim is the simplest app: a first-time organizer enters what he has and the app makes the
+    choices. Before adding an option, check that someone asked for it and that the generator cannot simply make the right
+    choice itself; when in doubt, ask the owner.
 
 ## Map of the code
 
