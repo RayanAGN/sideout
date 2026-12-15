@@ -9,8 +9,8 @@
              this file only the bench calls it); guarantee.
    Inside:   seedOrder (who meets whom in the first round), roundFromFinal (the round a match is played in, counted back from the
              final), FMT_MIN (the length of a format nobody gave a length to).
-   Uses:     contract.js (mkMatch, evOfDiv, b3Of, matchLen, poOverall, thirdPlace), pools-model.js (the playoff shares, Swiss
-             rounds), model.js (formats, standings).
+   Uses:     contract.js (b3Of, consSeats, evOfDiv, mainSeats, MATCH_LEN, matchLen, mkMatch, poOverall, thirdPlace), pools-model.js
+             (isSwiss, poolMatches, poQuotas, swissRounds), model.js (F, poolDone, S, table).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
 
 function seedOrder(N) {
@@ -45,7 +45,7 @@ function bracketShape(N) {
 
 const rKey = (stage, label) => (stage === 'cons' ? 'cons' : label === 'B' ? 'f' : roundKey(leftOf(label)));
 
-/* The format of a playoff round; a round with no format of its own plays the final's (review of 18.63: the path and the matches read the
+/* The format of a playoff round; a round with no format of its own plays the final's (18.63: the path and the matches read the
    same). The one reader: the matches get their format from it (fmtForRound) and their length (roundMin), so a round is never played
    in one format and timed with another. */
 const rFmt = (d, k) => (d.rfmt || {})[k] || (d.rfmt || {}).f || d.fmt;
@@ -86,8 +86,8 @@ const roundMin = (d, k) => {
 function poSeeds(d, stage) {
   const nT = d.teams.length;
   if (poOverall(d)) {
-    const from = stage === 'main' ? 1 : (d.advAll || 0) + 1;
-    const n = stage === 'main' ? d.advAll : d.consAll || 0;
+    const from = stage === 'main' ? 1 : mainSeats(d) + 1;
+    const n = stage === 'main' ? mainSeats(d) : consSeats(d);
     return Array.from({ length: Math.max(0, Math.min(n, nT - from + 1)) }, (_, i) => '#' + (from + i));
   }
   // teams of the same pool rank are compared with each other (results per game) to decide who is seed 1, 2, 3…
@@ -194,7 +194,7 @@ function mkBracket(ev, div, stage, seeds) {
    consolation (none when there is no consolation). bracketsOf: the matches of both, made new and not placed, in the order they are
    placed. The one place that says it, for the playoff placer, for the bracket drawn again when a team is absent and for
    the check of the hard rules. */
-const consSeeds = d => ((d.consAll || 0) > 1 ? poSeeds(d, 'cons') : []);
+const consSeeds = d => (consSeats(d) > 1 ? poSeeds(d, 'cons') : []);
 
 /* The round in which a match of a category's brackets is played. A consolation shorter than the main bracket is counted back from
    the final (Chris: the consolation final and the main final line up): beside a main bracket of 8, a consolation of 4 plays its
@@ -238,8 +238,8 @@ function guarantee(d) {
   // a rank plays at least one playoff game if it lands in a bracket of 2 teams or more
   let inBr;
   if (ov) {
-    const m = Math.min(nT, d.advAll || 0);
-    const c = Math.min(Math.max(0, nT - m), d.consAll || 0);
+    const m = Math.min(nT, mainSeats(d));
+    const c = Math.min(Math.max(0, nT - m), consSeats(d));
     inBr = r => (r <= m && m >= 2) || (r > m && r <= m + c && c >= 2);
   } else {
     const { qm, qc } = poQuotas(d);

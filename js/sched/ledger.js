@@ -16,10 +16,13 @@
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
              finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
              family in that list, or a line in the family it belongs to.
-   Uses:     contract.js (maxPlay, poDayOf, refCap), pools-model.js, brackets-model.js, calendar.js, utils.js, model.js.
-   Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/tournament.js, js/organizer.js). The
-             pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while they build a
-             candidate (the pass on the pools); everything that changes a schedule afterwards asks busyBook. */
+   Uses:     contract.js (maxPlay, poDayOf, refCap, thirdPlace), pools-model.js (isSwiss, poolMatches, swissRounds), brackets-model.js
+             (bracketShape, consSeeds, poSeeds), calendar.js (closesLast, courtFit, courtNo, courtWin, dayCloses, dayOpens, FIT_TRIES,
+             mEnd, mLen, netAllow, overlap, pausesOn, poolStartHM, startFloor), utils.js (at, hm, midnight, MIN), model.js (dayCfg,
+             dayIndex, dayTs, S, schedDay).
+   Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/organizer.js, js/grid.js,
+             js/actions.js). The pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while
+             they build a candidate (CLAUDE.md, Known debt); everything that places a match after them asks busyBook. */
 
 /* Two matches of a team are « in a row » when the second starts less than this after the first ends. 5 minutes: on a grid of slots
    two matches back to back are 0 minutes apart, and a match moved by hand or given a longer length is still in a row when only a few
@@ -153,14 +156,14 @@ function overHours(ev, list) {
     late = ms.filter(m => {
       const d = dayIndex(ev, m.start);
       if (d > last) return true;
-      return mEnd(m) > at(dayTs(ev, d), dayCfg(ev, d).end);
+      return mEnd(m) > dayCloses(ev, d);
     });
   if (!late.length) return null;
   const lastEnd = Math.max(...ms.map(mEnd)),
     d0 = Math.min(dayIndex(ev, Math.min(...late.map(m => m.start))), last);
   return {
     n: late.length,
-    close: at(dayTs(ev, d0), dayCfg(ev, d0).end),
+    close: dayCloses(ev, d0),
     closeDay: d0,
     lastEnd,
     nextDay: midnight(lastEnd - 1) > midnight(at(dayTs(ev, d0), '12:00')),
@@ -171,8 +174,10 @@ function overHours(ev, list) {
 /* The hard rules of a schedule, one list (Rayan, 13 Dec. 2026: no team, court or referee twice at once, max matches in a row, pauses,
    court hours, start times, notBefore, playoffs after the pools). The same rules, counted the same way, as the
    stress bench's own checker (tests/stress.js, B.check; `--validate` compares the two), so that the generator can refuse what the bench
-   fails. ms: a whole schedule of ev, in S.matches or not. Read-only: nothing chooses with it yet. Each violation is
-   { rule, ids } (the matches involved) plus the team (t) or category (div) when there is one; it carries no text, it is never shown.
+   fails. ms: a whole schedule of ev, in S.matches or not. Read-only: the judge counts what it finds as its first term (objective.js)
+   and the tools' safety net refuses a change that adds to it (keepRules, edits.js). Each violation is { rule, ids } (the matches
+   involved) plus the team (t) or category (div) when there is one; it carries no text: the page names a rule a tool would break
+   (refusedNote, js/actions.js).
    Not called validate: model.js has that name for a score.
    One function per family of rules (RULE_FAMILIES, in the order they are checked, which is the order of the list returned); each gets
    the same facts about the schedule (ruleFacts) and adds what it finds with V.bad(rule, matches, more). */
@@ -529,7 +534,7 @@ function rulesStartTimes(V) {
 function rulesPlayoffsAfterPools(V) {
   const ev = V.ev;
   const poDay = poDayOf(ev);
-  const poOpen = poDay ? at(dayTs(ev, poDay), dayCfg(ev, poDay).start) : -Infinity;
+  const poOpen = poDay ? dayOpens(ev, poDay) : -Infinity;
   V.divs.forEach(d => {
     const pm = V.ok.filter(m => m.div === d.id && m.stage === 'pool');
     const po = V.ok.filter(m => m.div === d.id && m.stage !== 'pool');

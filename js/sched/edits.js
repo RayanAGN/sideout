@@ -8,9 +8,12 @@
    Inside:   placeFree, the one placer of these tools: each match takes the earliest time when a court can take it by the hard rules
              (earliestOn of ledger.js: the court's hours, the start times, who is busy, matches in a row) after the matches it waits
              for (waitsUntil). keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js (courtFit, startFloor, the court hours), ledger.js (busyBook,
-             earliestOn, schedViolations), referees.js (refFor, assignRefs, fillMissingRefs, refFacts, refHolds), place-playoffs.js,
-             build.js (simulate, buildEvent0), utils.js (midnight); model.js (markForfeit, and the names in the notices it writes), lang.js.
+   Uses:     contract.js (maxPlay, poDayOf, prefOf, slotMin), pools-model.js (ensurePlan, poolFmt, poolLen, scaleLen, swissPair,
+             syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit, courtName, courtNo,
+             dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn,
+             netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js
+             (placePlayoffs), build.js (buildEvent0, simulate), utils.js (midnight, MIN), lang.js (cName, fTime), model.js (F, fkey, LET,
+             markForfeit, noRefM, played, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -76,7 +79,7 @@ function noteEnd(D, m) {
 function waitsUntil(ev, m, D) {
   if (m.stage === 'pool') return m.swiss > 1 ? D.swiss[swissKey(m, m.swiss - 1)] || 0 : 0;
   const poDay = poDayOf(ev);
-  const open = poDay ? at(dayTs(ev, poDay), dayCfg(ev, poDay).start) : 0;
+  const open = poDay ? dayOpens(ev, poDay) : 0;
   return Math.max(D.pools[m.div] || 0, open, ...feeders(m).map(id => D.id[id] || 0));
 }
 
@@ -133,7 +136,7 @@ function placeFree(ev, d, list, frozen, o) {
   /* every match that has its time, for the referee of the next one */
   const done = frozen.slice();
   for (const m of list) {
-    const day = isFinite(m.start) ? at(dayTs(ev, schedDay(ev, m.start)), dayCfg(ev, schedDay(ev, m.start)).start) : 0;
+    const day = isFinite(m.start) ? dayOpens(ev, schedDay(ev, m.start)) : 0;
     const lo = Math.max(from, day, waitsUntil(ev, m, D));
     /* a playoff seat: every team it may turn out to be is free then, as the hard rule TEAM_MAYBE asks (ledger.js, rulesMaybe) */
     const who = [m.home, m.away].concat(m.stage === 'pool' ? [] : [m.hs, m.as].flatMap(sp => seatTeams(byId, d, m, sp)));
@@ -200,7 +203,7 @@ function relayPlan(ev, d) {
     return x.length ? Math.max(...x.map(mEnd)) : 0;
   };
   const endA = l => (l.length ? Math.max(...l.map(mEnd)) : 0);
-  const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
+  const closeT = lastClosing(ev);
   const key = m => [m.home, m.away, m.hs, m.as, m.label].join('|');
   const was = new Map(mine0.filter(m => !played(m)).map(m => [key(m), m]));
   return {
@@ -318,12 +321,12 @@ function adjustPlan(ev) {
     frozen: frozen.length,
     end: ends(frozen.concat(todo)),
     endWas: ends(all),
-    closeT: at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end),
+    closeT: lastClosing(ev),
     divs: [...new Set(changed.map(m => m.div))]
   };
 }
 
-/* p: the plan the organizer saw; worked out again when a match it placed has started or been played since (review of 18.81) */
+/* p: the plan the organizer saw; worked out again when a match it placed has started or been played since (18.81) */
 function adjustApply(ev, p) {
   const cur = id => S.matches.find(m => m.id === id);
   const stale = q => {

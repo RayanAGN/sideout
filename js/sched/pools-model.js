@@ -7,10 +7,12 @@
              poolSpec, poolFmt, poolLen, scaleLen; every team in a bracket: coverAll; the draw: makePools, poolsMatch; the matches:
              poolMatches (the pairs of a pool, in order), poolOrd (is that order fixed?), halves (the two sides of a crossed pool);
              Swiss: isSwiss, swissRounds, swissFirst, swissPair; the playoff shares: poQuotas, largestRem.
-   Inside:   the plan that keeps the promised matches: autoPlan, and uncoverAll (the organizer's brackets given back); the pairs of a
-             pool and their order: autoPairs (Chris's orders, the tables SEQ_DEF and SEQ_4G), else poolPairs, crossPairs for a
-             crossed pool; swissStand; the shares: quotas, poolQ.
-   Uses:     contract.js (BUILD, catLen, evOfDiv, minOf), utils.js (clamp, rng), model.js (formats F, results).
+   Inside:   the plan that keeps the promised matches: autoPlan (the ideas ranked by PLAN_POOLS and PLAN_RANK), and uncoverAll (the
+             organizer's brackets given back, MAIN_WANT_DEF when he never chose); the memory of a build per pool: poolMemo; the
+             pairs of a pool and their order: autoPairs (Chris's orders, the tables SEQ_DEF and SEQ_4G), else poolPairs, crossPairs
+             for a crossed pool; swissStand; the shares: quotas, poolQ.
+   Uses:     contract.js (BUILD, catLen, consSeats, evOfDiv, mainSeats, MATCH_LEN, matchLen, minOf, minWayOf, poOverall), utils.js (clamp,
+             rng), model.js (F, LET, played, res).
    Does not: know the courts, the hours or the day. Nothing here gives a match a time, a court or a referee.
    The order of the pairs is made here. A pool has a FIXED order (poolOrd answers true) when the organizer typed one (the plan row's
    seq) or when autoPairs finds one of Chris's: SEQ_DEF for a whole round robin of 4 or 5 teams, SEQ_4G when every team plays 4
@@ -18,9 +20,8 @@
    the big matches moved to the end (1 vs 2, and the match that decides who qualifies), and no fixed order.
    How strictly a fixed order is kept is decided by the two pool placers (place-pools.js), and they differ: packPools keeps every
    fixed order strictly; packTape keeps a typed order strictly, Chris's order strictly up to 4 teams only, and above 4 teams
-   follows it loosely (its option soft) or not at all, keeping only the big matches for the end. One rule for both is for the pass
-   on the pools. The plan ideas hold numbers of their own (pools of 4 to 9, at most 8 pools, the weights of their ranking): for the
-   same pass.
+   follows it loosely (its option soft) or not at all, keeping only the big matches for the end. Making it one rule would change
+   schedules: it is left (CLAUDE.md, Known debt).
    Not from the settings: makePools with « random draw » shuffles the teams with the clock (rng(Date.now())), on purpose. */
 
 /* Pool combinations that add up to n teams, where every team plays exactly G pool games:
@@ -37,17 +38,26 @@ function specFor(s, G) {
 /* How many ways to split a category into pools are offered to the organizer. The reason for this value was not recorded. */
 const PLAN_IDEAS_KEPT = 6;
 
+/* The pools a plan idea may hold. most: no pool larger than 9 (18.27, Chris, 8 Dec.: « never propose 1 pool of 10, it is 2 pools of
+   5 »). least (pools of 4 or more), count (8 pools at most) and spread (two sizes in one plan at most 2 apart): reason not recorded. */
+const PLAN_POOLS = { least: 4, most: 9, count: 8, spread: 2 };
+
+/* How the plan ideas are ranked, the lowest first: each pool costs `pool`, each pool where a team does not meet every other (nor
+   the whole other half) `partial`, and each team of distance between the average pool and a pool of G + 1 (everyone plays everyone
+   once) costs 1. The reason for these weights was not recorded. */
+const PLAN_RANK = { pool: 10, partial: 3 };
+
 function planIdeas(n, G) {
   const out = [];
   const ok = s => !!specFor(s, G);
-  /* 18.27 (Chris, 8 Dec.: "never propose 1 pool of 10, it is 2 pools of 5"): no pool larger than 9 */
-  for (let s = 4; s <= 9; s++) if (ok(s) && n % s === 0 && n / s <= 8) out.push([[n / s, s]]);
-  for (let s1 = 4; s1 <= 8; s1++)
-    for (let s2 = s1 + 1; s2 <= Math.min(9, s1 + 2); s2++) {
+  const { least, most, count, spread } = PLAN_POOLS;
+  for (let s = least; s <= most; s++) if (ok(s) && n % s === 0 && n / s <= count) out.push([[n / s, s]]);
+  for (let s1 = least; s1 <= most - 1; s1++)
+    for (let s2 = s1 + 1; s2 <= Math.min(most, s1 + spread); s2++) {
       if (!ok(s1) || !ok(s2)) continue;
       for (let a = 1; a * s1 < n; a++) {
         const r = n - a * s1;
-        if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= 8)
+        if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= count)
           out.push([
             [a, s1],
             [r / s2, s2]
@@ -56,11 +66,14 @@ function planIdeas(n, G) {
     }
   const exact = s => (specFor(s, G) && specFor(s, G).games === 0 ? 0 : 1);
   const score = c =>
-    c.length * 10 +
-    c.reduce((x, [, s]) => x + exact(s) * 3, 0) +
+    c.length * PLAN_RANK.pool +
+    c.reduce((x, [, s]) => x + exact(s) * PLAN_RANK.partial, 0) +
     Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
   return out.sort((a, b) => score(a) - score(b)).slice(0, PLAN_IDEAS_KEPT);
 }
+
+/* The main bracket a category wants when nobody changed it: 8 teams, the size every category is made with (normDiv, model.js). */
+const MAIN_WANT_DEF = 8;
 
 /* Every team in a bracket: the main one keeps the size the organizer wants (8 unless changed by hand), the others go to the consolation;
    a team that would be alone there joins the main bracket. Called again each time the number of teams changes, so the wish is kept
@@ -69,21 +82,21 @@ function coverAll(d) {
   const n = d.teams.length;
   if (!n) return;
   if (d.advPut == null || d.advAll !== d.advPut) {
-    d.advWant = d.advAll || 8;
-    d.consWant = d.consAll || 0;
+    d.advWant = mainSeats(d) || MAIN_WANT_DEF;
+    d.consWant = consSeats(d);
   }
-  let A = clamp(d.advWant || 8, 2, n);
+  let A = clamp(d.advWant || MAIN_WANT_DEF, 2, n);
   if (n - A === 1) A = n;
   d.advAll = d.advPut = A;
   d.consAll = n - A;
 }
 
-/* 18.49 (independent review of 18.41–18.48): when the promise is kept in the pools, or turned off, the brackets go back to what the
-   organizer had (the main bracket AND the consolation), unless he changed them by hand in the meantime. */
+/* 18.49: when the promise is kept in the pools, or turned off, the brackets go back to what the organizer had (the main bracket
+   AND the consolation), unless he changed them by hand in the meantime. */
 function uncoverAll(d) {
   if (d.advPut == null) return;
   if (d.advAll === d.advPut) {
-    d.advAll = d.advWant || 8;
+    d.advAll = d.advWant || MAIN_WANT_DEF;
     d.consAll = d.consWant || 0;
   }
   delete d.advPut;
@@ -187,13 +200,13 @@ const poolsMatch = d =>
 const planOk = d => !!(d.plan && d.plan.length && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === d.teams.length);
 
 /* Pools the organizer chose himself (moved by hand, or picked on the category page for its number of teams): the tournament-wide way of
-   guaranteeing matches does not change them. One test for promiseChanged, the capacity trial and its hint (review of 18.73). */
+   guaranteeing matches does not change them. One test for promiseChanged, the capacity trial and its hint (18.73). */
 const ownPools = d =>
   !!d.manual ||
   (!d.planAuto && !!(d.plan && d.plan.length) && d.plan.reduce((a, x) => a + (+x.size || 0), 0) === (d.teams.length || d.max));
 
 /* own: the organizer is changing the pools, so they are his from now on and no longer follow the promise. The 3-set answer to an
-   absent team changes a pool's format, not its teams: the pools stay the app's (independent review, 18.49). */
+   absent team changes a pool's format, not its teams: the pools stay the app's (18.49). */
 function ensurePlan(d, own = true) {
   if (own) delete d.planAuto;
   if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 }));
@@ -333,8 +346,8 @@ function quotas(d, N, taken) {
 }
 
 function poQuotas(d) {
-  const qm = quotas(d, d.advAll);
-  const qc = (d.consAll || 0) > 0 ? quotas(d, d.consAll, qm) : d.pools.map(() => 0);
+  const qm = quotas(d, mainSeats(d));
+  const qc = consSeats(d) > 0 ? quotas(d, consSeats(d), qm) : d.pools.map(() => 0);
   return { qm, qc };
 }
 

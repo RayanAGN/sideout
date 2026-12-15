@@ -15,8 +15,8 @@ that share their top-level names, in the order of index.html). This check fails 
   4. a js/sched file does not start with its header (what it is for, what it offers, what it uses, what it does not do), or the
      header is not true, both ways. « Offers » names every top-level name another file of js/ uses, and names nothing that the file
      does not declare or that no other file (js/, tests/, tools/) uses. « Uses » names every file it takes a name from, and names no
-     file it takes nothing from; a name given in brackets after a file (« ledger.js (inRow, overHours) ») is declared in that file
-     and used by this one. A header may add « Inside »: the names worth knowing that the file keeps to itself; each must be in the
+     file it takes nothing from; after each file, in brackets, every name it takes from that file (« ledger.js (netOut, overHours) »),
+     and only names declared in that file and used by this one. A header may add « Inside »: the names worth knowing that the file keeps to itself; each must be in the
      code. In these parts a word counts as a name when it is written like one (camelCase,
      CAPITALS, a digit or an underscore in it) or is a top-level name of the file concerned, so plain words can be used around the
      names;
@@ -618,16 +618,24 @@ def main():
             for f in named:
                 if f not in mine:
                     errors.append("the header of %s says it uses %s, and takes nothing from it" % (rel, f))
+            listed = {}
             for f, inside in re.findall(r"(?<![\w.-])([\w-]+\.js)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)", uses_part):
                 src = mine.get(f)
                 if not src:
                     continue
+                listed[src] = set(re.findall(IDENT, inside))
                 for nm in dict.fromkeys(written_names(inside, scripts[src].names)):
                     if where.get(nm) != src:
                         errors.append("the header of %s says it uses %s of %s, which does not declare it%s"
                                       % (rel, nm, f, " (it is in %s)" % where[nm] if nm in where else ""))
                     elif nm not in deps[rel][src]:
                         errors.append("the header of %s says it uses %s of %s, and does not" % (rel, nm, f))
+            # ...and complete: every name taken from a file is in its brackets, so the header answers « what does it take from there »
+            for src, nms in deps[rel].items():
+                left = sorted(set(nms) - listed.get(src, set()))
+                if left:
+                    errors.append("the header of %s does not name, under « Uses », what it takes from %s: %s"
+                                  % (rel, src.split("/")[-1], ", ".join(left)))
         # 9. no pointer to the working notes
         for cm in re.finditer(r"/\*.*?\*/|//[^\n]*", sc.src, re.S):
             if sc.code[cm.start():cm.end()].strip() != "":
