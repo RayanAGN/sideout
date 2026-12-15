@@ -32,8 +32,6 @@
                                whole generator for now: the placers read it without being handed it. It becomes an argument in the
                                passes that rework the placers.
      ev.report, ev.schedSig, ev.schedStale, ev.poStale, ev.builtAt   the result, written on the tournament (the list BUILT).
-     ev.divCourts, ev.courtNet written by schedFrom for EVERY candidate tried, read by the playoff placer during the build and again by
-                               rebuildPlayoffs later: they must match the schedule kept, which keepSchedule sees to.
      delayRun (report.js)      which search for later starts is running (so that a newer build cancels an older search).
      swissBusy (edits.js)      syncSwiss is running.
      SLOT_C, SLOT_AT, NA_MEMO  small memories of calendar.js, keyed by the object they describe.
@@ -52,7 +50,7 @@
    on it (BUILT), or all of it (o.deep, for a trial that changes the teams, pools or rules too). o.events: what the generator sees
    meanwhile (a scratch copy added or swapped in); o.mutate(): a change for the trial only, returning its undo; o.keep(result): true
    keeps what run() did (absent3Plan when it is applied). */
-const BUILT = ['report', 'divCourts', 'courtNet', 'schedSig', 'schedStale', 'poStale', 'builtAt'];
+const BUILT = ['report', 'schedSig', 'schedStale', 'poStale', 'builtAt'];
 
 function simulate(o, run) {
   const ev = o.ev;
@@ -188,19 +186,21 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
 }
 
 /* Matches of one candidate layout: its pool matches, the Swiss rounds, the playoffs (on the division's courts, right after its
-   pools), then the referees of them all. Leaves on the tournament what the playoff placer reads (ev.divCourts, ev.courtNet: see the
-   top of this file). */
+   pools: the playoff placer reads what the pools leave from the pool matches themselves), then the referees of them all. */
 function schedFrom(ev, divs, slots, best) {
   const ms = [];
   const occ = layoutMatches(ev, divs, slots, best, ms);
   numberRounds(ms);
   reserveSwiss(ev, divs, slots, occ, ms);
-  ev.divCourts = Object.fromEntries(Object.entries(best.divCourts || {}).map(([k, v]) => [k, [...v]]));
-  ev.courtNet = best.lastNet || [];
   retimePools(ev, divs, ms);
-  ms.push(...placePlayoffs(ev, divs, ms));
-  /* the referees last, on the real times: a match never waits for one (Rayan, 13 Dec. 2026) */
-  assignRefs(ev, ms, null, true);
+  const po = placePlayoffs(ev, divs, ms);
+  const pools = ms.slice();
+  ms.push(...po);
+  /* the referees last, on the real times: a match never waits for one (Rayan, 13 Dec. 2026). The pool matches first, their duties
+     shared equally, then the playoffs: the playoffs rebuilt alone (rebuildPlayoffs) start from those same pool duties, so they get
+     the same referees as the build. */
+  assignRefs(ev, ms, pools, true);
+  assignRefs(ev, ms, po, false);
   return ms;
 }
 
@@ -498,8 +498,8 @@ function sequenceLayouts(ev, divs, slots, base, want, qOf, layouts, tryFull) {
     });
 }
 
-/* The schedule kept goes into S.matches and the tournament gets its report. It is built once more, last: schedFrom leaves on the
-   tournament the courts of the schedule it builds (ev.divCourts, ev.courtNet), which must be those of the schedule kept.
+/* The schedule kept goes into S.matches and the tournament gets its report. It is built once more from its layout: a candidate keeps
+   only its measures, not its matches.
    rec: the schedule the generator recommends; kept: the same, or the option the organizer picked. */
 function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;

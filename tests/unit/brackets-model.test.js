@@ -52,3 +52,31 @@ test('minutes of a playoff round: typed for the round, else the tournament best-
   ev.b3Min = 45;
   same(['sf', 'f', 'cons'].map(k => app.roundMin(d, k)), [45, 45, 20], 'the best of 3 rounds take the tournament length');
 });
+
+test('a consolation shorter than the main bracket is played counted back from the final: its final in the round of the main final', () => {
+  /* Chris: the consolation final and the main final line up. A consolation of 4 beside a main bracket of 8 used to play its
+     semi-finals with the quarter-finals, and its final before the main semi-finals. */
+  const [ev, d] = category(12, { advAll: 8, consAll: 4 });
+  const rounds = app.playRounds(app.bracketsOf(ev, d)).map(l => l.map(m => (m.stage === 'cons' ? 'c' : '') + m.label.replace(/\d+$/, '')));
+  same(rounds, [['QF', 'QF', 'QF', 'QF'], ['SF', 'SF', 'cSF', 'cSF'], ['F', 'cF']]);
+  same(app.bracketsOf(ev, d).filter(m => m.stage === 'cons').map(m => m.round), [1, 1, 2], 'the consolation keeps its own rounds');
+});
+
+test('a consolation longer than the main bracket never makes the main bracket wait: its first round goes with the main first round', () => {
+  const [ev, d] = category(14, { advAll: 4, consAll: 8 });
+  const rounds = app.playRounds(app.bracketsOf(ev, d)).map(l => l.map(m => (m.stage === 'cons' ? 'c' : '') + m.label.replace(/\d+$/, '')));
+  same(rounds, [['SF', 'SF', 'cQF', 'cQF', 'cQF', 'cQF'], ['F', 'cSF', 'cSF'], ['cF']]);
+});
+
+test('a quarter-final with no format of its own is played in the format it is timed with: the final\'s', () => {
+  /* a category with no format for its quarter-finals (the app's own data always has one: normDiv copies the earlier rounds' format
+     there): the quarter-finals were played in the earlier rounds' format (one set) and timed with the final's (a best of 3) */
+  const [ev, d] = category(12, { advAll: 12, rfmt: { early: 'f1-21', f: 'b3-21-15' } });
+  delete d.rfmt.qf;
+  const qf = app.bracketsOf(ev, d).filter(m => /^QF/.test(m.label));
+  assert.equal(qf.length, 4);
+  same([...new Set(qf.map(m => m.fmt))], [app.rFmt(d, 'qf')]);
+  same(app.rFmt(d, 'qf'), 'b3-21-15');
+  assert.equal(app.roundMin(d, 'qf'), app.fmtMinutes('b3-21-15'));
+  same([...new Set(app.bracketsOf(ev, d).filter(m => /^R16/.test(m.label)).map(m => m.fmt))], ['f1-21'], 'the earlier rounds keep theirs');
+});
