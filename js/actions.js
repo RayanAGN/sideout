@@ -385,7 +385,7 @@ function onClick(e){
       if (poOnly(ev)){ doBuildPo(ev); break; }
       takeWay(ev);   /* issue #8: the schedule follows the way the status bar announced */
       const run = () => { toast(T('Building the schedule…'), null, true); setTimeout(run0, 40); };   /* let the message show before the work (a few seconds for a big tournament) */
-      const run0 = () => { buildEvent(ev); refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
+      const run0 = () => { buildEvent(ev); refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length); ui.orgTab = 'schedule'; offerCut(ev); setTimeout(() => { findDelays(ev, delayRefresh); delayRefresh(ev)(); }, 400); const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1) setTimeout(() => ask(T('Are you sure? {0} matches have no referee with 1 court per referee team.', miss), T('Switch to 2 courts'), () => { ev.rules.refCourts = 2; buildEvent(ev); toast(T('Schedule built · every match has a referee')); render(); }, false, T('Keep 1 court')), 50);
         if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id);
         toast(miss ? T('Schedule built · {0} matches need a referee', miss) : T('Schedule built · every match has a referee')); render(); };
@@ -394,10 +394,10 @@ function onClick(e){
     case 'delayDiv': case 'undoDelay': { const ev = OEV(), r = ev.report || {}, p = act === 'delayDiv' ? (r.delays || [])[+a.dataset.v] : r.undo, d = p && ev.divs.find(x => x.id === p.div); if (!d) break;
       const go = () => { const had = d.startAt || '', base = r.base; d.startAt = act === 'delayDiv' ? p.to : (p.had || ''); buildEvent(ev, base);
         if (act === 'delayDiv') ev.report.undo = { div: d.id, from: p.from, to: p.to, had };
-        render(); toast(T('{0} starts at {1}', d.name, (d.startAt || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h '))); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); };
+        render(); toast(T('{0} starts at {1}', d.name, (d.startAt || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h '))); setTimeout(() => { findDelays(ev, delayRefresh); delayRefresh(ev)(); }, 400); };
       isPub(ev) ? ask(T('The schedule is published: the teams will see the new times.'), T('Apply'), go) : go(); break; }
     case 'pickSched': { const ev = OEV(), al = ((ev.report || {}).alts || [])[+a.dataset.v]; if (!al) break; const scored = S.matches.some(x => x.ev === ev.id && played(x));
-      const go = () => { buildEvent(ev, ev.report.base, al.sig); if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id); render(); toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored')); setTimeout(() => { findDelays(ev, delayRefresh(ev)); delayRefresh(ev)(); }, 400); };   /* back on the recommended schedule: its start-later proposals come back */
+      const go = () => { buildEvent(ev, ev.report.base, al.sig); if (ev.started) notifyTeams(ev.divs.flatMap(d => d.teams), 'Schedule modified: {0}. Check your new times.', [ev.name], '#ev-' + ev.id); render(); toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored')); setTimeout(() => { findDelays(ev, delayRefresh); delayRefresh(ev)(); }, 400); };   /* back on the recommended schedule: its start-later proposals come back */
       scored ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), go, true) : isPub(ev) ? ask(T('The schedule is published: the teams will see the new times.'), al.rec ? T('Back to the recommended schedule') : T('Take this option'), go) : go(); break; }
     case 'fillRefs': { const n = fillMissingRefs(OEV()); toast(n ? T('{0} referees assigned', n) : T('No free team found. Pick one by hand.')); render(); break; }
     case 'fixRefs': if ($('#modal').innerHTML) close(); ui.op = 'schedule'; ui.onlyNoRef = true; ui.hlTeam = null; render(); break;   /* 18.83: a team picked earlier would hide the matches to fix */
@@ -765,10 +765,6 @@ document.addEventListener('pointerup', e => { if (!pd.t || pd.held) return;
   pdDrop(pdOver(e.clientX, e.clientY)); });
 document.addEventListener('click', e => { if (pd.eat && Date.now() - pd.eat < 400){ pd.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
-/* own: the organizer is changing the pools, so they are his from now on and no longer follow the promise. The 3-set answer to an
-   absent team changes a pool's format, not its teams: the pools stay the app's (independent review, 18.49). */
-function ensurePlan(d, own = true){ if (own) delete d.planAuto;
-  if (!d.plan || !d.plan.length) d.plan = d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 })); return d.plan; }
 
 
 /* Remember which sequence lists are open, so editing never closes them. */
