@@ -2,7 +2,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load, tournament } = require('./load.js');
+const { load, tournament, same } = require('./load.js');
 
 const app = load('js/sched/report.js');
 const built = spec => {
@@ -55,4 +55,36 @@ test('with « Never change the net », the matches on a court of another net hei
   assert.equal(app.netOff(ev), 1);
   ev.netMode = 'few';
   assert.equal(app.netOff(ev), 0, 'asked only with « Never change the net »');
+});
+
+/* « Too many in a row », the warning the organizer reads: the hard rule's own count (poolRuns, ledger.js) */
+const handMade = (more, list) => {
+  const ev = tournament(app, Object.assign({ courts: 4, slot: 60, cats: [{ type: '2x2', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]] }] }, more));
+  const d = ev.divs[0];
+  const made = list.map(([h, a, hhmm, court]) => {
+    const o = { ev: ev.id, div: d.id, pool: h <= 4 ? 'A' : 'B', stage: 'pool', home: d.teams[h - 1], away: d.teams[a - 1] };
+    return Object.assign(o, { court: 'Court ' + court, start: app.at(app.dayTs(ev, 0), hhmm) });
+  });
+  app.run('(function (j) { S.matches.push(...JSON.parse(j).map(mkMatch)); })')(JSON.stringify(made));
+  return ev;
+};
+const inRowWarnings = ev => app.fairness(ev).filter(w => w.kind === 'play');
+
+test('a whole time slot without any match is a rest: no « too many in a row » warning (audit: 12:00 and 14:00 held no match)', () => {
+  /* max 1 in a row; team 1 plays 11:00 and 13:00, nothing at all is played at 12:00: the warning used to count them in a row */
+  const ev = handMade({ rules: { maxPlay: 1 } }, [[1, 2, '11:00', 1], [5, 6, '11:00', 2], [1, 3, '13:00', 1]]);
+  assert.equal(inRowWarnings(ev).length, 0);
+  assert.equal(app.schedViolations(ev, app.run('S.matches')).filter(v => v.rule === 'MAX_IN_ROW').length, 0);
+});
+
+test('around a lunch pause: the matches before and after are not in a row for the warning either', () => {
+  const lunch = { rules: { maxPlay: 2 }, dayCfg: [{ pauses: [{ start: '12:00', end: '13:00' }] }] };
+  const ev = handMade(lunch, [[1, 2, '10:00', 1], [1, 3, '11:00', 1], [1, 4, '13:00', 1]]);
+  assert.equal(inRowWarnings(ev).length, 0);
+});
+
+test('three matches back to back with max 2 in a row: the warning and the hard rule both say so', () => {
+  const ev = handMade({ rules: { maxPlay: 2 } }, [[1, 2, '10:00', 1], [1, 3, '11:00', 1], [1, 4, '12:00', 1]]);
+  same(inRowWarnings(ev).map(w => w.n), [3]);
+  assert.equal(app.schedViolations(ev, app.run('S.matches')).filter(v => v.rule === 'MAX_IN_ROW').length, 1);
 });

@@ -47,6 +47,18 @@ function res(m){
   return { hw, aw, hp, ap, winner, tie: !winner && hw > 0 && hw === aw };
 }
 const played = m => m.status === 'posted' || m.status === 'confirmed';
+/* A forfeit by team `lose`: the other team wins every set it needed, to the format's points. Data only (the page that records one
+   tells the teams); also used by the generator when a team is absent (absentTeam, js/sched/edits.js). */
+function markForfeit(mm, lose) {
+  const f = F(mm.fmt);
+  const winSide = lose === mm.home ? 'away' : 'home';
+  const n = f.fixed || Math.ceil(f.bestOf / 2);
+  mm.sets = Array.from({ length: n }, (_, i) => (winSide === 'home' ? [f.to[i], 0] : [0, f.to[i]]));
+  mm.status = 'confirmed';
+  mm.live = null;
+  mm.forfeit = lose;
+  mm.log.push({ at: Date.now(), who: S.me, k: 'reported a forfeit by {0}', a: [tName(lose)] });
+}
 const setsText = s => (s || []).map(([a, b]) => a + '–' + b).join(', ');
 
 /* ============ Defaults ============ */

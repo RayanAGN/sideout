@@ -192,6 +192,9 @@ A('a-7+14-onepool', 'a category that is one pool of 7 beside a category of 14, 5
 A('a-7t-refs-3', 'one pool of 7 on 3 courts, 3 referee courts per team (the free team covers three courts side by side)', { preset: 'beach2', courts: 3, rules: { refCourts: 3 } }, [C('Men', '2x2', 7)]);
 A('a-pref-borrow-12+4', 'Men 12 adv 8 on courts 1-2, Women 4 adv 2 on courts 3-4 (the quarter-finals borrow the courts the women no longer need)', { preset: 'beach2', courts: 4, minGames: 3 }, [C('Men', '2x2', 12, { advAll: 8, prefCourts: [0, 1] }), C('Women', '2x2', 4, { advAll: 2, prefCourts: [2, 3] })]);
 A('a-longpool-close-12', '10 teams, a pool at 60 min among pools at 45, 3 courts of which 2 close at 12:00 (the category is not placed again on its own when that breaks a hard rule)', Object.assign({ preset: 'beach2', courts: 3, slot: 45, dayCfg: [{ byCourt: [0, 1, 2].map(i => i < 1 ? { start: '09:00', end: '18:00' } : { start: '09:00', end: '12:00' }) }] }, off), [C('Coed', '2x2', 10, {}, { plan: [{ size: 5, len: 60 }, { size: 5 }] })]);
+/* hours and durations after the grid (pass 3): longer matches given their real times keep each court's hours and go to the next day rather than the evening */
+A('a-longcat-close-13', 'Coed 2x2 10 teams at 60 min on a 45 grid, courts 3-4 close at 13:00 (a match must not run on a closed court)', { preset: 'beach2', courts: 4, end: '20:00', dayCfg: [{ byCourt: [0, 1, 2, 3].map(i => i < 2 ? { start: '09:00', end: '20:00' } : { start: '09:00', end: '13:00' }) }] }, [C('Coed', '2x2', 10, { mlen: 60 })]);
+A('a-2days-longcat', '2 days, Men 12 + Women 12 2x2, Women at 60 min on a 45 grid (what does not fit in day 1 goes to day 2, not the evening)', { preset: 'beach2', courts: 4, days: 2 }, [C('Men', '2x2', 12), C('Women', '2x2', 12, { mlen: 60 })]);
 A('a-3cats-33t-6c', '16 Coed + 10 Men + 7 Women 2x2 on 6 courts, defaults (the day ends as early as possible)', { preset: 'beach2', courts: 6 }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
 A('a-cons-aligned-4x4', 'Coed 10 adv 6 + Open 14 adv 10 and consolation 4, 4x4 on 4 courts until 21:00, 2 matches promised (the consolation is counted back from the final: its final beside the main final, not before the main semi-finals)', { preset: 'grass4', courts: 4, end: '21:00', minGames: 2 }, [C('Coed', '4x4', 10, { advAll: 6 }), C('Open', '4x4', 14, { advAll: 10, consAll: 4 })]);
 A('a-cons-main-first-6c', '12 teams 6x6 on 6 courts, 8 to the main bracket and 4 to the consolation (the 4 quarter-finals start together, the final ends by closing time)', Object.assign({ courts: 6 }, off), [C('Coed', '6x6', 12, { advAll: 8, consAll: 4 })]);
@@ -586,21 +589,21 @@ function pageBench(){
       rebuildPlayoffs(ev); if (pools() !== a) flag('po', 'POOLS_MOVED', 'rebuildPlayoffs moved a pool match'); hard('po'); return { same: sigMs(ev, mine().filter(m => m.stage !== 'pool')) === poA }; });
     /* « redo this category only » after a longer match length (actions.js:223,231): the other categories do not move */
     op('relay', false, () => { const d = scheduled().sort((a, b) => b.teams.length - a.teams.length)[0]; if (!d) return null; const others = () => sigMs(ev, mine().filter(m => m.div !== d.id), true), a = others();
-      d.mlen = Math.min(240, catLen(ev, d) + 10); const p = relayApply(ev, d); if (!p){ flag('relay', 'NO_PLAN', 'relayApply returned nothing'); return null; }
+      d.mlen = Math.min(240, catLen(ev, d) + 10); const p = relayApply(ev, d); if (!p){ flag('relay', 'NO_PLAN', 'relayApply returned nothing'); return null; } if (p.refused){ flag('relay', 'REFUSED', 'the safety net refused it: ' + p.refused.join()); return { refused: p.refused }; }
       if (others() !== a) flag('relay', 'OTHERS_MOVED', 'redo of one category moved a match of another'); hard('relay'); return { n: p.n, moved: p.moved }; });
     /* « fill the missing referees » (actions.js:402, grid.js:118) after a third of the duties were cleared */
     op('fill', false, () => { let cleared = 0; mine().filter(m => !played(m)).sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court)).forEach((m, i) => { if (i % 3 === 1 && (m.ref || m.refSpec)){ m.ref = null; m.refSpec = null; cleared++; } });
       const n = fillMissingRefs(ev); hard('fill'); return { cleared, n, left: mine().filter(noRefM).filter(m => !(m.swiss && !m.home)).length }; });
     /* « will not be there » (actions.js:432) on the last seed of the biggest pool of the biggest category */
     op('absent', false, () => { const d = scheduled().filter(x => x.teams.length >= 3 && x.pools.length).sort((a, b) => b.teams.length - a.teams.length)[0]; if (!d) return null;
-      const p = d.pools.slice().sort((a, b) => b.teams.length - a.teams.length)[0], X = p.teams[p.teams.length - 1], r = absentTeam(ev, d, X);
+      const p = d.pools.slice().sort((a, b) => b.teams.length - a.teams.length)[0], X = p.teams[p.teams.length - 1], r = absentTeam(ev, d, X); if (r.refused){ flag('absent', 'REFUSED', 'the safety net refused it: ' + r.refused.join()); return { refused: r.refused }; }
       if (mine().some(m => !played(m) && (m.home === X || m.away === X || m.ref === X))) flag('absent', 'ABSENT_STILL_IN', 'the absent team still plays or referees');
       hard('absent', ['POOL_COUNT', 'POOL_EXTRA', 'POOL_MISSING'].concat(r.bracket === 'redrawn' ? [] : ['BRACKET'])); return { bracket: r.bracket, changes: r.changes.length, noRef: r.noRef.length }; });
     /* « play this pool in 3 sets » (actions.js:419-428): the trial leaves no trace, the applied version keeps the rules */
     op('absent3', false, () => { let d = null, p = null; for (const x of ev.divs) for (const q of x.pools) if (!d && q.teams.length >= 4 && !isSwiss(x, q) && F(poolFmt(x, q)).n < 3){ d = x; p = q; } if (!d) return null;
       const X = p.teams[p.teams.length - 1], a = JSON.stringify(S.matches) + JSON.stringify(ev), t = absent3Plan(ev, d, X, false);
       if (JSON.stringify(S.matches) + JSON.stringify(ev) !== a) flag('absent3', 'TRIAL_TRACE', 'the trial changed the schedule or the tournament'); if (!t) return { offered: false };
-      const r = absent3Plan(ev, ev.divs.find(x => x.id === d.id), X, true); if (!r){ flag('absent3', 'APPLY_FAILED', 'offered by the trial, refused on apply'); return { offered: true }; }
+      const r = absent3Plan(ev, ev.divs.find(x => x.id === d.id), X, true); if (!r){ flag('absent3', 'APPLY_FAILED', 'offered by the trial, refused on apply'); return { offered: true }; } if (r.refused){ flag('absent3', 'REFUSED', 'the safety net refused it: ' + r.refused.join()); return { offered: true, refused: r.refused }; }
       hard('absent3', ['POOL_COUNT', 'POOL_EXTRA', 'POOL_MISSING', 'BRACKET']); return { offered: true, n: r.placed.length }; });
     /* « adjust the schedule » once started (actions.js:234-242): a third under way, 10 minutes more per pool match, a 30-minute pause later that day */
     op('adjust', false, () => { ui.orgEv = ev.id; const ms = mine().sort((a, b) => a.start - b.start); if (ms.length < 3) return null; const cut = ms[Math.floor(ms.length / 3)].start;
@@ -608,7 +611,7 @@ function pageBench(){
       pinLen(ev); ev.slot = Math.min(120, (ev.slot || 30) + 10);
       const liveEnd = Math.max(...mine().filter(m => m.live).map(mEnd)), d0 = schedDay(ev, liveEnd), c0 = ev.dayCfg[d0], ps = Math.ceil((liveEnd + 30 * MN) / (5 * MN)) * 5 * MN;
       let pause = false; if (c0 && dayIndex(ev, ps) === d0 && ps + 30 * MN < at(dayTs(ev, d0), c0.end) && hm(ps) < hm(ps + 30 * MN)){ c0.pauses = (c0.pauses || []).concat([{ start: hm(ps), end: hm(ps + 30 * MN), label: 'bench' }]); pause = true; }
-      syncDays(ev); const p = adjustApply(ev); if (fz() !== a) flag('adjust', 'FROZEN_MOVED', 'a match under way moved or changed');
+      syncDays(ev); const p = adjustApply(ev); if (p && p.refused) flag('adjust', 'REFUSED', 'the safety net refused it: ' + p.refused.join()); if (fz() !== a) flag('adjust', 'FROZEN_MOVED', 'a match under way moved or changed');
       hard('adjust'); mine().forEach(m => { delete m.live; }); return p ? { n: p.n, moved: p.moved, pause } : { n: 0, pause }; });
     /* Swiss: round 1 played, round 2 paired by syncSwiss (views.js:619) */
     op('swiss', false, () => { const r1 = mine().filter(m => m.swiss === 1 && m.home && m.away); if (!r1.length) return null; r1.forEach(m => { m.status = 'posted'; m.sets = [[21, 10], [21, 12]]; }); syncSwiss(notifyTeams);

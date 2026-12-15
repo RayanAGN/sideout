@@ -5,26 +5,15 @@
              absent, a pool in 3 sets, the playoffs alone, the next Swiss round, new formats.
    Offers:   relayPlan / relayApply (redo a category), adjustPlan / adjustApply (adjust the schedule once started), absentTeam,
              absent3Plan, rebuildPlayoffs, syncSwiss (takes the function that tells the teams of a round just paired), applyFormats.
-   Inside:   placeFree, the one placer of these tools: each match takes the earliest time when a court and its teams are free.
-   Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js, ledger.js (inRow, IN_ROW_GAP), referees.js (refFor,
-             assignRefs, fillMissingRefs), place-playoffs.js, build.js (simulate, buildEvent0), utils.js (midnight); lang.js and
-             model.js for the names in the notices it writes; actions.js (doForfeit: the one call to a page file, see the known
-             limits).
-   Does not: draw a page. A plan function (…Plan) changes nothing and returns what would happen; its …Apply does it.
-   Known limits, for the pass on hours and durations (what these tools do NOT ask the layers above, so a change made there does not
-   reach them):
-     court hours   placeFree and adjustPlan read the day's start and the pauses (placeFree looks up to 24 hours after the start):
-                   never a court's own hours nor the closing time (courtWin and courtOpen of calendar.js are not called here).
-                   The schedule check (schedViolations, ledger.js) and overHours see the result afterwards.
-     who is busy   each of the two keeps its own table of who plays, referees and which court is taken, and counts the matches in a
-                   row from that table.
-     referees      adjustPlan takes a referee off with its own test of who is busy. placeFree makes a pool match wait, up to one
-                   match length, for a time when a team of its pool neither plays nor referees: its own test too, where the
-                   assigner (refFor) only names the referee once the time is chosen. Asking the assigner at each time was tried
-                   on the named scenarios of the bench (15 Dec. 2026): « redo a category » then broke « max matches in a row » in
-                   6 scenarios instead of 10, but « adjust » in 43 instead of 37, so it waits for the pass that puts these tools
-                   on the calendar and the ledger.
-     page file     absentTeam records the forfeits through js/actions.js (doForfeit).
+   Inside:   placeFree, the one placer of these tools: each match takes the earliest time when a court can take it by the hard rules
+             (earliestOn of ledger.js: the court's hours, the start times, who is busy, matches in a row) after the matches it waits
+             for (waitsUntil). keepRules, the safety net every tool that moves a match goes through.
+   Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js (courtFit, startFloor, the court hours), ledger.js (busyBook,
+             earliestOn, schedViolations), referees.js (refFor, assignRefs, fillMissingRefs), place-playoffs.js, build.js (simulate,
+             buildEvent0), utils.js (midnight); model.js (markForfeit, and the names in the notices it writes), lang.js.
+   Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
+             and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
+             changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
    Kept between calls: swissBusy (syncSwiss is running: it is called on every render and must not start itself again). */
 
 /* Once the tournament has started, a match placed again starts no earlier than now, rounded up to the next 5 minutes: every time
@@ -33,114 +22,137 @@ const NOW_STEP = 5 * MIN;
 
 const nowUp = () => Math.ceil(Date.now() / NOW_STEP) * NOW_STEP;
 
-/* How far after the opening of its day placeFree looks for a time: 24 hours, so a match that does not fit still gets a time that
-   evening or that night instead of none (the schedule check and overHours then say it is late). Known limit of this tool, kept
-   for the pass on hours and durations: it does not go to the next day's opening. */
-const FREE_SPAN = DAY;
+/* The safety net of the tools (Rayan, 13 Dec. 2026: zero hard rule broken, at the build and after every tool; never a schedule at
+   fault without the organizer knowing). run() changes the schedule; the hard rules of the ledger are counted before and after, and a
+   rule broken more often than before puts everything back: the result is then { refused: [the rules] }, which the page shows.
+   skip: the rules the tool changes on purpose (a team that leaves changes how many pool matches its pool has). */
+function keepRules(ev, run, skip) {
+  const count = () => {
+    const n = {};
+    const ms = S.matches.filter(m => m.ev === ev.id);
+    schedViolations(ev, ms).forEach(v => {
+      if (!(skip || []).includes(v.rule)) n[v.rule] = (n[v.rule] || 0) + 1;
+    });
+    /* « Never change nets » is a hard rule the judge counts (netOut), not one of schedViolations: a tool never adds a match on a
+       court of another net height (Rayan, 15 Dec. 2026; review of pass 3) */
+    const net = netOut(ev, ms, m => courtNo(m.court) - 1);
+    if (net && !(skip || []).includes('NET_NEVER')) n.NET_NEVER = net;
+    return n;
+  };
+  const before = count();
+  let broken = [];
+  const kept = out => {
+    const after = count();
+    broken = Object.keys(after).filter(k => after[k] > (before[k] || 0));
+    return !!out && !broken.length;
+  };
+  const out = simulate({ ev, deep: true, keep: kept }, run);
+  return out && broken.length ? { refused: broken } : out;
+}
 
-/* The one placer behind "redo this category" and "play this pool in 3 sets": each match of the list, in order, takes the earliest
-   time when a court and its teams are free. frozen: matches that do not move. o.from: not before; o.courts: only these courts;
-   o.until: must end by then (returns false when it does not fit); o.pools: the pools the referees come from. A pool match whose
-   referee is no longer free gets another from the one assigner (refFor, referees.js). */
-function placeFree(ev, d, list, frozen, o) {
-  o = o || {};
-  const NAd = (netAllow(ev) || {})[d.id];
-  const isPool = m => m.stage === 'pool';
-  const num = c => courtNo(c, 0);
-  list.sort((a, b) => (isPool(a) ? 0 : 1) - (isPool(b) ? 0 : 1) || a.start - b.start || num(a.court) - num(b.court));
-  const now = o.from || (ev.started ? nowUp() : 0);
-  const maxRow = maxPlay(ev);
+/* What a match waits for, from the matches already placed (D: the end of each match, of each category's pools and of each Swiss round):
+   a Swiss round waits for the round before it; a playoff match for its category's pools, the matches that feed its seats and the day
+   the playoffs may start on. */
+const feeders = m => [m.hs, m.as].map(x => (/^[WL]:(.+)$/.exec(x || '') || [])[1]).filter(Boolean);
+
+const swissKey = (m, r) => m.div + '|' + m.pool + '|' + r;
+
+function endsOf(ms) {
+  const D = { id: {}, pools: {}, swiss: {} };
+  ms.forEach(m => noteEnd(D, m));
+  return D;
+}
+
+function noteEnd(D, m) {
+  const e = mEnd(m);
+  D.id[m.id] = e;
+  if (m.stage !== 'pool') return;
+  D.pools[m.div] = Math.max(D.pools[m.div] || 0, e);
+  if (m.swiss) D.swiss[swissKey(m, m.swiss)] = Math.max(D.swiss[swissKey(m, m.swiss)] || 0, e);
+}
+
+function waitsUntil(ev, m, D) {
+  if (m.stage === 'pool') return m.swiss > 1 ? D.swiss[swissKey(m, m.swiss - 1)] || 0 : 0;
+  const poDay = poDayOf(ev);
+  const open = poDay ? at(dayTs(ev, poDay), dayCfg(ev, poDay).start) : 0;
+  return Math.max(D.pools[m.div] || 0, open, ...feeders(m).map(id => D.id[id] || 0));
+}
+
+/* The order a list is placed in: the pool matches first, then each playoff match after the matches of the list that feed its seats
+   (how many rounds of the list come before it), so that a match always knows when its seats are decided. */
+function feedDepth(list) {
+  const byId = new Map(list.map(m => [m.id, m]));
+  const memo = new Map();
+  const depth = m => {
+    if (m.stage === 'pool') return 0;
+    if (!memo.has(m)) memo.set(m, 1 + Math.max(0, ...feeders(m).map(id => (byId.has(id) ? depth(byId.get(id)) : 0))));
+    return memo.get(m);
+  };
+  return depth;
+}
+
+/* The courts a match of category d may take, in order of preference: its own court, the courts its category asked for, the courts
+   the list already uses most, then every court; only the ones the tool allows (o.courts) and, with « Never change nets », the
+   courts of its net height. */
+function courtsFor(ev, d, list, o) {
   const used = {};
   list.forEach(m => {
     used[m.court] = (used[m.court] || 0) + 1;
   });
-  const pref = prefOf(d, evCourts(ev)).map(c => 'Court ' + (c + 1));
+  const NAd = (netAllow(ev) || {})[d.id];
+  const all = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
+  const pref = prefOf(d, evCourts(ev)).map(c => all[c]);
   const byUse = Object.keys(used).sort((a, b) => used[b] - used[a]);
-  const endOf = {};
-  const busyList = frozen.map(o => ({ s: o.start, e: mEnd(o), c: o.court, who: [o.home, o.away, o.ref], play: [o.home, o.away] }));
+  const ok = c =>
+    courtNo(c, 0) >= 1 && courtNo(c) <= all.length && (!o.courts || o.courts.includes(c)) && (!NAd || NAd.has(courtNo(c) - 1));
+  return m => [...new Set([m.court, ...pref, ...byUse, ...all])].filter(ok);
+}
+
+/* The one placer behind « redo this category », « adjust the schedule », « play this pool in 3 sets » and the brackets redrawn for an
+   absent team: each match of the list, in order (pool matches first), takes the earliest time when a court can take it
+   (earliestOn, ledger.js), on its day or later. frozen: the matches that do not move. o.from: not before; o.courts: only these courts;
+   o.until: must end by then (returns false when one does not fit); o.pools: the pools the referees come from. A pool match whose
+   referee is no longer free gets another from the one assigner (refFor, referees.js); a match never waits for a referee (Rayan,
+   13 Dec. 2026). */
+function placeFree(ev, d, list, frozen, o) {
+  o = o || {};
+  const depth = feedDepth(list);
+  list.sort((a, b) => depth(a) - depth(b) || a.start - b.start || courtNo(a.court, 0) - courtNo(b.court, 0));
+  const from = Math.max(o.from || 0, ev.started ? nowUp() : 0);
+  const book = busyBook(frozen);
+  const D = endsOf(frozen);
+  const courts = courtsFor(ev, d, list, o);
+  const allCourts = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
+  const NAd = (netAllow(ev) || {})[d.id];
+  const byId = {};
+  frozen.concat(list).forEach(m => {
+    byId[m.id] = m;
+  });
   /* every match that has its time, for the referee of the next one */
   const done = frozen.slice();
-  const hitC = (c, s, e) => busyList.some(q => q.c === c && q.s < e && s < q.e);
-  const hitT = (t, s, e) => !!t && busyList.some(q => q.who.includes(t) && q.s < e && s < q.e);
-  const row = (t, s) =>
-    inRow(s, a => {
-      const q = busyList.find(x => x.play.includes(t) && Math.abs(x.e - a) < IN_ROW_GAP);
-      return q ? q.s : null;
-    });
-  /* a frozen feeder or pool match of this category is waited for too (18.81, adjustPlan keeps matches that are not played yet) */
-  frozen.forEach(q => {
-    endOf[q.id] = mEnd(q);
-  });
-  let poolEnd = Math.max(0, ...frozen.filter(q => q.div === d.id && q.stage === 'pool').map(mEnd));
-  const feed = x => {
-    const k = /^[WL]:(.+)$/.exec(x || '');
-    return k ? k[1] : null;
-  };
   for (const m of list) {
-    const di = schedDay(ev, m.start);
-    const cfg = dayCfg(ev, di);
-    const day0 = at(dayTs(ev, di), cfg.start);
-    const Lms = mLen(m);
-    let lo = Math.max(day0, now);
-    if (!isPool(m)) {
-      lo = Math.max(
-        lo,
-        poolEnd,
-        ...[m.hs, m.as]
-          .map(feed)
-          .filter(Boolean)
-          .map(id => endOf[id] || 0)
-      );
-    } else if (m.swiss > 1) lo = Math.max(lo, endOf['sw' + m.pool + (m.swiss - 1)] || 0);
-    /* 18.59 'never': its net's courts only */
-    const courts = [
-      ...new Set([m.court, ...pref, ...byUse, ...Array.from({ length: cfg.courts || 1 }, (_, c) => 'Court ' + (c + 1))])
-    ].filter(c => num(c) <= (cfg.courts || 1) && (!o.courts || o.courts.includes(c)) && (!NAd || NAd.has(num(c) - 1)));
-    const PZ = pausesOn(ev, di);
-    const cand = [...new Set([lo, ...busyList.map(q => q.e), ...PZ.map(q => q.e)].filter(t => t >= lo && t < day0 + FREE_SPAN))].sort(
-      (a, b) => a - b
-    );
-    let got = null;
-    let fb = null;
-    for (const s of cand) {
-      const e = s + Lms;
-      if (PZ.some(q => s < q.e && e > q.s)) continue;
-      if (hitT(m.home, s, e) || hitT(m.away, s, e)) continue;
-      if (isPool(m) && [m.home, m.away].some(t => t && row(t, s) >= maxRow)) continue;
-      const c = courts.find(x => !hitC(x, s, e));
-      if (!c) continue;
-      /* a pool match waits up to one match length for a time when a team of its pool can referee */
-      if (isPool(m)) {
-        const p = (o.pools || d.pools).find(q => q.id === m.pool);
-        const okRef = (m.ref && !hitT(m.ref, s, e)) || ((p && p.teams) || []).some(t => t !== m.home && t !== m.away && !hitT(t, s, e));
-        if (!okRef) {
-          if (!fb) fb = { s, c };
-          if (s - fb.s > Lms) break;
-          continue;
-        }
-      }
-      got = { s, c };
-      break;
-    }
-    if (!got && fb) got = fb;
-    if (o.until && (!got || got.s + Lms > o.until)) return false; /* asked to stay inside a window: it does not fit */
-    /* never left out: after everything on its court */
-    if (!got) {
-      const s = Math.max(lo, ...busyList.filter(q => q.c === courts[0]).map(q => q.e));
-      got = { s, c: courts[0] };
-    }
-    const keepRef = m.ref && !hitT(m.ref, got.s, got.s + Lms);
-    m.start = got.s;
-    m.court = got.c;
-    if (isPool(m) && !keepRef) m.ref = refFor(ev, m, done, o.pools || d.pools);
+    const day = isFinite(m.start) ? at(dayTs(ev, schedDay(ev, m.start)), dayCfg(ev, schedDay(ev, m.start)).start) : 0;
+    const lo = Math.max(from, day, waitsUntil(ev, m, D));
+    /* a playoff seat: every team it may turn out to be is free then, as the hard rule TEAM_MAYBE asks (ledger.js, rulesMaybe) */
+    const who = [m.home, m.away].concat(m.stage === 'pool' ? [] : [m.hs, m.as].flatMap(sp => seatTeams(byId, d, m, sp)));
+    const best = names =>
+      names.reduce((b, c) => {
+        const s = earliestOn(ev, m, c, lo, book, who);
+        return isFinite(s) && (!b || s < b.s) ? { s, c } : b;
+      }, null);
+    /* none of its own courts can take it (a court that closes earlier): any court that can, before nothing; never a court of
+       another net height under « Never change nets » (Rayan, 15 Dec. 2026: that option stays a hard rule; review of pass 3) */
+    const got = best(courts(m)) || (o.until ? null : best(allCourts.filter(c => !NAd || NAd.has(courtNo(c) - 1))));
+    if (o.until && (!got || got.s + mLen(m) > o.until)) return false; /* asked to stay inside a window: it does not fit */
+    /* never left out: the tool's safety net (keepRules) says what such a match breaks */
+    const at0 = got || { s: lo, c: courts(m)[0] || m.court };
+    const keepRef = m.ref && book.teamFree(m.ref, at0.s, at0.s + mLen(m));
+    m.start = at0.s;
+    m.court = at0.c;
+    if (m.stage === 'pool' && !keepRef) m.ref = refFor(ev, m, done, o.pools || d.pools);
     done.push(m);
-    const e = got.s + Lms;
-    endOf[m.id] = e;
-    if (isPool(m)) {
-      poolEnd = Math.max(poolEnd, e);
-      if (m.swiss) endOf['sw' + m.pool + m.swiss] = Math.max(endOf['sw' + m.pool + m.swiss] || 0, e);
-    }
-    busyList.push({ s: got.s, e, c: got.c, who: [m.home, m.away, m.ref], play: [m.home, m.away] });
+    book.add(m);
+    noteEnd(D, m);
   }
   return true;
 }
@@ -210,90 +222,86 @@ function relayPlan(ev, d) {
 }
 
 function relayApply(ev, d) {
-  const p = relayPlan(ev, d);
-  if (!p) return null;
-  S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
-  if (p.pools) {
-    d.pools = p.pools;
-    if (p.plan) d.plan = p.plan;
+  return keepRules(ev, () => {
+    const p = relayPlan(ev, d);
+    if (!p) return null;
+    S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
+    if (p.pools) {
+      d.pools = p.pools;
+      if (p.plan) d.plan = p.plan;
+    }
+    /* a free team of another category referees what the category cannot (18.41) */
+    fillMissingRefs(ev);
+    ev.schedStale = false;
+    ev.poStale = false;
+    return p;
+  });
+}
+
+/* A match to come takes the length its settings give now: a pool's own length (none when it is the tournament's time slot), a
+   playoff round's own. */
+function newLength(ev, d, m) {
+  if (m.stage !== 'pool') {
+    m.dur = roundMin(d, rKey(m.stage, m.label));
+    return;
   }
-  /* a free team of another category referees what the category cannot (18.41) */
-  fillMissingRefs(ev);
-  ev.schedStale = false;
-  ev.poStale = false;
-  return p;
+  const p = d.pools.find(q => q.id === m.pool);
+  const L = p ? poolLen(ev, d, p) : slotMin(ev);
+  if (L !== slotMin(ev)) m.dur = L;
+  else delete m.dur;
+}
+
+/* Can a match to come keep its court and time with the new settings? Its court exists and is open for its whole new length (a court's
+   own hours, the pauses, the closing time: courtFit), the start times and the matches it waits for allow it, nothing it waits for
+   moves, its court and its teams are free (busyBook: the matches kept so far) and no team plays one match too many in a row. moved:
+   the ids, categories and Swiss rounds of the matches already sent to be placed again. */
+function stillWorks(ev, m, book, D, moved) {
+  const d = ev.divs.find(x => x.id === m.div);
+  const NAd = (netAllow(ev) || {})[m.div];
+  const s = m.start;
+  const e = mEnd(m);
+  const n = courtNo(m.court, 0);
+  if (!d || n < 1 || (NAd && !NAd.has(n - 1)) || courtFit(ev, n - 1, s, e - s) !== s) return false;
+  if (startFloor(ev, m, s) > s || waitsUntil(ev, m, D) > s) return false;
+  if (feeders(m).some(id => moved.ids.has(id)) || (m.stage !== 'pool' && moved.pools.has(m.div))) return false;
+  if (m.swiss > 1 && moved.swiss.has(swissKey(m, m.swiss - 1))) return false;
+  if (book.busyUntil(m.court, [m.home, m.away], s, e)) return false;
+  return m.stage !== 'pool' || ![m.home, m.away].some(t => book.rowAfter(t, s, e, maxPlay(ev)));
 }
 
 /* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
    hours, the courts, a pause) once the tournament has started. Played matches, matches under way and matches whose time has passed
-   stay. Each match to come takes its new length and keeps its court and time while they still work with the new settings; only the
-   others are placed again in the free court time (placeFree). Returns the plan without changing anything. */
+   stay. Each match to come takes its new length and keeps its court and time while they still work with the new settings
+   (stillWorks); only the others are placed again in the free court time (placeFree). Returns the plan without changing anything. */
 function adjustPlan(ev) {
   const now = Date.now();
-  const maxRow = maxPlay(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
-  const NA = netAllow(ev) || {};
-  const num = c => courtNo(c, 0);
   const fixed = m => played(m) || !!m.live || m.start < now;
   const frozen = all.filter(fixed);
   const todo = JSON.parse(JSON.stringify(all.filter(m => !fixed(m)))).sort((a, b) => a.start - b.start);
   if (!todo.length) return null;
   const was = new Map(todo.map(m => [m.id, m.start + '|' + m.court + '|' + mLen(m)]));
-  const dOf = id => ev.divs.find(x => x.id === id);
-  todo.forEach(m => {
-    const d = dOf(m.div);
-    if (!d) return;
-    if (m.stage === 'pool') {
-      const p = d.pools.find(q => q.id === m.pool);
-      const L = p ? poolLen(ev, d, p) : slotMin(ev);
-      if (L !== slotMin(ev)) m.dur = L;
-      else delete m.dur;
-    } else m.dur = roundMin(d, rKey(m.stage, m.label));
-  });
+  const book = busyBook(frozen);
+  const D = endsOf(frozen);
   const kept = frozen.slice();
-  const move = [];
-  const busy = (s, e, f) => kept.some(q => f(q) && q.start < e && s < mEnd(q));
-  /* matches in a row for a team ending at s, as placeFree counts them (review of 18.81) */
-  const row = (t, s0) =>
-    inRow(s0, a => {
-      const q = kept.find(x => (x.home === t || x.away === t) && Math.abs(mEnd(x) - a) < IN_ROW_GAP);
-      return q ? q.start : null;
-    });
+  const moved = { ids: new Set(), pools: new Set(), swiss: new Set() };
   for (const m of todo) {
-    const d = dOf(m.div);
-    const s = m.start;
-    const e = mEnd(m);
-    const di = schedDay(ev, s);
-    const cfg = dayCfg(ev, di);
-    const n = num(m.court);
-    const pool = m.stage === 'pool' && d && d.pools.find(q => q.id === m.pool);
-    const from = pool ? poolStartHM(d, pool) : d && d.startAt;
-    const feeds = [m.hs, m.as].map(x => (/^[WL]:(.+)$/.exec(x || '') || [])[1]).filter(Boolean);
-    const ok =
-      d &&
-      n >= 1 &&
-      n <= (cfg.courts || 1) &&
-      (!NA[d.id] || NA[d.id].has(n - 1)) &&
-      s >= at(dayTs(ev, di), cfg.start) &&
-      !pausesOn(ev, di).some(q => s < q.e && e > q.s) &&
-      !busy(s, e, q => q.court === m.court) &&
-      !busy(s, e, q => [q.home, q.away, q.ref].some(t => t && (t === m.home || t === m.away))) &&
-      !feeds.some(id => move.some(q => q.id === id) || kept.some(q => q.id === id && mEnd(q) > s)) &&
-      !(from && s < at(dayTs(ev, di), from)) &&
-      !(m.stage === 'pool' && [m.home, m.away].some(t => t && row(t, s) >= maxRow)) &&
-      !(m.swiss > 1 && move.some(q => q.div === m.div && q.pool === m.pool && q.swiss && q.swiss < m.swiss)) &&
-      (m.stage === 'pool' ||
-        (!kept.some(q => q.div === m.div && q.stage === 'pool' && mEnd(q) > s) && !move.some(q => q.div === m.div && q.stage === 'pool')));
-    if (!ok) {
-      move.push(m);
+    const d = ev.divs.find(x => x.id === m.div);
+    if (d) newLength(ev, d, m);
+    if (d && stillWorks(ev, m, book, D, moved)) {
+      if (m.ref && !book.teamFree(m.ref, m.start, mEnd(m))) m.ref = null; /* fillMissingRefs gives it another */
+      kept.push(m);
+      book.add(m);
+      noteEnd(D, m);
       continue;
     }
-    if (m.ref && busy(s, e, q => [q.home, q.away, q.ref].includes(m.ref))) m.ref = null; /* fillMissingRefs gives it another */
-    kept.push(m);
+    moved.ids.add(m.id);
+    if (m.stage === 'pool') moved.pools.add(m.div);
+    if (m.swiss) moved.swiss.add(swissKey(m, m.swiss));
   }
   const placed = [];
   ev.divs.forEach(d => {
-    const mine = move.filter(m => m.div === d.id);
+    const mine = todo.filter(m => m.div === d.id && moved.ids.has(m.id));
     if (!mine.length) return;
     placeFree(ev, d, mine, kept.concat(placed));
     placed.push(...mine);
@@ -316,134 +324,155 @@ function adjustPlan(ev) {
 /* p: the plan the organizer saw; worked out again when a match it placed has started or been played since (review of 18.81) */
 function adjustApply(ev, p) {
   const cur = id => S.matches.find(m => m.id === id);
-  if (
-    !p ||
-    p.list.some(q => {
-      const m = cur(q.id);
-      return !m || played(m) || m.live || m.start < Date.now();
-    })
-  )
-    p = adjustPlan(ev);
+  const stale = q => {
+    const m = cur(q.id);
+    return !m || played(m) || m.live || m.start < Date.now();
+  };
+  if (!p || p.list.some(stale)) p = adjustPlan(ev);
   if (!p) {
     ev.schedStale = false;
     return null;
   }
-  const ids = new Set(p.list.map(m => m.id));
-  const keepRef = new Map(S.matches.filter(m => m.ev === ev.id && !ids.has(m.id)).map(m => [m.id, [m.ref, m.refSpec]]));
-  S.matches = S.matches.filter(m => !ids.has(m.id)).concat(p.list);
-  fillMissingRefs(ev);
-  /* what is played or under way keeps its referee as it was */
-  S.matches.forEach(m => {
-    const r = keepRef.get(m.id);
-    if (r) {
-      m.ref = r[0];
-      m.refSpec = r[1];
-    }
+  return keepRules(ev, () => {
+    const ids = new Set(p.list.map(m => m.id));
+    const keepRef = new Map(S.matches.filter(m => m.ev === ev.id && !ids.has(m.id)).map(m => [m.id, [m.ref, m.refSpec]]));
+    S.matches = S.matches.filter(m => !ids.has(m.id)).concat(p.list);
+    fillMissingRefs(ev);
+    /* what is played or under way keeps its referee as it was */
+    S.matches.forEach(m => {
+      const r = keepRef.get(m.id);
+      if (r) {
+        m.ref = r[0];
+        m.refSpec = r[1];
+      }
+    });
+    ev.schedStale = false;
+    return p;
   });
-  ev.schedStale = false;
-  return p;
 }
 
-/* A team does not show up: remove it and fix the schedule with as few changes as possible.
-   Every remaining team keeps its times (so the teams that start the morning still start it); only opponents change.
-   For each match the absent team had, its opponent gets, in order of preference:
-   1. another opponent of the absent team who is already at the gym by then (their two matches merge into one: no one loses a game);
-   2. a team of the same pool that already played that day (present, and it gets one extra game);
-   3. the team that was refereeing at that time (it was planned to be there);
-   otherwise the match is cancelled. Referees are then refilled, and an unplayed bracket is redrawn in the same time slots. */
-function absentTeam(ev, div, X) {
+/* Can team P play match m (in place of the absent team) without being in two places or playing one match too many in a row (Rayan,
+   13 Dec. 2026: the team that replaces an absent one never breaks max in a row), nor before its own start time? skip: a match of P that
+   goes away. Its referee duties at that time are given to others (fillMissingRefs). */
+function canStandIn(ev, P, m, skip) {
+  const book = busyBook(S.matches.filter(x => x.ev === ev.id && x !== skip && x !== m));
+  const s = m.start;
+  const e = mEnd(m);
+  const as = Object.assign({}, m, { home: P, away: null });
+  return !book.playsDuring(P, s, e) && !book.rowAfter(P, s, e, maxPlay(ev)) && startFloor(ev, as, s) === s;
+}
+
+/* Team P takes the place of the absent team X in match m: its referee duties that overlap the match are given up. */
+function standIn(ev, m, X, P) {
+  if (m.home === X) m.home = P;
+  else m.away = P;
+  if (m.ref === P) m.ref = null;
+  S.matches.forEach(y => {
+    if (y.ev === ev.id && y !== m && y.ref === P && !played(y) && overlap(y, m)) y.ref = null;
+  });
+  m.log.push({ at: Date.now(), who: S.me, k: '{0} replaces {1} (absent)', a: [tName(P), tName(X)] });
+}
+
+/* For each pool match the absent team X had, in order of time, who plays instead (see absentTeam). Returns the changes; the matches
+   cancelled are taken out of S.matches. */
+function standIns(ev, div, X) {
   const all = () => S.matches.filter(m => m.ev === ev.id);
   const changes = [];
-  const day = t => midnight(t);
   const pool = div.pools.find(p => p.teams.includes(X));
   const mates = pool ? pool.teams.filter(t => t !== X) : [];
-  const playsAt = (t, at0, skip) => all().some(m => m !== skip && m.start === at0 && (m.home === t || m.away === t));
   const met = (a, b) => all().some(m => m.stage === 'pool' && ((m.home === a && m.away === b) || (m.home === b && m.away === a)));
-  const present = (t, at0, skip) =>
-    all().some(m => m !== skip && day(m.start) === day(at0) && m.start <= at0 && (m.home === t || m.away === t || m.ref === t));
-  const played1 = (t, at0) => all().some(m => day(m.start) === day(at0) && m.start < at0 && (m.home === t || m.away === t));
+  const sameDay = (m, t) => midnight(m.start) === midnight(t);
+  const present = (t, t0, skip) => all().some(m => m !== skip && sameDay(m, t0) && m.start <= t0 && [m.home, m.away, m.ref].includes(t));
+  const played1 = (t, t0) => all().some(m => sameDay(m, t0) && m.start < t0 && (m.home === t || m.away === t));
   const games = t => all().filter(m => m.stage === 'pool' && (m.home === t || m.away === t)).length;
-  let U = all()
+  const other = (m, t) => (m.home === t ? m.away : m.home);
+  const U = all()
     .filter(m => m.stage === 'pool' && !played(m) && (m.home === X || m.away === X))
     .sort((a, b) => a.start - b.start);
   const gone = new Set();
-  const done = new Set();
+  const open = y => !gone.has(y.id) && !changes.some(c => c.m === y);
   for (const m of U) {
-    if (gone.has(m.id) || done.has(m.id)) continue;
-    const O = m.home === X ? m.away : m.home;
-    const t = m.start;
-    const put = (P, how) => {
-      if (m.home === X) m.home = P;
-      else m.away = P;
-      if (m.ref === P) m.ref = null;
-      all().forEach(y => {
-        if (y !== m && y.start === t && y.ref === P && !played(y)) y.ref = null;
-      });
-      m.log.push({ at: Date.now(), who: S.me, k: '{0} replaces {1} (absent)', a: [tName(P), tName(X)] });
-      changes.push({ m, P, how });
-    };
-    // 1. merge with a later match of the absent team
-    const later = U.find(
-      y =>
-        y !== m &&
-        !gone.has(y.id) &&
-        !done.has(y.id) &&
-        y.start > t &&
-        (() => {
-          const O2 = y.home === X ? y.away : y.home;
-          return O2 !== O && !met(O, O2) && !playsAt(O2, t, y) && present(O2, t, y);
-        })()
-    );
-    if (later) {
-      const O2 = later.home === X ? later.away : later.home;
-      put(O2, 'merge');
-      gone.add(later.id);
-      changes.push({ m: later, cancel: true, moved: O2 });
+    if (!open(m)) continue;
+    const O = other(m, X);
+    const later = U.filter(y => y !== m && open(y) && y.start > m.start && other(y, X) !== O && !met(O, other(y, X)));
+    // 1. merge with a later match of the absent team: its opponent, already at the gym, plays now
+    const merge = later.find(y => canStandIn(ev, other(y, X), m, y) && present(other(y, X), m.start, y));
+    if (merge) {
+      standIn(ev, m, X, other(merge, X));
+      changes.push({ m, P: other(merge, X), how: 'merge' }, { m: merge, cancel: true, moved: other(merge, X) });
+      gone.add(merge.id);
       continue;
     }
     // 1b. (18.38) the same merge at the later time: this opponent joins the later match in place of the absent team and this match is
     //     dropped. Tried before lending a third team: that gave it one match more than everyone else (5 against 4 in a pool of 9).
-    const laterB = U.find(
-      y =>
-        y !== m &&
-        !gone.has(y.id) &&
-        !done.has(y.id) &&
-        y.start > t &&
-        (() => {
-          const O2 = y.home === X ? y.away : y.home;
-          return O2 !== O && !met(O, O2) && !playsAt(O, y.start, m);
-        })()
-    );
-    if (laterB) {
-      if (laterB.home === X) laterB.home = O;
-      else laterB.away = O;
-      if (laterB.ref === O) laterB.ref = null;
-      all().forEach(y => {
-        if (y !== laterB && y !== m && y.start === laterB.start && y.ref === O && !played(y)) y.ref = null;
-      });
-      laterB.log.push({ at: Date.now(), who: S.me, k: '{0} replaces {1} (absent)', a: [tName(O), tName(X)] });
-      changes.push({ m: laterB, P: O, how: 'merge' });
-      done.add(laterB.id);
+    const mergeB = later.find(y => canStandIn(ev, O, y, m));
+    if (mergeB) {
+      standIn(ev, mergeB, X, O);
+      changes.push({ m: mergeB, P: O, how: 'merge' }, { m, cancel: true, moved: O });
       gone.add(m.id);
-      changes.push({ m, cancel: true, moved: O });
       continue;
     }
-    // 2. a team of the pool that already played that day / 3. the referee of that time
-    const free = mates.filter(P => P !== O && !playsAt(P, t) && !met(O, P));
-    const morning = free.filter(P => played1(P, t)).sort((a, b) => games(a) - games(b));
-    if (morning.length) {
-      put(morning[0], 'morning');
-      continue;
-    }
-    const refNow = free.find(P => all().some(y => y.start === t && y.ref === P)) || (free.includes(m.ref) ? m.ref : null);
-    if (refNow) {
-      put(refNow, 'ref');
+    // 2. a team of the pool that already played that day / 3. the team refereeing at that time
+    const free = mates.filter(P => P !== O && !met(O, P) && canStandIn(ev, P, m));
+    const morning = free.filter(P => played1(P, m.start)).sort((a, b) => games(a) - games(b));
+    const refNow = free.find(P => all().some(y => y.ref === P && overlap(y, m)));
+    const P = morning[0] || refNow;
+    if (P) {
+      standIn(ev, m, X, P);
+      changes.push({ m, P, how: morning[0] ? 'morning' : 'ref' });
       continue;
     }
     gone.add(m.id);
     changes.push({ m, cancel: true, lost: O });
   }
   S.matches = S.matches.filter(m => !gone.has(m.id));
+  return changes;
+}
+
+/* The playoffs of a category when a team left: redrawn from its seeds when none of their matches is played yet, each round at its
+   own length (roundMin), placed by placeFree from the time the old brackets started, on their courts first. 'kept' otherwise. */
+function redrawBrackets(ev, div) {
+  const br = S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.stage !== 'pool');
+  if (!br.length || br.some(played)) return 'kept';
+  const old = br.slice().sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
+  S.matches = S.matches.filter(m => !br.includes(m));
+  const q = bracketsOf(ev, div);
+  q.forEach((m, i) => {
+    m.dur = roundMin(div, rKey(m.stage, m.label));
+    m.start = old[0].start;
+    m.court = (old[i] || old[0]).court;
+  });
+  placeFree(
+    ev,
+    div,
+    q,
+    S.matches.filter(m => m.ev === ev.id),
+    { from: old[0].start }
+  );
+  S.matches.push(...q);
+  return 'redrawn';
+}
+
+/* A team does not show up: remove it and fix the schedule with as few changes as possible (dropTeam), under the safety net of the
+   tools (keepRules: the number of pool matches of its pool changes on purpose). */
+function absentTeam(ev, div, X) {
+  return keepRules(ev, () => dropTeam(ev, div, X), ABSENT_CHANGES);
+}
+
+/* The rules about how many matches a pool and a bracket have: a team that leaves changes them on purpose. */
+const ABSENT_CHANGES = ['POOL_COUNT', 'POOL_EXTRA', 'POOL_MISSING', 'BRACKET'];
+
+/* Every remaining team keeps its times (so the teams that start the morning still start it); only opponents change.
+   For each match the absent team had, its opponent gets, in order of preference:
+   1. another opponent of the absent team who is already at the gym by then (their two matches merge into one: no one loses a game);
+   2. a team of the same pool that already played that day (present, and it gets one extra game);
+   3. the team that was refereeing at that time (it was planned to be there);
+   never a team that would then be in two places or play one match too many in a row (canStandIn); otherwise the match is cancelled.
+   Its playoff matches already set are forfeits (markForfeit), its referee duties go to others, an unplayed bracket is redrawn. */
+function dropTeam(ev, div, X) {
+  const all = () => S.matches.filter(m => m.ev === ev.id);
+  const pool = div.pools.find(p => p.teams.includes(X));
+  const changes = standIns(ev, div, X);
   const hisRefs = all().filter(m => m.ref === X && !played(m));
   hisRefs.forEach(m => {
     m.ref = null;
@@ -452,10 +481,29 @@ function absentTeam(ev, div, X) {
   all()
     .filter(m => m.stage !== 'pool' && !played(m) && (m.home === X || m.away === X) && m.home && m.away)
     .forEach(m => {
-      doForfeit(m, X);
+      markForfeit(m, X);
       changes.push({ m, forfeit: true });
     });
-  // the team leaves the division (its played results no longer count in the standings)
+  leaveCategory(div, pool, X);
+  const bracket = redrawBrackets(ev, div);
+  fillMissingRefs(ev);
+  ev.schedSig = sig(ev);
+  ev.schedStale = false;
+  const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m)); /* its referee duties that no free team could take */
+  /* covered, but by a team that already referees another court at that time */
+  const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);
+  return {
+    changes,
+    bracket,
+    refsMoved: hisRefs.length - noRef.length,
+    noRef,
+    doubled,
+    moved: hisRefs.filter(m => S.matches.includes(m) && m.ref)
+  };
+}
+
+/* The team leaves the category (its played results no longer count in the standings), its pool, and its pool's typed order. */
+function leaveCategory(div, pool, X) {
   div.teams = div.teams.filter(t => t !== X);
   if (pool) pool.teams = pool.teams.filter(t => t !== X);
   if (pool && div.plan) {
@@ -468,54 +516,6 @@ function absentTeam(ev, div, X) {
     if (div.plan) div.plan.splice(pi, 1);
   }
   syncPlan(div);
-  // brackets: redrawn in the same slots if none of their matches is played yet
-  const br = all().filter(m => m.div === div.id && m.stage !== 'pool');
-  let bracket = 'kept';
-  if (br.length && !br.some(played)) {
-    const slots = br.map(m => ({ t: m.start, c: m.court })).sort((a, b) => a.t - b.t || courtNo(a.c) - courtNo(b.c));
-    S.matches = S.matches.filter(m => !br.includes(m));
-    const q = bracketsOf(ev, div);
-    const used = new Set();
-    const byId = {};
-    for (const m of q) {
-      const after = Math.max(
-        -Infinity,
-        ...[m.hs, m.as].filter(x => /^[WL]:/.test(x || '')).map(x => (byId[x.slice(2)] ? mEnd(byId[x.slice(2)]) - 1 : Infinity))
-      );
-      const k = slots.findIndex((x, i) => !used.has(i) && x.t > after);
-      if (k < 0) {
-        bracket = 'none';
-        break;
-      }
-      used.add(k);
-      m.start = slots[k].t;
-      m.court = slots[k].c;
-      m.dur = roundMin(div, rKey(m.stage, m.label));
-      byId[m.id] = m;
-    }
-    if (bracket === 'none') {
-      S.matches.push(...br);
-      bracket = 'stale';
-    } else {
-      S.matches.push(...q);
-      bracket = 'redrawn';
-    }
-  }
-  fillMissingRefs(ev);
-  ev.schedSig = sig(ev);
-  if (bracket !== 'stale') ev.schedStale = false;
-  else ev.schedStale = true;
-  const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m)); /* its referee duties that no free team could take */
-  /* covered, but by a team that already referees another court at that time */
-  const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);
-  return {
-    changes,
-    bracket,
-    refsMoved: hisRefs.length - noRef.length,
-    noRef,
-    doubled,
-    moved: hisRefs.filter(m => S.matches.includes(m) && m.ref)
-  };
 }
 
 /* 18.37 (Chris: "a pool of 5 and a team does not show up: you give 3 matches of 3 sets for the same play time... it suggests the
@@ -538,60 +538,62 @@ function absent3Plan(ev, div, X, apply) {
   const nWas = pool.teams.length;
   const W = S.matches.filter(inPool).map(m => ({ c: m.court, s: m.start, e: mEnd(m) }));
   if (!W.length) return null;
-  return simulate({ ev, deep: true, keep: out => apply && out }, () => {
-    let out = null;
-    absentTeam(ev, div, X);
-    const d2 = ev.divs.find(x => x.id === div.id);
-    const p2 = d2 && d2.pools.find(p => p.id === pid);
-    if (p2) {
-      const all = S.matches.filter(m => m.ev === ev.id);
-      const mine = all.filter(m => inPool(m) && !played(m));
-      const others = all.filter(m => !mine.includes(m));
-      const tEnd = Math.max(...W.map(w => w.e));
-      const t0 = Math.max(Math.min(...W.map(w => w.s)), ev.started ? nowUp() : 0);
-      const trial = JSON.parse(JSON.stringify(mine));
-      trial.forEach(m => {
-        m.fmt = key;
-        m.dur = L;
-      });
-      const ok =
-        trial.length > 0 &&
-        placeFree(ev, d2, trial, others, { from: t0, until: tEnd, courts: [...new Set(W.map(w => w.c))], pools: d2.pools });
-      const placed = trial.map(m => ({ id: m.id, home: m.home, away: m.away, ref: m.ref, court: m.court, start: m.start }));
-      if (ok) {
-        out = {
-          key,
-          L,
-          letter,
-          n: p2.teams.length,
-          nWas,
-          placed,
-          endWas: tEnd,
-          end: Math.max(...placed.map(q => q.start + Lm)),
-          teams: p2.teams.slice()
-        };
-        if (apply) {
-          placed.forEach(q => {
-            const m = S.matches.find(x => x.id === q.id);
-            m.start = q.start;
-            m.court = q.court;
-            m.ref = q.ref;
-            m.fmt = key;
-            m.dur = L;
-          });
-          const P = ensurePlan(d2, false);
-          const i2 = d2.pools.indexOf(p2);
-          if (P[i2]) {
-            P[i2].fmt = key;
-            P[i2].len = L;
+  const run = () =>
+    simulate({ ev, deep: true, keep: out => apply && out }, () => {
+      let out = null;
+      dropTeam(ev, div, X);
+      const d2 = ev.divs.find(x => x.id === div.id);
+      const p2 = d2 && d2.pools.find(p => p.id === pid);
+      if (p2) {
+        const all = S.matches.filter(m => m.ev === ev.id);
+        const mine = all.filter(m => inPool(m) && !played(m));
+        const others = all.filter(m => !mine.includes(m));
+        const tEnd = Math.max(...W.map(w => w.e));
+        const t0 = Math.max(Math.min(...W.map(w => w.s)), ev.started ? nowUp() : 0);
+        const trial = JSON.parse(JSON.stringify(mine));
+        trial.forEach(m => {
+          m.fmt = key;
+          m.dur = L;
+        });
+        const ok =
+          trial.length > 0 &&
+          placeFree(ev, d2, trial, others, { from: t0, until: tEnd, courts: [...new Set(W.map(w => w.c))], pools: d2.pools });
+        const placed = trial.map(m => ({ id: m.id, home: m.home, away: m.away, ref: m.ref, court: m.court, start: m.start }));
+        if (ok) {
+          out = {
+            key,
+            L,
+            letter,
+            n: p2.teams.length,
+            nWas,
+            placed,
+            endWas: tEnd,
+            end: Math.max(...placed.map(q => q.start + Lm)),
+            teams: p2.teams.slice()
+          };
+          if (apply) {
+            placed.forEach(q => {
+              const m = S.matches.find(x => x.id === q.id);
+              m.start = q.start;
+              m.court = q.court;
+              m.ref = q.ref;
+              m.fmt = key;
+              m.dur = L;
+            });
+            const P = ensurePlan(d2, false);
+            const i2 = d2.pools.indexOf(p2);
+            if (P[i2]) {
+              P[i2].fmt = key;
+              P[i2].len = L;
+            }
+            /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
+            fillMissingRefs(ev);
           }
-          /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
-          fillMissingRefs(ev);
         }
       }
-    }
-    return out;
-  });
+      return out;
+    });
+  return apply ? keepRules(ev, run, ABSENT_CHANGES) : run();
 }
 
 /* « Rebuild the playoffs »: the pool matches stay as they are; the playoffs are placed as the build places them, from those pool matches
@@ -607,6 +609,33 @@ function rebuildPlayoffs(ev) {
   assignRefs(ev, poolMs.concat(po), po, false);
   ev.poStale = false;
   ev.schedSig = sig(ev);
+}
+
+/* Which pair of a Swiss round plays in which of its slots: each slot a pair whose two teams are free then and do not play one match too
+   many in a row (busyBook: the hard rules of the ledger). The pairs of one round share no team, so whether a pair fits a slot does not
+   depend on the other slots: a matching, slot by slot, each taking the first pair that fits and moving an earlier slot to another pair
+   when none is left (the first slot taking the first pair that fits could leave a later slot with none: a team 2 in a row, max 1).
+   A slot no pair fits takes a pair left over. */
+function pairsToSlots(ev, slots, pairs) {
+  const book = busyBook(S.matches.filter(m => m.ev === ev.id && !slots.includes(m)));
+  const fits = slots.map(m =>
+    pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m), maxPlay(ev))))
+  );
+  const slotOf = pairs.map(() => -1);
+  const take = (i, seen) =>
+    pairs.some((_, j) => {
+      if (!fits[i][j] || seen.has(j)) return false;
+      seen.add(j);
+      if (slotOf[j] >= 0 && !take(slotOf[j], seen)) return false;
+      slotOf[j] = i;
+      return true;
+    });
+  slots.forEach((_, i) => take(i, new Set()));
+  const left = pairs.filter((_, j) => slotOf[j] < 0);
+  return slots.map((_, i) => {
+    const j = slotOf.indexOf(i);
+    return j >= 0 ? pairs[j] : left.shift() || null;
+  });
 }
 
 let swissBusy = false;
@@ -631,8 +660,9 @@ function syncSwiss(tell = () => {}) {
             if (!before.every(m => m.home && m.away && played(m))) return;
             const pairs = swissPair(d, p, before, r - 1);
             const slotsOrd = cur.slice().sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
+            const pick = pairsToSlots(ev, slotsOrd, pairs);
             slotsOrd.forEach((m, i) => {
-              const pr = pairs[i];
+              const pr = pick[i];
               if (!pr) {
                 S.matches = S.matches.filter(x => x !== m);
                 return;

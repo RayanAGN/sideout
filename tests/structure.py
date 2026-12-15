@@ -70,10 +70,6 @@ LAYERS = [
 # there. Another function of the same file that starts using the same name fails the check: an entry excuses one call, not a file.
 # Passes: 1 objective + referees, 2 playoffs, 3 hours + durations (calendar and ledger under every tool), 4 pools.
 KNOWN_WRONG_WAY = {
-    ("build.js", "buildEvent", "relayApply"): "pass 3: buildEvent finishes a build by redoing, with the after-generation tool of edits.js, "
-                                              "each category whose pools have longer matches; it goes when the placers place real durations",
-    ("edits.js", "absentTeam", "doForfeit"): "pass 3: absentTeam records each forfeit through js/actions.js, which also notifies, closes the "
-                                             "dialog and redraws the page; it should return the forfeits and let the action record them",
 }
 
 # Rule 3 of the organisation (« pas de fonction géante avec dix fonctions cachées dedans »): the top-level functions longer than MAX_FUNC
@@ -85,9 +81,6 @@ KNOWN_LONG = {
     "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
     "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
     "polish": (85, "pass 4 (pools): swaps of pool matches to shorten the long breaks"),
-    "placeFree": (102, "pass 3 (hours and durations): the placer of the after-generation tools, to be put on the calendar and the ledger"),
-    "adjustPlan": (84, "pass 3 (hours and durations): what stays and what is placed again once the tournament has started"),
-    "absentTeam": (166, "pass 3 (hours and durations): the replacement of an absent team, the forfeits and the bracket redrawn, in one function"),
 }
 
 # What only the working notes of the clean-up use (sched-clean-notes/, deleted before the merge): their file names, and the codes they

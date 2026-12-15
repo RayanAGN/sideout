@@ -3,17 +3,16 @@
 
    For:      the days, each court's hours, the pauses, the grid of pool time slots, the start time asked for a category, a pool or a team,
              and the net heights (which courts a category may use when nets must not change).
-   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, evCourts, courtWin, courtOpen, closesLast (the courts that keep
-             going after closing time), fitDayToCourts; pauses: pausesOn, pauseHit; the slot grid: slotsOf, GRID_SLOTS (how many slots
-             it holds), slotCourts, startSlot; start times: poolStartHM, tooEarly; nets: NETS, netAuto, netH, netOf, shareCourts,
-             netAllow.
+   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, courtName, evCourts, courtWin, courtOpen, closesLast (the
+             courts that keep going after closing time), courtFit (the earliest time a court can take a match) and FIT_TRIES,
+             fitDayToCourts; pauses: pausesOn, pauseHit; the slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts,
+             startSlot; start times: poolStartHM, tooEarly, startFloor (the earliest a match may start by them); nets: NETS,
+             netAuto, netH, netOf, shareCourts, netAllow.
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
              SLOT_AT and NA_MEMO, each keyed by the object it describes.
    Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
-   Known limit, for the pass on hours and durations: not everything asks here yet. The two tools of edits.js that place matches after
-   the build (placeFree, adjustPlan) read the day's start and the pauses only, never a court's own hours nor the closing time.
    Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
    tournament, worked out again when anything it depends on changes). */
 
@@ -40,6 +39,9 @@ const overlap = (a, b) => a.start < mEnd(b) && b.start < mEnd(a);
 
 /* 'Court 7' gives 7. none: what a match that has no court yet counts as (placeFree and adjustPlan have always counted it as 0). */
 const courtNo = (name, none = 1) => +(/\d+/.exec(name || '') || [none])[0];
+
+/* Court i (from 0) by its name: the inverse of courtNo. */
+const courtName = i => 'Court ' + (i + 1);
 
 /* How many courts: on the busiest day, or on the smallest (low: a block of courts must exist every day). From the days' settings, or
    from a slot grid (slotCourts, kept per grid: every layout tried asks again). */
@@ -98,6 +100,47 @@ function fitDayToCourts(c) {
     .slice(-1)[0];
 }
 
+/* How many times the search for the earliest time on a court may step forward (to the court's opening, the end of a pause, the next
+   day) before it stops: a guard against a calendar that never opens, not a setting. The reason for 400 was not recorded. */
+const FIT_TRIES = 400;
+
+/* The earliest time from t when court c (a number from 0) can take a match of `len` ms: its own hours that day, never during a pause,
+   the next day when the day is over, and after the closing time of the last day only on a court that closes last (flagged as after
+   hours). Infinity when the court can never take it. The one answer to « when can this court take this match », asked by the playoff
+   placer, the pools given their real lengths (retimePools) and every tool that places a match after the build (edits.js). */
+function courtFit(ev, c, t, len) {
+  for (let i = 0; i < FIT_TRIES; i++) {
+    const d = schedDay(ev, t);
+    const cfg = dayCfg(ev, d);
+    const last = d === ev.days - 1;
+    const next = () => at(dayTs(ev, d + 1), dayCfg(ev, d + 1).start);
+    if (c >= cfg.courts) {
+      if (last) return Infinity;
+      t = next();
+      continue;
+    }
+    const w = courtWin(ev, d, c);
+    const ws = at(dayTs(ev, d), w.start);
+    if (t < ws) {
+      t = ws;
+      continue;
+    }
+    if (t + len > at(dayTs(ev, d), w.end)) {
+      if (!last) {
+        t = next();
+        continue;
+      }
+      /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that
+         already closed */
+      if (!closesLast(ev, d, c)) return Infinity;
+    }
+    const pz = pauseHit(ev, t, len);
+    if (!pz) return t;
+    t = pz.e;
+  }
+  return t;
+}
+
 /* Pauses: times of a day when no match is played on any court (lunch, a ceremony). Kept per day in dayCfg as
    { start:'12:00', end:'13:00', label }. The slot list skips them and play resumes exactly when the pause ends. */
 function pausesOn(ev, d) {
@@ -143,7 +186,7 @@ function slotsOf(ev) {
         continue;
       }
       const av = c.byCourt ? all.filter(i => W[i][0] <= t && t + len <= W[i][1]) : all;
-      if (av.length) out.push({ day: d, t, courts: av.length, avail: av, over: false });
+      if (av.length) out.push({ day: d, t, e: t + len, courts: av.length, avail: av, over: false });
       t += len;
     }
   }
@@ -153,7 +196,7 @@ function slotsOf(ev) {
   // after hours (schedule does not fit): only the courts that stay open the latest keep going, never a court that already closed
   const allC = lastCourts(ev, d);
   while (out.length < GRID_SLOTS) {
-    out.push({ day: d, t, courts: allC.length, avail: allC, over: true });
+    out.push({ day: d, t, e: t + len, courts: allC.length, avail: allC, over: true });
     t += len;
   }
   return out;
@@ -246,6 +289,24 @@ const divStartOf = T0 => {
       )
     : '';
 };
+
+/* The earliest time from t when match m may start by the start times asked (Chris: a start time per category and per pool, « Plus
+   tard » per team): its pool's start on day 1, and each of its teams' own start (every day). The same start times as tooEarly and as
+   the hard rule (rulesStartTimes, ledger.js); asked by every tool that places a match after the build. */
+function startFloor(ev, m, t) {
+  let f = t;
+  const later = hhmm => {
+    if (hhmm && hm(t) < hhmm) f = Math.max(f, at(midnight(t), hhmm));
+  };
+  const d = m.stage === 'pool' && ev.divs.find(x => x.id === m.div);
+  const p = d && d.pools.find(q => q.id === m.pool);
+  if (p && dayIndex(ev, t) === 0) later(poolStartHM(d, p));
+  [m.home, m.away].forEach(x => {
+    const T0 = S.teams[x];
+    if (T0) later(T0.notBefore);
+  });
+  return f;
+}
 
 /* Net height of a division. Beach / grass (4x4, 2x2): women and mixed share the low net. Indoor 6x6: mixed plays on the men's net.
    18.59 (Rayan: « have the user input a net height just for scheduling »): d.net, in metres, overrides it. netOf keeps 'H' and 'L' for the
