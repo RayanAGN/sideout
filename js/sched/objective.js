@@ -13,8 +13,10 @@
    Inside:   OBJ_KEYS (the order), NET_FEW and netMinutes (what « Limit net changes » is worth in time), MINOR (the small weights
              inside the last term), whenMeasures and whereMeasures (the times and the courts of a schedule), layoutMinor,
              poEstimate, idleCourts, poolBreaks, refShort.
-   Uses:     contract.js (maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin), brackets-model.js (bracketShape, roundMin,
-             roundKey), calendar.js (netOf, the clock), ledger.js (netOut, overHours, schedViolations), utils.js, model.js.
+   Uses:     contract.js (consSeats, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin), brackets-model.js
+             (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS, lastClosing, mEnd,
+             netOf, slotCourts, startSlot), ledger.js (netOut, overHours, schedViolations), utils.js (MIN), model.js (dayIndex, S,
+             schedDay).
    Does not: place, move or build anything, and holds no option: one order for every tournament (Rayan, 15 Dec. 2026). */
 
 /* THE ORDER (Rayan, 13 Dec. 2026). A schedule is a vector of these terms, lower is better, compared term by term (objCmp):
@@ -214,8 +216,8 @@ function poEstimate(ev, divs, slots, placed) {
     .forEach(i => {
       const d = divs[i];
       let t = ends[i];
-      const main = bracketShape(Math.max(0, d.advAll || 0));
-      const cons = bracketShape(Math.max(0, d.consAll || 0));
+      const main = bracketShape(Math.max(0, mainSeats(d)));
+      const cons = bracketShape(Math.max(0, consSeats(d)));
       main.forEach((r, k) => {
         const rows = Math.max(1, Math.ceil(roundMin(d, roundKey(r.left)) / len));
         const m = r.m + (cons[k] ? cons[k].m : 0);
@@ -305,9 +307,9 @@ function quickScore(ev, divs, slots, r) {
 /* When a schedule ends (ms: matches that all have a time): the day, each category's final (its last match when it has no final),
    the minutes past the closing time of the last day. end: the real time, for the organizer. */
 function whenMeasures(ev, ms) {
-  const open0 = at(dayTs(ev, 0), dayCfg(ev, 0).start);
+  const open0 = dayOpens(ev, 0);
   const mins = t => Math.round((t - open0) / MIN);
-  const close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
+  const close = lastClosing(ev);
   const last = {};
   let end = open0;
   ms.forEach(m => {
@@ -336,7 +338,7 @@ function whereMeasures(ev, ms) {
   const pref = ev.divs.reduce((a, d) => {
     const pc = prefOf(d, nC);
     if (!pc.length) return a;
-    const set = new Set(pc.map(c => 'Court ' + (c + 1)));
+    const set = new Set(pc.map(courtName));
     return a + ms.filter(m => m.div === d.id && !set.has(m.court)).length;
   }, 0);
   const ch = courtChanges(ev, ms);

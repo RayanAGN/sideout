@@ -3,15 +3,16 @@
 
    For:      the days, each court's hours, the pauses, the grid of pool time slots, the start time asked for a category, a pool or a team,
              and the net heights (which courts a category may use when nets must not change).
-   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; courts: courtNo, courtName, evCourts, courtWin, courtOpen, closesLast (the
-             courts that keep going after closing time), courtFit (the earliest time a court can take a match) and FIT_TRIES,
-             fitDayToCourts; pauses: pausesOn, pauseHit; the slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts,
-             startSlot; start times: poolStartHM, tooEarly, startFloor (the earliest a match may start by them); nets: NETS,
-             netAuto, netH, netOf, shareCourts, netAllow, keepNets (while a tool runs, the courts per net height stay those the
-             schedule was made with).
+   Offers:   time: hmMin, minHm, mLen, mEnd, overlap; the days: dayOpens, dayCloses, lastClosing (when the last day closes);
+             courts: courtNo, courtName, evCourts, courtWin, courtOpen, closesLast (the courts that keep going after closing time),
+             courtFit (the earliest time a court can take a match) and FIT_TRIES, fitDayToCourts; pauses: pausesOn, pauseHit; the
+             slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts, startSlot; start times: poolStartHM, tooEarly,
+             startFloor (the earliest a match may start by them); nets: NETS, netAuto, netH, netOf, shareCourts, netAllow, keepNets
+             (while a tool runs, the courts per net height stay those the schedule was made with).
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
              SLOT_AT and NA_MEMO, each keyed by the object it describes, and NA_KEPT (the courts per net height pinned by keepNets).
-   Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
+   Uses:     contract.js (BUILD, netMode, slotMin, startAtOf), pools-model.js (planOf, poolMatches), utils.js (at, hm, midnight, MIN),
+             model.js (dayCfg, dayIndex, dayTs, evById, S, schedDay).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
    Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
@@ -37,6 +38,14 @@ const slotOfMatch = m => {
 const mEnd = m => m.start + mLen(m);
 
 const overlap = (a, b) => a.start < mEnd(b) && b.start < mEnd(a);
+
+/* When day d opens and closes (the first court's opening, the last court's closing), as instants; lastClosing: when the last day
+   closes, the end every schedule is measured against (after it, only the courts that close last keep going). */
+const dayOpens = (ev, d) => at(dayTs(ev, d), dayCfg(ev, d).start);
+
+const dayCloses = (ev, d) => at(dayTs(ev, d), dayCfg(ev, d).end);
+
+const lastClosing = ev => dayCloses(ev, ev.days - 1);
 
 /* 'Court 7' gives 7. none: what a match that has no court yet counts as (placeFree and adjustPlan have always counted it as 0). */
 const courtNo = (name, none = 1) => +(/\d+/.exec(name || '') || [none])[0];
@@ -114,7 +123,7 @@ function courtFit(ev, c, t, len) {
     const d = schedDay(ev, t);
     const cfg = dayCfg(ev, d);
     const last = d === ev.days - 1;
-    const next = () => at(dayTs(ev, d + 1), dayCfg(ev, d + 1).start);
+    const next = () => dayOpens(ev, d + 1);
     if (c >= cfg.courts) {
       if (last) return Infinity;
       t = next();
@@ -218,14 +227,14 @@ function slotCourts(slots, low) {
 /* 18.24 (Chris, 1 Dec.: "in the pools you can set a time for each one"): a pool can start later than its category; the later of the two
    times applies */
 const poolStartHM = (d, p) => {
-  const a = d.startAt || '';
+  const a = startAtOf(d);
   const b = (p && planOf(d, p).startAt) || '';
   return a > b ? a : b;
 };
 
 /* when its first pool starts */
 const divStartHM = d => {
-  const l = d.pools.length ? d.pools.map(p => poolStartHM(d, p)) : [d.startAt || ''];
+  const l = d.pools.length ? d.pools.map(p => poolStartHM(d, p)) : [startAtOf(d)];
   return l.reduce((m, x) => (x < m ? x : m), l[0]);
 };
 
@@ -352,7 +361,7 @@ function shareCourts(load, nC) {
 /* With « Never change nets » (netMode 'never', contract.js) netAllow gives each net height its own block of courts side by side (sized
    by its matches, on the smallest day) and returns, per category, the courts it may use; null when there is nothing to separate or not
    enough courts. */
-const NA_MEMO = new WeakMap(); /* review 18.59: computed for every layout tried, so kept until something it depends on changes */
+const NA_MEMO = new WeakMap(); /* 18.59: computed for every layout tried, so kept until something it depends on changes */
 
 /* The blocks of a schedule that exists stay those it was made with while a tool changes it: the blocks are sized by each height's
    matches, so a team that leaves (or a pool played in 3 sets) would move the line between two heights and put matches that did not

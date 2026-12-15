@@ -8,10 +8,9 @@
              net height all the same), prefOut (matches off the courts their category asked for). The advice of a later start:
              findDelays (the search, in the background of the page), delayTries (the starts it will try), probeStart (one try, which
              leaves no trace), delayRun (the search running now).
-   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, ledger.js (netOut,
-             poolRuns),
-             objective.js (breakRuns, courtChanges, objCmp, OBJ_MAIN), build.js (simulate, buildEvent0), utils.js (midnight),
-             model.js.
+   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches), calendar.js (courtNo,
+             evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (breakRuns, courtChanges, OBJ_MAIN,
+             objCmp), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById, played, S).
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
@@ -48,7 +47,8 @@ function fairness(ev) {
       });
     })
   );
-  /* one definition of a break everywhere (Chris): refereeing counts as a break; 3 in a row is flagged */
+  /* one definition of a break everywhere (Chris): refereeing counts as a break; more breaks in a row than the tournament allows
+     (maxBreak: 2 unless it holds another number, so 3 in a row) is flagged */
   breakRuns(ev).forEach(r => out.push({ t: r.t, kind: 'break', n: r.run, at: r.from }));
   /* the referee waits for the winner of the match it referees */
   all.filter(m => m.refCoi && !played(m)).forEach(m => out.push({ t: m.ref || null, kind: 'refcoi', m: m.id, at: m.start }));
@@ -152,7 +152,7 @@ function delayTries(ev) {
   const divs = ev.divs.filter(d => d.teams.length >= 2).sort((a, b) => inv.has(b.id) - inv.has(a.id) || load(a) - load(b));
   const out = [];
   divs.forEach(d => {
-    const from = Math.max(open, d.startAt ? hmMin(d.startAt) : open);
+    const from = Math.max(open, startAtOf(d) ? hmMin(startAtOf(d)) : open);
     for (let t = from + len; t <= lim; t += len) out.push({ div: d.id, from: minHm(from), to: minHm(t), k: (t - from) / len });
   });
   return out.slice(0, DELAY_TRIES);

@@ -177,7 +177,7 @@ test('a Swiss round paired on its slots: a pair goes where it fits, even when th
 });
 
 test('« Never change nets »: a category redone with longer matches never goes to a court of the other net height', () => {
-  /* review of pass 3: with its own courts closing early, a match fell back on any court, the other net's too, and the safety net
+  /* with its own courts closing early, a match fell back on any court, the other net's too, and the safety net
      did not count it (Rayan, 15 Dec. 2026: the option stays a hard rule) */
   for (const end of ['15:00', '16:00', '17:00'])
     for (const mlen of [60, 75, 90]) {
@@ -200,7 +200,7 @@ test('« Never change nets »: a category redone with longer matches never goes 
 
 test('« Never change nets »: a team that leaves is not refused for matches that did not move', () => {
   /* the blocks of courts of each net height are sized by their matches: a team that left moved the line between two heights, and
-     the safety net counted matches that never moved as being on the other net (review of pass 3: three tools refused) */
+     the safety net counted matches that never moved as being on the other net (three tools refused) */
   const refused = [];
   for (const [men, women, courts] of [[5, 5, 3], [6, 7, 3], [8, 4, 4], [9, 7, 4]]) {
     const cats = [{ gender: 'Men', type: '2x2', n: men }, { gender: 'Women', type: '2x2', n: women }];

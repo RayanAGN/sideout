@@ -70,7 +70,7 @@ const handMade = (more, list) => {
 };
 const inRowWarnings = ev => app.fairness(ev).filter(w => w.kind === 'play');
 
-test('a whole time slot without any match is a rest: no « too many in a row » warning (audit: 12:00 and 14:00 held no match)', () => {
+test('a whole time slot without any match is a rest: no « too many in a row » warning (12:00 and 14:00 held no match)', () => {
   /* max 1 in a row; team 1 plays 11:00 and 13:00, nothing at all is played at 12:00: the warning used to count them in a row */
   const ev = handMade({ rules: { maxPlay: 1 } }, [[1, 2, '11:00', 1], [5, 6, '11:00', 2], [1, 3, '13:00', 1]]);
   assert.equal(inRowWarnings(ev).length, 0);
@@ -87,4 +87,31 @@ test('three matches back to back with max 2 in a row: the warning and the hard r
   const ev = handMade({ rules: { maxPlay: 2 } }, [[1, 2, '10:00', 1], [1, 3, '11:00', 1], [1, 4, '12:00', 1]]);
   same(inRowWarnings(ev).map(w => w.n), [3]);
   assert.equal(app.schedViolations(ev, app.run('S.matches')).filter(v => v.rule === 'MAX_IN_ROW').length, 1);
+});
+
+test('the search for a later start, in the background: quick tries, the best tried again in full, at most two suggestions', () => {
+  /* the tries themselves are probeStart's (tested above): here a stand-in says which start would end the day sooner, and the
+     timer of the page is a queue the test empties, so the steps of findDelays run in order without a browser */
+  const ev = built({ courts: 4, cats: [{ type: '2x2', n: 6 }, { gender: 'Women', type: '2x2', n: 6 }] });
+  ev.report.me = Object.assign({}, ev.report.me, NONE, { noRef: 1 });
+  const tries = app.delayTries(ev);
+  assert.ok(tries.length > 2);
+  app.run('globalThis.timers = []; globalThis.setTimeout = f => timers.push(f); globalThis.probed = []');
+  const better = new Set([tries[0].to + tries[0].div, tries[1].to + tries[1].div]);
+  const kept = ev.report.v;
+  const end = app.OBJ_KEYS.indexOf('end');
+  app.run('globalThis').probeGive = (div, to) => ({ me: {}, v: kept.map((x, i) => (i === end && better.has(to + div) ? x - 1 : x)) });
+  app.run('globalThis.probeStart = (ev, d, to, lite) => (probed.push([d.id, to, lite]), probeGive(d.id, to))');
+  let told = 0;
+  app.findDelays(ev, () => () => told++);
+  assert.equal(ev.report.delayState, 'busy');
+  for (let n = 0; n < 100 && app.run('timers.length'); n++) app.run('timers.shift()()');
+  assert.equal(ev.report.delayState, 'done');
+  assert.equal(told, 1, 'the page is told once, at the end');
+  const probed = app.run('probed');
+  assert.equal(probed.filter(p => p[2]).length, tries.length, 'every start is tried quickly');
+  const full = probed.filter(p => !p[2]);
+  assert.ok(full.length >= 1 && full.length <= app.DELAY_FULL, 'only the best are tried in full');
+  assert.ok(ev.report.delays.length >= 1 && ev.report.delays.length <= app.DELAY_SHOWN);
+  ev.report.delays.forEach(x => assert.ok(better.has(x.to + x.div), 'only a start that ends the day sooner is suggested'));
 });

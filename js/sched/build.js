@@ -3,8 +3,8 @@
 
    For:      trying many layouts of the pools, completing the best ones with their playoffs, keeping the best schedule and the other
              options shown to the organizer; trying something without leaving a trace.
-   Offers:   buildEvent (the entry point of « Generate ») and buildEvent0 (one build, no touch-up; lite = the quick search of the
-             trials); around a build: simulate (run anything, then put everything back).
+   Offers:   buildEvent (the entry point of « Generate ») and buildEvent0 (one build; lite = the quick search of the trials);
+             around a build: simulate (run anything, then put everything back).
    Inside:   buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps:
                1. the pool layouts   poolLayouts (packPools of place-pools.js: a court per pool), then columnLayouts (the courts
                                      filled in columns);
@@ -17,17 +17,18 @@
                4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, mkMatch, the setting readers), pools-model.js (makePools, the matches and the Swiss rounds of a
-             pool), calendar.js (slotsOf, netAllow, the clock), ledger.js (backToBack), objective.js (quickScore, objective, objCmp,
-             objTerm), referees.js (assignRefs), place-pools.js (packPools, packTape, tapeOptions, autoSplit, polish, retimePools),
-             place-playoffs.js (placePlayoffs); model.js (S, sig, syncDays), utils.js (rng).
+   Uses:     contract.js (BUILD, maxPlay, mkMatch, newBuild, refCap, slotMin), pools-model.js (isSwiss, makePools, poolFmt, poolMatches,
+             poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf, startSlot), ledger.js
+             (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs), place-pools.js (autoSplit,
+             packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN,
+             rng), model.js (S, sig, syncDays).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched after the build), or draw anything on a page.
 
    What outlives a call in the whole generator, all of it (nothing else is kept between two builds):
      BUILD (contract.js)       the build's own memory, made at the start of buildEvent0 and put back at its end. A variable of the
-                               whole generator: the placers read it without being handed it (still a global; CLAUDE.md, Known
-                               debt 6).
+                               whole generator: the placers read it without being handed it (still a global: CLAUDE.md, Known
+                               debt).
      ev.report, ev.schedSig, ev.schedStale, ev.poStale, ev.builtAt   the result, written on the tournament (the list BUILT).
      delayRun (report.js)      which search for later starts is running (so that a newer build cancels an older search).
      swissBusy (edits.js)      syncSwiss is running.
@@ -43,7 +44,8 @@
    (makePools, pools-model.js). */
 
 /* One way to try something without leaving a trace: the capacity trial (capProbe), a later start (probeStart), a fit lever (probeWith),
-   the preview of a rebuild (schedPreview), the referee advice (refMissing), a category redone (relayPlan), a pool in 3 sets (absent3Plan).
+   the preview of a rebuild (schedPreview), the referee advice (refMissing), a category redone (relayPlan), a pool in 3 sets (absent3Plan),
+   the safety net of the tools (keepRules).
    run() may build and change anything; then S.matches and S.events come back as they were, and so does o.ev: the fields a build writes
    on it (BUILT), or all of it (o.deep, for a trial that changes the teams, pools or rules too). o.events: what the generator sees
    meanwhile (a scratch copy added or swapped in); o.mutate(): a change for the trial only, returning its undo; o.keep(result): true
@@ -105,7 +107,7 @@ function layoutMatches(ev, divs, slots, best, ms) {
             stage: 'pool',
             home: x.h,
             away: x.a,
-            court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1),
+            court: courtName(slots[s].avail ? slots[s].avail[c] : c),
             start: slots[s].t,
             fmt: poolFmt(
               d,
@@ -169,7 +171,7 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
                 away: pr ? pr[1] : null,
                 hs: pr ? null : 'SW' + r,
                 as: pr ? null : 'SW' + r,
-                court: 'Court ' + ((slots[s].avail ? slots[s].avail[c] : c) + 1),
+                court: courtName(slots[s].avail ? slots[s].avail[c] : c),
                 start: slots[s].t,
                 fmt: poolFmt(d, p)
               })
@@ -435,7 +437,7 @@ function otherOptions(ev, full, kept, rec, picked) {
   const alts = [];
   const me = kept.m;
   const lenMs = slotMin(ev) * MIN;
-  const closeT = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
+  const closeT = lastClosing(ev);
   /* an organizer would not take an option that ends much later or after closing time */
   const sane = m => m.end <= me.end + OPTION_LATER * lenMs && (m.end <= closeT || m.end <= me.end);
   const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m));
@@ -489,7 +491,7 @@ const bestOf = full => full.reduce((best, f) => (!best || objCmp(f.v, best.v) < 
 /* 18.24: the layouts completed so far, once more with the pools following Chris's sequences (o.soft of packTape), when a pool of
    more than 4 teams has one */
 function sequenceLayouts(ev, divs, slots, base, want, qOf, layouts, tryFull) {
-  if (!divs.some(d => d.pools.some(p => p.teams.length > 4 && !isSwiss(d, p) && !poolSpec(d, p).seq))) return;
+  if (!divs.some(d => d.pools.some(p => p.teams.length > STRICT_ORDER_UPTO && !isSwiss(d, p) && !poolSpec(d, p).seq))) return;
   const RS = rng(base * 13 + 6);
   layouts
     .filter(r => r.tape && !r.tape.rect)
@@ -527,7 +529,7 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   };
 }
 
-/* One build, with no touch-up afterwards (buildEvent adds it). seedNum: the draw to use (a rebuild that must give the same schedule),
+/* One build. seedNum: the draw to use (a rebuild that must give the same schedule),
    else the tournament's own. pick: the signature of the option to keep instead of the best one. lite: the quick search of the
    trials (SEARCH). */
 function buildEvent0(ev, seedNum, pick, lite) {

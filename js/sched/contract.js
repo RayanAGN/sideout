@@ -4,10 +4,11 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, refWide, refPair, refRest, netMode, prefOf, poDayOf, poOverall, thirdPlace; the referee model in numbers
+             refCap, refWide, refPair, refRest, netMode, prefOf, poDayOf, poOverall, thirdPlace, mainSeats, consSeats,
+             startAtOf; the referee model in numbers
              refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
              match length MATCH_LEN and matchLen.
-   Uses:     utils.js (uid, clamp), model.js (S, DEF_RULES: the default of every rule of the organizer).
+   Uses:     utils.js (clamp, uid), model.js (DEF_RULES, S).
    Does not: decide anything. No pool, no court, no time is chosen here. A setting that needs a calculation (the length of a pool
              match, the net height of a category, the start time of a pool) is worked out in the layer that owns the subject.
 
@@ -168,6 +169,17 @@ const netMode = ev => (ev.netMode === 'few' || ev.netMode === 'never' ? ev.netMo
 /* How the teams enter the playoffs: by their place in their pool (the default), or by one ranking of the whole category
    (d.poMode 'overall'). */
 const poOverall = d => d.poMode === 'overall';
+
+/* How many teams of a category go to its main bracket and to its consolation (d.advAll, d.consAll: a total for the whole category
+   in both playoff modes), 0 when not set. The organizer sets them on the Brackets page and the Capacity card; coverAll
+   (pools-model.js) writes them when every team must reach a bracket. Everything in js/sched reads them here (the pages do not yet). */
+const mainSeats = d => d.advAll || 0;
+
+const consSeats = d => d.consAll || 0;
+
+/* The time a category starts on day 1, 'HH:MM' (Chris: « heure de début par catégorie »: no match and no refereeing before), '' when
+   it starts with the day. A pool can start later still (its plan row, poolStartHM of calendar.js). */
+const startAtOf = d => d.startAt || '';
 
 /* A match for the third place is played (d.third, a switch of the category). */
 const thirdPlace = d => !!d.third;

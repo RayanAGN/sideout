@@ -12,8 +12,9 @@
              waits for a better one), moreCourts (how many courts the round takes), startTogether (the matches of a wave start
              together), roundOver (a round after the round before it); tryRound (one round on given courts), ROUND (their minutes).
              The earliest time a court can take a match is courtFit of calendar.js (its hours, the pauses, the next day).
-   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, playRounds, roundMin, rKey), calendar.js,
-             objective.js (objCmp, objPlaced, objVec: every choice between two tries), utils.js, model.js.
+   Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, playRounds, rKey, roundMin), calendar.js
+             (courtFit, courtName, courtNo, dayOpens, evCourts, lastClosing, mEnd, netAllow, netOf), objective.js (objCmp, objPlaced,
+             objVec), utils.js (MIN), model.js (schedDay).
    Does not: touch a pool match, name a referee, or keep anything on the tournament: the courts and nets the pools leave are read
              from the pool matches each time, so the playoffs rebuilt alone start from what the build started from.
    Inside a round, the choices are rules in minutes (courtWaits, moreCourts, startTogether, with ROUND), not the judge's: a round is
@@ -80,7 +81,7 @@ function bracketPlace(ev, div, queue, C) {
   const { free, cn, t0, nC, home, claimed, asked, mine, memo } = C;
   const net = netOf(div);
   const few = netMode(ev) === 'few';
-  const lastClose = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
+  const lastClose = lastClosing(ev);
   const slotLen = slotMin(ev) * MIN;
   const NA = netAllow(ev);
   const last = {};
@@ -280,7 +281,7 @@ function placeBracket(ev, div, queue, C) {
   const res = tries.reduce((a, b) => (objCmp(b.v, a.v) < 0 ? b : a));
   res.plan.forEach(({ m, c, st }) => {
     m.start = st;
-    m.court = 'Court ' + (c + 1);
+    m.court = courtName(c);
     C.cn[c] = B.net;
   });
   res.F.forEach((t, c) => {
@@ -292,9 +293,9 @@ function placeBracket(ev, div, queue, C) {
    the playoffs rebuilt alone start from the same thing: when each court is free, the category and the net height last played on
    it, and the courts each category played its pools on. */
 function poolsLeft(ev, poolMs, nC) {
-  const open0 = at(dayTs(ev, 0), dayCfg(ev, 0).start);
+  const open0 = dayOpens(ev, 0);
   const lastM = Array.from({ length: nC }, (_, c) => {
-    const l = poolMs.filter(m => m.court === 'Court ' + (c + 1));
+    const l = poolMs.filter(m => m.court === courtName(c));
     return l.length ? l.reduce((a, m) => (mEnd(m) > mEnd(a) ? m : a)) : null;
   });
   const netOn = m => netOf(ev.divs.find(d => d.id === m.div));
@@ -314,14 +315,13 @@ function poolsLeft(ev, poolMs, nC) {
    with the length of each round. They can be rebuilt alone: the pool matches never move. */
 function placePlayoffs(ev, divs, poolMs) {
   const nC = evCourts(ev);
-  const dayOpen = d => at(dayTs(ev, d), dayCfg(ev, d).start);
   const left = poolsLeft(ev, poolMs, nC);
   /* 18.23: a category keeps for its playoffs the courts it asked for and the courts where it plays the last pool match */
   const poDay = poDayOf(ev);
   const jobs = divs.map((d, i) => {
     const pm = poolMs.filter(m => m.div === d.id);
-    let t0 = pm.length ? Math.max(...pm.map(mEnd)) : dayOpen(0);
-    if (poDay) t0 = Math.max(t0, dayOpen(poDay));
+    let t0 = pm.length ? Math.max(...pm.map(mEnd)) : dayOpens(ev, 0);
+    if (poDay) t0 = Math.max(t0, dayOpens(ev, poDay));
     const queue = bracketsOf(ev, d);
     queue.forEach(m => {
       m.dur = roundMin(d, rKey(m.stage, m.label));

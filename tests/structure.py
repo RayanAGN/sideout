@@ -6,7 +6,7 @@ folder, one file per responsibility, in layers: a file only uses what the files 
 that share their top-level names, in the order of index.html). This check fails when:
 
   1. a js/sched file uses a top-level name declared in a file loaded after it (a lower layer, or the pages of the app), unless that
-     very call (the file, the function that makes it, the name used) is in KNOWN_WRONG_WAY below with the pass that removes it; or a
+     very call (the file, the function that makes it, the name used) is in KNOWN_WRONG_WAY below with why it is still there; or a
      local variable of js/sched is named like a top-level name of a lower layer of js/sched (it would hide such a call from this
      check);
   2. a line of js/sched is longer than 140 characters;
@@ -15,8 +15,8 @@ that share their top-level names, in the order of index.html). This check fails 
   4. a js/sched file does not start with its header (what it is for, what it offers, what it uses, what it does not do), or the
      header is not true, both ways. « Offers » names every top-level name another file of js/ uses, and names nothing that the file
      does not declare or that no other file (js/, tests/, tools/) uses. « Uses » names every file it takes a name from, and names no
-     file it takes nothing from; a name given in brackets after a file (« ledger.js (inRow, overHours) ») is declared in that file
-     and used by this one. A header may add « Inside »: the names worth knowing that the file keeps to itself; each must be in the
+     file it takes nothing from; after each file, in brackets, every name it takes from that file (« ledger.js (netOut, overHours) »),
+     and only names declared in that file and used by this one. A header may add « Inside »: the names worth knowing that the file keeps to itself; each must be in the
      code. In these parts a word counts as a name when it is written like one (camelCase,
      CAPITALS, a digit or an underscore in it) or is a top-level name of the file concerned, so plain words can be used around the
      names;
@@ -24,11 +24,11 @@ that share their top-level names, in the order of index.html). This check fails 
      from LAYERS (sw.js keeps no list: it caches each script the first time it is fetched);
   6. a top-level statement of js/sched declares more than one name, or a name is declared twice in js/;
   7. an entry of KNOWN_WRONG_WAY no longer happens (the list must stay true);
-  8. a top-level function of js/sched is longer than MAX_FUNC lines, unless it is in KNOWN_LONG below with the pass that splits it
+  8. a top-level function of js/sched is longer than MAX_FUNC lines, unless it is in KNOWN_LONG below with why it is not split yet
      and its length today: the function may not grow, and the number follows it down (that list must stay true too: an entry leaves
      when its function is short);
-  9. a comment of js/sched points to the working notes of the clean-up (they are deleted before the merge), by a file name or by the
-     code of a finding, a requirement or a decision (F14, R62, L2): a comment says the reason in words, and who asked;
+  9. a comment of js/sched cites a code instead of a reason (a letter and a number, as F14, R62, L2, or « finding 3 »): a comment
+     says the reason in words, and who asked;
  10. KNOWN_WRONG_WAY or KNOWN_LONG has an entry that the same list did not have in the commit the work started from, or lets a long
      function be longer than it was there: the two lists only get shorter. That commit is --base (or the variable CHECK_BASE,
      which GitHub sets to the commit before the push), else where the branch left origin/main, else the commit before this one.
@@ -66,23 +66,20 @@ LAYERS = [
     "report",          # what the organizer is told about a schedule
 ]
 
-# Known wrong-way calls: (file, the top-level function that makes the call, name used) -> the pass that removes it and why it is still
-# there. Another function of the same file that starts using the same name fails the check: an entry excuses one call, not a file.
-# Passes: 1 objective + referees, 2 playoffs, 3 hours + durations (calendar and ledger under every tool), 4 pools.
+# Known wrong-way calls: (file, the top-level function that makes the call, name used) -> why it is still there. Another function of the same file that starts using the same name fails the check: an entry excuses one call, not a file.
 KNOWN_WRONG_WAY = {
 }
 
 # Rule 3 of the organisation (« pas de fonction géante avec dix fonctions cachées dedans »): the top-level functions longer than MAX_FUNC
-# lines, each with how long it is today and the pass that splits it. A new long function fails the check, and so does a listed one
+# lines, each with how long it is today and why it is not split yet. A new long function fails the check, and so does a listed one
 # that grows; when one gets shorter its number is lowered with it, and the entry leaves when the function is short.
 MAX_FUNC = 80
 KNOWN_LONG = {
 }
 
-# What only the working notes of the clean-up use (sched-clean-notes/, deleted before the merge): their file names, and the codes they
-# give to a finding, a requirement or a decision (one capital letter and a number: F14, R62, L2), alone or after such a word.
-NOTES = re.compile(r"sched-clean-notes|found-in-pass0|\b(?:map|spec|decisions|audit-findings|step\d-\w+)\.(?:md|txt)|\b(?:map|spec) ?§"
-                   r"|\b(?:finding|requirement|decision)s? [A-Z]?\d+\b|\b[A-Z]\d{1,3}\b")
+# A code given to a finding, a requirement or a decision (one capital letter and a number: F14, R62, L2), alone or after such a word:
+# the reader of a comment has no list to look it up in.
+NOTES = re.compile(r"\b(?:finding|requirement|decision)s? [A-Z]?\d+\b|\b[A-Z]\d{1,3}\b")
 # ...except a code that is a name of the file's own code (a local variable such as T1), or a round of a bracket (R16, the label 'R16-3')
 ROUND_LABEL = re.compile(r"R(?:8|16|32|64|128)$")
 
@@ -488,7 +485,7 @@ def lists_only_shrink(errors):
         elif isinstance(was[nm], tuple) and n > was[nm][0]:
             errors.append("KNOWN_LONG lets %s be %d lines, it was %d in %s: a long function does not grow. Take a step out of it"
                           % (nm, n, was[nm][0], ref[:9]))
-    return "the two lists no longer than in %s" % ref[:9]
+    return "the two lists no longer than in %s" % ref[:7]
 
 
 def main():
@@ -618,24 +615,32 @@ def main():
             for f in named:
                 if f not in mine:
                     errors.append("the header of %s says it uses %s, and takes nothing from it" % (rel, f))
+            listed = {}
             for f, inside in re.findall(r"(?<![\w.-])([\w-]+\.js)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)", uses_part):
                 src = mine.get(f)
                 if not src:
                     continue
+                listed[src] = set(re.findall(IDENT, inside))
                 for nm in dict.fromkeys(written_names(inside, scripts[src].names)):
                     if where.get(nm) != src:
                         errors.append("the header of %s says it uses %s of %s, which does not declare it%s"
                                       % (rel, nm, f, " (it is in %s)" % where[nm] if nm in where else ""))
                     elif nm not in deps[rel][src]:
                         errors.append("the header of %s says it uses %s of %s, and does not" % (rel, nm, f))
-        # 9. no pointer to the working notes
+            # ...and complete: every name taken from a file is in its brackets, so the header answers « what does it take from there »
+            for src, nms in deps[rel].items():
+                left = sorted(set(nms) - listed.get(src, set()))
+                if left:
+                    errors.append("the header of %s does not name, under « Uses », what it takes from %s: %s"
+                                  % (rel, src.split("/")[-1], ", ".join(left)))
+        # 9. no code in place of a reason
         for cm in re.finditer(r"/\*.*?\*/|//[^\n]*", sc.src, re.S):
             if sc.code[cm.start():cm.end()].strip() != "":
                 continue
             for hit in NOTES.finditer(cm.group(0)):
                 if hit.group(0) in code_words or ROUND_LABEL.match(hit.group(0)):
                     continue
-                errors.append("%s:%d a comment points to the working notes (« %s »): say the reason in words, and who asked"
+                errors.append("%s:%d a comment cites a code (« %s »): say the reason in words, and who asked"
                               % (rel, sc.line(cm.start() + hit.start()), hit.group(0)))
         # 8. no giant function
         for s, e, nms in sc.blocks:

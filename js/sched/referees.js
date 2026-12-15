@@ -10,9 +10,9 @@
              bracket seat, referee that match), mayBeIn, the ranking REF_RANK, serveWave (the matches that start together; choiceAgain:
              the team just taken, looked at again for the other matches of the wave), evenDuties (duties move from the teams that
              referee the most to those that referee the least).
-   Uses:     contract.js (refCap, refPair, refRest), pools-model.js (poQuotas, isSwiss), calendar.js (overlap, mEnd, courtNo,
-             tooEarly, poolStartHM), ledger.js (IN_ROW_GAP, backToBack, seatTeams), utils.js (at),
-             model.js (S, noRefM, played, syncBrackets, schedDay).
+   Uses:     contract.js (poOverall, refCap, refPair, refRest), pools-model.js (isSwiss, poQuotas), calendar.js (courtNo, mEnd, overlap,
+             poolStartHM, tooEarly), ledger.js (backToBack, IN_ROW_GAP, seatTeams), utils.js (at), model.js (dayIndex, dayTs, noRefM,
+             played, S, schedDay, syncBrackets).
    Does not: choose a time or a court. A match never waits for a referee: the placers set the times, the referees follow.
 
    The order of choice (Chris, 7 Dec. 2026: the referee comes from the pool, the duties are shared equally; JF, 12 Dec.: a team really

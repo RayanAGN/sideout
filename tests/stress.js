@@ -7,7 +7,7 @@
    TZ=America/Toronto node tests/stress.js --update-baseline            (on purpose only, as tests/regression.py --update)
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
-   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits, the
+   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases found by testing, the
      first-time organizer's: only the teams, the courts and the hours are given and every setting is the default)
      plus --n seeded random tournaments that cover every setting the generator reads;
    - hard rules (any violation = FAIL): court, team, referee double booking (bracket seats included), max matches in a
@@ -41,8 +41,8 @@
    code 2) instead of calling every schedule different. Otherwise --compare lists every fingerprint that
    differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure, or a scenario
    that only one run holds, unless --subset says one run is a part of the other, as --named-only is).
-   The baseline (reviewers of pass 0: a run with no file to compare with could not fail, and the reference lived in a temporary
-   folder): tests/bench-baseline.json, committed, holds the hard-rule counts and the fingerprints of every scenario as they are
+   The baseline (a run with no file to compare with could not fail, and a reference in a temporary folder is lost):
+   tests/bench-baseline.json, committed, holds the hard-rule counts and the fingerprints of every scenario as they are
    known and accepted today (--update-baseline writes it from a whole run: all the named scenarios and the 300 random ones). It is
    to the bench what tests/golden.json is to tests/regression.py. Every run ends by judging itself against it and exits with code 1
    when a scenario throws, times out or raises a page error, or when a hard rule is broken more often than the baseline says (a new
@@ -117,7 +117,7 @@ const VRS = [
 NAMED.push(...VRS);
 NAMED.push({ id: 'fx-big-10-courts', desc: 'regression fixture big-10-courts (4 categories, 10 courts)', fixture: 'tests/fixtures/big-10-courts.json' },
   { id: 'fx-sequences-45-min', desc: 'regression fixture sequences-45-min (Chris sequences, cross 8)', fixture: 'tests/fixtures/sequences-45-min.json' });
-/* repro cases of the audits of December 2026: one line each */
+/* repro cases found by testing in December 2026: one line each */
 const A = (id, desc, ev, cats) => NAMED.push({ id, desc, ev, cats });
 const off = { minGames: 0 };
 A('a-pool6-4g-4c', 'pool of 6 with 4 games (Chris order), 4 courts', { preset: 'beach2', courts: 4, minGames: 4 }, [C('Women', '2x2', 6)]);
@@ -195,7 +195,7 @@ A('a-7+14-onepool', 'a category that is one pool of 7 beside a category of 14, 5
 A('a-7t-refs-3', 'one pool of 7 on 3 courts, 3 referee courts per team (the free team covers three courts side by side)', { preset: 'beach2', courts: 3, rules: { refCourts: 3 } }, [C('Men', '2x2', 7)]);
 A('a-pref-borrow-12+4', 'Men 12 adv 8 on courts 1-2, Women 4 adv 2 on courts 3-4 (the quarter-finals borrow the courts the women no longer need)', { preset: 'beach2', courts: 4, minGames: 3 }, [C('Men', '2x2', 12, { advAll: 8, prefCourts: [0, 1] }), C('Women', '2x2', 4, { advAll: 2, prefCourts: [2, 3] })]);
 A('a-longpool-close-12', '10 teams, a pool at 60 min among pools at 45, 3 courts of which 2 close at 12:00 (the category is not placed again on its own when that breaks a hard rule)', Object.assign({ preset: 'beach2', courts: 3, slot: 45, dayCfg: [{ byCourt: [0, 1, 2].map(i => i < 1 ? { start: '09:00', end: '18:00' } : { start: '09:00', end: '12:00' }) }] }, off), [C('Coed', '2x2', 10, {}, { plan: [{ size: 5, len: 60 }, { size: 5 }] })]);
-/* hours and durations after the grid (pass 3): longer matches given their real times keep each court's hours and go to the next day rather than the evening */
+/* hours and durations after the grid: longer matches given their real times keep each court's hours and go to the next day rather than the evening */
 A('a-longcat-close-13', 'Coed 2x2 10 teams at 60 min on a 45 grid, courts 3-4 close at 13:00 (a match must not run on a closed court)', { preset: 'beach2', courts: 4, end: '20:00', dayCfg: [{ byCourt: [0, 1, 2, 3].map(i => i < 2 ? { start: '09:00', end: '20:00' } : { start: '09:00', end: '13:00' }) }] }, [C('Coed', '2x2', 10, { mlen: 60 })]);
 A('a-2days-longcat', '2 days, Men 12 + Women 12 2x2, Women at 60 min on a 45 grid (what does not fit in day 1 goes to day 2, not the evening)', { preset: 'beach2', courts: 4, days: 2 }, [C('Men', '2x2', 12), C('Women', '2x2', 12, { mlen: 60 })]);
 A('a-3cats-33t-6c', '16 Coed + 10 Men + 7 Women 2x2 on 6 courts, defaults (the day ends as early as possible)', { preset: 'beach2', courts: 6 }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
