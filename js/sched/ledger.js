@@ -1,48 +1,141 @@
 /* Sideout · js/sched/ledger.js
    Layer 4: the hard rules. The one list of what a schedule may never do.
 
-   For:      counting matches in a row, and checking a whole schedule against every hard rule (a team, a court or a referee twice at
-             once, max matches in a row, pauses, court hours, start times, playoffs after the pools, nets that must not change).
-   Offers:   inRow, inRowSlots (matches in a row, in real time and on the slot grid) and IN_ROW_GAP (how close two matches are to be
-             in a row); netOut (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard
-             rule broken, as data); seatTeams (the teams a bracket seat or a Swiss round not paired yet may turn out to be).
+   For:      who is busy when, matches in a row, and checking a whole schedule against every hard rule (a team, a court or a
+             referee twice at once, max matches in a row, pauses, court hours, start times, playoffs after the pools, nets that must
+             not change).
+   Offers:   busyBook (the one table of who is busy when: the courts, the teams that play or referee) and earliestOn (the earliest
+             time a court can take a match by the hard rules): asked before a match is placed after the pool placers; backToBack
+             (the one predicate of « in a row »: the next match starts less than IN_ROW_GAP after the previous one ends), poolRuns
+             (each team's matches in a row, read by the hard rule and by the warning of report.js), inRowSlots (the same predicate
+             on the slot grid, for the pool placers) and IN_ROW_GAP; netOut
+             (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard rule broken, as
+             data); seatTeams (the teams a bracket seat or a Swiss round not paired yet may turn out to be).
    Inside:   schedViolations is a list of rule families, RULE_FAMILIES at the end of the file, checked one after the other on the same
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
              finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
              family in that list, or a line in the family it belongs to.
    Uses:     contract.js (maxPlay, poDayOf, refCap), pools-model.js, brackets-model.js, calendar.js, utils.js, model.js.
-   Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/tournament.js, js/organizer.js).
-   Known limit, kept for the pass on hours and durations: the placers (place-pools.js, place-playoffs.js, edits.js) still each keep
-   their own table of who is busy when; this file checks the result, it is not yet what they ask before placing. */
+   Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/tournament.js, js/organizer.js). The
+             pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while they build a
+             candidate (the pass on the pools); everything that changes a schedule afterwards asks busyBook. */
 
-/* Two matches of a team are « in a row », in real time, when the second starts less than this after the first ends. 5 minutes: on a
-   grid of slots two matches back to back are 0 minutes apart, and a match moved by hand or given a longer length is still in a row
-   when only a few minutes are left between the two (the smallest step of a time in the app is 5 minutes). Read by the hard rule
-   below (rulesInRow) and by the two tools of edits.js that place a match after the build.
-   Known limit, for the pass on hours and durations: « in a row » is still counted four ways. (1) rulesInRow here: real time, this
-   gap, pool matches of the same day. (2) inRowSlots here: next to each other on the slot grid, which is what the two pool placers
-   ask while they place. (3) placeFree and adjustPlan (edits.js): this gap, backwards only, on their own table of who is busy.
-   (4) fairness (report.js), the warning the organizer reads: back to back among the start times used that day by the whole
-   tournament. The warning and the hard rule can therefore disagree on a schedule whose matches are not on one grid. */
+/* Two matches of a team are « in a row » when the second starts less than this after the first ends. 5 minutes: on a grid of slots
+   two matches back to back are 0 minutes apart, and a match moved by hand or given a longer length is still in a row when only a few
+   minutes are left between the two (the smallest step of a time in the app is 5 minutes). Two matches on each side of a pause, or
+   with an empty slot between them, are not in a row: the team rests (Chris counts a break the same way). */
 const IN_ROW_GAP = 5 * MIN;
 
-/* Max matches in a row (a hard rule): how many matches a team plays back to back with the one at s. back(x) / fwd(x) step to the match
-   right before / after x, null when there is none. On the slot grid both ways (inRowSlots: A = the slots where the team plays, same day);
-   in real time (placeFree, adjustPlan) back only, from the start of the match being placed. */
-function inRow(s, back, fwd) {
-  let n = 0;
-  for (let x = back(s); x !== null; x = back(x)) n++;
-  if (fwd) for (let x = fwd(s); x !== null; x = fwd(x)) n++;
+/* THE predicate of « in a row », in real time (Rayan, 13 Dec. 2026: max matches in a row is a hard rule; one definition for the hard
+   rule, the placers, the tools and the warning the organizer reads, so that they never disagree). Two days are always hours apart. */
+const backToBack = (endFirst, startNext) => startNext - endFirst < IN_ROW_GAP;
+
+/* Max matches in a row on the slot grid (the pool placers): how many matches a team plays back to back with the one in slot s, A = the
+   slots where the team plays. The same predicate on the times of the slots (a slot's end is e, slotsOf). */
+function inRowSlots(A, s, slots) {
+  let n = 1;
+  for (let k = s; k > 0 && A.has(k - 1) && backToBack(slots[k - 1].e, slots[k].t); k--) n++;
+  for (let k = s; k + 1 < slots.length && A.has(k + 1) && backToBack(slots[k].e, slots[k + 1].t); k++) n++;
   return n;
 }
 
-const inRowSlots = (A, s, slots) =>
-  1 +
-  inRow(
-    s,
-    k => (k > 0 && A.has(k - 1) && slots[k - 1].day === slots[s].day ? k - 1 : null),
-    k => (k + 1 < slots.length && A.has(k + 1) && slots[k + 1].day === slots[s].day ? k + 1 : null)
-  );
+/* Each team's runs of pool matches in a row (playoff rounds may follow each other: « max in a row » is a pool rule), in order of
+   time: [{ t, ms }], one entry per run of 2 matches or more. ms: the matches of a schedule that have a time. Read by the hard rule
+   (rulesInRow) and by the warning the organizer reads (fairness, report.js). */
+function poolRuns(ms) {
+  const plays = {};
+  ms.forEach(m => {
+    if (m.stage !== 'pool' || !isFinite(m.start)) return;
+    [m.home, m.away].forEach(t => {
+      if (t) (plays[t] = plays[t] || []).push(m);
+    });
+  });
+  const out = [];
+  Object.entries(plays).forEach(([t, l]) => {
+    l.sort((a, b) => a.start - b.start);
+    let run = [l[0]];
+    for (let i = 1; i <= l.length; i++) {
+      if (i < l.length && backToBack(mEnd(l[i - 1]), l[i].start)) run.push(l[i]);
+      else {
+        if (run.length > 1) out.push({ t, ms: run });
+        run = [l[i]];
+      }
+    }
+  });
+  return out;
+}
+
+/* Who is busy when: the one table the tools that change a schedule ask before they place a match (Rayan, 14 Dec. 2026: the hard rules
+   are the ledger's, not copied in each tool). Made from the matches that stay; each match placed is added (add). An interval is
+   [s, e) in ms. skip: a match to leave out of the answer (the match being moved itself).
+     courtFree(c, s, e)          no match on court c then;
+     playsDuring(t, s, e)        team t plays then;
+     teamFree(t, s, e)           team t neither plays nor referees then;
+     rowAfter(t, s, e, max)      0 when a pool match of t at [s, e) leaves it at most max pool matches in a row, else a later time
+                                 to try (past the neighbour that makes the run too long). */
+function busyBook(ms) {
+  const courts = {};
+  const teams = {};
+  const put = (o, k, x) => (o[k] = o[k] || []).push(x);
+  const hits = (l, s, e, skip) => (l || []).filter(x => x.m !== skip && x.s < e && s < x.e);
+  const book = {
+    add(m) {
+      if (!isFinite(m.start)) return;
+      const x = { s: m.start, e: mEnd(m), m };
+      if (m.court) put(courts, m.court, x);
+      [m.home, m.away].forEach(t => {
+        if (t) put(teams, t, Object.assign({ play: true, pool: m.stage === 'pool' }, x));
+      });
+      if (m.ref) put(teams, m.ref, Object.assign({ play: false }, x));
+    },
+    courtFree: (c, s, e, skip) => !hits(courts[c], s, e, skip).length,
+    playsDuring: (t, s, e, skip) => !!t && hits(teams[t], s, e, skip).some(x => x.play),
+    teamFree: (t, s, e, skip) => !t || !hits(teams[t], s, e, skip).length,
+    /* the end of what keeps the court or the teams busy then (a time to try next), 0 when all are free */
+    busyUntil(c, who, s, e, skip) {
+      const l = hits(courts[c], s, e, skip).concat(...who.filter(Boolean).map(t => hits(teams[t], s, e, skip)));
+      return l.length ? Math.max(...l.map(x => x.e)) : 0;
+    },
+    rowAfter(t, s, e, max, skip) {
+      if (!t) return 0;
+      const l = (teams[t] || []).filter(x => x.pool && x.m !== skip);
+      const before = lo => l.find(y => y.s < lo && backToBack(y.e, lo));
+      const after = (from, end) => l.find(y => y.s > from && backToBack(end, y.s));
+      let n = 1;
+      let next = 0;
+      for (let x = before(s); x; x = before(x.s)) {
+        if (n === 1) next = x.e + IN_ROW_GAP;
+        n++;
+      }
+      const first = after(s, e);
+      if (first) next = Math.max(next, first.e);
+      for (let x = first; x; x = after(x.s, x.e)) n++;
+      return n > max ? next : 0;
+    }
+  };
+  ms.forEach(book.add);
+  return book;
+}
+
+/* The earliest time from lo when court c (its name) can take match m by the hard rules: the court open for the whole match (courtFit,
+   calendar.js: its own hours, the pauses, the next day), after the start times asked (startFloor), its teams free (book: busyBook)
+   and, for a pool match, not one match too many in a row. Infinity when the court cannot take it. who: the teams that must be free
+   (a playoff seat: every team it may turn out to be, seatTeams). The one answer behind every match
+   placed after the pool placers: the pools given their real lengths (retimePools) and the tools of edits.js. */
+function earliestOn(ev, m, c, lo, book, who = [m.home, m.away]) {
+  const L = mLen(m);
+  const max = maxPlay(ev);
+  let t = lo;
+  for (let i = 0; i < FIT_TRIES; i++) {
+    t = courtFit(ev, courtNo(c) - 1, t, L);
+    if (!isFinite(t)) return t;
+    const rows = m.stage === 'pool' ? Math.max(...who.map(x => book.rowAfter(x, t, t + L, max))) : 0;
+    const later = Math.max(startFloor(ev, m, t), book.busyUntil(c, who, t, t + L), rows);
+    if (later <= t) return t;
+    t = later;
+  }
+  return Infinity;
+}
 
 /* The matches of a list that are on a court of another net height, when « Never change nets » is asked and the courts can be split
    (netAllow, calendar.js; 0 otherwise). The judge counts each one as a broken hard rule (objective.js). */
@@ -381,19 +474,10 @@ function rulesMaybe(V) {
   });
 }
 
-/* max matches in a row, in real time (the next pool match within IN_ROW_GAP of the end of the previous one) */
+/* max matches in a row: every pool match past the maximum in a run (poolRuns, the one predicate) */
 function rulesInRow(V) {
-  const ev = V.ev;
-  const mp = maxPlay(ev);
-  Object.entries(V.uses).forEach(([t, l]) => {
-    const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m);
-    let run = 1;
-    for (let i = 1; i < p.length; i++) {
-      if (schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start) && p[i].start - mEnd(p[i - 1]) < IN_ROW_GAP) {
-        if (++run > mp) V.bad('MAX_IN_ROW', [p[i]], { t });
-      } else run = 1;
-    }
-  });
+  const mp = maxPlay(V.ev);
+  poolRuns(V.ok).forEach(r => r.ms.slice(mp).forEach(m => V.bad('MAX_IN_ROW', [m], { t: r.t })));
 }
 
 /* Swiss rounds in order */

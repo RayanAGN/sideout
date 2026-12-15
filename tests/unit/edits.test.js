@@ -45,12 +45,17 @@ test('the playoffs rebuilt alone name the referees of the build, where the pool 
   same(sig(mine(ev)), was);
 });
 
-test('a category redone on its own: every pool match keeps a referee who is free then', () => {
+test('a category redone on its own: the referees break no hard rule, and a match left without one had no team of its category free', () => {
+  /* Rayan, 13 Dec. 2026: a match never waits for a referee when a court is free (the tool used to hold a match back up to one match
+     length for a referee of its pool) */
   const ev = tournament(app, spec);
   app.buildEvent(ev);
   assert.ok(app.relayApply(ev, ev.divs[1]));
-  assert.equal(mine(ev).filter(m => m.stage === 'pool' && !m.ref).length, 0);
   same(refRules(ev), []);
+  const busy = (t, m) => mine(ev).some(x => x !== m && [x.home, x.away, x.ref].includes(t) && app.overlap(x, m));
+  mine(ev)
+    .filter(m => m.stage === 'pool' && !m.ref)
+    .forEach(m => assert.ok(ev.divs.find(d => d.id === m.div).teams.every(t => t === m.home || t === m.away || busy(t, m))));
 });
 
 test('a team that leaves: its referee duties go to teams that are free then', () => {
@@ -61,4 +66,112 @@ test('a team that leaves: its referee duties go to teams that are free then', ()
   app.absentTeam(ev, d, gone);
   assert.equal(mine(ev).filter(m => m.ref === gone).length, 0);
   same(refRules(ev), []);
+});
+
+/* The tools ask the calendar and the ledger: a court's own hours, the closing time, the start times, who is busy, matches in a row */
+const hard = ev => app.schedViolations(ev, mine(ev)).map(v => v.rule);
+const ownRules = (ev, was) => hard(ev).filter(r => !was.includes(r));
+
+test('a category redone with longer matches keeps the hours of each court, the start times and the rule of matches in a row', () => {
+  /* courts 3 and 4 close at 13:00, the Women start at 11:00 */
+  const byCourt = [0, 1, 2, 3].map(i => ({ start: '09:00', end: i < 2 ? '18:00' : '13:00' }));
+  const ev = tournament(app, Object.assign({}, spec, { dayCfg: [{ byCourt }] }));
+  ev.divs[1].startAt = '11:00';
+  app.buildEvent(ev);
+  const was = hard(ev);
+  ev.divs[1].mlen = 60;
+  const p = app.relayApply(ev, ev.divs[1]);
+  assert.ok(p && !p.refused);
+  same(ownRules(ev, was), []);
+});
+
+test('adjust once started, with longer matches and a pause: what stays and what moves keeps every hard rule', () => {
+  const ev = tournament(app, spec);
+  app.buildEvent(ev);
+  const was = hard(ev);
+  const ms = mine(ev).sort((a, b) => a.start - b.start);
+  const cut = ms[Math.floor(ms.length / 3)].start;
+  ms.forEach(m => {
+    if (m.start < cut) m.live = [[1, 0]];
+  });
+  ev.started = true;
+  /* what the Courts page does before a change of length once started: the matches keep the length they had */
+  ms.forEach(m => {
+    m.dur = app.mLen(m) / app.MIN;
+  });
+  ev.slot = 55;
+  ev.dayCfg[0].pauses = [{ start: '13:00', end: '13:30' }];
+  app.syncDays(ev);
+  const p = app.adjustApply(ev);
+  assert.ok(p && !p.refused);
+  same(ownRules(ev, was), []);
+});
+
+test('the team that replaces an absent one is never in two places and never plays one match too many in a row', () => {
+  const ev = tournament(app, Object.assign({}, spec, { rules: { maxPlay: 1 } }));
+  app.buildEvent(ev);
+  const d = ev.divs[0];
+  const was = hard(ev);
+  const r = app.absentTeam(ev, d, d.pools[0].teams[d.pools[0].teams.length - 1]);
+  assert.ok(!r.refused);
+  same(ownRules(ev, was).filter(x => !/^POOL_|^BRACKET/.test(x)), []);
+});
+
+test('a team that leaves before the playoffs: the brackets are redrawn with the length of each round, no court twice at once', () => {
+  /* the old redraw put a round of 1 h 30 in the time slots of rounds of 45 minutes */
+  const long = { early: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', f: 'b3-21-15', cons: 'b3-21-15' };
+  const ev = tournament(app, { courts: 3, slot: 30, set: { minGames: 3, b3Min: 90 }, cats: [{ type: '2x2', n: 8, set: { rfmt: long, advAll: 8 } }] });
+  app.buildEvent(ev);
+  const was = hard(ev);
+  const d = ev.divs[0];
+  const r = app.absentTeam(ev, d, d.teams[7]);
+  assert.equal(r.bracket, 'redrawn');
+  same(ownRules(ev, was).filter(x => !/^POOL_/.test(x)), []);
+  mine(ev)
+    .filter(m => m.stage !== 'pool')
+    .forEach(m => assert.equal(app.mLen(m), app.roundMin(d, app.rKey(m.stage, m.label)) * app.MIN));
+});
+
+test('a team that leaves once its playoff match is set: the match is a forfeit, recorded by the tool itself', () => {
+  const ev = tournament(app, spec);
+  app.buildEvent(ev);
+  const d = ev.divs[0];
+  const m = mine(ev).find(x => x.div === d.id && x.stage !== 'pool');
+  const [gone, other] = d.teams;
+  m.home = gone;
+  m.away = other;
+  app.run('S.matches').filter(x => x.div === d.id && x.stage !== 'pool' && x !== m)[0].status = 'posted';
+  const r = app.absentTeam(ev, d, gone);
+  const got = mine(ev).find(x => x.id === m.id);
+  assert.ok(r.changes.some(c => c.forfeit && c.m.id === m.id));
+  assert.equal(got.status, 'confirmed');
+  assert.equal(got.forfeit, gone);
+});
+
+test('the safety net: a change that would break a hard rule the schedule did not break changes nothing and names the rule', () => {
+  const ev = tournament(app, spec);
+  app.buildEvent(ev);
+  const before = JSON.stringify(mine(ev));
+  const r = app.keepRules(ev, () => {
+    const [a, b] = mine(ev).filter(m => m.stage === 'pool');
+    b.start = a.start;
+    b.court = a.court;
+    return { done: true };
+  });
+  assert.ok(r.refused.includes('COURT_CLASH'));
+  assert.equal(JSON.stringify(mine(ev)), before);
+});
+
+test('a Swiss round paired on its slots: a pair goes where it fits, even when the first slot could take either pair', () => {
+  /* the first slot used to take the first pair that fit: the second slot was then left with a pair whose team had just played
+     (1 match in a row at most) */
+  const ev = tournament(app, { courts: 2, rules: { maxPlay: 1 }, cats: [{ type: '2x2', n: 6 }] });
+  const [A, B, C, D, X] = ev.divs[0].teams;
+  const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
+  const mk = (home, away, hhmm, dur, court) => ({ id: home + hhmm, ev: ev.id, div: ev.divs[0].id, stage: 'pool', home, away, start: t(hhmm), dur, court });
+  const s1 = mk(null, null, '10:00', 20, 'Court 1');
+  const s2 = mk(null, null, '11:00', 30, 'Court 1');
+  /* C plays 10:25-10:58: free for the first slot (a 5-minute rest after it), not for the second (2 minutes before it) */
+  app.run('S.matches').push(mk(C, X, '10:25', 33, 'Court 2'), s1, s2);
+  same(app.pairsToSlots(ev, [s1, s2], [[A, B], [C, D]]), [[C, D], [A, B]]);
 });

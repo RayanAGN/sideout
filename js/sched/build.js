@@ -18,12 +18,9 @@
                                      schedule without each compromise, never one that breaks more hard rules).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, mkMatch, the setting readers), pools-model.js (makePools, the matches and the Swiss rounds of a
-             pool), calendar.js (slotsOf, netAllow, the clock), objective.js (quickScore, objective, objCmp, objTerm), referees.js
-             (assignRefs), place-pools.js (packPools, packTape, tapeOptions, autoSplit, polish, retimePools), place-playoffs.js
-             (placePlayoffs); model.js (S, sig, syncDays), utils.js (rng).
-             One call goes the wrong way, to a later layer: buildEvent ends by redoing, with relayApply of edits.js, each
-             category whose pools have longer matches, and keeps it when the judge says the whole schedule is better. It goes
-             when the placers place real durations (the pass on hours and durations).
+             pool), calendar.js (slotsOf, netAllow, the clock), ledger.js (backToBack), objective.js (quickScore, objective, objCmp,
+             objTerm), referees.js (assignRefs), place-pools.js (packPools, packTape, tapeOptions, autoSplit, polish, retimePools),
+             place-playoffs.js (placePlayoffs); model.js (S, sig, syncDays), utils.js (rng).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched after the build), or draw anything on a page.
 
@@ -139,12 +136,15 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
       const n = p.teams.length;
       const R = swissRounds(d, p);
       const per = Math.floor(n / 2);
-      let after = -1;
+      /* not before the pool's start time (Chris: a start time per pool): round 1 was reserved from the first slot of the day */
+      let after = startSlot(slots, d, p) - 1;
       let inRow = 0;
       for (let r = 1; r <= R; r++) {
         let s = after + 1;
         let placed = 0;
         const used = [];
+        /* a pause between the rounds (lunch, the night) ends the run */
+        if (after >= 0 && s < slots.length && !backToBack(slots[after].e, slots[s].t)) inRow = 0;
         if (inRow >= maxPlay(ev)) {
           s++;
           inRow = 0;
@@ -179,7 +179,10 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
           s++;
         }
         after = used.length ? Math.max(...used) : after;
-        inRow = new Set(used).size === 1 ? inRow + 1 : 0;
+        /* the pairs are not known yet: a team of the round's last slot may have played the round before's last slot too. A round on
+           several slots still leaves its last slot's teams one match in a row (it was 0, and a round 2 right after could not be
+           paired: 4 teams, max 1 in a row) */
+        inRow = new Set(used).size === 1 ? inRow + 1 : 1;
       }
     })
   );
@@ -567,33 +570,11 @@ function buildEvent0(ev, seedNum, pick, lite) {
 }
 
 /* « Generate ». pick: the signature of another option shown to the organizer ("Choices made"): rebuilds with the same draw and
-   keeps that option, as it was shown.
-   18.39: a category that has pools with longer matches is then placed again on its own, the others frozen (on Chris's tournament,
-   a pool at 60 min among pools at 45: pools end at 16:45 instead of 17:30). The judge says whether the whole schedule is better
-   that way, like every other choice of a build: a category that ends sooner but breaks a hard rule is not kept. */
+   keeps that option, as it was shown. Pools with longer matches get their real times inside the build (retimePools), before the
+   playoffs are placed: the playoffs rebuilt alone start from the same pool matches. */
 function buildEvent(ev, seedNum, pick) {
   syncDays(ev);
   buildEvent0(ev, seedNum, pick);
-  const slot = slotMin(ev);
-  const mine = () => S.matches.filter(m => m.ev === ev.id);
-  const better = (o, was) => !!o && objCmp(o.v, was.v, OBJ_MAIN) < 0;
-  /* the trial works on copies of the matches (the referees are completed in place), and the pools drawn again are put back */
-  const redone = d => {
-    S.matches = S.matches.map(m => (m.ev === ev.id ? Object.assign({}, m) : m));
-    return relayApply(ev, d) && objective(ev, mine());
-  };
-  ev.divs.forEach(d => {
-    if (ev.report.picked || !mine().some(m => m.div === d.id && m.stage === 'pool' && (m.dur || slot) > slot)) return;
-    const was = objective(ev, mine());
-    const had = [d.pools, d.plan];
-    const now = simulate({ ev, keep: o => better(o, was) }, () => redone(d));
-    if (better(now, was)) Object.assign(ev.report, { me: shownMeasures(now), v: now.v });
-    else {
-      d.pools = had[0];
-      if (had[1] === undefined) delete d.plan;
-      else d.plan = had[1];
-    }
-  });
   ev.report.delays = null;
   ev.report.delayState = null;
 }

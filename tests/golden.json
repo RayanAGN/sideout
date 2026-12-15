@@ -1,5 +1,5 @@
 {
- "version": "18.93",
+ "version": "18.95",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -48,19 +48,19 @@
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 715,
+  "endMin": 680,
   "placed": 53,
   "othersUntouched": true,
-  "sig": "eb2f31bee9e2"
+  "sig": "4f67f3d6f8bc"
  },
  "absent": {
   "matches": 132,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 715,
+  "endMin": 680,
   "gamesPerTeam": "4",
-  "sig": "cc26a4be7949"
+  "sig": "add7d333688c"
  },
  "absent3Sets": {
   "matches": 128,
@@ -72,19 +72,19 @@
   "format": "f3-21-15",
   "minutes": 60,
   "placed": 6,
-  "sig": "2183d9ab531b"
+  "sig": "55d87d1b7b19"
  },
  "adjustStarted": {
   "matches": 132,
   "courtClash": 0,
   "teamClash": 0,
   "poolNoRef": 0,
-  "endMin": 955,
+  "endMin": 985,
   "n": 92,
   "moved": 92,
   "frozenUntouched": true,
   "overCourts": 0,
-  "sig": "2dbd13bdca11"
+  "sig": "bc2e5f2dad12"
  },
  "capacity": {
   "9": {

@@ -10,53 +10,14 @@
              and from the time it is given: several whole tries, placeWhole, the judge keeps one), bracketVector (what the judge
              compares between two such tries); inside a round, one rule each: courtWaits (which court a match takes: how long it
              waits for a better one), moreCourts (how many courts the round takes), startTogether (the matches of a wave start
-             together), roundOver (a round after the round before it); tryRound (one round on given courts), ROUND (their minutes),
-             courtFit (the earliest time a court can take a match: its hours, the pauses, the next day, and after closing only a
-             court that closes last).
+             together), roundOver (a round after the round before it); tryRound (one round on given courts), ROUND (their minutes).
+             The earliest time a court can take a match is courtFit of calendar.js (its hours, the pauses, the next day).
    Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, playRounds, roundMin, rKey), calendar.js,
              objective.js (objCmp, objPlaced, objVec: every choice between two tries), utils.js, model.js.
    Does not: touch a pool match, name a referee, or keep anything on the tournament: the courts and nets the pools leave are read
              from the pool matches each time, so the playoffs rebuilt alone start from what the build started from.
    Inside a round, the choices are rules in minutes (courtWaits, moreCourts, startTogether, with ROUND), not the judge's: a round is
    one piece of a bracket, and the judge compares whole brackets (placeBracket) and whole sets of brackets (placePlayoffs). */
-
-/* How many times the search for the earliest time on a court may step forward (to the court's opening, the end of a pause, the next
-   day) before it stops: a guard against a calendar that never opens, not a setting. The reason for 400 was not recorded. */
-const FIT_TRIES = 400;
-
-/* earliest time a match of `len` ms fits on court c from time t (next day if the day is over, the court's own hours) */
-function courtFit(ev, c, t, len) {
-  for (let i = 0; i < FIT_TRIES; i++) {
-    const d = schedDay(ev, t);
-    const cfg = dayCfg(ev, d);
-    const last = d === ev.days - 1;
-    const next = () => at(dayTs(ev, d + 1), dayCfg(ev, d + 1).start);
-    if (c >= cfg.courts) {
-      if (last) return Infinity;
-      t = next();
-      continue;
-    }
-    const w = courtWin(ev, d, c);
-    const ws = at(dayTs(ev, d), w.start);
-    if (t < ws) {
-      t = ws;
-      continue;
-    }
-    if (t + len > at(dayTs(ev, d), w.end)) {
-      if (!last) {
-        t = next();
-        continue;
-      }
-      /* last day, schedule does not fit: only the courts that close the latest keep going (flagged as after hours), never a court that
-         already closed */
-      if (!closesLast(ev, d, c)) return Infinity;
-    }
-    const pz = pauseHit(ev, t, len);
-    if (!pz) return t;
-    t = pz.e;
-  }
-  return t;
-}
 
 /* The minutes that decide inside one round of a bracket (placeBracket):
      askedWait   how much longer a match waits for one of its own courts before it takes a court asked by a category whose playoffs

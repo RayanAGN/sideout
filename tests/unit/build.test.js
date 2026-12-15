@@ -106,9 +106,8 @@ test('every hard rule holds after a build with two categories and playoffs', () 
   same(broken(ev, ms), []);
 });
 
-test('a pool with longer matches: the category is only placed again on its own when no hard rule breaks for it', () => {
-  /* 3 courts, two of them close at 12:00; a pool at 60 minutes among matches of 45. Placed again on its own, the category ended
-     sooner on courts that were closed, with teams playing 3 matches in a row: the judge refuses it. */
+test('a pool with longer matches: no match on a court that has closed, nor 3 in a row, once given its real times', () => {
+  /* 3 courts, two of them close at 12:00; a pool at 60 minutes among matches of 45 */
   const byCourt = [{ start: '09:00', end: '18:00' }, { start: '09:00', end: '12:00' }, { start: '09:00', end: '12:00' }];
   const { ev, ms } = build({ courts: 3, slot: 45, dayCfg: [{ byCourt }], cats: [{ type: '2x2', n: 10, plan: [{ size: 5, len: 60 }, { size: 5 }] }] });
   same(broken(ev, ms), []);
@@ -157,4 +156,52 @@ test('a layout that keeps the categories on their courts better than every layou
   same(ranks(app.cleanestLayouts(cands, 2, 3)), [4, 6]);
   same(ranks(app.cleanestLayouts(cands, 2, 1)), [4], 'never more than the number asked');
   same(ranks(app.cleanestLayouts(cands, 7, 3)), [], 'none when the layouts already completed are the cleanest');
+});
+
+test('a category with longer matches: none of them runs past the closing of its court (courts 3 and 4 close at 13:00)', () => {
+  /* the grid checks a court's hours with the 45-minute slot; a 60-minute match started at 12:15 ran to 13:15 on a closed court,
+     and no warning said so */
+  const byCourt = [0, 1, 2, 3].map(i => ({ start: '09:00', end: i < 2 ? '20:00' : '13:00' }));
+  const { ev, ms } = build(beach(4, [{ type: '2x2', n: 10, set: { mlen: 60 } }], { end: '20:00', dayCfg: [{ byCourt }] }));
+  same(broken(ev, ms).filter(r => /COURT|LATE/.test(r)), []);
+});
+
+test('two days: pool matches longer than the slot that do not fit in day 1 go to day 2, not after day 1 closes', () => {
+  const { ev, ms } = build(beach(4, [{ type: '2x2', n: 12 }, { gender: 'Women', type: '2x2', n: 12, set: { mlen: 60 } }], { days: 2 }));
+  same(broken(ev, ms).filter(r => /LATE_DAY|COURT/.test(r)), []);
+});
+
+test('a pool with longer matches: the playoffs rebuilt alone are the playoffs of the build', () => {
+  /* the build used to place such a category again after its playoffs (a touch-up a rebuild alone could not repeat) */
+  const { ev, ms } = build({ courts: 4, slot: 45, cats: [{ type: '2x2', n: 10, plan: [{ size: 5, len: 60 }, { size: 5 }] }] });
+  const was = ms.filter(m => m.stage !== 'pool').map(m => [m.label, m.start, m.court].join()).sort();
+  app.rebuildPlayoffs(ev);
+  same(app.run('S.matches').filter(m => m.ev === ev.id && m.stage !== 'pool').map(m => [m.label, m.start, m.court].join()).sort(), was);
+});
+
+test('a Swiss pool: round 1 not before the start time of its category, and round 2 never right after a round that ends a team\'s run', () => {
+  /* round 1 was reserved from the first slot of the day; a round over two slots let round 2 start right after it, where whatever
+     pairs came out had a team 2 in a row (1 at most) */
+  const cats = [{ type: '2x2', n: 4, set: { startAt: '10:30' }, plan: [{ size: 4, swiss: true, rounds: 3 }] }];
+  const { ev, pool } = build(beach(1, cats, { set: { minGames: 0 }, rules: { maxPlay: 1 } }));
+  assert.ok(pool.every(m => hm(m.start) >= '10:30'), 'a Swiss match before 10:30: ' + starts(pool));
+  for (let r = 2; r <= 3; r++) {
+    const last = Math.max(...pool.filter(m => m.swiss === r - 1).map(app.mEnd));
+    const first = Math.min(...pool.filter(m => m.swiss === r).map(m => m.start));
+    assert.ok(!app.backToBack(last, first), 'round ' + r + ' starts at ' + hm(first) + ', right after round ' + (r - 1));
+  }
+  assert.ok(!broken(ev, pool).includes('START_AT'));
+});
+
+test('a Swiss pool with matches longer than the slot: once given their real times, no round right after the one before', () => {
+  /* the pools given their real lengths saw no team in a round not paired yet: each round moved right after the one before, and
+     whatever pairs came out had a team 2 in a row (1 at most) */
+  const cats = [{ type: '2x2', n: 4, set: { mlen: 30 }, plan: [{ size: 4, swiss: true, rounds: 3 }] }];
+  const { pool } = build({ courts: 1, slot: 20, set: { minGames: 0 }, rules: { maxPlay: 1 }, cats });
+  assert.ok(pool.some(m => app.mLen(m) > 20 * 60000), 'the matches are not longer than the slot');
+  for (let r = 2; r <= 3; r++) {
+    const last = Math.max(...pool.filter(m => m.swiss === r - 1).map(app.mEnd));
+    const first = Math.min(...pool.filter(m => m.swiss === r).map(m => m.start));
+    assert.ok(!app.backToBack(last, first), 'round ' + r + ' starts at ' + hm(first) + ', right after round ' + (r - 1));
+  }
 });

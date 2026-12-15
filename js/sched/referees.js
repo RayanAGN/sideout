@@ -11,7 +11,8 @@
              the team just taken, looked at again for the other matches of the wave), evenDuties (duties move from the teams that
              referee the most to those that referee the least).
    Uses:     contract.js (refCap, refPair, refRest), pools-model.js (poQuotas, isSwiss), calendar.js (overlap, mEnd, courtNo,
-             tooEarly, poolStartHM), ledger.js (IN_ROW_GAP, seatTeams), utils.js (at), model.js (S, noRefM, played, syncBrackets, schedDay).
+             tooEarly, poolStartHM), ledger.js (IN_ROW_GAP, backToBack, seatTeams), utils.js (at),
+             model.js (S, noRefM, played, syncBrackets, schedDay).
    Does not: choose a time or a court. A match never waits for a referee: the placers set the times, the referees follow.
 
    The order of choice (Chris, 7 Dec. 2026: the referee comes from the pool, the duties are shared equally; JF, 12 Dec.: a team really
@@ -175,8 +176,8 @@ function aroundNow(F, t, m) {
     if (x.start >= end && (!after || x.start < after.start)) after = x;
   }
   return {
-    prev: before && m.start - mEnd(before) < IN_ROW_GAP ? before : null,
-    next: after && after.start - end < IN_ROW_GAP ? after : null,
+    prev: before && backToBack(mEnd(before), m.start) ? before : null,
+    next: after && backToBack(end, after.start) ? after : null,
     rest: !!before && !!after && after.start - mEnd(before) >= 2 * (end - m.start) - IN_ROW_GAP,
     outside: any && (!before || !after)
   };

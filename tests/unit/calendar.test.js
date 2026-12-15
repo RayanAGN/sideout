@@ -63,3 +63,28 @@ test('net height of a category: from its gender and type unless the organizer ch
   const ev = tournament(app, { cats });
   same(ev.divs.map(d => app.netH(d)), ['2.43', '2.35', '2.15']);
 });
+
+test('the earliest time a court can take a match: its own hours, past a pause, and the next day rather than the evening', () => {
+  const ev = gym();
+  const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
+  const L = 45 * app.MIN;
+  assert.equal(hm(app.courtFit(ev, 1, t('09:00'), L)), '09:45', 'court 2 opens at 09:45');
+  assert.equal(hm(app.courtFit(ev, 0, t('10:00'), L)), '11:00', 'a match would run into the pause 10:30-11:00');
+  assert.equal(app.courtFit(ev, 2, t('10:30'), L), Infinity, 'court 3 closes at 11:00, the last day: never after it');
+  assert.equal(hm(app.courtFit(ev, 0, t('11:30'), L)), '11:30', 'the court that closes last keeps going after closing time');
+  const two = tournament(app, { courts: 2, days: 2, end: '12:00', slot: 45, cats: [{ n: 8 }] });
+  const t2 = app.courtFit(two, 0, app.at(app.dayTs(two, 0), '11:30'), L);
+  assert.equal(app.dayIndex(two, t2), 1, 'not the last day: the next morning');
+  assert.equal(hm(t2), '09:00');
+});
+
+test('the earliest a match may start by the start times asked: its pool on day 1, each team every day', () => {
+  const ev = tournament(app, { courts: 2, slot: 45, cats: [{ n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]], plan: [{ size: 4 }, { size: 4, startAt: '11:00' }] }] });
+  const d = ev.divs[0];
+  const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
+  const m = { div: d.id, pool: 'B', stage: 'pool', home: d.teams[4], away: d.teams[5] };
+  assert.equal(hm(app.startFloor(ev, m, t('09:00'))), '11:00');
+  app.run('S.teams')[d.teams[5]].notBefore = '12:15';
+  assert.equal(hm(app.startFloor(ev, m, t('09:00'))), '12:15');
+  assert.equal(hm(app.startFloor(ev, m, t('13:00'))), '13:00');
+});

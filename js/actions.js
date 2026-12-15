@@ -257,7 +257,7 @@ function onClick(e){
         <p class="muted small" style="margin:0">${T('{0} matches change time or court.', p.moved)}</p>
         <div class="olist">${p.placed.slice().sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true })).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span><span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs, q))} – ${esc(tName(q.away) || slotLabel(q.as, q))}</b><span class="tm2">${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
         <div class="row"><button class="btn primary" data-act="relayGo" data-d="${d.id}">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`); break; }
-    case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; }
+    case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; } if (p.refused){ refusedNote(p); render(); break; }
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
       toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
     case 'adjustSee': { const ev = OEV(), p = adjustPlan(ev); if (!p){ ev.schedStale = false; toast(T('Nothing to place again: every match is played or under way.')); render(); break; }
@@ -268,7 +268,7 @@ function onClick(e){
         <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
         <p class="muted small" style="margin:0">${T('{0} matches change time, court or length.', p.moved)}</p>
         <div class="row"><button class="btn primary" data-act="adjustGo">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`); break; }
-    case 'adjustGo': { const ev = OEV(), p = adjustApply(ev, ui.adj && ui.adj.ev === ev.id ? ui.adj.p : null); ui.adj = null; close(); if (!p){ render(); break; }
+    case 'adjustGo': { const ev = OEV(), p = adjustApply(ev, ui.adj && ui.adj.ev === ev.id ? ui.adj.p : null); ui.adj = null; close(); if (!p){ render(); break; } if (p.refused){ refusedNote(p); render(); break; }
       if (isPub(ev)) p.divs.forEach(id => { const d = ev.divs.find(x => x.id === id); if (d) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id); });
       toast(p.moved ? T('Schedule adjusted: {0} matches changed.', p.moved) : T('Schedule adjusted: no match moved.')); render(); break; }
     case 'capFix': { close(); ui.op = 'cats'; render(); const el = $('#capSec'); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); break; }   /* 18.81: the capacity is the end of Categories */
@@ -454,11 +454,12 @@ function onClick(e){
         <div class="olist">${p3.placed.slice().sort((x, y) => x.start - y.start).map(q => `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${fTime(q.start)}</span><span class="grow"><b>${esc(tName(q.home))} – ${esc(tName(q.away))}</b><span class="tm2">${cName(q.court)}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`).join('')}</div>
         <p class="muted small" style="margin:0">${T('The pool ends at {0} (it was planned to end at {1}).', fTime(p3.end), fTime(p3.endWas))}</p>
         <div class="row"><button class="btn primary" data-act="absent3Go" data-t="${t}">${T('Accept')}</button><button class="btn" data-act="withdraw" data-t="${t}">${T('Back')}</button></div>`); break; }
-    case 'absent3Go': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t), cap = team(t).captain, p3 = absent3Plan(ev, d, t, true); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); close(); render(); break; }
+    case 'absent3Go': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t), cap = team(t).captain, p3 = absent3Plan(ev, d, t, true); if (!p3){ toast(T('This pool can no longer switch to 3 sets.')); close(); render(); break; } if (p3.refused){ close(); refusedNote(p3); render(); break; }
       note(cap, '{0} was removed from {1}.', [name, ev.name], ''); notifyTeams(p3.teams, 'Schedule modified: your pool now plays 3 sets ({0} is absent). Check your new times.', [name], '#ev-' + ev.id);
       close(); toast(T('Pool {0} now plays in 3 sets.', p3.letter)); render(); break; }
     case 'withdrawOnly': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div); close(); d.teams = d.teams.filter(x => x !== t); note(team(t).captain, '{0} was removed from {1}.', [tName(t), ev.name], ''); promoteNext(ev, d); toast(T('Removed')); render(); break; }
-    case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t);
+    case 'absentGo': { const t = a.dataset.t, ev = evById(team(t).ev), d = ev.divs.find(x => x.id === team(t).div), name = tName(t); const r = absentTeam(ev, d, t); if (r.refused){ close(); refusedNote(r); render(); break; }
+      r.changes.filter(c => c.forfeit).forEach(c => notifyTeams([c.m.home, c.m.away].filter(x => x !== t), '{0} forfeited your match. You win by default.', [name], '#home'));
       const why = { merge: T('opponent who was already there'), morning: T('team already at the gym'), ref: T('team that was refereeing') };
       r.changes.filter(c => !c.cancel && !c.forfeit).forEach(c => notifyTeams([c.m.home, c.m.away], 'Schedule modified: {0} vs {1} at {2} ({3} is absent).', [tName(c.m.home), tName(c.m.away), `${fDay(c.m.start)} ${fTime(c.m.start)}, ${cName(c.m.court)}`, name], '#ev-' + ev.id));
       (r.moved || []).forEach(m => notifyTeams([m.ref], 'Referee duty: {0} vs {1}, {2}.', [tName(m.home) || slotLabel(m.hs, m), tName(m.away) || slotLabel(m.as, m), `${fDay(m.start)} ${fTime(m.start)}, ${cName(m.court)}`], '#ev-' + ev.id));
@@ -466,7 +467,7 @@ function onClick(e){
       modal(`${head(T('{0} removed', esc(name)))}
        <p style="margin:0">${T('Every other team keeps its times.')}</p>
        ${r.changes.length ? `<div class="stack" style="gap:6px">${r.changes.map(c => `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${c.forfeit ? T('{0} wins by forfeit.', tl(c.m.home === t ? c.m.away : c.m.home)) : c.cancel ? (c.moved ? T('Match removed: {0} now plays earlier (see above).', tl(c.moved)) : T('Match cancelled: {0} plays one game fewer.', tl(c.lost)) + (() => { const nx = S.matches.filter(m => m.ev === ev.id && !played(m) && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start > c.m.start).sort((x, y) => x.start - y.start)[0]; return nx && !S.matches.some(m => m.ev === ev.id && (m.home === c.lost || m.away === c.lost) && midnight(m.start) === midnight(c.m.start) && m.start < c.m.start) ? ' ' + T('Its first match is now at {0}.', fTime(nx.start)) : ''; })()) : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`}</span></div>`).join('')}</div>` : `<span class="hint">${T('No match to change.')}</span>`}
-       ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn in the same time slots.')}</span>` : r.bracket === 'stale' ? `<span class="hint" style="color:var(--warn)">${T('The brackets could not be redrawn in the same slots: regenerate the schedule.')}</span>` : ''}
+       ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn, each round at its own length.')}</span>` : ''}
        ${r.noRef.length ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${r.noRef.length === 1 ? T('1 match has no referee: no team is free at that time.') : T('{0} matches have no referee: no team is free at that time.', r.noRef.length)}</b><span class="small">${r.noRef.map(m => `${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : ''}
        ${r.doubled && r.doubled.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('No free team: some teams referee 2 courts at the same time.')}</b><span class="small">${r.doubled.map(m => `${esc(tName(m.ref))} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : !r.noRef.length && r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}</span>` : ''}
        <span class="hint">${T('The teams concerned were notified.')}</span>
@@ -822,9 +823,20 @@ setInterval(() => { if (!$('#modal').innerHTML && !document.activeElement?.match
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 
-function doForfeit(mm, lose){ const f = F(mm.fmt), winSide = lose === mm.home ? 'away' : 'home', n = f.fixed || Math.ceil(f.bestOf / 2);
-  mm.sets = Array.from({length:n}, (_, i) => winSide === 'home' ? [f.to[i], 0] : [0, f.to[i]]); mm.status = 'confirmed'; mm.live = null; mm.forfeit = lose;
-  mm.log.push({ at: Date.now(), who: S.me, k:'reported a forfeit by {0}', a:[tName(lose)] });
+/* A tool of js/sched/edits.js that would break a hard rule of the schedule changes nothing (keepRules) and returns the rules: the
+   organizer is told, in words (Rayan, 13 Dec. 2026: never a schedule at fault without the organizer knowing). */
+function refusedNote(r) {
+  const words = code =>
+    code === 'COURT_CLASH' ? T('two matches on one court at once')
+    : /^(TEAM_|REF_)/.test(code) ? T('a team in two places at once')
+    : code === 'MAX_IN_ROW' ? T('too many matches in a row')
+    : /^(COURT_CLOSED|LATE_|NO_COURT|PAUSE|BEFORE_DAY1)/.test(code) ? T("a court's hours or a pause")
+    : /^(START_AT|NOT_BEFORE)$/.test(code) ? T('a start time')
+    : T('the order of the matches');
+  toast(T('Nothing was changed: the new schedule would break a rule ({0}). Generate the schedule again instead.', [...new Set(r.refused.map(words))].join(', ')));
+}
+
+function doForfeit(mm, lose){ markForfeit(mm, lose);
   notifyTeams([mm.home, mm.away].filter(x => x !== lose), '{0} forfeited your match. You win by default.', [tName(lose)], '#home'); close(); toast(T('Forfeit recorded.')); render(); }
 
 /* ============ Address suggestions (OpenStreetMap / Photon, free, no key) ============ */

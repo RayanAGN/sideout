@@ -11,7 +11,7 @@
              team's waits).
    Uses:     contract.js (maxPlay, maxBreak, netMode, prefOf, refCap, refWide, slotMin; refRoom: how many matches a pool can play at
              once and still referee itself), pools-model.js, brackets-model.js (lengths of the playoff rounds, to leave them room),
-             calendar.js, ledger.js (inRowSlots), utils.js (rng), model.js (schedDay).
+             calendar.js, ledger.js (inRowSlots, busyBook, earliestOn, backToBack, IN_ROW_GAP), utils.js (rng).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1063,13 +1063,12 @@ function polish(ev, slots, r, R, divs) {
   });
 }
 
-/* A match moved later by retimePools that lands in a pause starts when the pause ends; it is checked again there, at most this many
-   times (a day with more than 6 pauses one after the other is not expected). The reason for 6 was not recorded. */
-const PAUSE_HOPS = 6;
-
 /* Pool matches are packed on one grid (the tournament's length). When a pool's matches are longer, every match keeps its court and its
-   place in the order, and starts as soon as its court and its two teams are free: later matches move down, nothing overlaps, pauses
-   are respected. Shorter matches keep their grid time and simply end sooner. The referees are named afterwards, on the real times. */
+   place in the order, and starts at the earliest time the hard rules allow (earliestOn, ledger.js, on the one table of who is busy,
+   busyBook): its court open for the whole match (its own hours, the pauses, the next day rather than the evening after closing),
+   its two teams free and not one match too many in a row, its start times. A match its court can never take (after the closing
+   time, on a court that closes earlier) goes to the court that takes it first. Shorter matches keep their grid time and simply end
+   sooner. The referees are named afterwards, on the real times. */
 function retimePools(ev, divs, ms) {
   const slot = slotMin(ev);
   const dOf = {};
@@ -1087,30 +1086,49 @@ function retimePools(ev, divs, ms) {
       if (L > slot) any = true;
     } else delete m.dur;
   });
-  if (!any) return;
-  const order = ms.filter(m => m.stage === 'pool').sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
-  const cFree = {};
-  const tFree = {};
+  if (any)
+    retimeInOrder(
+      ev,
+      ms.filter(m => m.stage === 'pool')
+    );
+}
+
+/* retimePools, once the lengths are known: in the order of the grid, each match as early as its court (or, failing it, another court
+   of its net) can take it, after the Swiss round before it. */
+function retimeInOrder(ev, pools) {
+  const order = pools.sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
+  const book = busyBook([]);
   const swEnd = {};
+  const NA = netAllow(ev) || {};
+  const courts = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
+  const poolTeams = m => ((ev.divs.find(d => d.id === m.div) || { pools: [] }).pools.find(p => p.id === m.pool) || { teams: [] }).teams;
+  /* per Swiss round: how many matches in a row a team of its pool may have played by its end (its pairs are not known yet) */
+  const swRun = {};
   order.forEach(m => {
-    const who = [m.home, m.away].filter(Boolean);
-    const L = mLen(m);
-    let t = Math.max(m.start, cFree[m.court] || 0, ...who.map(x => tFree[x] || 0));
-    if (m.swiss > 1) t = Math.max(t, swEnd[m.div + m.pool + (m.swiss - 1)] || 0);
-    for (let g = 0; g < PAUSE_HOPS; g++) {
-      const pz = pausesOn(ev, schedDay(ev, t)).find(q => t < q.e && t + L > q.s);
-      if (!pz) break;
-      t = pz.e;
+    const prev = m.div + m.pool + (m.swiss - 1);
+    let lo = Math.max(m.start, m.swiss > 1 ? swEnd[prev] || 0 : 0);
+    /* a Swiss round not paired yet may be any pair of its pool: none of them one match too many in a row. The teams of the round
+       before when it is paired (who), else a rest after it once the run is full (round 2 was set right after round 1, and whatever
+       pair came out had a team 2 in a row, 1 at most) */
+    const who = m.swiss && !m.home ? poolTeams(m) : undefined;
+    const run0 = m.swiss > 1 ? swRun[prev] || 1 : 0;
+    if (who && run0 >= maxPlay(ev)) lo = Math.max(lo, (swEnd[prev] || 0) + IN_ROW_GAP);
+    let t = earliestOn(ev, m, m.court, lo, book, who);
+    if (!isFinite(t)) {
+      const other = courts.filter(c => !NA[m.div] || NA[m.div].has(courtNo(c) - 1));
+      const best = other.map(c => ({ c, t: earliestOn(ev, m, c, lo, book, who) })).sort((x, y) => x.t - y.t)[0];
+      if (best && isFinite(best.t)) {
+        m.court = best.c;
+        t = best.t;
+      } else t = lo;
     }
     m.start = t;
-    const e = t + L;
-    cFree[m.court] = e;
-    who.forEach(x => {
-      tFree[x] = e;
-    });
+    book.add(m);
     if (m.swiss) {
       const k = m.div + m.pool + m.swiss;
-      swEnd[k] = Math.max(swEnd[k] || 0, e);
+      swEnd[k] = Math.max(swEnd[k] || 0, mEnd(m));
+      const run = who && m.swiss > 1 && backToBack(swEnd[prev] || 0, m.start) ? run0 + 1 : 1;
+      swRun[k] = Math.max(swRun[k] || 1, run);
     }
   });
 }

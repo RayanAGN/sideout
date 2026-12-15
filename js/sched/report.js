@@ -8,7 +8,8 @@
              net height all the same), prefOut (matches off the courts their category asked for). The advice of a later start:
              findDelays (the search, in the background of the page), delayTries (the starts it will try), probeStart (one try, which
              leaves no trace), delayRun (the search running now).
-   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, ledger.js (netOut),
+   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin), pools-model.js (poolMatches), calendar.js, ledger.js (netOut,
+             poolRuns),
              objective.js (breakRuns, courtChanges, objCmp, OBJ_MAIN), build.js (simulate, buildEvent0), utils.js (midnight),
              model.js.
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
@@ -16,32 +17,26 @@
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
    older search). */
 
-/* Rule check on the actual schedule (after manual moves too). A break = a time slot where the team neither plays nor referees. */
+/* Rule check on the actual schedule (after manual moves too). A break = a time slot where the team neither plays nor referees.
+   « Too many in a row » is the hard rule's own count (poolRuns, ledger.js: the next pool match starts less than IN_ROW_GAP after
+   the previous one ends), so the warning and the hard rule never disagree: two matches on each side of a pause, or with an empty
+   time slot between them, are not in a row. One warning per team and day, with its longest run. */
 function fairness(ev) {
   const out = [];
   const cap = refCap(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
+  const longest = {};
+  poolRuns(all).forEach(r => {
+    const k = r.t + '|' + midnight(r.ms[0].start);
+    longest[k] = Math.max(longest[k] || 0, r.ms.length);
+  });
   ev.divs.forEach(d =>
     d.teams.forEach(t => {
-      /* "max in a row" is a pool rule: playoff rounds may follow each other */
-      const mine = all.filter(m => m.stage === 'pool' && (m.home === t || m.away === t));
       const refs = all.filter(m => m.ref === t);
-      const days = [...new Set(mine.map(m => midnight(m.start)))];
+      const days = [...new Set(all.filter(m => m.stage === 'pool' && (m.home === t || m.away === t)).map(m => midnight(m.start)))];
       days.forEach(dd => {
-        const times = [...new Set(all.filter(m => midnight(m.start) === dd).map(m => m.start))].sort((a, b) => a - b);
-        const idx = mine
-          .filter(m => midnight(m.start) === dd)
-          .map(m => times.indexOf(m.start))
-          .sort((a, b) => a - b);
-        let run = 1;
-        let maxRun = 1;
-        for (let i = 1; i < idx.length; i++) {
-          if (idx[i] - idx[i - 1] === 1) {
-            run++;
-            maxRun = Math.max(maxRun, run);
-          } else run = 1;
-        }
-        if (maxRun > maxPlay(ev)) out.push({ t, kind: 'play', n: maxRun });
+        const n = longest[t + '|' + dd] || 1;
+        if (n > maxPlay(ev)) out.push({ t, kind: 'play', n });
       });
       const byTime = {};
       refs.forEach(m => (byTime[m.start] = (byTime[m.start] || 0) + 1));
