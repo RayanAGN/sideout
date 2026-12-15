@@ -35,6 +35,9 @@ jobs:
           fi
       - name: The schedule generator keeps its layers
         run: python3 tests/structure.py
+      - name: The unit tests of the schedule generator
+        # Each file of js/sched alone, in Node, with small tournaments made by hand (tests/unit): a few seconds, no browser.
+        run: node --test tests/unit/
       - name: A new version when the files of the site changed
         # A phone keeps each script under its ?v=: the same version with other files would mix old and new scripts and the page would
         # not start (reviewers of the reorganisation, 15 Dec. 2026: nothing automatic stopped such a push). Also on a pull request, so

@@ -224,6 +224,14 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   `REF_SPREAD_NONE`, `DELAY_GAIN` (objective), `SEARCH` (build), `NOW_STEP`, `FREE_SPAN` (edits), `DELAY_*` (report),
   `MATCH_LEN` (contract: a match lasts 5 minutes to 4 hours), `PLAN_IDEAS_KEPT` (pools-model), `FILL_GUARD`, `TAPE_ORDERS`,
   `POLISH_TRIES` (place-pools), `LEVEL_GUARD` (referees). Still bare numbers: the weights inside the placers (debt 4).
+- *Write a unit test.* One file per file of `js/sched`: `tests/unit/<file>.test.js`, run by Node's own test runner (no
+  dependency, no browser, the whole folder in a few seconds). `load('js/sched/<file>.js')` of `tests/unit/load.js` runs the
+  scripts `index.html` lists, in that order, up to that file, in a fresh context: a test sees what the file sees and nothing
+  below it. `tournament(app, { courts, cats: [{ n: 8 }] })` makes a small tournament by hand (fictional teams, ids `c1t3`),
+  `same(got, expected)` compares values. A test says in its name what the organizer would see (« a team that may still be
+  playing never referees »), builds the smallest tournament that shows it, and checks the matches. For a bug: the test
+  first, see it fail, then the fix. A whole build is allowed in `build.test.js` when the bug only shows there; keep it to a
+  few teams so the folder stays under 15 seconds.
 - *Reproduce a schedule an organizer finds bad.* Describe his tournament as a named scenario in `tests/stress.js` (settings and
   team counts only, fictional names), then `TZ=America/Toronto node tests/stress.js --only <id> --grid` prints the grid
   (`--dump`: every match, one per line), with the hard rules it breaks and its measures. The scenario stays in the bench for good.
@@ -280,6 +288,8 @@ python3 tests/regression.py --ui     # also the HTML of every organizer page
 python3 tests/regression.py --update # record a new reference (on purpose only)
 for f in js/*.js js/sched/*.js; do node --check "$f"; done
 python3 tests/structure.py           # js/sched: layers, true headers, no function over 80 lines, nothing dead (see the map)
+node --test tests/unit/              # unit tests: each file of js/sched alone, small hand-made tournaments (a few seconds)
+node --test tests/unit/calendar.test.js   # one file of them
 tools/check.sh                       # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
 tools/check.sh --full                # the same with the whole bench (about 5 minutes more): at the end of a pass
 tools/format.sh                      # format js/sched the agreed way (prettier, .prettierrc.json)
@@ -392,7 +402,8 @@ explicit imports, is postponed until after it: Rayan, 15 Dec. 2026). The structu
 13. Styles are still inside `index.html`.
 14. The page in plain French for Rayan, « Comment le code de l'horaire est organisé » (the layers, each file in one
     sentence, where to look for each request of Chris and JF), is written at the last review (pass 6), when the files no
-    longer move; until then this map is the explanation. Unit tests per file (`tests/unit/`) start with pass 1.
+    longer move; until then this map is the explanation. Unit tests per file (`tests/unit/`): the files the passes have
+    touched have theirs; `ledger.js` and the page files have none yet.
 15. **Small copies left** (the pass that touches each file): a court's name is built by hand (`'Court ' + (c + 1)`) in 8
     places of `build.js`, `edits.js`, `objective.js` and `place-playoffs.js`, while its inverse `courtNo` lives in
     `calendar.js`; the « Uses » line of a header may name only some of what a file takes from another (the check holds what
