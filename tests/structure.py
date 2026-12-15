@@ -77,8 +77,6 @@ KNOWN_WRONG_WAY = {
 # that grows; when one gets shorter its number is lowered with it, and the entry leaves when the function is short.
 MAX_FUNC = 80
 KNOWN_LONG = {
-    "packPools": (130, "pass 4 (pools): the court-per-pool placer"),
-    "tapeOptions": (163, "pass 4 (pools): the list of column layouts worth trying"),
 }
 
 # What only the working notes of the clean-up use (sched-clean-notes/, deleted before the merge): their file names, and the codes they
