@@ -41,7 +41,8 @@
    code 2) instead of calling every schedule different. Otherwise --compare lists every fingerprint that
    differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure, or a scenario
    that only one run holds, unless --subset says one run is a part of the other, as --named-only is).
-   The baseline (a run with no file to compare with could not fail, and a reference in a temporary folder is lost): tests/bench-baseline.json, committed, holds the hard-rule counts and the fingerprints of every scenario as they are
+   The baseline (a run with no file to compare with could not fail, and a reference in a temporary folder is lost):
+   tests/bench-baseline.json, committed, holds the hard-rule counts and the fingerprints of every scenario as they are
    known and accepted today (--update-baseline writes it from a whole run: all the named scenarios and the 300 random ones). It is
    to the bench what tests/golden.json is to tests/regression.py. Every run ends by judging itself against it and exits with code 1
    when a scenario throws, times out or raises a page error, or when a hard rule is broken more often than the baseline says (a new

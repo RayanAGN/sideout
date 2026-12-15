@@ -153,6 +153,20 @@ is false.
 One change to the table Rayan's brief started from: the search for a later start is in `report.js`, not in `build.js`. It is
 advice to the organizer, looked for after the build by building again; in `build.js` it was a second responsibility.
 
+**What the owner decided for the schedule** (Rayan, 13 and 15 Dec. 2026; binding until he says otherwise): one order of
+priorities for everyone, no option (hard rules, then the end within the hours and as early as possible, the finals of each
+category, a referee for every match, fewer court changes, fair breaks: `OBJ_KEYS`); a match never waits for a referee when a court
+is free; a default pool order may change only when that removes a round and keeps the same last round, a typed order never; with
+« Limit net changes » off a net change only breaks a tie, « Limit » weighs it in time, « Never » is a hard rule. Decided by the
+lead, which Rayan may change: « teams with 2 breaks in a row referee first » is followed; `rules.maxBreak` is the threshold of a
+long break; a team eliminated may referee a match that decides its seeding, but a team that may still be playing then never
+referees; « each team takes 2 courts » means at least 2 courts per referee team; the team that replaces an absent one never
+breaks « max in a row », and a team's « not before » holds after midnight too; once a tournament started, played and live matches
+stay and only the rest is placed again; preferred courts are left only when the day or the category would end later; a
+category's start time and a court's hours are hard rules (after the last closing only on the courts that close last, and shown
+as after hours); a build may not get slower (1 to 2 s on Chris's three tournaments); `tests/golden.json` and the bench
+baseline change only for a change of behaviour made on purpose and shown better by the bench.
+
 A call that goes the wrong way (a file using one below it) or a function longer than 80 lines fails the structure check. Both
 lists of exceptions at the top of `tests/structure.py` (`KNOWN_WRONG_WAY`, `KNOWN_LONG`) are empty, and they only get shorter: the
 check compares them with the commit the work started from. What outlives a build is listed at the top
