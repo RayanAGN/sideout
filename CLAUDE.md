@@ -296,20 +296,20 @@ tools/format.sh                      # format js/sched the agreed way (prettier,
 tools/version_check.sh               # the files of the site changed: did the version? (GitHub fails a push to main otherwise)
 ```
 
-The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 382 tournaments (the client's real layouts, the repro cases,
-300 random ones), checks every hard rule with its own checker, runs each after-generation tool, and keeps a fingerprint of every
+The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 406 tournaments (the client's real layouts, the repro cases,
+the first-time organizer's: only teams, courts and hours given, every setting default; 300 random ones), checks every hard rule with its own checker, runs each after-generation tool, and keeps a fingerprint of every
 schedule. The fingerprint holds what the generator writes: every match (teams or seats, court, time, length, format, referee and
 how it was found), the report of the build (the options offered, the measures, the layout kept) and what each operation returns,
 including the search for a later start. It does not hold what the pages draw: that is `tests/regression.py --ui`.
 
-**The reference of the bench is in the repo: `tests/bench-baseline.json`** (the hard-rule counts and the fingerprints of the 382
+**The reference of the bench is in the repo: `tests/bench-baseline.json`** (the hard-rule counts and the fingerprints of the 406
 scenarios, as `tests/golden.json` is the reference of the regression). Every run of the bench ends by judging itself against
 it and fails (exit code 1) when a scenario throws, hangs or raises a page error, or when a hard rule is broken more often than
 the baseline says; with `--same`, which `tools/check.sh` always gives, it also fails when any schedule differs.
 - A change of organisation leaves the baseline untouched and `tools/check.sh --full` green: that is its proof.
 - A change of behaviour, on purpose: `TZ=America/Toronto node tests/stress.js --update-baseline` (a whole run), commit the
   baseline with the code, and say in the commit which scenarios changed and why (`git diff` of the baseline shows them, one
-  scenario per line). The baseline starts from 342 scenarios that already break a hard rule, almost all after an
+  scenario per line). The baseline started (pass 0) from 342 scenarios of 382 that already break a hard rule, almost all after an
   after-generation tool: the passes bring these counts down, and a count that goes up fails.
 - To see how a change moved the measures (end of the day, court changes, breaks), which the baseline does not hold: keep the
   result of a run before the change (`--label before` writes `bench-before.json` in the system's temporary folder, under

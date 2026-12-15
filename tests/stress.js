@@ -7,14 +7,16 @@
    TZ=America/Toronto node tests/stress.js --update-baseline            (on purpose only, as tests/regression.py --update)
 
    Loads index.html in Chromium (demo mode), builds every scenario with the real generator and checks it:
-   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits)
+   - named scenarios (the client's 3 real tournament layouts, the two regression fixtures, the repro cases of the audits, the
+     first-time organizer's: only the teams, the courts and the hours are given and every setting is the default)
      plus --n seeded random tournaments that cover every setting the generator reads;
    - hard rules (any violation = FAIL): court, team, referee double booking (bracket seats included), max matches in a
      row, pauses, court hours, category / pool / team start times, playoffs after pools and on poDay, every pool match
      once, every bracket match placed, referee not in its own match, no page error, build time;
    - quality: end vs lower bounds (court time, per-category critical path, referees), finals per category, court time
      left idle while a match could start, matches without referee, court / category / net changes, long breaks,
-     matches after closing.
+     matches after closing, pool matches without a referee while a team of the category was free (noRefAvoid), how unevenly the
+     referee duties are shared (refUneven: per category, the most pool matches a team referees minus the fewest, summed).
    - operations after the build (critic additions, skipped with --no-ops), each from the same built schedule and checked with the
      same hard rules (a failure is OP:<op>:<rule>, counted only above what the build itself already broke): lite build (capacity
      path), rebuild of the playoffs alone, redo of one category (others must not move), refill of cleared referees, absent team,
@@ -178,6 +180,22 @@ A('a-2courts', '8 teams on 2 courts', { preset: 'beach2', courts: 2 }, [C('Coed'
 A('a-16courts', '4 categories of 16 on 16 courts', { preset: 'beach2', courts: 16, end: '20:00' }, [C('Men', '2x2', 16), C('Women', '2x2', 16), C('Coed', '2x2', 16), C('Open', '4x4', 16)]);
 A('a-adv0', 'no playoffs (advAll 0)', Object.assign({ preset: 'beach2', courts: 4 }, off), [C('Coed', '2x2', 10, { advAll: 0 })]);
 A('a-40-teams', '40 teams in one category, 10 courts', { preset: 'beach2', courts: 10, end: '21:00' }, [C('Coed', '2x2', 40)]);
+A('a-nets-borrow-min2', 'Men 12 adv 8 + Coed 12 adv 4, 6x6, 6 courts until 20:00, 2 matches promised (a free court of the other net height in the playoffs)', { courts: 6, end: '20:00', minGames: 2 }, [C('Men', '6x6', 12, { advAll: 8 }), C('Coed', '6x6', 12, { advAll: 4 })]);
+A('a-nets-off-12+12', 'Men 12 + Women 12 2x2 on 6 courts, every setting default (net changes not limited)', { preset: 'beach2', courts: 6 }, [C('Men', '2x2', 12), C('Women', '2x2', 12)]);
+A('a-20+5-min2', '20 Coed + 5 Women 2x2 on 6 courts, 2 matches promised (a category that is one pool of 5)', { preset: 'beach2', courts: 6, minGames: 2 }, [C('Coed', '2x2', 20), C('Women', '2x2', 5)]);
+A('a-15t-refs-2', '15 teams 6 courts, 2 referee courts per team (the default, beside a-15t-refs-1 and -3)', { preset: 'beach2', courts: 6, rules: { refCourts: 2 } }, [C('Men', '2x2', 15)]);
+A('a-refpair-20t', '20 Coed 4x4 on 6 courts, each referee team takes 2 courts (duties must stay even)', { preset: 'grass4', courts: 6, rules: { refPair: true } }, [C('Coed', '4x4', 20)]);
+A('a-refbreak-on-12t', '12 teams on 4 courts, teams with 2 breaks in a row referee first (the default)', { preset: 'beach2', courts: 4, rules: { refPreferBreak: true } }, [C('Coed', '2x2', 12)]);
+A('a-refbreak-off-12t', 'the same with that option off', { preset: 'beach2', courts: 4, rules: { refPreferBreak: false } }, [C('Coed', '2x2', 12)]);
+A('a-keepcourts-off', '16 Coed + 10 Men + 7 Women 2x2 on 6 courts, defaults (the day ends as early as possible)', { preset: 'beach2', courts: 6 }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
+A('a-keepcourts-on', 'the same with « keep teams on their courts »: fewer court changes, the day may end later', { preset: 'beach2', courts: 6, rules: { keepCourts: true } }, [C('Coed', '2x2', 16), C('Men', '2x2', 10), C('Women', '2x2', 7)]);
+/* The first-time organizer (Rayan, 15 Dec. 2026: « someone who never organized a tournament enters only what he has (teams, courts,
+   hours) and the algorithm makes the choices for him »): only the type of play, the teams and the courts are given, one day 09:00-18:00,
+   every setting is the one a new tournament gets. The defaults must give a good schedule without touching anything. */
+const N = (preset, courts, ...cats) => A('n-' + cats.map(c => c[1]).join('+') + 't-' + courts + 'c-' + TYPE_OF[preset], 'first-time organizer: ' + cats.map(c => c[1] + ' ' + c[0]).join(' + ') + ' ' + TYPE_OF[preset] + ' on ' + courts + ' courts, 09:00-18:00, defaults', { preset, courts }, cats.map(c => C(c[0], TYPE_OF[preset], c[1])));
+N('beach2', 2, ['Women', 6]); N('grass4', 4, ['Coed', 8]); N('indoor', 6, ['Coed', 10]); N('beach2', 3, ['Coed', 12]); N('indoor', 4, ['Coed', 12]); N('grass4', 4, ['Coed', 16]); N('beach2', 6, ['Men', 16]);
+N('beach2', 4, ['Men', 8], ['Women', 8]); N('grass4', 3, ['Women', 6], ['Coed', 12]); N('indoor', 6, ['Men', 10], ['Women', 14]); N('beach2', 6, ['Men', 16], ['Women', 16]);
+N('beach2', 4, ['Men', 6], ['Women', 8], ['Coed', 10]); N('grass4', 6, ['Men', 8], ['Women', 8], ['Coed', 8]); N('beach2', 6, ['Men', 12], ['Women', 12], ['Coed', 12]); N('indoor', 5, ['Coed', 16], ['Men', 10], ['Women', 6]);
 /* critic additions (18.92 completeness review): settings at the ends of their ranges, pools moved by hand, tiny categories */
 A('e-tiny-cats', 'categories of 2 and 3 teams beside one of 12, plus a category of 1 team (not scheduled)', { preset: 'beach2', courts: 4 }, [C('Men', '2x2', 2), C('Women', '2x2', 3), C('Coed', '2x2', 12), C('Open', '2x2', 1)]);
 A('e-7days', '7 days, playoffs on day 7, day 4 has 2 courts, 3 categories', { courts: 6, days: 7, poDay: 6, dayCfg: [{}, {}, {}, { courts: 2 }] }, [C('Men', '6x6', 16), C('Women', '6x6', 16), C('Coed', '6x6', 12)]);
@@ -457,7 +475,13 @@ function pageBench(){
     const pool = ok.filter(m => m.stage === 'pool'), po = ok.filter(m => m.stage !== 'pool');
     M.noRefPool = pool.filter(m => !m.ref && !(m.swiss && !m.home)).length; M.noRefPO = po.filter(m => !m.ref && !m.refSpec).length; M.noRefSwiss = pool.filter(m => m.swiss && !m.home && !m.ref).length;
     M.refOutPool = pool.filter(m => m.ref && teamPool[m.ref] && teamPool[m.ref].id !== m.pool && teamDiv[m.ref] === dOf[m.div]).length; M.refOtherCat = ok.filter(m => m.ref && teamDiv[m.ref] && teamDiv[m.ref] !== dOf[m.div]).length;
-    { const sp = divs.map(d => { const c = d.teams.map(t => pool.filter(m => m.ref === t).length); return c.length ? Math.max(...c) - Math.min(...c) : 0; }); M.refSpread = Math.max(0, ...sp); }
+    { const sp = divs.map(d => { const c = d.teams.map(t => pool.filter(m => m.ref === t).length); return c.length ? Math.max(...c) - Math.min(...c) : 0; }); M.refSpread = Math.max(0, ...sp); M.refUneven = sp.reduce((a, x) => a + x, 0); }
+    /* pool matches left without a referee although a team of the category could take it: it plays nowhere then (nor may be playing: an
+       unpaired Swiss round), is allowed at that time, and referees nothing then, or fewer than its number of courts and only beside it */
+    { const maybeAt = (t, m) => seatMs.some(x => x.m !== m && x.m.div === m.div && x.who.has(t) && ov(x.m, m)), early = (t, m) => { const T0 = S.teams[t], rp = teamPool[t]; return (T0 && T0.notBefore && T0.lateRefs && hm(m.start) < T0.notBefore) || (rp && dayIndex(ev, m.start) === 0 && m.start < poolStart(dOf[m.div], rp)); };
+      const could = (t, m) => { const l = (uses[t] || []).filter(u => u.m !== m && ov(u.m, m)); if (l.some(u => u.k === 'P') || maybeAt(t, m) || early(t, m)) return false;
+        return !l.length || (l.length < rc && l.every(u => u.m.start === m.start && Math.abs(courtNo(u.m.court) - courtNo(m.court)) <= l.length)); };
+      M.noRefAvoid = pool.filter(m => !m.ref && m.home && dOf[m.div] && dOf[m.div].teams.some(t => t !== m.home && t !== m.away && could(t, m))).length; }
     /* court changes of the teams between their pool matches (same day), category and net changes on the courts */
     { let tot = 0, mx = 0; Object.values(uses).forEach(l => { const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m); let n = 0; for (let i = 1; i < p.length; i++) if (p[i].court !== p[i - 1].court && schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start)) n++; tot += n; mx = Math.max(mx, n); }); M.teamChg = tot; M.teamChgMax = mx; }
     M.catChg = courtChanges(ev).length;
@@ -694,7 +718,7 @@ function summarize(rs){
   const ok = rs.filter(r => r.m && r.m.gap !== undefined), sum = k => ok.reduce((a, r) => a + (r.m[k] || 0), 0), q = (l, p) => l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(p * l.length))] : 0;
   const bt = rs.map(r => r.buildMs || 0);
   return { scenarios: rs.length, failed: rs.filter(r => r.fails.length).length, byRule, gapSum: sum('gap'), gapMed: q(ok.map(r => r.m.gap), 0.5), gapP90: q(ok.map(r => r.m.gap), 0.9), gapRefSum: sum('gapRef'), finGapSum: sum('finGap'), lateScen: ok.filter(r => r.m.lateN).length, lateMin: sum('lateMin'),
-    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
+    noRefPool: sum('noRefPool'), noRefPO: sum('noRefPO'), noRefAvoid: sum('noRefAvoid'), refUneven: sum('refUneven'), idlePool: sum('idlePool'), idlePO: sum('idlePO'), poWaits: sum('poWaits'), teamChg: sum('teamChg'), catChg: sum('catChg'), netChg: sum('netChg'), breaks: sum('breaks'), prefOver: sum('prefOver'), netOut: sum('netOut'),
     buildMsSum: bt.reduce((a, x) => a + x, 0), buildMsMax: Math.max(0, ...bt), buildMsP90: q(bt, 0.9),
     opsFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => /^OP:/.test(k))).length, buildFailed: rs.filter(r => Object.keys(r.counts || {}).some(k => !/^OP:/.test(k))).length,
     ops: (() => { const o = {}; rs.forEach(r => Object.entries(r.ops || {}).forEach(([k, v]) => { const x = o[k] = o[k] || { run: 0, skipped: 0, fails: 0, ms: 0 }; if (v.skipped) x.skipped++; else x.run++; x.ms += v.ms || 0;
@@ -712,7 +736,7 @@ function printTable(rs, all){
 }
 function printSummary(s, wall, file){
   console.log(`\n${s.scenarios} scenarios, ${s.failed} with a hard-rule failure${s.failed ? ': ' + Object.entries(s.byRule).map(([k, v]) => k + ' ' + v.scenarios + ' sc/' + v.n).join(', ') : ''}`);
-  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool}, playoffs ${s.noRefPO}`);
+  console.log(`gap to lower bound: sum ${s.gapSum} min, median ${s.gapMed}, p90 ${s.gapP90} | finals gap ${s.finGapSum} | after closing: ${s.lateScen} scenarios, ${s.lateMin} min | no referee: pool ${s.noRefPool} (${s.noRefAvoid} while a team of the category was free), playoffs ${s.noRefPO} | uneven referee duties ${s.refUneven}`);
   console.log(`idle court-min with a match ready: pool ${s.idlePool}, playoffs ${s.idlePO}; playoff waits >= 15 min ${s.poWaits} | changes: team courts ${s.teamChg}, categories ${s.catChg}, nets ${s.netChg} | long breaks ${s.breaks} | off preferred courts ${s.prefOver}`);
   console.log(`build: total ${(s.buildMsSum / 1000).toFixed(0)} s, p90 ${(s.buildMsP90 / 1000).toFixed(1)} s, max ${(s.buildMsMax / 1000).toFixed(1)} s | wall ${wall} s | ${file}`);
   if (s.ops && Object.keys(s.ops).length > 1) console.log(`after-build operations: ${s.buildFailed} scenarios break a rule in the build itself, ${s.opsFailed} break one more in an operation | ` + Object.entries(s.ops).filter(([k]) => k !== 'notes').map(([k, v]) => `${k} ${v.fails}/${v.run}`).join(', ') + ` (failed/run) | playoffs rebuilt alone differ from the build: ${s.ops.notes.poRebuildDiffers}`);
@@ -726,18 +750,20 @@ async function selftest(){
   const bad = r.filter(x => !x.ok); console.log(bad.length ? bad.length + ' mutation(s) not caught' : 'every mutation caught, the clean schedule passes'); if (bad.length) process.exitCode = 1;
 }
 /* ---------------------------------------------------------------- compare two runs */
-const KEY = r => { const m = r.m || {}; return [r.fails.length ? Object.values(r.counts).reduce((a, x) => a + x, 0) : 0, m.lateN || 0, m.lateMin || 0, m.endW ?? 1e9, m.finGap || 0, (m.noRefPool || 0) + (m.noRefPO || 0), (m.teamChg || 0) + (m.catChg || 0), m.breaks || 0]; };
-const KEYN = ['fails', 'lateN', 'lateMin', 'end', 'finGap', 'noRef', 'changes', 'breaks'];
+/* The owner's order of priorities (Rayan, 13 Dec. 2026): hard rules, minutes past closing, the end of the day, the finals, a referee for
+   every match, court changes, fair breaks. The number of late matches only breaks a tie after the minutes. */
+const KEY = r => { const m = r.m || {}; return [r.fails.length ? Object.values(r.counts).reduce((a, x) => a + x, 0) : 0, m.lateMin || 0, m.lateN || 0, m.endW ?? 1e9, m.finGap || 0, (m.noRefPool || 0) + (m.noRefPO || 0), (m.teamChg || 0) + (m.catChg || 0), m.breaks || 0]; };
+const KEYN = ['fails', 'lateMin', 'lateN', 'end', 'finGap', 'noRef', 'changes', 'breaks'];
 function compare(fa, fb){
   const A = JSON.parse(fs.readFileSync(fa, 'utf8')), B = JSON.parse(fs.readFileSync(fb, 'utf8')), ia = new Map(A.scenarios.map(r => [r.id, r])), out = { better: [], worse: [], same: [] };
   B.scenarios.forEach(b => { const a = ia.get(b.id); if (!a) return; const ka = KEY(a), kb = KEY(b), i = ka.findIndex((x, k) => x !== kb[k]);
     const d = KEYN.map((n, k) => kb[k] - ka[k]).map((x, k) => x ? KEYN[k] + (x > 0 ? '+' : '') + x : '').filter(Boolean).join(' ');
     (i < 0 ? out.same : kb[i] < ka[i] ? out.better : out.worse).push({ id: b.id, d, why: i >= 0 ? KEYN[i] : '', build: ((b.buildMs || 0) - (a.buildMs || 0)) }); });
-  console.log(`${path.basename(fa)} -> ${path.basename(fb)}: ${out.better.length} better, ${out.worse.length} worse, ${out.same.length} same (first difference in: hard fails, matches after closing, minutes after closing, end, finals, referees, changes, breaks)`);
+  console.log(`${path.basename(fa)} -> ${path.basename(fb)}: ${out.better.length} better, ${out.worse.length} worse, ${out.same.length} same (first difference in: hard fails, minutes after closing, matches after closing, end, finals, referees, changes, breaks)`);
   for (const k of ['worse', 'better']){ if (!out[k].length) continue; console.log('\n' + k.toUpperCase()); out[k].sort((x, y) => KEYN.indexOf(x.why) - KEYN.indexOf(y.why)).forEach(x => console.log('  ' + x.id.padEnd(24) + ' [' + x.why + '] ' + x.d + (Math.abs(x.build) > 2000 ? '  build ' + (x.build > 0 ? '+' : '') + (x.build / 1000).toFixed(1) + 's' : ''))); }
   const common = new Set(B.scenarios.filter(b => ia.has(b.id)).map(b => b.id)), sa = summarize(A.scenarios.filter(r => common.has(r.id))), sb = summarize(B.scenarios.filter(r => common.has(r.id)));
   console.log('\n' + common.size + ' scenarios in both runs' + (common.size < Math.max(A.scenarios.length, B.scenarios.length) ? ' (the totals below count only those)' : ''));
-  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'idlePool', 'idlePO', 'poWaits', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
+  const keys = ['failed', 'gapSum', 'gapMed', 'gapP90', 'finGapSum', 'lateScen', 'lateMin', 'noRefPool', 'noRefPO', 'noRefAvoid', 'refUneven', 'idlePool', 'idlePO', 'poWaits', 'teamChg', 'catChg', 'netChg', 'breaks', 'prefOver', 'buildMsSum', 'buildMsMax'];
   console.log('\ntotals: ' + keys.map(k => k + ' ' + sa[k] + '->' + sb[k]).join(', '));
   const rules = new Set([...Object.keys(sa.byRule || {}), ...Object.keys(sb.byRule || {})]); if (rules.size) console.log('hard rules (scenarios): ' + [...rules].map(k => k + ' ' + ((sa.byRule[k] || {}).scenarios || 0) + '->' + ((sb.byRule[k] || {}).scenarios || 0)).join(', '));
   /* hard-rule counts, rule by rule and scenario by scenario (the totals above can hide a +1 here and a -1 there) */
