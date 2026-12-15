@@ -120,56 +120,73 @@ starts with a header: what it is for, what it offers, what it uses, what it does
 
 | # | File | Its one responsibility | Main functions |
 |---|---|---|---|
-| 0 | `contract.js` | The data the generator reads and writes (written once, at the top), one reader per organizer setting, the build's own memory | `mkMatch`, `evOfDiv`, `BUILD`, `slotMin`, `catLen`, `minOf`, `maxPlay`, `maxBreak`, `refCap`, `refWide`, `refPair`, `keepCourts`, `netMode`, `prefOf`, `poDayOf`, `b3Of` |
-| 1 | `pools-model.js` | Which pool matches exist: the plan, the draw, the pairs and their order, Swiss rounds, who goes to the playoffs | `makePools`, `autoPlan`, `planOf`, `poolSpec`, `poolLen`, `poolMatches`, `poolOrd`, `swissPair`, `poQuotas` |
+| 0 | `contract.js` | The data the generator reads and writes (written once, at the top), one reader per organizer setting (a reader holds no default: `DEF_RULES` of `js/model.js` does), the build's own memory | `mkMatch`, `evOfDiv`, `BUILD`, `slotMin`, `catLen`, `minOf`, `maxPlay`, `maxBreak`, `refCap`, `refWide`, `refPair`, `keepCourts`, `netMode`, `prefOf`, `poDayOf`, `b3Of` |
+| 1 | `pools-model.js` | Which pool matches exist: the plan, the draw, the pairs and the order wished for them (the placers keep it strictly only for pools of 3 and 4 and for an order the organizer typed: `poolOrd`), Swiss rounds, who goes to the playoffs | `specFor`, `planIdeas`, `autoPlan`, `makePools`, `coverAll`, `planOf`, `poolSpec`, `poolLen`, `poolMatches`, `poolOrd`, `swissPair`, `poQuotas` |
 | 2 | `brackets-model.js` | Which playoff matches exist: shape, seats, format and length of each round | `bracketShape`, `mkBracket`, `poSeeds`, `roundMin`, `fmtForRound`, `guarantee` |
 | 3 | `calendar.js` | When and where a match can be played: days, court hours, pauses, the slot grid, start times, net heights | `slotsOf`, `slotCourts`, `startSlot`, `courtWin`, `pausesOn`, `pauseHit`, `tooEarly`, `mLen`, `mEnd`, `netOf`, `netAllow` |
-| 4 | `ledger.js` | The hard rules: what a schedule may never do | `schedViolations`, `inRow`, `inRowSlots`, `overHours`, `netOut` |
+| 4 | `ledger.js` | The hard rules: what a schedule may never do. One function per family of rules (`rulesCourtClash`, `rulesTeams`, `rulesInRow`...), listed in `RULE_FAMILIES` and run on the same facts (`ruleFacts`) | `schedViolations`, `RULE_FAMILIES`, `inRow`, `inRowSlots`, `overHours`, `netOut` |
 | 5 | `referees.js` | Who referees | `evenRefs`, `pairRefs`, `bracketTokens`, `pickBracketRef`, `refBracketFixed`, `fillMissingRefs` |
 | 6 | `place-pools.js` | Each pool match gets a slot and a court (a court per pool, or Chris's columns) | `packPools`, `packTape`, `tapeOptions`, `autoSplit`, `polish`, `retimePools` |
 | 7 | `place-playoffs.js` | Each playoff match gets a time and a court | `placePlayoffs`, `placeBracket` |
-| 8 | `objective.js` | Which of two schedules is better: the measures and the priorities | `SCORE` and `CHG` (the weights), `schedScore` (decides today), `quickScore`, `objective`, `objCmp`, `OBJ_KEYS`, `breakRuns`, `courtChanges` |
-| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0`, `columnLayouts`, `rankLayouts`, `schedFrom`, `retryBest`, `otherOptions`, `simulate`, `findDelays` |
-| 10 | `edits.js` | Every change to a schedule that exists | `placeFree`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply`, `absentTeam`, `absent3Plan`, `rebuildPlayoffs`, `syncSwiss`, `applyFormats` |
+| 8 | `objective.js` | Which of two complete schedules is better: the measures and the priorities | `SCORE` and `CHG` (the weights), `schedScore` (decides today), `quickScore`, `breakRuns`, `courtChanges`; `objective`, `OBJ_KEYS` (the same judgment as a vector: logged, decides nothing yet) and `objCmp` (called by the bench only) |
+| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0` (four numbered steps), `SEARCH` (how many candidates of each kind), `columnLayouts`, `rankLayouts`, `completeLayout`, `schedFrom`, `retryBest`, `keepSchedule`, `otherOptions`, `simulate`, `findDelays` |
+| 10 | `edits.js` | Every change to a schedule that exists (its header lists what these tools do not ask the layers above yet: court hours, who is busy, the referee) | `placeFree`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply`, `absentTeam`, `absent3Plan`, `rebuildPlayoffs`, `syncSwiss`, `applyFormats` |
 | 11 | `report.js` | What the organizer is told about his schedule | `fairness`, `netShort` |
 
 The calls that still go the wrong way (a file using one below it) are listed, with the pass that removes each, at the top
-of `tests/structure.py` (`KNOWN_WRONG_WAY`); the list may only shrink. What outlives a build is listed at the top of
-`build.js`. Text shown to people is never made in `js/sched/` except the notices of `edits.js`: the pages turn the lists
+of `tests/structure.py` (`KNOWN_WRONG_WAY`), and so are the functions still longer than 80 lines (`KNOWN_LONG`); both lists
+may only shrink. What outlives a build is listed at the top of `build.js`. Text shown to people is never made in `js/sched/` except the notices of `edits.js`: the pages turn the lists
 these files return into sentences.
 
 **The path of one build** (`buildEvent(ev)`, the « Generate » button):
 
-1. `buildEvent0` draws the pools that are not drawn yet (`makePools`), opens the build's memory (`BUILD`) and derives the seed
-   from the tournament (`strSeed(sig(ev))`): the same tournament always gives the same schedule.
-2. `slotsOf` (calendar) turns the days, court hours and pauses into the grid of pool time slots.
-3. Candidates for the pool phase: `packPools` (a court per pool, a few referee draws and both orders), then
-   `columnLayouts`: `packTape` for each column layout of `tapeOptions` (plus `autoSplit`: a block of courts per category).
-4. `rankLayouts`: a quick score of each pool layout (`quickScore`: when each category could end), `polish` on the most
-   promising, best first.
-5. `schedFrom` completes the best ones: real matches (`layoutMatches`, `numberRounds`), Swiss rounds reserved
-   (`reserveSwiss`), `retimePools` for longer pools, `pairRefs`, `placePlayoffs` for the brackets.
-6. `schedScore` (objective) gives each complete schedule one number, with the weights of the table `SCORE`; the lowest
-   wins. `retryBest` tries the best ones again with other referee draws.
-7. The winner goes into `S.matches`; `ev.report` keeps the draw, the measures and the other options (`otherOptions`,
-   « Choices made »).
-8. Back in `buildEvent`: a category whose pools have longer matches is placed again on its own (`relayPlan`) and kept
-   when it ends sooner.
-9. The pages then check and explain: `schedViolations`, `overHours`, `fairness`, `breakRuns`; `findDelays` looks for a
-   later start that helps, in the background.
+`buildEvent0` is short and reads as the steps below (the same numbers are in its comments). How many candidates each step
+tries is one table, `SEARCH`, at the top of the search in `build.js`.
+
+- Before the steps: `startBuild` draws the pools that are not drawn yet (`makePools`); the build's memory opens (`BUILD`);
+  `slotsOf` (calendar) turns the days, court hours and pauses into the grid of pool time slots; the seed comes from the
+  categories and their teams (`strSeed(sig(ev))`): the same teams and settings always give the same schedule.
+- **1. The pool layouts.** `packPools` (a court per pool, a few referee draws and both orders), then `columnLayouts`:
+  `packTape` for each column layout of `tapeOptions` (plus `autoSplit`: a block of courts per category).
+- **2. Their ranking.** `rankLayouts`: a quick score of each layout (`quickScore`: when each category could end), `polish`
+  on the most promising, best first.
+- **3. Whole schedules.** `completeLayout` for the best layouts: `schedFrom` makes the real matches (`layoutMatches`,
+  `numberRounds`), reserves the Swiss rounds (`reserveSwiss`), gives longer pools their times (`retimePools`), shares
+  referees between neighbouring courts (`pairRefs`) and places the brackets (`placePlayoffs`); `schedScore` (objective)
+  gives the schedule one number, with the weights of the table `SCORE`. `sequenceLayouts` tries the same layouts with
+  Chris's match orders, and `retryBest` the best ones again with other referee draws, so that the result depends less on
+  luck.
+- **4. The one kept.** `bestOf`: the lowest score, the first completed among equals (or the option the organizer picked
+  in « Choices made »). `keepSchedule` puts it in `S.matches`; `ev.report` keeps the draw, the measures and the other
+  options (`otherOptions`).
+- Back in `buildEvent`: a category whose pools have longer matches is placed again on its own (`relayPlan`) and kept
+  when it ends sooner.
+- The pages then check and explain: `schedViolations`, `overHours`, `fairness`, `breakRuns`; `findDelays` looks for a
+  later start that helps, in the background.
 
 **Recipes**
 
-- *Add an organizer setting.* Store it on the tournament (`ev.rules.x`, default in `DEF_RULES` of `js/model.js`) or the category; add its
-  reader in `contract.js` and its line in the data contract there; read it only through that reader; the control goes in
+- *Add an organizer setting.* Store it on the tournament (`ev.rules.x`) or the category. Its default is written once, in
+  `DEF_RULES` of `js/model.js` (copied on every tournament made or loaded); its reader in `contract.js` falls back on
+  `DEF_RULES.x` and holds no number of its own. Add its line in the data contract there; read it only through that reader
+  (never `ev.rules.x` in a placer, a tool or the report); the control goes in
   `js/organizer.js` and its click in `js/actions.js` (set `ev.schedStale` when a schedule exists); cover it in the random
   scenarios of `tests/stress.js` (`genRandom`) and name one scenario for it.
-- *Add a hard rule.* One test in `schedViolations` (`ledger.js`) and the same test in the bench's own checker (`B.check` in
+- *Add a hard rule.* In `ledger.js`: a line in the family it belongs to (`rulesTeams`, `rulesCourtHours`...), or a new
+  function `rulesX(V)` added to `RULE_FAMILIES`; the same test in the bench's own checker (`B.check` in
   `tests/stress.js`; `--validate` compares the two, `--selftest` must catch a schedule broken that way). Then make the
-  placers respect it: `packPools` and `packTape` (pools), `placeBracket` (playoffs), `placeFree` and `adjustPlan` (edits).
-- *Change the order of priorities.* Only in `objective.js`: the table `SCORE` and `CHG` (read by `schedScore` and `quickScore`) decide today;
-  `OBJ_KEYS` is the same order as a vector, compared by `objCmp`. A full bench before and after, compared
-  (`tools/check.sh --full ref.json`), shows every schedule that changed.
+  placers respect it, each in its own way for now (they do not ask the ledger yet): `packPools` and `packTape` (pools),
+  `placeBracket` (playoffs), `placeFree` and `adjustPlan` (edits).
+- *Change the order of priorities.* Not one place yet, so check all three. (1) `objective.js`: the table `SCORE` and `CHG`
+  (read by `schedScore` and `quickScore`) rank the COMPLETE candidates and decide which schedule is kept; `OBJ_KEYS` is
+  the same order as a vector, compared by `objCmp`, which decides nothing yet. (2) What the candidates look like is
+  decided earlier, by numbers written inside the placers: the cost of a court in `packPools` (a net change, a category
+  change, an extra court), the choice of a place in `packTape`, a move in `polish`, a court and a time in `placeBracket`,
+  the order of the categories in `placePlayoffs`. (3) The referees: `evenRefs` and `pickBracketRef`. A priority that the
+  placers work against never reaches `SCORE`. A full bench before and after, compared (`tools/check.sh --full ref.json`),
+  shows every schedule that changed.
+- *Change how wide the search is.* The table `SEARCH` in `build.js` (how many draws, layouts and retries). Nobody asked for
+  these numbers; each one changes which schedules exist, so a change is judged on a whole bench.
 - *Add a tool that changes a schedule after generation.* In `edits.js`, as a pair: `xPlan(ev, …)` changes nothing and returns
   what would happen (run it inside `simulate`), `xApply` does it. Place with `placeFree`. The window goes in
   `js/organizer.js`, the click in `js/actions.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
@@ -224,7 +241,7 @@ python3 tests/regression.py          # compare with the reference
 python3 tests/regression.py --ui     # also the HTML of every organizer page
 python3 tests/regression.py --update # record a new reference (on purpose only)
 for f in js/*.js js/sched/*.js; do node --check "$f"; done
-python3 tests/structure.py           # the layers of js/sched (see the map)
+python3 tests/structure.py           # js/sched: layers, true headers, no function over 80 lines, nothing dead (see the map)
 tools/check.sh [ref.json]            # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
 tools/check.sh --full [ref.json]     # the same with the whole bench; ref.json = an earlier run: fails when any schedule differs
 tools/format.sh                      # format js/sched the agreed way (prettier, .prettierrc.json)
@@ -234,6 +251,13 @@ The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 382 tourname
 300 random ones), checks every hard rule with its own checker, runs each after-generation tool, and keeps a fingerprint of every
 schedule: `--label x` writes `bench-x.json`, `--compare a.json b.json --same` fails when anything differs. A change of
 organisation must leave every fingerprint identical; a change of behaviour must show exactly the scenarios it meant to change.
+The fingerprint holds what the generator writes: every match (teams or seats, court, time, length, format, referee and how
+it was found), the report of the build (the options offered, the measures, the layout kept) and what each operation returns,
+including the search for a later start. It does not hold what the pages draw: that is `tests/regression.py --ui`.
+
+`tests/structure.py` reads the code as text. It cannot see a call made through a name built at run time, a page that reads
+a field of the schedule directly, or a local variable named like a function of a page file; its own header lists these
+limits.
 
 The check fixes the clock and the random numbers, loads two real tournament layouts from `tests/fixtures/`, builds
 their schedules and verifies: no court used twice at once, no team in two places, a referee on every pool match, the
@@ -247,12 +271,36 @@ with a mouse or a finger, installing on an iPhone, payments. Those need a person
 
 ## Known debt, in the order to pay it
 
-1. The schedule generator is in layers (`js/sched/`), but three calls still go the wrong way (`KNOWN_WRONG_WAY` in
-   `tests/structure.py`), each placer keeps its own table of who is busy when, and two judgments of a schedule live side by
-   side (`schedScore` decides, `objective` is only logged). `packTape`, `packPools`, `placeBracket` and `adjustPlan` are still
-   very long, with their own unnamed weights.
-2. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
-3. Longer pools are handled twice at generation (`retimePools`, then `relayPlan` when it ends sooner): keep one.
-4. The three answers to an absent team are offered in two different places: one window for all three.
-5. No explicit lock on a category or a match; no time-proportional schedule grid; no cross-pool when a pool loses a team.
-6. Styles are still inside `index.html`.
+The schedule generator comes first. It is organised (`js/sched/`, pass 0) and each of its debts below has the pass that
+pays it: 1 the objective and the referees, 2 the playoffs, 3 hours and durations, 4 the pools, 5 a last review. The
+structure check keeps the lists that can be checked by a machine (`KNOWN_WRONG_WAY`, `KNOWN_LONG`).
+
+1. **Before publishing the branch `sched-clean`: the version must change** (`python3 tools/set_version.py`). The files of
+   the generator moved without a new version, and a phone keeps each script it already fetched under its `?v=`: with the
+   old `js/model.js` and the new `js/sched/contract.js` the page stops on a syntax error (`refCap` declared twice) and
+   nothing loads.
+2. **Two judgments of a schedule** (pass 1): `schedScore` decides, `objective` is only logged. `rules.keepCourts` is read by
+   the logged one only; `rules.refPreferBreak` is stored, shown and read by nothing; `rules.maxBreak` is followed by the
+   urgency of `packTape` and by `objective` only (`breakRuns`, `poolBreaks`, `breakTeams` and `fairness` count runs of 3
+   whatever it says).
+3. **Three ways to pick the first referee of a pool match** (pass 1): inside `packPools`, inside `packTape`, and in
+   `placeFree`. `refCap` answers 1 without a number while `DEF_RULES` says 2 (only a tournament built by hand has none).
+4. **The placers rank their own tries with numbers written in place** (passes 1, 2 and 4, see the recipe on priorities),
+   and so do the plan ideas of `pools-model.js` (pools of 4 to 9, at most 8 pools, the weights of their ranking).
+5. **State left on the tournament** (pass 2): `ev.divCourts` and `ev.courtNet` are written for every candidate and read by
+   the playoff placer; they are right at the end only because the schedule kept is built once more, last.
+6. **Hours, durations and who is busy** (pass 3): each placer (`packPools`, `packTape`, `placeBracket`, `placeFree`,
+   `adjustPlan`) keeps its own table of who is busy when; the ledger checks the result and is not yet what they ask.
+   `placeFree` and `adjustPlan` do not read a court's own hours nor the closing time. Longer pools are handled twice
+   (`retimePools`, then `relayPlan` at the end of `buildEvent`, a wrong-way call): keep one. `absentTeam` records
+   forfeits through a page file (`doForfeit`). `BUILD` is a variable of the whole generator; it becomes an argument.
+7. **Ten functions are longer than 80 lines** (`KNOWN_LONG`, each with its pass): `packTape`, `packPools`, `tapeOptions`,
+   `polish` (4), `placeBracket`, `placePlayoffs` (2), `schedScore` (1), `placeFree`, `adjustPlan`, `absentTeam` (3).
+8. **Settings read raw**: `d.prefCourts`, `d.startAt`, `d.advAll`, `d.consAll` are read in several files without a reader
+   (only `prefOf` exists); the page files still write `ev.slot || 30` and `rules.maxPlay || 2` themselves.
+9. **The trial builders live in the page files** (`capProbe`, `schedPreview`, `refMissing`, `probeWith`, `fitLevers`,
+   `poShortage`): all go through `simulate`, each sets up its own trial. `syncSwiss` runs on every redraw of every page.
+10. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
+11. The three answers to an absent team are offered in two different places: one window for all three.
+12. No explicit lock on a category or a match; no time-proportional schedule grid; no cross-pool when a pool loses a team.
+13. Styles are still inside `index.html`.

@@ -5,9 +5,9 @@
    Offers:   the measures: courtChanges, prefOut, breakRuns, idleCourts, poolBreaks, breakTeams, refSpread, refShort, poEstimate;
              the weights, in one table: SCORE, and CHG (a category change on a court); schedScore (a complete schedule as one number,
              lower is better: what chooses the schedule today), quickScore (the same for a pool layout whose playoffs do not exist
-             yet), delayGain (what a later start is worth); objective, OBJ_KEYS, objKeys, objCmp
-             (the same judgment as a vector compared term by term, in the order Rayan gave on
-             13 Dec. 2026: read-only for now).
+             yet), delayGain (what a later start is worth); objective, OBJ_KEYS, objKeys, objCmp (the same judgment as a vector
+             compared term by term, in the order Rayan gave on 13 Dec. 2026: it chooses nothing yet. objective and objKeys are
+             logged by a build for the bench; objCmp is called by the bench only, tests/stress.js --objective).
    Uses:     contract.js (keepCourts, maxBreak, netMode, prefOf, slotMin), brackets-model.js, calendar.js, ledger.js (netOut, overHours,
              schedViolations), utils.js, model.js.
    Does not: place, move or build anything.
@@ -57,7 +57,8 @@ const SCORE = {
 };
 
 /* where a court goes from one category to another during a day (pools and playoffs), and whether the net height changes with it;
-   list: a candidate schedule not yet in S.matches. The one definition read by the report, schedScore and objective (map.md 3.10). */
+   list: a candidate schedule not yet in S.matches. The one definition read by the report, schedScore and objective: the score and the
+   report used to count them two different ways. */
 function courtChanges(ev, list) {
   const seq = {};
   const out = [];
@@ -334,11 +335,12 @@ function schedScore(ev, divs, slots, cand, ms) {
         })
       )
     );
+    /* big matches played before the rest of their pool is over */
     Object.values(all).forEach(l => {
       const last = Math.max(...l.filter(x => !x.big).map(x => x.s), -1);
       bigEarly += l.filter(x => x.big && x.s < last).length;
     });
-  } /* big matches played before the rest of their pool is over */
+  }
   const parts = {
     endRow,
     changes,

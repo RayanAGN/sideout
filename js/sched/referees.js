@@ -6,8 +6,10 @@
              neighbouring courts share one referee team); playoffs: bracketTokens and pickBracketRef (while a bracket is being placed),
              refBracketFixed (a bracket whose times are set); fillMissingRefs (matches left without a referee).
    Uses:     contract.js (refCap), pools-model.js, calendar.js (overlap, tooEarly), model.js (S, refBad, maybeIn).
-   Does not: choose a time or a court. The first referee of a pool match is still drawn inside the two pool placers (place-pools.js),
-             twice the same way: to be brought here in the pass on the objective and the referees. */
+   Does not: choose a time or a court.
+   Known limit, for the pass on the objective and the referees: the first referee of a pool match is not picked here yet. It is drawn
+   inside the two pool placers (packPools and packTape of place-pools.js, twice the same way), and a third way by placeFree (edits.js)
+   for the matches it places after the build; adjustPlan (edits.js) takes a referee off with its own test of who is busy. */
 
 /* 18.23 (Chris, 7 Dec.: "avoid teams that referee 3 games while others referee 1"). After the first draw, duties move from the teams
    that referee the most to the teams that referee the least: inside each pool first, then inside the category, one duty at a time or
@@ -121,8 +123,9 @@ function pairRefs(ev, ms) {
         const ov = (x, y) => x.start < mEnd(y) && y.start < mEnd(x);
         const free = t =>
           use[t] < cap && !ms.some(x => x !== a && x !== b && [x.home, x.away, x.ref].includes(t) && (ov(x, a) || ov(x, b)));
+        /* the team that refereed least so far keeps both, if it is free during both */
         const ok = [a.ref, b.ref].filter(free).sort((x, y) => tot[x] - tot[y]);
-        if (!ok.length) continue; /* the team that refereed least so far keeps both, if it is free during both */
+        if (!ok.length) continue;
         i++;
         const keep = ok[0];
         const other = keep === a.ref ? b : a;
@@ -239,15 +242,13 @@ function fillMissingRefs(ev) {
       const busyS = new Set(same.flatMap(x => [x.hs, x.as, x.refSpec]).filter(Boolean));
       [m.home, m.away].forEach(t => t && busyT.add(t));
       const pool = div.pools.find(p => p.id === m.pool);
+      /* playoffs: the referees stay in the category (Rayan, Dec 9) */
       const evT =
         m.stage !== 'pool'
           ? []
           : evById(m.ev)
               .divs.flatMap(d => d.teams)
-              .filter(
-                /* playoffs: the referees stay in the category (Rayan, Dec 9) */
-                t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap)
-              );
+              .filter(t => !busyT.has(t) && !same.some(x => x.home === t || x.away === t || refsNow(t) >= cap));
       const cands = [...new Set([...(pool ? pool.teams : []), ...div.teams, ...evT])].filter(
         t => !busyT.has(t) && !maybeIn(m).has(t) && !tooEarly(t, m.start, true)
       );

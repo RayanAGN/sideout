@@ -18,15 +18,20 @@
      same hard rules (a failure is OP:<op>:<rule>, counted only above what the build itself already broke): lite build (capacity
      path), rebuild of the playoffs alone, redo of one category (others must not move), refill of cleared referees, absent team,
      pool in 3 sets (the trial must leave no trace), adjust after start (matches under way must not move), Swiss pairing after
-     round 1; on the named scenarios and every 10th random one also determinism (second build identical) and picking an option
-     of "Choices made" (its signature must rebuild it);
+     round 1; on the named scenarios and every 10th random one also determinism (second build identical), picking an option
+     of "Choices made" (its signature must rebuild it) and the search for a later start (delayTries, and the first two tries
+     with probeStart: a trial must leave no trace);
    --validate: also runs the app's own schedViolations() (js/sched/ledger.js) wherever the hard rules are checked and lists where its counts differ
    from this checker's (scenario field vdiff); this checker stays the independent judge. --objective: builds with window.SCHED_DEBUG and
-   keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj, clean-up step 3).
+   keeps, per scenario, the candidate schedScore picks and the one objective()/objCmp would pick (field obj).
    Neither changes a schedule or a measure.
    Fingerprints (reorganisation of the generator, 14 Dec. 2026: the proof that a pass changes no schedule): every scenario keeps a hash of
    its schedule after the build and after each operation (field fp: the sorted list of div|pool|stage|round|label|home|away|hs|as|ref|
-   refSpec|court|start|dur of every match, ids replaced by positions so that two runs compare). --compare lists every fingerprint that
+   refSpec|court|start|dur|fmt|swiss|refDouble|refCoi of every match, ids replaced by positions so that two runs compare; then the
+   report of the build: over, picked, the measures, the options offered, the slot, the layout kept and its parts; then what the
+   operation itself returns when it has something of its own, as the later starts tried). It holds what the generator writes, not what
+   a page draws (tests/regression.py --ui does that). A bench file written before 14 Dec. 2026 has the narrower fingerprint of the
+   first version and does not compare with a new one. --compare lists every fingerprint that
    differs and exits with code 1 when --same is given and anything differs (fingerprints, hard-rule counts or a measure, or a scenario
    that only one run holds, unless --subset says one run is a part of the other, as --named-only is).
    Writes /tmp/claude-0/clean/bench-<label>.json (--out to change the folder). --compare prints per-scenario deltas.
@@ -479,9 +484,10 @@ function pageBench(){
      its position in the tournament, a team its position in its category as built (ids: taken right after the build, an absent team
      leaves its category later), a bracket seat the label and time of the match it comes from. Two different hashes of the sorted lines, side by side. */
   B.ids = function(ev){ const di = {}, ti = {}; ev.divs.forEach((d, i) => { di[d.id] = i; d.teams.forEach((t, k) => { ti[t] = i + '.' + k; }); }); return { di, ti }; };
-  B.fp = function(ev, ids){ const list = S.matches.filter(m => m.ev === ev.id), byId = {}; list.forEach(m => { byId[m.id] = m; });
+  B.fp = function(ev, ids, also){ const list = S.matches.filter(m => m.ev === ev.id), byId = {}; list.forEach(m => { byId[m.id] = m; });
     const tm = t => t == null ? '' : ids.ti[t] || '?' + t, seat = x => x == null ? '' : /^[WL]:/.test(x) ? x[0] + ':' + ((byId[x.slice(2)] || {}).label || '?') + '@' + ((byId[x.slice(2)] || {}).start || '') : x;
-    const text = list.map(m => [ids.di[m.div] ?? '?' + m.div, m.pool ?? '', m.stage, m.round ?? '', m.label ?? '', tm(m.home), tm(m.away), seat(m.hs), seat(m.as), tm(m.ref), seat(m.refSpec), m.court ?? '', m.start ?? '', m.dur ?? ''].join('|')).sort().join('\n');
+    const r = ev.report, rep = r ? JSON.stringify([r.over, r.picked, r.me, (r.alts || []).map(a => [a.kind, a.m, a.rec]), r.slot, r.layout, (r.pri || []).map(id => ids.di[id]), r.parts, r.opt]) : '';
+    const text = list.map(m => [ids.di[m.div] ?? '?' + m.div, m.pool ?? '', m.stage, m.round ?? '', m.label ?? '', tm(m.home), tm(m.away), seat(m.hs), seat(m.as), tm(m.ref), seat(m.refSpec), m.court ?? '', m.start ?? '', m.dur ?? '', m.fmt ?? '', m.swiss ?? '', m.refDouble ? 'D' : '', m.refCoi ? 'C' : ''].join('|')).sort().join('\n') + '\nreport|' + rep + '\nalso|' + (also || '');
     let x = 2166136261, y = 40389; for (let i = 0; i < text.length; i++){ x = Math.imul(x ^ text.charCodeAt(i), 16777619) >>> 0; y = Math.imul(y ^ text.charCodeAt(text.length - 1 - i), 2246822519) >>> 0; y = (y << 13 | y >>> 19) >>> 0; }
     return list.length + ':' + x.toString(16).padStart(8, '0') + y.toString(16).padStart(8, '0'); };
   B.ops = function(spec, ev, out){
@@ -495,11 +501,11 @@ function pageBench(){
     const heavy = spec.heavy && (out.buildMs || 0) < 15000;   /* the slowest scenarios skip the two extra full builds (timeout) */
     out.ops = {};
     const op = (name, heavyOnly, f) => { if (heavyOnly && !heavy) return; const t0 = performance.now(); restore(); BUILD = null;
-      try { out.ops[name] = Object.assign({ ms: Math.round(performance.now() - t0) }, f() || { skipped: true }); out.ops[name].ms = Math.round(performance.now() - t0); out.fp[name] = B.fp(ev, out.ids); }
+      try { const res = f() || { skipped: true }, also = res.also; delete res.also; out.ops[name] = Object.assign({ ms: 0 }, res); out.ops[name].ms = Math.round(performance.now() - t0); out.fp[name] = B.fp(ev, out.ids, also); }
       catch (e) { flag(name, 'EXCEPTION', String(e && e.stack || e).slice(0, 400)); out.ops[name] = { error: true }; out.fp[name] = 'EXCEPTION'; }
       finally { BUILD = null; } };
     const scheduled = () => ev.divs.filter(d => d.teams.length >= 2);
-    /* the same tournament built twice gives the same schedule (spec 0, organizer.js:456 schedPreview promises it) */
+    /* the same tournament built twice gives the same schedule (schedPreview of organizer.js relies on it: the preview shown is the schedule the organizer then gets) */
     op('det', true, () => { const a = sigMs(ev, mine()); buildEvent(ev); const same = sigMs(ev, mine()) === a; if (!same) flag('det', 'NONDETERMINISTIC', 'a second build of the same tournament gives another schedule'); hard('det'); return { same }; });
     /* "Choices made": the option's signature rebuilds that option (actions.js:400) */
     op('pick', true, () => { const r = ev.report, a = r && (r.alts || []).find(x => !x.rec); if (!a) return { alts: 0 }; buildEvent(ev, r.base, a.sig); const R2 = ev.report;
@@ -508,6 +514,11 @@ function pageBench(){
       hard('pick'); return { kind: a.kind, picked: !!R2.picked }; });
     /* the quick search of capProbe / probeWith / probeStart (organizer.js:589, tournament.js:73) */
     op('lite', false, () => { buildEvent0(ev, undefined, null, null, true); hard('lite'); return { n: mine().length }; });
+    /* « Start later » (delayTries and probeStart, which findDelays runs in the background of the schedule page and no build runs): the
+       later starts it would try, and what the first two give with the quick search; a trial leaves no trace */
+    op('delays', true, () => { const a = JSON.stringify(S.matches) + JSON.stringify(ev), tries = delayTries(ev), got = tries.slice(0, 2).map(t => probeStart(ev, ev.divs.find(d => d.id === t.div), t.to, true));
+      if (JSON.stringify(S.matches) + JSON.stringify(ev) !== a) flag('delays', 'TRIAL_TRACE', 'trying a later start changed the schedule or the tournament');
+      return { tries: tries.length, also: JSON.stringify([tries.map(t => [out.ids.di[t.div], t.from, t.to, t.k]), got]) }; });
     /* « build the playoffs » alone (actions.js:48,815,819): the pool matches never move */
     op('po', false, () => { const pools = () => sigMs(ev, mine().filter(m => m.stage === 'pool')), a = pools(), poA = sigMs(ev, mine().filter(m => m.stage !== 'pool'));
       rebuildPlayoffs(ev); if (pools() !== a) flag('po', 'POOLS_MOVED', 'rebuildPlayoffs moved a pool match'); hard('po'); return { same: sigMs(ev, mine().filter(m => m.stage !== 'pool')) === poA }; });

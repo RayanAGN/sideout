@@ -7,10 +7,21 @@
              relayPlan / relayApply (redo a category), adjustPlan / adjustApply (adjust the schedule once started), absentTeam,
              absent3Plan, rebuildPlayoffs, syncSwiss, applyFormats.
    Uses:     contract.js, pools-model.js, brackets-model.js, calendar.js, ledger.js (inRow, overHours), referees.js, place-playoffs.js,
-             build.js (simulate, buildEvent0, strSeed); lang.js and model.js for the names in the notices it writes.
+             build.js (simulate, buildEvent0, strSeed), utils.js (midnight, rng); lang.js and model.js for the names in the notices
+             it writes.
    Does not: draw a page. A plan function (…Plan) changes nothing and returns what would happen; its …Apply does it.
-   Known limits, for the pass on hours and durations: placeFree and adjustPlan each keep their own table of who is busy when, and read
-   « max matches in a row » their own way; absentTeam records the forfeits through js/actions.js (doForfeit), a page file. */
+   Known limits, for the pass on hours and durations (what these tools do NOT ask the layers above, so a change made there does not
+   reach them):
+     court hours   placeFree and adjustPlan read the day's start and the pauses (placeFree looks up to 24 hours after the start):
+                   never a court's own hours nor the closing time (courtWin and courtOpen of calendar.js are not called here).
+                   The schedule check (schedViolations, ledger.js) and overHours see the result afterwards.
+     who is busy   each of the two keeps its own table of who plays, referees and which court is taken, and counts the matches in a
+                   row from that table.
+     referees      placeFree gives a pool match its referee itself (the first free team of the pool): a third way to pick the first
+                   referee, beside the two pool placers; adjustPlan takes a referee off with its own test of who is busy.
+     page file     absentTeam records the forfeits through js/actions.js (doForfeit).
+   Kept between calls: swissBusy (syncSwiss is running: it is called on every render and must not start itself again).
+   Not from the settings: when a team is absent, the referees of its bracket are drawn again with the clock (rng(Date.now())). */
 
 /* The one placer behind "redo this category" and "play this pool in 3 sets": each match of the list, in order, takes the earliest
    time when a court and its teams are free. frozen: matches that do not move. o.from: not before; o.courts: only these courts;
@@ -22,7 +33,7 @@ function placeFree(ev, d, list, frozen, o) {
   const num = c => courtNo(c, 0);
   list.sort((a, b) => (isPool(a) ? 0 : 1) - (isPool(b) ? 0 : 1) || a.start - b.start || num(a.court) - num(b.court));
   const now = o.from || (ev.started ? Math.ceil(Date.now() / (5 * MIN)) * 5 * MIN : 0);
-  const maxRow = Math.max(1, +(ev.rules || {}).maxPlay || 2);
+  const maxRow = maxPlay(ev);
   const used = {};
   list.forEach(m => {
     used[m.court] = (used[m.court] || 0) + 1;
@@ -184,7 +195,6 @@ function relayPlan(ev, d) {
   };
 }
 
-/* a free team of another category referees what the category cannot (18.41) */
 function relayApply(ev, d) {
   const p = relayPlan(ev, d);
   if (!p) return null;
@@ -193,6 +203,7 @@ function relayApply(ev, d) {
     d.pools = p.pools;
     if (p.plan) d.plan = p.plan;
   }
+  /* a free team of another category referees what the category cannot (18.41) */
   fillMissingRefs(ev);
   ev.schedStale = false;
   ev.poStale = false;
@@ -205,7 +216,7 @@ function relayApply(ev, d) {
    others are placed again in the free court time (placeFree). Returns the plan without changing anything. */
 function adjustPlan(ev) {
   const now = Date.now();
-  const maxRow = Math.max(1, +(ev.rules || {}).maxPlay || 2);
+  const maxRow = maxPlay(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
   const NA = netAllow(ev) || {};
   const num = c => courtNo(c, 0);
@@ -522,7 +533,6 @@ function absent3Plan(ev, div, X, apply) {
     absentTeam(ev, div, X);
     const d2 = ev.divs.find(x => x.id === div.id);
     const p2 = d2 && d2.pools.find(p => p.id === pid);
-    /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
     if (p2) {
       const all = S.matches.filter(m => m.ev === ev.id);
       const mine = all.filter(m => inPool(m) && !played(m));
@@ -565,6 +575,7 @@ function absent3Plan(ev, div, X, apply) {
             P[i2].fmt = key;
             P[i2].len = L;
           }
+          /* 18.41 (Rayan: "if needed, the referees can come from the other categories"): a match its own pool cannot referee */
           fillMissingRefs(ev);
         }
       }

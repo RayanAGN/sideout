@@ -5,7 +5,8 @@
              and the length of each round, and the matches promised to every team.
    Offers:   bracketShape, seedOrder, leftOf, roundKey, rKey; rFmt, fmtForRound, fmtMinutes, isB3, roundMin; poSeeds, tierRank;
              mkBracket (the matches of a bracket, not placed), guarantee.
-   Uses:     contract.js (mkMatch, evOfDiv, b3Of), pools-model.js (the playoff shares, Swiss rounds), model.js (formats, standings).
+   Uses:     contract.js (mkMatch, evOfDiv, b3Of), pools-model.js (the playoff shares, Swiss rounds), utils.js (clamp), model.js
+             (formats, standings).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
 
 function seedOrder(N) {

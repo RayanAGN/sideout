@@ -1,7 +1,7 @@
 #!/bin/bash
 # The one command to run before a commit that touches the schedule generator (js/sched/).
 #   tools/check.sh [ref.json]         quick (about 2 minutes): every script parses, the structure of js/sched, the regression with
-#                                     the organizer pages, the named scenarios of the stress bench
+#                                     the organizer pages, the version, the named scenarios of the stress bench
 #   tools/check.sh --full [ref.json]  the same with every scenario of the bench (about 5 minutes more)
 # ref.json: a bench result written by an earlier run (bench-<label>.json, see tests/stress.js). When given, the check also fails if a
 # schedule, a hard-rule count or a measure differs from it: the proof that a change of organisation changed no schedule.
@@ -15,13 +15,30 @@ step() { echo; echo "== $1"; }
 step "every script parses"
 for f in js/*.js js/sched/*.js sw.js tests/stress.js; do node --check "$f" || fail=1; done
 
-step "structure of js/sched (layers, headers, line length, nothing unused)"
+step "structure of js/sched (layers, true headers, line and function length, nothing dead)"
 python3 tests/structure.py || fail=1
 
 step "regression (schedules of the fixtures and every organizer page)"
 python3 tests/regression.py --ui | tail -3 | cut -c1-600
 [ "${PIPESTATUS[0]}" = "0" ] || fail=1
-git checkout -q tests/__pycache__ 2>/dev/null
+
+# A phone keeps every script it fetched under its ?v= (sw.js): the same version with other files mixes old and new scripts.
+step "version (files that changed since the test site need a new version before they are published)"
+if git rev-parse -q --verify origin/main >/dev/null; then
+  ver() { grep -o "APP_VERSION = '[^']*'"; }
+  if ! git diff --quiet origin/main -- js index.html sw.js && [ "$(git show origin/main:js/version.js | ver)" = "$(ver < js/version.js)" ]; then
+    if [ "$(git branch --show-current)" = "main" ]; then
+      echo "js/, index.html or sw.js differ from origin/main and the version is the same: run python3 tools/set_version.py <new version>"
+      fail=1
+    else
+      echo "to remember: this branch changes the site's files with the version of origin/main; set a new version when it goes to main"
+    fi
+  else
+    echo "ok"
+  fi
+else
+  echo "origin/main is not here (git fetch origin main): not checked"
+fi
 
 full=0
 part=--subset

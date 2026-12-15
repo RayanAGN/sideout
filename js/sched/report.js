@@ -4,19 +4,19 @@
    For:      the checks shown on the schedule page, worked out on the real schedule (after manual moves too).
    Offers:   fairness (teams that play too many in a row, referee too much or too little, wait too long), netShort (« Never change
              nets » asked with more net heights than courts).
-   Uses:     contract.js (netMode, refCap), calendar.js, objective.js (breakRuns), model.js.
+   Uses:     contract.js (maxPlay, netMode, refCap), calendar.js, objective.js (breakRuns), utils.js (midnight), model.js.
    Does not: change anything, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. */
 
 /* Rule check on the actual schedule (after manual moves too). A break = a time slot where the team neither plays nor referees. */
 function fairness(ev) {
   const out = [];
-  const rules = ev.rules;
   const cap = refCap(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
   ev.divs.forEach(d =>
     d.teams.forEach(t => {
+      /* "max in a row" is a pool rule: playoff rounds may follow each other */
       const mine = all.filter(m => m.stage === 'pool' && (m.home === t || m.away === t));
-      const refs = all.filter(m => m.ref === t); /* "max in a row" is a pool rule: playoff rounds may follow each other */
+      const refs = all.filter(m => m.ref === t);
       const days = [...new Set(mine.map(m => midnight(m.start)))];
       days.forEach(dd => {
         const times = [...new Set(all.filter(m => midnight(m.start) === dd).map(m => m.start))].sort((a, b) => a - b);
@@ -32,7 +32,7 @@ function fairness(ev) {
             maxRun = Math.max(maxRun, run);
           } else run = 1;
         }
-        if (maxRun > rules.maxPlay) out.push({ t, kind: 'play', n: maxRun });
+        if (maxRun > maxPlay(ev)) out.push({ t, kind: 'play', n: maxRun });
       });
       const byTime = {};
       refs.forEach(m => (byTime[m.start] = (byTime[m.start] || 0) + 1));

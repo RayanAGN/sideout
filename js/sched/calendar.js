@@ -1,5 +1,5 @@
 /* Sideout · js/sched/calendar.js
-   Layer 3: the time and the courts of the tournament. The one place that knows when a court is open.
+   Layer 3: the time and the courts of the tournament: what answers « is this court open then? ».
 
    For:      the days, each court's hours, the pauses, the grid of pool time slots, the start time asked for a category, a pool or a team,
              and the net heights (which courts a category may use when nets must not change).
@@ -9,6 +9,8 @@
    Uses:     contract.js (BUILD, slotMin, netMode), pools-model.js (the plan row and the matches of a pool), utils.js, model.js (dayCfg).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
+   Known limit, for the pass on hours and durations: not everything asks here yet. The two tools of edits.js that place matches after
+   the build (placeFree, adjustPlan) read the day's start and the pauses only, never a court's own hours nor the closing time.
    Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
    tournament, worked out again when anything it depends on changes). */
 
@@ -18,7 +20,7 @@ const minHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m 
 
 /* Length of a match. Pool matches use the tournament's time per match; playoff matches have their own length per round
    (Chris: best of 3 = 1 h, 1 set to 25 = 25 min), editable in the playoff settings. */
-const mLen = m => ((m && m.dur) || evById(m.ev)?.slot || 30) * MIN;
+const mLen = m => ((m && m.dur) || slotMin(evById(m.ev) || {})) * MIN;
 
 const mEnd = m => m.start + mLen(m);
 
@@ -162,7 +164,7 @@ const divStartHM = d => {
 };
 
 /* The first slot of the grid a category (or one of its pools, p) may play in: its start time on day 1. Kept per grid and per time:
-   the packers ask it for every cell they look at (map §7). */
+   the packers ask it for every cell they look at. */
 const SLOT_AT = new WeakMap();
 
 function startSlot(slots, d, p) {
@@ -233,8 +235,8 @@ const netOf = d => {
 };
 
 /* Courts shared by load, at least one each: the court left over goes to the share with the most load per court, a court too many is
-   taken back from the one with the least (net heights in netAllow0, categories in autoSplit). null when there are more shares than courts.
-   */
+   taken back from the one with the least (net heights in netAllow0, categories in autoSplit). null when there are more shares than
+   courts. */
 function shareCourts(load, nC) {
   const sum = l => l.reduce((a, x) => a + x, 0);
   const tot = sum(load);

@@ -136,8 +136,10 @@ Si, en codant, une autre découpe se révèle meilleure, change le tableau et di
 7. **Les règles strictes sont vérifiées par le registre**, pas recopiées dans chaque outil.
 8. **Les données ont un contrat écrit** : les champs d'un match, d'une catégorie et d'un tournoi que l'algorithme lit et écrit.
 9. **Un test de structure automatique** (`tests/structure.py`, lancé par GitHub avec la non-régression) échoue si : un fichier
-   appelle une couche plus basse, une ligne dépasse la limite, une fonction du dossier n'est appelée nulle part, un fichier n'a
-   pas son en-tête.
+   appelle une couche plus basse, une ligne dépasse la limite, une fonction du dossier ne sert à rien (personne hors du dossier
+   ne l'atteint), un fichier n'a pas son en-tête ou son en-tête ne dit pas vrai (ce qu'il offre, ce qu'il utilise), une
+   fonction dépasse 80 lignes sans être dans la liste des fonctions à découper (avec la passe qui le fera), un commentaire
+   renvoie aux notes de travail. Les deux listes d'exceptions du test ne peuvent que raccourcir.
 10. **Une seule commande** lance toutes les vérifications (non-régression, banc d'essai, structure), pour que la prochaine
     personne n'ait pas à deviner.
 

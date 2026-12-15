@@ -3,20 +3,27 @@
 
    For:      the pools of a category and the matches each pool plays: the pool plan (sizes, crossed pools, number of matches, Swiss rounds,
              a format or a length per pool), the draw of the teams into pools, the pairs and their order, and who goes to the playoffs.
-   Offers:   the plan: planIdeas, autoPlan, planOk, ownPools, ensurePlan, syncPlan, planOf, poolSpec, poolFmt, poolLen, scaleLen;
-             the draw: makePools, poolsMatch; the matches: poolMatches, poolOrd, poolPairs, crossPairs, autoPairs (Chris's orders:
-             SEQ_DEF, SEQ_4G); Swiss: isSwiss, swissRounds, swissFirst, swissStand, swissPair; the playoff shares: quotas, poQuotas,
-             poolQ, largestRem.
-   Uses:     contract.js (BUILD, catLen, evOfDiv, minOf), utils.js, model.js (formats F, results).
-   Does not: know the courts, the hours or the day. Nothing here gives a match a time, a court or a referee. */
+   Offers:   the plan: specFor (what a pool of a given size plays), planIdeas, autoPlan, planOk, ownPools, ensurePlan, syncPlan, planOf,
+             poolSpec, poolFmt, poolLen, scaleLen; every team in a bracket: coverAll, uncoverAll; the draw: makePools, poolsMatch;
+             the matches: poolMatches, poolOrd, poolPairs, crossPairs, halves (the two sides of a crossed pool), autoPairs (Chris's
+             orders: SEQ_DEF, SEQ_4G); Swiss: isSwiss, swissRounds, swissFirst, swissStand, swissPair; the playoff shares: quotas,
+             poQuotas, poolQ, largestRem.
+   Uses:     contract.js (BUILD, catLen, evOfDiv, minOf), utils.js (clamp, rng), model.js (formats F, results).
+   Does not: know the courts, the hours or the day. Nothing here gives a match a time, a court or a referee.
+   The order of the pairs is made here, and it is a wish: the pool placers (place-pools.js) keep it strictly only for a pool of 3 or 4
+   and for an order the organizer typed (poolOrd says which); in a bigger pool they keep the big matches for the end and may play the
+   others in another order. The plan ideas hold numbers of their own (pools of 4 to 9, at most 8 pools, the weights of their ranking):
+   for the pass on the pools.
+   Not from the settings: makePools with « random draw » shuffles the teams with the clock (rng(Date.now())), on purpose. */
 
 /* Pool combinations that add up to n teams, where every team plays exactly G pool games:
    a pool of G+1 (everyone plays everyone), a cross pool of 2G (each half plays the other), or a bigger pool with G games. */
 function specFor(s, G) {
   if (s - 1 < G) return null;
   if (s - 1 === G || (s % 2 && G % 2 && s - 1 === G + 1)) return { size: s, cross: false, games: 0 };
+  /* odd pool × odd games: one team would play fewer */
   if (s % 2 && G % 2) return null;
-  /* odd pool × odd games: one team would play fewer */ if (s === 2 * G) return { size: s, cross: true, games: 0 };
+  if (s === 2 * G) return { size: s, cross: true, games: 0 };
   return { size: s, cross: false, games: G };
 }
 

@@ -124,7 +124,6 @@ function placeBracket(ev, div, queue, C, R) {
       const pend = M.slice();
       const pl = [];
       let cost = 0;
-      /* 18.4 (Muse): never past closing time to keep a category on its courts */
       while (pend.length) {
         let best = null;
         for (const m of pend) {
@@ -150,6 +149,7 @@ function placeBracket(ev, div, queue, C, R) {
         pickBracketRef(KK, m, st, en, R);
         pl.push({ m, c, st, en, ref: m.refSpec, coi: m.refCoi });
         F[c] = en;
+        /* 18.4 (Muse): never past closing time to keep a category on its courts */
         cost = Math.max(cost, en + PEN[rank(c)] + (en > lastClose ? 4 * slotLen + (en - lastClose) : 0));
       }
       cost += pl.filter(x => !x.ref).length * NOREF; /* a match without a referee: rather one wave later with one */
