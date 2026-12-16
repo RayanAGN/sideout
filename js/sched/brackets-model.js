@@ -10,7 +10,7 @@
    Inside:   seedOrder (who meets whom in the first round), roundFromFinal (the round a match is played in, counted back from the
              final), FMT_MIN (the length of a format nobody gave a length to).
    Uses:     contract.js (b3Of, consSeats, evOfDiv, mainSeats, MATCH_LEN, matchLen, mkMatch, poOverall, thirdPlace), pools-model.js
-             (isSwiss, poolMatches, poQuotas, swissRounds), model.js (F, poolDone, S, table).
+             (isSwiss, poolMatches, poQuotas, swissRounds), model.js (F, poolDone, poolGames, table).
    Does not: place a match or pick a referee (place-playoffs.js, referees.js). */
 
 function seedOrder(N) {
@@ -112,11 +112,7 @@ function tierRank(ev, div, tag, r) {
   const avg = (x, v) => (x.mp ? v / x.mp : 0);
   const rows = pools
     .map(([p, i]) => {
-      const st = table(
-        S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'),
-        p.teams,
-        div
-      );
+      const st = table(poolGames(ev.id, div.id, p.id), p.teams, div);
       return Object.assign({}, st[base[i] + r - 1], { pi: i });
     })
     .filter(x => x.t);

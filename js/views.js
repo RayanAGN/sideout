@@ -281,19 +281,7 @@ function schedHtml(ev, editable, divId, only) {
     h += `<div class="banner"><span class="grow">${T('Playoffs: from {0} if it qualifies. Its matches appear here once the pools are over.', fDay(maybeAt) + ' ' + fTime(maybeAt))}</span></div>`;
   return `<div class="sched">${h}</div>`;
 }
-function srow(m, editable) {
-  const miss = noRefM(m),
-    r = res(m);
-  const refCell = editable ? refSelect(m) : `<span class="small">${ic('whistle', 14)} ${refHtml(m)}</span>`;
-  const sc = played(m)
-    ? ` · <b class="num">${r.hw}–${r.aw}</b> <span class="num">(${setsText(m.sets)})</span>`
-    : m.live
-      ? ` · <span class="live">${T('LIVE')}</span>`
-      : '';
-  return `<div class="srow ${editable ? 'ed' : ''} ${miss ? 'miss' : ''}"><span class="ct">${esc(cName(m.court))}</span>
-   <div class="teams">${side(m, 'home', played(m) && r.winner === m.home ? 'win' : '')}<span class="muted">${T('vs')}</span>${side(m, 'away', played(m) && r.winner === m.away ? 'win' : '')}<span class="ct">${esc(stageLabel(m))}${sc}</span></div>
-   <div class="refc">${refCell}</div>${editable ? `<button class="btn sm" data-act="move" data-id="${m.id}">${T('Move')}</button>` : ''}</div>`;
-}
+
 /* Teams that cannot take this match's referee duty: playing at that time, or already refereeing as many courts as one team may cover. */
 function busyAt(m) {
   const set = new Set(),
@@ -368,37 +356,21 @@ function teamSub(t) {
     pool = div.pools.find(p => p.teams.includes(t));
   let place = '';
   if (pool && canSeeSched(ev)) {
-    const st = table(
-        S.matches.filter(m => m.ev === T0.ev && m.div === div.id && m.pool === pool.id && m.stage === 'pool'),
-        pool.teams,
-        div
-      ),
+    const st = table(poolGames(T0.ev, div.id, pool.id), pool.teams, div),
       i = st.findIndex(r => r.t === t),
       r = st[i];
     if (r) place = ` · ${r.w}–${r.l}${r.tie ? '–' + r.tie : ''}${r.mp ? ' · ' + ord(i + 1) : ''}`;
   }
   return `<span class="muted small num">${ui.route === 'ev' && ui.id === ev.id ? '' : esc(ev.name) + ' · '}${esc(div.name)}${pool ? ' · ' + T('Pool {0}', pool.id) : ''}${place}</span>`;
 }
-function teamNext(t) {
-  const now = Date.now(),
-    m = S.matches
-      .filter(x => x.ev === team(t).ev && (x.home === t || x.away === t || x.ref === t) && !played(x) && x.start + 30 * MIN > now)
-      .sort((a, b) => a.start - b.start)[0];
-  if (!m || !canSeeSched(evById(m.ev))) return '';
-  const reff = m.ref === t;
-  return `<div class="nextbox"><span class="label">${reff ? T('Next: referee duty') : T('Next match')}</span><b>${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}</b><span class="small">${side(m, 'home')} ${T('vs')} ${side(m, 'away')} · ${T('Ref')}: ${refHtml(m)}</span></div>`;
-}
+
 function teamStrip(t) {
   const T0 = team(t),
     ev = evById(T0.ev),
     div = ev.divs.find(d => d.id === T0.div),
     pool = div && div.pools.find(p => p.teams.includes(t));
   if (!pool || !canSeeSched(ev)) return '';
-  const st = table(
-      S.matches.filter(m => m.ev === T0.ev && m.div === div.id && m.pool === pool.id && m.stage === 'pool'),
-      pool.teams,
-      div
-    ),
+  const st = table(poolGames(T0.ev, div.id, pool.id), pool.teams, div),
     i = st.findIndex(r => r.t === t),
     r = st[i];
   if (!r) return '';
@@ -520,7 +492,7 @@ function liveHtml(ev) {
   const now = Date.now(),
     today = midnight(now),
     ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
-  const slotLen = (ev.slot || 30) * MIN,
+  const slotLen = slotMin(ev) * MIN,
     shouldBeDone = ms.filter(m => mEnd(m) <= now && m.home && m.away).length,
     done = ms.filter(played).length,
     behind = shouldBeDone - done;
@@ -582,8 +554,7 @@ function liveHtml(ev) {
 }
 
 /* ---------- Standings table: shows the ranking order and what separated each team from the one above ---------- */
-const tbLine = div =>
-  `<div class="hint">${T('Ranking order')}: ${div.tb.map((k, i) => i + 1 + '. ' + T(TBN[k])).join(' → ')}${div.split === 'tie' ? ' · ' + T('A 1–1 split is a tie (N).') : ''}</div>`;
+
 function standTable(st, div, pool) {
   const pi = pool ? div.pools.indexOf(pool) : -1,
     showT = div.split === 'tie' || st.some(r => r.tie),
@@ -612,7 +583,7 @@ function tbExplain(evId, divId, poolId) {
   const ev = evById(evId),
     d = ev.divs.find(x => x.id === divId),
     p = d.pools.find(x => x.id === poolId),
-    ms = S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.pool === p.id && m.stage === 'pool'),
+    ms = poolGames(ev.id, d.id, p.id),
     log = [];
   const num = x => (Number.isInteger(x) ? String(x) : x.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
   let body;
@@ -1471,14 +1442,6 @@ function notesModal() {
   save();
   if (LIVE) cloudReadAll();
 }
-function tbModal(divId) {
-  const ev = evById(ui.id) || evById(ui.orgEv),
-    d = ev?.divs.find(x => x.id === divId),
-    tb = d?.tb || DEF_TB;
-  modal(
-    `${head(T('How ties are broken'))}${d ? `<span class="muted small">${esc(d.name)}</span>` : ''}<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${tb.map(k => `<li><b>${T(TBN[k])}</b></li>`).join('')}<li>${T('Coin toss')}</li></ol>`
-  );
-}
 
 /* Player search in the registration form: known players by name, an email, or a guest without email. */
 const normTxt = x => (x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -1534,8 +1497,11 @@ function render() {
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme;
   else delete document.documentElement.dataset.theme;
   migrateAuth();
-  migratePo();
-  migrateQf();
+  /* a schedule made before 18.101 kept no copy of the settings it read: take it as up to date, so the Rebuild button can follow
+     the next change (model.js stale, poOnly) */
+  S.events.forEach(ev => {
+    if (ev.schedSet == null && S.matches.some(m => m.ev === ev.id)) markBuilt(ev);
+  });
   syncSwiss(notifyTeams);
   S.events.forEach(ev =>
     ev.divs.forEach(d => {
@@ -1548,7 +1514,6 @@ function render() {
       }
     })
   );
-  migrateSplit();
   S.events.forEach(ev => {
     const f = isFinished(ev);
     if (ev._fin === false && f && runsEv(ev)) setTimeout(() => finishedNotice(ev), 50);
@@ -1954,11 +1919,7 @@ function vEvent() {
         h += `<section class="card stack"><h2>${esc(div.name)}</h2>`;
         if (!div.pools.length) h += `<div class="empty">${T('Not drawn yet.')}</div>`;
         div.pools.forEach(p => {
-          const st = table(
-            S.matches.filter(m => m.ev === ev.id && m.div === div.id && m.pool === p.id && m.stage === 'pool'),
-            p.teams,
-            div
-          );
+          const st = table(poolGames(ev.id, div.id, p.id), p.teams, div);
           h += `<div class="stack" style="gap:6px"><div class="poolh"><h3>${T('Pool {0}', p.id)}${poolDone(ev.id, p.id, div.id) ? ` <span class="chip good">${T('Final standings')}</span>` : ''}</h3><button class="tbbtn" data-act="tbExplain" data-ev="${ev.id}" data-d="${div.id}" data-p="${p.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${T('Tie-break')}</button></div>${standTable(st, div, p)}</div>`;
         });
         h += `</section>`;

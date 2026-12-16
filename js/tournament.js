@@ -84,9 +84,9 @@ function settingsOf(ev) {
       days: ev.days,
       dayCfg: ev.dayCfg,
       slot: ev.slot,
-      b3Min: ev.b3Min || 0,
+      b3Min: b3Of(ev),
       minGames: ev.minGames || 0,
-      minWay: ev.minWay || '',
+      minWay: minWayOf(ev),
       netMode: ev.netMode || '',
       online: ev.online,
       pay: ev.pay,
@@ -155,8 +155,8 @@ function poShortage(ev) {
   });
   if (!late) return null;
   const cands = ev.divs
-    .filter(d => d.teams.length >= 2 && Math.min(d.advAll, d.teams.length) > 2 && r1.some(m => m.div === d.id))
-    .map(d => ({ d, share: Math.min(d.advAll, d.teams.length) / d.teams.length }))
+    .filter(d => d.teams.length >= 2 && Math.min(mainSeats(d), d.teams.length) > 2 && r1.some(m => m.div === d.id))
+    .map(d => ({ d, share: Math.min(mainSeats(d), d.teams.length) / d.teams.length }))
     .sort((a, b) => b.share - a.share);
   if (!cands.length) return null;
   return { matches, late, courts: Math.max(1, courts), cut: cands[0], other: cands[1] || null };
@@ -208,7 +208,7 @@ function fitLevers(ev) {
     R = ev.rules || {},
     n = d => d.teams.length || d.max;
   divs.forEach(({ d, i }) => {
-    const c = d.consAll || 0;
+    const c = consSeats(d);
     if (c > 4)
       L.push({
         g: 'cons:' + i,
@@ -232,7 +232,7 @@ function fitLevers(ev) {
           if (x.advPut != null) x.consWant = 0;
         }
       });
-    if (d.third)
+    if (thirdPlace(d))
       L.push({
         g: 'third:' + i,
         cost: 1,
@@ -263,7 +263,7 @@ function fitLevers(ev) {
         }
       });
     }
-    const a = Math.min(d.advAll || 0, n(d)),
+    const a = Math.min(mainSeats(d), n(d)),
       lower = a > 4 ? Math.pow(2, Math.floor(Math.log2(a - 1))) : a > 2 ? 2 : 0;
     if (lower >= 2)
       L.push({
@@ -300,7 +300,7 @@ function fitLevers(ev) {
       });
     });
   });
-  if (!R.refOther)
+  if (!refWide(ev))
     L.push({
       g: 'refOther',
       cost: 1.5,
@@ -338,7 +338,7 @@ function fitLevers(ev) {
         e.b3Min = b3 - 10;
       }
     });
-  const slot = ev.slot || 30;
+  const slot = slotMin(ev);
   [5, 10].forEach((less, k) => {
     if (slot - less >= 20)
       L.push({
@@ -531,9 +531,7 @@ const LIVE =
       return false;
     }
   })(); /* issue #10 (Rayan, 10 Dec.): the real site has no demo mode, so a shared tournament link always shows the real tournament */
-const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7',
-  KEY6 = 'sideout-claude-v6',
-  KEY5 = 'sideout-claude-v5';
+const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7';
 function load() {
   const get = k => {
     try {
@@ -550,22 +548,6 @@ function load() {
   if (LIVE) {
     S = emptyLive();
     return;
-  }
-  try {
-    const s6 = get(KEY6);
-    if (s6 && s6.v === 6 && Array.isArray(s6.events)) {
-      migrate7(s6);
-      return;
-    }
-    const s5 = get(KEY5);
-    if (s5 && s5.v === 5 && Array.isArray(s5.events)) {
-      migrate(s5);
-      migrate7(S);
-      S.events.filter(e => e.started).forEach(fillMissingRefs);
-      return;
-    }
-  } catch (e) {
-    console.warn('Migration failed, starting fresh', e);
   }
   seed();
 }

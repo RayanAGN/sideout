@@ -17,9 +17,9 @@ def count(path):
     lines = path.read_text(encoding='utf8').split('\n'); fns, start, name = [], None, ''
     for i, l in enumerate(lines):
         m = DECL.match(l)
-        if m:
+        if m or (start is not None and re.match(r'[A-Za-z/]', l)):   # a function ends at the next top-level statement or comment
             if start is not None: fns.append((name, i - start))
-            start, name = i, m.group(1) or m.group(2)
+            start, name = (i, m.group(1) or m.group(2)) if m else (None, '')
     if start is not None: fns.append((name, len(lines) - start))
     return {'long lines': sum(len(l) > 140 for l in lines), 'long functions': sorted(f'{n} ({k})' for n, k in fns if k > 80),
             'raw reads': sum(len(RAW.findall(l)) for l in lines)}

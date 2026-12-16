@@ -42,7 +42,7 @@ SCREENS = """() => { const r = {}, app = () => document.querySelector('#app').in
   });
   const ev = S.events.find(e => S.matches.some(m => m.ev === e.id)), m = S.matches.find(x => x.ev === ev.id), t = ev.divs[0].teams[0];
   [['authModal', []], ['notesModal', []], ['newEvModal', []], ['calModal', [ev]], ['matchModal', [m.id]], ['scoreModal', [m.id]], ['teamModal', [t]],
-   ['registerModal', [ev.id]], ['orgModal', [ev.org]], ['tbModal', [ev.id, ev.divs[0].id]], ['payModal', [ev.id]]].forEach(([f, a]) => shot('modal/' + f, () => window[f](...a)));
+   ['registerModal', [ev.id]], ['orgModal', [ev.org]], ['payModal', [ev.id]]].forEach(([f, a]) => shot('modal/' + f, () => window[f](...a)));
   return r; }"""
 
 async def page_for(pw):

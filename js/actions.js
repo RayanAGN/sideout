@@ -240,7 +240,7 @@ function promiseChanged(ev) {
 const pinLen = ev => {
   if (ev.started)
     S.matches.forEach(m => {
-      if (m.ev === ev.id && !m.dur) m.dur = ev.slot || 30;
+      if (m.ev === ev.id && !m.dur) m.dur = slotMin(ev);
     });
 };
 function stepField(k, dv, exact) {
@@ -311,18 +311,18 @@ function stepField(k, dv, exact) {
     }
     if (f === 'advAll') {
       const all = d.teams.length || d.max;
-      d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all));
+      d.advAll = clamp(Math.min(mainSeats(d), all) + dv, 2, Math.max(2, all));
       poChanged(ev);
     } /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
     if (f === 'consAll') {
-      const rest = (d.teams.length || d.max) - d.advAll;
-      if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.'));
-      d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest);
+      const rest = (d.teams.length || d.max) - mainSeats(d);
+      if (dv > 0 && rest >= 2 && consSeats(d) >= rest) toast(T('The consolation already takes every team left outside the main bracket.'));
+      d.consAll = rest < 2 ? 0 : clamp(consSeats(d) + dv, 2, rest);
       poChanged(ev);
     } /* Duo (18.70): + at the limit did nothing, with no word */
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'mlen') {
-      d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240);
+      d.mlen = clamp(catLen(ev, d) + dv * (exact ? 1 : 5), 5, 240);
       structural();
     }
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
@@ -337,14 +337,6 @@ function stepField(k, dv, exact) {
       const auto = Math.max(1, Math.round(d.teams.length / (d.poolSize || 4)));
       d.poolCount = clamp((d.poolCount || auto) + dv, 1, Math.max(1, Math.floor(d.teams.length / 2)));
       makePools(d);
-      structural();
-    }
-    if (f === 'adv') {
-      d.adv = clamp(d.adv + dv, 0, 8);
-      structural();
-    }
-    if (f === 'consAdv') {
-      d.consAdv = clamp(d.consAdv + dv, 1, 8);
       structural();
     }
     return;
@@ -867,7 +859,7 @@ function setField(t) {
     if (['max', 'price', 'min'].includes(f)) {
       d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0);
       if (f === 'max') d.maxAuto = false;
-    } else if (['poolCount', 'poolSize', 'adv', 'gamesPer'].includes(f)) {
+    } else if (['poolCount', 'poolSize', 'gamesPer'].includes(f)) {
       d[f] = +t.value || 0;
       structural();
     } else if (f === 'startAt') {
@@ -900,11 +892,7 @@ function setField(t) {
       if (NETS.includes(t.value)) d.net = t.value;
       else delete d.net;
       structural();
-    } /* 18.59: the height only matters to the schedule */ else if (f === 'consAdv') {
-      d.consAdv = +t.value || 0;
-      d.cons = d.consAdv > 0;
-      structural();
-    } else {
+    } /* 18.59: the height only matters to the schedule */ else {
       d[f] = t.value;
       if (f === 'level') d.name = autoName(d);
     }
@@ -1479,6 +1467,19 @@ document.addEventListener(
   },
   true
 );
+/* The two lists ordered by dragging a row (a pool's match order, the seeding below): the row under the finger (before its
+   middle), or `none` past the last one; and the page scrolls when the finger nears the top or bottom edge. */
+const rowUnder = (rows, y, none) => {
+  const j = rows.findIndex(r => {
+    const b = r.getBoundingClientRect();
+    return y < b.top + b.height / 2;
+  });
+  return j < 0 ? none : j;
+};
+const edgeScroll = y => {
+  if (y < 90) window.scrollBy(0, -12);
+  else if (y > innerHeight - 70) window.scrollBy(0, 12);
+};
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key: null, k: -1, row: null, y0: 0, over: -1 };
 document.addEventListener(
@@ -1502,18 +1503,10 @@ document.addEventListener('pointermove', e => {
   const list = document.querySelector(`[data-seqlist="${sq.key}"]`);
   if (!list) return;
   const rows = [...list.querySelectorAll('.seqrow')];
-  let over = rows.length - 1;
-  for (let j = 0; j < rows.length; j++) {
-    const r = rows[j].getBoundingClientRect();
-    if (e.clientY < r.top + r.height / 2) {
-      over = j;
-      break;
-    }
-  }
+  const over = rowUnder(rows, e.clientY, rows.length - 1);
   rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over && over !== sq.k));
   sq.over = over;
-  if (e.clientY < 90) window.scrollBy(0, -12);
-  else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12);
+  edgeScroll(e.clientY);
 });
 document.addEventListener('pointerup', () => {
   if (!sq.key) return;
@@ -1560,19 +1553,11 @@ document.addEventListener('pointermove', e => {
   const tb = document.querySelector(`[data-seedt="${sd.did}"] tbody`);
   if (!tb) return;
   const rows = [...tb.querySelectorAll('tr')];
-  let over = rows.length;
-  for (let j = 0; j < rows.length; j++) {
-    const r = rows[j].getBoundingClientRect();
-    if (e.clientY < r.top + r.height / 2) {
-      over = j;
-      break;
-    }
-  }
+  const over = rowUnder(rows, e.clientY, rows.length);
   rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over));
   tb.classList.toggle('dropend', over === rows.length);
   sd.over = over;
-  if (e.clientY < 90) window.scrollBy(0, -12);
-  else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12);
+  edgeScroll(e.clientY);
 });
 document.addEventListener('pointerup', () => {
   if (!sd.did) return;
@@ -1602,12 +1587,12 @@ function poChanged(ev) {
 function offerCut(ev) {
   const x = poShortage(ev);
   if (!x) return;
-  const key = ev.id + ':' + ev.divs.map(d => d.advAll).join(',');
+  const key = ev.id + ':' + ev.divs.map(d => mainSeats(d)).join(',');
   if ((ui.cutAsked || {})[key]) return;
   (ui.cutAsked = ui.cutAsked || {})[key] = true;
   const d = x.cut.d,
     pct = v => Math.round(v * 100) + ' %',
-    n = Math.min(d.advAll, d.teams.length);
+    n = Math.min(mainSeats(d), d.teams.length);
   setTimeout(
     () =>
       ask(
