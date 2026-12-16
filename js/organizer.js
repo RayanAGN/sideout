@@ -1218,6 +1218,16 @@ function redoModal() {
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="build" data-ok="1" ${r ? '' : 'disabled'}>${T('Rebuild schedule')}</button><button class="btn ghost" data-act="close">${T('Cancel')}</button></div>`;
   }, 60);
 }
+/* The matches as the cells of a preview grid (category, court, start, end, pool, label), for the two previews below. */
+const gridCells = (divs, ms) =>
+  ms.map(m => ({
+    di: divs.findIndex(d => d.id === m.div),
+    c: courtNo(m.court) - 1,
+    s: m.start,
+    e: mEnd(m),
+    pool: m.stage === 'pool' ? m.pool : '',
+    label: m.label || ''
+  }));
 /* the schedule a rebuild would give, worked out on a copy of the tournament and then dropped: the same settings give the same schedule (seeded by sig) */
 function schedPreview(ev) {
   const c = JSON.parse(JSON.stringify(ev));
@@ -1235,14 +1245,7 @@ function schedPreview(ev) {
         days,
         names: c.divs.map(d => d.name),
         noRef: ms.filter(noRefM).length,
-        cells: ms.map(m => ({
-          di: c.divs.findIndex(d => d.id === m.div),
-          c: courtNo(m.court) - 1,
-          s: m.start,
-          e: mEnd(m),
-          pool: m.stage === 'pool' ? m.pool : '',
-          label: m.label || ''
-        }))
+        cells: gridCells(c.divs, ms)
       };
     } catch (e) {
       console.warn('schedule preview', e);
@@ -1662,14 +1665,7 @@ function capProbe(mk, counts, dry, mode) {
               const v = Object.values(c);
               return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0];
             }),
-            cells: ms.map(m => ({
-              di: ev.divs.findIndex(d => d.id === m.div),
-              c: courtNo(m.court) - 1,
-              s: m.start,
-              e: mEnd(m),
-              pool: m.stage === 'pool' ? m.pool : '',
-              label: m.label || ''
-            })),
+            cells: gridCells(ev.divs, ms),
             /* 18.67 (Rayan: « ne plus proposer de terrain vide »): courts open on a pool day with no pool match at all */
             holes: days.reduce((a, x, di) => {
               const pl = ms.filter(m => m.stage === 'pool' && schedDay(ev, m.start) === di);

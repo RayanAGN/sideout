@@ -23,13 +23,7 @@ const fkey = (kind, n, to, last) => {
   last = clamp(+last || to, 5, 50);
   return kind + n + '-' + to + (n > 1 && last !== to ? '-' + last : '');
 };
-function fmtName(key) {
-  const f = F(key),
-    list = f.to.join(', ');
-  if (f.bestOf && f.n > 1) return T('Best of {0} · sets to {1}', f.n, list);
-  if (f.n === 1) return T('1 set to {0}', f.pts);
-  return T('{0} sets to {1} (every set counts)', f.n, list);
-}
+
 /* r = division set rules: by2 (must win by 2, default yes), cap (0 = no cap; at the cap the first team there wins). */
 function setOk(a, b, to, r) {
   const hi = Math.max(a, b),
@@ -128,20 +122,7 @@ const TBN = {
   pointDiff: 'Point difference',
   h2h: 'Head to head'
 };
-const TBS = {
-  owp: 'Opponents',
-  setPct: 'Sets %',
-  h2hSets: 'Head to head (sets)',
-  h2hPts: 'Head to head (points)',
-  pts: 'Pts',
-  wins: 'W',
-  setDiff: 'Set ±',
-  setRatio: 'Set ratio',
-  pointDiff: 'Point ±',
-  pointRatio: 'Point ratio',
-  h2h: 'Head to head',
-  name: 'Alphabetical order'
-};
+
 const LEVELS = [
   'Open',
   'A',
@@ -1002,10 +983,7 @@ const divOf = m => evById(m.ev)?.divs.find(d => d.id === m.div);
 const isPub = ev => !!(ev.started || ev.published || (ev.listed !== false && (!ev.autoListed || ev.regOpen)));
 const me = () => S.users[S.me];
 const orgName = id => S.orgs.find(o => o.id === id)?.name || '';
-const myTeamIds = () =>
-  Object.values(S.teams)
-    .filter(t => t.players.includes(S.me))
-    .map(t => t.id);
+
 /* 18.85 (Rayan, 11 Dec.): a platform admin (supabase/009) runs every tournament. SUPER only shows the tools; the server rules decide
    (private.is_org_admin). Never saved: each start asks the server (cloudPull), and demo mode has none.
    Automatic jobs (saving, promoting waiting teams, the finished notice) run on his own tournaments and on the ones he opened as
@@ -1253,13 +1231,7 @@ function table(matches, teamIds, div, log) {
 /* Overall ranking across all pools (pools can differ in size, so per-match averages are compared), then pool rank. */
 function overallRank(ev, d) {
   if (!d.pools.length || !d.pools.every(p => poolDone(ev.id, p.id, d.id))) return null;
-  const rows = d.pools.flatMap(p =>
-    table(
-      S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.pool === p.id && m.stage === 'pool'),
-      p.teams,
-      d
-    ).map((r, i) => Object.assign({}, r, { prank: i }))
-  );
+  const rows = d.pools.flatMap(p => table(poolGames(ev.id, d.id, p.id), p.teams, d).map((r, i) => Object.assign({}, r, { prank: i })));
   const avg = (r, v) => (r.mp ? v / r.mp : 0);
   return rows
     .sort(
@@ -1356,8 +1328,11 @@ function seedRating(ev, d, t) {
   });
   return { v: v / w, last: l[0], n: l.length };
 }
+/* The pool matches of one pool, as saved (the pairs a pool should play are poolMatches, js/sched/pools-model.js). */
+const poolGames = (evId, divId, poolId) =>
+  S.matches.filter(m => m.ev === evId && m.div === divId && m.pool === poolId && m.stage === 'pool');
 function poolDone(evId, poolId, divId) {
-  const ms = S.matches.filter(m => m.ev === evId && m.div === divId && m.pool === poolId && m.stage === 'pool');
+  const ms = poolGames(evId, divId, poolId);
   return ms.length && ms.every(played);
 }
 function resolveSlot(ev, div, spec) {

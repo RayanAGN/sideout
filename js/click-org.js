@@ -15,9 +15,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       (ui.bracketD = ui.bracketD || {})[a.dataset.d] = a.dataset.v;
       render();
       break;
-    case 'tiebreak':
-      tbModal(a.dataset.d);
-      break;
+
     case 'cal':
       calModal();
       break;
@@ -86,10 +84,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       ui.ofilter = a.dataset.v;
       render();
       break;
-    case 'odiv':
-      ui.odiv = a.dataset.v;
-      render();
-      break;
+
     case 'ocat': {
       const before = NAV.before || navSnap();
       ui.odiv = a.dataset.d;
@@ -177,15 +172,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
-    case 'consTog': {
-      const ev = OEV(),
-        d = ODIV();
-      d.cons = a.checked;
-      if (a.checked && !d.consAdv) d.consAdv = 2;
-      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
-      render();
-      break;
-    }
+
     case 'divMinReq': {
       const d = ODIV();
       d.minReq = a.checked;
@@ -720,18 +707,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'daysModal':
       daysModal();
       break;
-    case 'allPlayoffs': {
-      const ev = OEV(),
-        d = ODIV(),
-        mx = Math.max(...d.pools.map(p => p.teams.length));
-      void mx;
-      coverAll(d);
-      poChanged(ev);
-      toast(T('Every team now goes to the playoffs (main bracket or consolation).'));
-      render();
-      break;
-    }
-    case 'seqMove':
+
     case 'seqTop':
     case 'seqRm':
     case 'seqAdd':
@@ -768,10 +744,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
-    case 'orgtab':
-      ui.orgTab = a.dataset.v;
-      render();
-      break;
+
     case 'toggleReg': {
       const ev = OEV();
       ev.regOpen = !ev.regOpen;

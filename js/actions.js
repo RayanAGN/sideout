@@ -1479,6 +1479,19 @@ document.addEventListener(
   },
   true
 );
+/* The two lists ordered by dragging a row (a pool's match order, the seeding below): the row under the finger (before its
+   middle), or `none` past the last one; and the page scrolls when the finger nears the top or bottom edge. */
+const rowUnder = (rows, y, none) => {
+  const j = rows.findIndex(r => {
+    const b = r.getBoundingClientRect();
+    return y < b.top + b.height / 2;
+  });
+  return j < 0 ? none : j;
+};
+const edgeScroll = y => {
+  if (y < 90) window.scrollBy(0, -12);
+  else if (y > innerHeight - 70) window.scrollBy(0, 12);
+};
 /* Drag a match (⠿) up or down its sequence. */
 const sq = { key: null, k: -1, row: null, y0: 0, over: -1 };
 document.addEventListener(
@@ -1502,18 +1515,10 @@ document.addEventListener('pointermove', e => {
   const list = document.querySelector(`[data-seqlist="${sq.key}"]`);
   if (!list) return;
   const rows = [...list.querySelectorAll('.seqrow')];
-  let over = rows.length - 1;
-  for (let j = 0; j < rows.length; j++) {
-    const r = rows[j].getBoundingClientRect();
-    if (e.clientY < r.top + r.height / 2) {
-      over = j;
-      break;
-    }
-  }
+  const over = rowUnder(rows, e.clientY, rows.length - 1);
   rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over && over !== sq.k));
   sq.over = over;
-  if (e.clientY < 90) window.scrollBy(0, -12);
-  else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12);
+  edgeScroll(e.clientY);
 });
 document.addEventListener('pointerup', () => {
   if (!sq.key) return;
@@ -1560,19 +1565,11 @@ document.addEventListener('pointermove', e => {
   const tb = document.querySelector(`[data-seedt="${sd.did}"] tbody`);
   if (!tb) return;
   const rows = [...tb.querySelectorAll('tr')];
-  let over = rows.length;
-  for (let j = 0; j < rows.length; j++) {
-    const r = rows[j].getBoundingClientRect();
-    if (e.clientY < r.top + r.height / 2) {
-      over = j;
-      break;
-    }
-  }
+  const over = rowUnder(rows, e.clientY, rows.length);
   rows.forEach((r, j) => r.classList.toggle('dropbefore', j === over));
   tb.classList.toggle('dropend', over === rows.length);
   sd.over = over;
-  if (e.clientY < 90) window.scrollBy(0, -12);
-  else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12);
+  edgeScroll(e.clientY);
 });
 document.addEventListener('pointerup', () => {
   if (!sd.did) return;

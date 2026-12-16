@@ -469,11 +469,7 @@ async function cloudDelete(id) {
 }
 
 /* ---- real-data sign-in (email + 6-digit code) ---- */
-async function liveSend(email) {
-  const c = await loadSb();
-  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) throw error;
-}
+
 async function liveVerify(email, code, type) {
   const c = await loadSb();
   const { data, error } = await c.auth.verifyOtp({ email, token: code, type: type || 'email' });

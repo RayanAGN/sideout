@@ -2,7 +2,7 @@
    The schedule grid: drawing, the rules for moving a match by hand, drag and drop.
    Plain scripts loaded in order by index.html: everything declared at the top level is shared by all the files. */
 /* ============ Schedule grid: times down, courts across; team colors; drag & drop ============ */
-const POOL_COL = ['#2f6fde', '#e0752d', '#1a9d5a', '#b4419a', '#0e98b6', '#c9a114', '#6b5bd6', '#d24a4a', '#4f8a2b', '#8a6a4a'];
+
 const TEAM_COL = [
   '#2f6fde',
   '#e0752d',

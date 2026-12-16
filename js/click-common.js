@@ -32,12 +32,7 @@ function clickCommon(e, g, a0, a, act, id, m, OEV, ODIV) {
       if (f) f();
       break;
     }
-    case 'mode':
-      S.mode = a.dataset.v;
-      close();
-      go(S.mode === 'org' ? 'organize' : 'home');
-      toast(S.mode === 'org' ? T('Organizer view') : T('Player view'));
-      break;
+
     case 'lang':
       S.lang = okLang(a.dataset.v || (LANG === 'fr' ? 'en' : 'fr'));
       LANG = S.lang;
