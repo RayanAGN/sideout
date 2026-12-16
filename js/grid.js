@@ -103,7 +103,7 @@ function gridHtml(ev, divId, ro) {
       dm = all.filter(m => schedDay(ev, m.start) === d),
       C = Math.max(dayCfg(ev, d).courts, ...dm.map(m => courtNo(m.court)));
     const lastM = dm.reduce((x, m) => Math.max(x, m.start), -Infinity),
-      extra = (ev.slot || 30) * MIN;
+      extra = slotMin(ev) * MIN;
     const firstM = dm.reduce((x, m) => Math.min(x, m.start), Infinity),
       pzAt = new Map(
         pausesOn(ev, d)
@@ -154,7 +154,7 @@ function gridHtml(ev, divId, ro) {
           ''
         )}</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++)
-      g += `<div class="gh" title="${esc(cName('Court ' + c))}">${fit && C > 4 ? c : esc(cName('Court ' + c))}</div>`; /* every court on a phone: the number only (« TER TER TER ») */
+      g += `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}</div>`; /* every court on a phone: the number only (« TER TER TER ») */
     times.forEach((t, ri) => {
       g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
       if (pzAt.has(t)) {
@@ -167,7 +167,7 @@ function gridHtml(ev, divId, ro) {
           key = `${t}|Court ${c}`,
           pos = `grid-row:${ri + 2}${m && span(m) > 1 ? ' / span ' + span(m) : ''};grid-column:${c + 1}`;
         if (!m) {
-          g += courtOpen(ev, t, 'Court ' + c)
+          g += courtOpen(ev, t, courtName(c - 1))
             ? `<div class="gcell empty" style="${pos}" data-cell="${key}"></div>`
             : `<div class="gcell empty closed" style="${pos}" data-cell="${key}">${ro ? '' : T('Closed')}</div>`;
           continue;

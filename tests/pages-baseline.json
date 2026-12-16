@@ -14,7 +14,7 @@
    "setField (246)",
    "stepField (186)"
   ],
-  "raw reads": 9
+  "raw reads": 3
  },
  "click-common.js": {
   "long lines": 0,
@@ -28,7 +28,7 @@
   "long functions": [
    "clickOrg (1071)"
   ],
-  "raw reads": 4
+  "raw reads": 1
  },
  "click-player.js": {
   "long lines": 2,
@@ -58,7 +58,7 @@
    "gridHtml (109)",
    "placeErrors (109)"
   ],
-  "raw reads": 3
+  "raw reads": 0
  },
  "model.js": {
   "long lines": 5,
@@ -80,14 +80,14 @@
    "newEvModal (83)",
    "pPools (141)"
   ],
-  "raw reads": 19
+  "raw reads": 5
  },
  "tournament.js": {
   "long lines": 4,
   "long functions": [
    "fitLevers (166)"
   ],
-  "raw reads": 7
+  "raw reads": 3
  },
  "utils.js": {
   "long lines": 0,

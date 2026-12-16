@@ -189,7 +189,7 @@ function manageHome(ev) {
   const sect = (title, body, done) =>
     `<section class="phase ${done ? 'done' : ''}"><div class="ph-h"><span class="grow"><b>${title}</b></span>${done ? `<span class="spot good">${T('Ready')}</span>` : ''}</div><div class="ph-b">${body}</div></section>`; /* "Tournoi · Terminé" read as a finished tournament (Muse, 18.47) */
   const crow = d => {
-    const n = Math.min(d.advAll, d.teams.length || d.max),
+    const n = Math.min(mainSeats(d), d.teams.length || d.max),
       np = d.pools.length;
     return `<button class="orow" data-act="ocat" data-d="${d.id}"><span class="ok ${np ? 'on' : ''}">${np ? CHECK : ''}</span><span class="grow"><b>${esc(d.name)}</b><span class="tm2">${T('{0}/{1} teams', d.teams.length, d.max)} · ${np ? (np === 1 ? T('1 pool') : T('{0} pools', np)) : T('Not drawn yet')} · ${d.poMode === 'overall' ? T('Top {0} overall', n) : T('{0} teams to the main bracket', n)}</span></span>${CHEVR}</button>`;
   };
@@ -269,7 +269,7 @@ function manageHome(ev) {
     orow(
       'courts',
       T('Courts, times and pauses'),
-      T('{0} courts · {1} min per match', c0.courts || ev.courts.length, ev.slot || 30) +
+      T('{0} courts · {1} min per match', c0.courts || ev.courts.length, slotMin(ev)) +
         ` · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}` +
         (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''),
       true
@@ -367,7 +367,7 @@ function capStatusNow(ev) {
        way chosen for an earlier maximum stayed on the categories. The trial also tries the other way for the categories whose
        pools follow the promise, and keeps the earlier end; takeWay applies it when the organizer generates or opens registration. */
     const free = ev.divs.map(d => !ownPools(d) && (minOf(ev, d) || 0) > 2);
-    if (r && !ev.minWay && free.some(Boolean) && !ev.started && !S.matches.some(m => m.ev === ev.id)) {
+    if (r && !minWayOf(ev) && free.some(Boolean) && !ev.started && !S.matches.some(m => m.ev === ev.id)) {
       const way = ev.divs.map((d, i) => (free[i] ? (d.minMode === 'po' ? 'pool' : 'po') : undefined)),
         r2 = capProbe(src.mk, cur, false, way);
       if (r2 && r2.end < r.end) r = Object.assign(r2, { way });
@@ -483,7 +483,7 @@ function capSection(ev) {
                 ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)],
                 ['pool', T('{0} in pools', minOf(ev))]
               ],
-              ev.minWay || ''
+              minWayOf(ev)
             )}${(() => {
               /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own =
                 ev.divs.filter(ownPools);
@@ -587,7 +587,7 @@ function fmtEditor(ev, d, slot) {
    <section class="card stack"><span class="sh">${T('Points')}</span>
     ${stp('fmt:' + d.id + ':pts', f.pts, T('Points per set'))}
     ${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : f.n > 2 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the last set')) : ''}
-    ${stp('div:' + d.id + ':mlen', +d.mlen || ev.slot || 30, T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can also have its own.'), 'min')}
+    ${stp('div:' + d.id + ':mlen', catLen(ev, d), T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can also have its own.'), 'min')}
     ${rules}
    </section>
    <div class="banner">${esc(shortFmt(d.fmt))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}</div>
@@ -626,7 +626,7 @@ function roundsOf(ev, d) {
     return ['early', 'qf', 'sf', 'f', 'cons'].filter(k => have.has(k));
   }
   const nT = d.teams.length || d.max,
-    main = Math.min(d.advAll || 0, nT);
+    main = Math.min(mainSeats(d), nT);
   let P = 2;
   while (P < main) P *= 2;
   const L = [];
@@ -636,7 +636,7 @@ function roundsOf(ev, d) {
     if (P >= 4) L.push('sf');
     L.push('f');
   }
-  if (Math.min(d.consAll || 0, Math.max(0, nT - main)) >= 2) L.push('cons');
+  if (Math.min(consSeats(d), Math.max(0, nT - main)) >= 2) L.push('cons');
   return L;
 }
 const roundsDone = (ev, d) =>
@@ -649,7 +649,7 @@ function roundPath(ev, d) {
       early: T('Round of 16 and earlier'),
       qf: T('Quarterfinals'),
       sf: T('Semifinals'),
-      f: d.third ? T('Final and 3rd place') : T('Final'),
+      f: thirdPlace(d) ? T('Final and 3rd place') : T('Final'),
       cons: T('Consolation bracket')
     })[k];
   const sum = k => `${esc(shortFmt(rFmt(d, k)))} · ${T('{0} min', roundMin(d, k))}`,
@@ -854,7 +854,7 @@ function pPools(ev, only) {
 }
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
 const daysSum = ev =>
-  T('{0} courts · {1} min per match', courtsOf(ev), ev.slot || 30) +
+  T('{0} courts · {1} min per match', courtsOf(ev), slotMin(ev)) +
   ' · ' +
   fTime(at(dayTs(ev, 0), dayCfg(ev, 0).start)) +
   ' – ' +
@@ -885,7 +885,7 @@ function daysBody(ev) {
       }
       <div class="field"><label>${T('Courts')}</label><div class="stp"><button data-act="stp" data-k="day:${i}:courts" data-v="-1">−</button><input class="stpin num" type="text" inputmode="numeric" data-stpk="day:${i}:courts" value="${c.courts}" aria-label="${T('Courts')}"><button data-act="stp" data-k="day:${i}:courts" data-v="1">+</button></div></div></div>
       ${tog('byCourtTog', !!c.byCourt, T('Different hours for each court'), c.byCourt ? T('Each court is only used during its own hours.') : T('Advanced. For gyms where courts open or close at different times.'), `data-day="${i}"`)}
-      ${c.byCourt ? `<div class="cwlist">${c.byCourt.map((w, k) => `<div class="cwrow"><b>${esc(cName('Court ' + (k + 1)))}</b><input type="time" id="cw-${i}-${k}-s" data-cwf="${i}:${k}:start" value="${w.start}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="cw-${i}-${k}-e" data-cwf="${i}:${k}:end" value="${w.end}" aria-label="${esc(cName('Court ' + (k + 1)))} · ${T('End')}"></div>`).join('')}</div>` : ''}
+      ${c.byCourt ? `<div class="cwlist">${c.byCourt.map((w, k) => `<div class="cwrow"><b>${esc(cName(courtName(k)))}</b><input type="time" id="cw-${i}-${k}-s" data-cwf="${i}:${k}:start" value="${w.start}" aria-label="${esc(cName(courtName(k)))} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="cw-${i}-${k}-e" data-cwf="${i}:${k}:end" value="${w.end}" aria-label="${esc(cName(courtName(k)))} · ${T('End')}"></div>`).join('')}</div>` : ''}
       <div class="pzlist">${(c.pauses || []).map((p, k) => `<div class="pzrow"><b>${T('Pause')}</b><input type="time" id="pz-${i}-${k}-s" data-pzf="${i}:${k}:start" value="${p.start}" aria-label="${T('Pause')} · ${T('Start')}"><span class="muted">${T('to')}</span><input type="time" id="pz-${i}-${k}-e" data-pzf="${i}:${k}:end" value="${p.end}" aria-label="${T('Pause')} · ${T('End')}"><input type="text" id="pz-${i}-${k}-l" data-pzf="${i}:${k}:label" value="${esc(p.label || '')}" maxlength="30" placeholder="${T('Name (optional)')}" aria-label="${T('Name (optional)')}"><button class="btn ghost sm danger" data-act="pzDel" data-day="${i}" data-k="${k}">${T('Remove')}</button></div>`).join('')}
       <div class="row" style="gap:10px"><button class="btn sm" data-act="pzAdd" data-day="${i}">+ ${T('Add a pause')}</button>${(c.pauses || []).length ? '' : `<span class="hint">${T('Lunch, a ceremony: no match on any court during a pause.')}</span>`}</div></div>`
       )
@@ -923,11 +923,11 @@ function ruleCards(ev) {
       `<span class="sh">${T('Referees')}</span>`,
       `
     ${refAdvice(ev)}
-    <span class="lbl">${T('Referee teams')}</span>${pick('refPair', pair, R.refPair ? 1 : 0)}
-    ${tog('refOther', !!R.refOther, T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
+    <span class="lbl">${T('Referee teams')}</span>${pick('refPair', pair, refPair(ev) ? 1 : 0)}
+    ${tog('refOther', refWide(ev), T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}
     ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
     ${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}`,
-      pair[R.refPair ? 1 : 0][1]
+      pair[refPair(ev) ? 1 : 0][1]
     )
   );
 }
@@ -1077,7 +1077,7 @@ function catSched(ev, d0) {
   const nC = evCourts(ev),
     clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
   const r1 = (d =>
-      `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}:startAt" value="${d.startAt || ''}" aria-label="${esc(d.name)} · ${T('Start')}">${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}</div>`)(
+      `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}:startAt" value="${startAtOf(d)}" aria-label="${esc(d.name)} · ${T('Start')}">${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}</div>`)(
       d0
     ),
     r2 = (d => {
@@ -1341,8 +1341,8 @@ function pPlayoffs(ev, only) {
       const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'),
         ov = d.poMode === 'overall',
         nT = d.teams.length || d.max;
-      const mainN = Math.min(d.advAll, nT),
-        consN = Math.min(d.consAll || 0, Math.max(0, nT - mainN)),
+      const mainN = Math.min(mainSeats(d), nT),
+        consN = Math.min(consSeats(d), Math.max(0, nT - mainN)),
         qs = !ov && d.pools.length ? poQuotas(d) : null;
       const share = (q, next) =>
         d.pools
@@ -1367,7 +1367,7 @@ function pPlayoffs(ev, only) {
      ${stp('div:' + d.id + ':advAll', mainN, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}
      <span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
      ${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}
-     ${tog('thirdTog', !!d.third, T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
+     ${tog('thirdTog', thirdPlace(d), T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}
      <details class="fmtbox" data-fold="po:${d.id}"><summary><span class="lbl">${T('Playoff match format')}</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
      ${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}
      <span class="hint">${T('Referees in the playoffs: a team with a bye referees the first round, then a team that has just been eliminated referees the next match. A team that cannot referee finds its own replacement.')}</span>
@@ -1618,13 +1618,13 @@ function capProbe(mk, counts, dry, mode) {
           courts: dayCfg(ev, i).courts || 1
         }));
         const room =
-          days.reduce((a, x) => a + (Math.max(0, x.e - x.s) / MIN) * x.courts, 0) / (ev.slot || 30); /* pool matches the courts can hold */
+          days.reduce((a, x) => a + (Math.max(0, x.e - x.s) / MIN) * x.courts, 0) / slotMin(ev); /* pool matches the courts can hold */
         if (dry) {
           ev.divs.forEach(d => makePools(d));
           return {
             pool: ev.divs.reduce((a, d) => a + d.pools.reduce((b, p) => b + poolMatches(d, p).length, 0), 0),
             room,
-            slot: ev.slot || 30,
+            slot: slotMin(ev),
             days
           };
         } else {
@@ -1647,7 +1647,7 @@ function capProbe(mk, counts, dry, mode) {
             ),
             gu: ev.divs.map(d => {
               const g = guarantee(d);
-              return g && isFinite(g.low) ? [g.low, g.everyoneInPlayoffs ? 1 : 0, (d.consAll || 0) > 1 ? 1 : 0] : [0, 0, 0];
+              return g && isFinite(g.low) ? [g.low, g.everyoneInPlayoffs ? 1 : 0, consSeats(d) > 1 ? 1 : 0] : [0, 0, 0];
             }),
             pools: ev.divs.map(d => d.pools.map(p => p.teams.length)),
             names: ev.divs.map(d => d.name),
@@ -1719,7 +1719,7 @@ const capSrc = key =>
         return {
           mk: () => eventFrom(settingsOf(ev), { org: ev.org, name: ev.name, date: ev.date }),
           min: Math.max(0, ...ev.divs.map(d => minOf(ev, d))),
-          way: ev.minWay || '',
+          way: minWayOf(ev),
           cur: ev.divs.map(d => d.max),
           sig: JSON.stringify(st)
         };
@@ -1997,15 +1997,15 @@ const capThin = (c, r) =>
    Brackets page, under the switch once it is on. */
 const capCons = ev => {
   if (ev.started) return '';
-  const on = ev.divs.filter(d => (d.consAll || 0) >= 2).length;
+  const on = ev.divs.filter(d => consSeats(d) >= 2).length;
   return fold(
     'cap:cons',
     `<span class="sh">${T('Consolation bracket')}</span>`,
     ev.divs
       .map(d => {
         const all = d.teams.length || d.max,
-          rest = all - d.advAll,
-          n = Math.min(d.consAll || 0, Math.max(0, rest)); /* what the bracket really gets (review of 18.66) */
+          rest = all - mainSeats(d),
+          n = Math.min(consSeats(d), Math.max(0, rest)); /* what the bracket really gets (review of 18.66) */
         return (
           tog(
             'consTogAll',
@@ -2018,7 +2018,7 @@ const capCons = ev => {
                 : T('Off'),
             `data-d="${d.id}"`
           ) +
-          (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(d.advAll, all), T('Teams in the main bracket')) : '') +
+          (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(mainSeats(d), all), T('Teams in the main bracket')) : '') +
           (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : '')
         );
       })
@@ -2080,7 +2080,7 @@ function capHtml(c = ui.cap) {
   const consOn =
     c.key !== 'ne' &&
     ((evById(c.key) || {}).divs || []).some(
-      d => (d.consAll || 0) > 1
+      d => consSeats(d) > 1
     ); /* 18.61 (Test 5): the consolation was the real cause, the message blamed the guaranteed matches */
   if (!c.run && capThin(c, c.opts[0]))
     return (
@@ -2198,7 +2198,7 @@ function refMissing(ev, cap, known) {
       ev.days,
       ev.rules.maxPlay,
       ev.rules.maxBreak,
-      !!ev.rules.refOther,
+      refWide(ev),
       ev.poDay,
       ev.divs.map(d => [
         d.poolCount,
@@ -2214,7 +2214,7 @@ function refMissing(ev, cap, known) {
         d.consAll,
         d.pools.map(p => p.teams.join())
       ]),
-      !!ev.rules.refPair
+      refPair(ev)
     ])
   ].join('|');
   if (key in simCache) return simCache[key];
@@ -2237,7 +2237,7 @@ function refMissing(ev, cap, known) {
 function refAdvice(ev) {
   if (!ev.divs.some(d => d.teams.length >= 2)) return '';
   /* « each team takes 2 courts » (JF, 12 Dec.): 2 courts is the least the organizer can choose, so 1 court is never recommended */
-  const m1 = ev.rules.refPair ? 1 : refMissing(ev, 1, true);
+  const m1 = refPair(ev) ? 1 : refMissing(ev, 1, true);
   if (m1 === null) return '';
   const rec = m1 === 0 ? 1 : 2;
   if (!ev.rules.refSet && !S.matches.some(m => m.ev === ev.id) && ev.rules.refCourts !== rec) ev.rules.refCourts = rec; // start from the recommendation

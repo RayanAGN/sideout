@@ -520,7 +520,7 @@ function liveHtml(ev) {
   const now = Date.now(),
     today = midnight(now),
     ms = S.matches.filter(m => m.ev === ev.id && midnight(m.start) === today);
-  const slotLen = (ev.slot || 30) * MIN,
+  const slotLen = slotMin(ev) * MIN,
     shouldBeDone = ms.filter(m => mEnd(m) <= now && m.home && m.away).length,
     done = ms.filter(played).length,
     behind = shouldBeDone - done;

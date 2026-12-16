@@ -105,7 +105,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       const k = a.dataset.k;
       const dv = +a.dataset.v;
       /* going down to 1 court per referee team (not possible while each team takes 2 courts): say first what it would cost */
-      if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2 && !ev.rules.refPair) {
+      if (k === 'rules:refCourts' && dv < 0 && refCap(ev) === 2 && !refPair(ev)) {
         const miss = refMissing(ev, 1);
         if (miss) {
           const go1 = () => {
@@ -151,7 +151,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       const ev = OEV();
       ev.rules.refPair = a.dataset.v === '1';
       /* a referee team then covers at least 2 courts (refCap, js/sched/contract.js): the number kept is the one shown and used */
-      if (ev.rules.refPair && ev.rules.refCourts < refCap(ev)) {
+      if (refPair(ev) && ev.rules.refCourts < refCap(ev)) {
         ev.rules.refCourts = refCap(ev);
         ev.rules.refSet = true;
       }
@@ -217,7 +217,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
               : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
       /* 18.36: the length follows the format (Chris: "the time must also follow the length of the games") */
       if (key !== d.fmt) {
-        const was = +d.mlen || ev.slot || 30,
+        const was = catLen(ev, d),
           now = scaleLen(was, d.fmt, key);
         if (now !== was || d.mlen) {
           d.mlen = now;
@@ -532,9 +532,9 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'poMode': {
       const ev = OEV(),
         d = ODIV(),
-        hadCons = d.consAll > 0;
+        hadCons = consSeats(d) > 0;
       d.poMode = a.dataset.v;
-      const hasCons = d.consAll > 0;
+      const hasCons = consSeats(d) > 0;
       if (hadCons && !hasCons) toast(T('Each structure has its own consolation setting: turn it on below if you want one.'));
       poChanged(ev);
       render();
@@ -543,7 +543,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'consTogAll': {
       const ev = OEV(),
         d = ODIV(),
-        rest = (d.teams.length || d.max) - d.advAll;
+        rest = (d.teams.length || d.max) - mainSeats(d);
       if (a.checked && rest < 2) {
         a.checked = false;
         toast(T('Not enough teams left for a consolation bracket: lower the number of teams in the main bracket.'));

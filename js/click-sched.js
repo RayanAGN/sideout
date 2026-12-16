@@ -294,13 +294,13 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         d = p && ev.divs.find(x => x.id === p.div);
       if (!d) break;
       const go = () => {
-        const had = d.startAt || '',
+        const had = startAtOf(d),
           base = r.base;
         d.startAt = act === 'delayDiv' ? p.to : p.had || '';
         buildEvent(ev, base);
         if (act === 'delayDiv') ev.report.undo = { div: d.id, from: p.from, to: p.to, had };
         render();
-        toast(T('{0} starts at {1}', d.name, (d.startAt || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h ')));
+        toast(T('{0} starts at {1}', d.name, (startAtOf(d) || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h ')));
         setTimeout(() => {
           findDelays(ev, delayRefresh);
           delayRefresh(ev)();

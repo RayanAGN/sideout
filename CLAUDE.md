@@ -426,10 +426,10 @@ The schedule generator (`js/sched/`):
 
 The rest of the app (Rayan, 15 Dec. 2026: the week after the schedule, when he starts it; readable lines, one file per
 responsibility, a structure check, this map, no change of behaviour):
-14. The page files write `ev.slot || 30` and `rules.maxPlay || 2` themselves (`slotMin`, `maxPlay` are the readers),
-    `prefClash` in `js/organizer.js` reads `d.prefCourts` raw, the pages read `d.advAll`, `d.consAll` and `d.startAt` raw
-    (`mainSeats`, `consSeats`, `startAtOf` are the readers), and build `'Court ' + n` by hand (`js/model.js`, `js/grid.js`,
-    `js/organizer.js`; `courtName` is the one way).
+14. The pages read the schedule settings through the readers of `js/sched/contract.js` (`slotMin`, `catLen`, `mainSeats`,
+    `consSeats`, `startAtOf`, `minWayOf`, `b3Of`, `thirdPlace`, `refWide`, `refPair`, `courtName`; page cleanup step 2).
+    Still raw, because no reader gives the same value: `d.prefCourts` (the chips show the list as stored), `ev.poDay` in
+    signatures, `rules.maxPlay` in one fit lever, and `'Court ' + n` in `js/model.js` (loaded before `js/sched`).
 15. The trial builders live in the page files (`capProbe`, `schedPreview`, `refMissing`, `probeWith`, `fitLevers`,
     `poShortage`), each with its own set-up around `simulate`; `syncSwiss` runs on every redraw of every page.
 16. The click files (js/click-*.js) still hold long `case` bodies: a long one should become a named function next to its screen.

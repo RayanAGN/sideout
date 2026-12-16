@@ -240,7 +240,7 @@ function promiseChanged(ev) {
 const pinLen = ev => {
   if (ev.started)
     S.matches.forEach(m => {
-      if (m.ev === ev.id && !m.dur) m.dur = ev.slot || 30;
+      if (m.ev === ev.id && !m.dur) m.dur = slotMin(ev);
     });
 };
 function stepField(k, dv, exact) {
@@ -311,18 +311,18 @@ function stepField(k, dv, exact) {
     }
     if (f === 'advAll') {
       const all = d.teams.length || d.max;
-      d.advAll = clamp(Math.min(d.advAll, all) + dv, 2, Math.max(2, all));
+      d.advAll = clamp(Math.min(mainSeats(d), all) + dv, 2, Math.max(2, all));
       poChanged(ev);
     } /* issue #2 (18.69): once the maximum dropped below it, a tap on − changed nothing visible */
     if (f === 'consAll') {
-      const rest = (d.teams.length || d.max) - d.advAll;
-      if (dv > 0 && rest >= 2 && d.consAll >= rest) toast(T('The consolation already takes every team left outside the main bracket.'));
-      d.consAll = rest < 2 ? 0 : clamp(d.consAll + dv, 2, rest);
+      const rest = (d.teams.length || d.max) - mainSeats(d);
+      if (dv > 0 && rest >= 2 && consSeats(d) >= rest) toast(T('The consolation already takes every team left outside the main bracket.'));
+      d.consAll = rest < 2 ? 0 : clamp(consSeats(d) + dv, 2, rest);
       poChanged(ev);
     } /* Duo (18.70): + at the limit did nothing, with no word */
     if (f === 'min') d.min = clamp(d.min + dv, 1, 20);
     if (f === 'mlen') {
-      d.mlen = clamp((+d.mlen || ev.slot || 30) + dv * (exact ? 1 : 5), 5, 240);
+      d.mlen = clamp(catLen(ev, d) + dv * (exact ? 1 : 5), 5, 240);
       structural();
     }
     if (f === 'price') d.price = clamp(d.price + dv * (exact ? 1 : 5), 0, 9999);
@@ -1602,12 +1602,12 @@ function poChanged(ev) {
 function offerCut(ev) {
   const x = poShortage(ev);
   if (!x) return;
-  const key = ev.id + ':' + ev.divs.map(d => d.advAll).join(',');
+  const key = ev.id + ':' + ev.divs.map(d => mainSeats(d)).join(',');
   if ((ui.cutAsked || {})[key]) return;
   (ui.cutAsked = ui.cutAsked || {})[key] = true;
   const d = x.cut.d,
     pct = v => Math.round(v * 100) + ' %',
-    n = Math.min(d.advAll, d.teams.length);
+    n = Math.min(mainSeats(d), d.teams.length);
   setTimeout(
     () =>
       ask(
