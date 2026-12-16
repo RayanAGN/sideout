@@ -3,10 +3,10 @@
    Plain scripts loaded in order by index.html: everything declared at the top level is shared by all the files. */
 /* ============ Match formats ============
    A format is a short key: b3-25-15 = best of 3, sets to 25, final set to 15; f2-21 = exactly 2 sets to 21. */
-const LEGACY = { bo3_25: 'b3-25-15', bo3_21: 'b3-21-15', two21: 'f2-21', one25: 'f1-25' };
+
 const PRESETS = ['b3-25-15', 'b3-21-15', 'b5-25-15', 'f2-21', 'f2-25', 'f3-21-15', 'f1-25', 'f1-21'];
 function F(key) {
-  const k = LEGACY[key] || key || 'f2-21';
+  const k = key || 'f2-21';
   const m = /^([bf])([1-5])-(\d{1,2})(?:-(\d{1,2}))?$/.exec(k) || [null, 'f', '2', '21'];
   const n = +m[2],
     to = +m[3],
@@ -107,7 +107,7 @@ const SWISS_TB = [
   'setPct',
   'pointRatio'
 ]; /* Swiss: record, then strength of the opponents faced */ /* default for new tournaments (like MyTeamClick) */
-const OLD_TB = 'wins,setRatio,pointRatio,h2h';
+
 const ALL_TB = ['setPct', 'pts', 'wins', 'setDiff', 'setRatio', 'pointDiff', 'pointRatio', 'h2h', 'h2hSets', 'h2hPts'];
 const TBN = {
   owp: 'Strength of opponents (their win %)',
@@ -148,12 +148,12 @@ const GENDERS = ['Coed', 'Men', 'Women', 'Open'];
 const TYPES = ['6x6', '4x4', '2x2'];
 const LET = 'ABCDEFGHIJKLMNOP';
 function normDiv(d) {
-  d.fmt = LEGACY[d.fmt] || d.fmt || 'f2-21';
-  const b = LEGACY[d.bfmt] || d.bfmt || d.fmt;
+  d.fmt = d.fmt || 'f2-21';
+  const b = d.bfmt || d.fmt;
   if (!d.rfmt) d.rfmt = { early: b, qf: b, sf: b, f: b, cons: b };
   delete d.bfmt;
   if (!d.rfmt.qf) d.rfmt.qf = d.rfmt.early;
-  ['early', 'qf', 'sf', 'f', 'cons'].forEach(k => (d.rfmt[k] = LEGACY[d.rfmt[k]] || d.rfmt[k] || b));
+  ['early', 'qf', 'sf', 'f', 'cons'].forEach(k => (d.rfmt[k] = d.rfmt[k] || b));
   d.type = d.type || ((d.min ?? 6) <= 2 ? '2x2' : (d.min ?? 6) >= 6 ? '6x6' : '4x4');
   d.min = d.min ?? 1;
   d.poolCount = d.poolCount ?? 0;
@@ -434,32 +434,8 @@ const readMatchNotes = m => {
   });
   if (typeof LIVE !== 'undefined' && LIVE) cloudReadMatch(m.id);
 };
-const noteText = n => (n.k ? (FR[n.k] ? T(n.k, ...(n.a || [])) : legacyText(T(n.k, ...(n.a || [])))) : legacyText(n.text || ''));
-/* Notifications saved as plain English text by older versions: find the sentence pattern and show it translated. */
-let LEGACY_RX = null;
-function legacyText(s) {
-  if (!s) return s;
-  LEGACY_RX =
-    LEGACY_RX ||
-    Object.keys(FR)
-      .filter(k => /\{\d\}/.test(k) && k.length > 14)
-      .concat(['{0}: pools are out. {1} plays in Pool {2} on Court {3}.'])
-      .sort((a, b) => b.length - a.length)
-      .map(k => [
-        k,
-        [...k.matchAll(/\{(\d)\}/g)].map(x => +x[1]),
-        new RegExp('^' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\d\\\}/g, '(.+?)') + '$')
-      ]);
-  for (const [k, idx, rx] of LEGACY_RX) {
-    const m = rx.exec(s.trim());
-    if (m) {
-      const a = [];
-      idx.forEach((j, i) => (a[j] = m[i + 1]));
-      return T(k, ...a);
-    }
-  }
-  return s;
-}
+const noteText = n => (n.k ? T(n.k, ...(n.a || [])) : n.text || '');
+
 const logLine = l =>
   `${fDay(l.at)} ${fTime(l.at)} · ${l.who ? S.users[l.who]?.name || '' : 'Sideout'} ${l.k ? T(l.k, ...(l.a || [])) : l.what || ''}`;
 
@@ -879,97 +855,6 @@ function seed() {
   note('u1', '{0}: pools are out. See when and where you play.', ['Fall Smash 4x4'], '#ev-t1', now - 2 * DAY);
   note('u1', '{0}: {1} is registered and paid.', [t2.name, 'Net Gains'], '#ev-t2', now - 3 * DAY);
   return S;
-}
-
-/* ============ Migration v5 → v6 ============ */
-function migrate(o) {
-  S = o;
-  S.v = 6;
-  S.lang = S.lang || 'fr';
-  S.mode = 'player';
-  const VEN = {
-    'Complexe Sportif Marie-Victorin': 'Centre sportif des Érables',
-    'Collège de Maisonneuve': 'Pavillon du Parc-Vert',
-    'Cosmodôme Gym': 'Gymnase des Pins',
-    'PEPS Université Laval': 'Centre multisport Capitale',
-    'Université de Sherbrooke': 'Aréna du Lac',
-    'Mooney’s Bay Beach': 'Plage du Belvédère',
-    'Ryerson Athletic Centre': 'Complexe Riverain'
-  };
-  const ORG = { 'Volley Québec Plus': 'Volley Démo Québec', 'Ottawa Sand Series': 'Circuit Démo Outaouais' };
-  S.orgs.forEach(g => {
-    if (ORG[g.name]) g.name = ORG[g.name];
-    delete g.paypal;
-    delete g.tz;
-  });
-  S.events.forEach(ev => {
-    if (VEN[ev.venue]) ev.venue = VEN[ev.venue];
-    ev.days = ev.days || 1;
-    ev.rules = Object.assign({}, DEF_RULES, ev.rules || {});
-    ev.poDay = ev.poDay || 0;
-    if (!ev.dayCfg)
-      ev.dayCfg = Array.from({ length: ev.days }, () => ({ start: hm(ev.start), end: '18:00', courts: (ev.courts || []).length || 4 }));
-    const has = S.matches.some(m => m.ev === ev.id);
-    if (ev.started == null) ev.started = has;
-    ev.divs.forEach(normDiv);
-    syncDays(ev);
-    if (has) ev.schedSig = sig(ev);
-    if (has && ev.schedSet == null) markBuilt(ev); /* a schedule saved before the settings were kept: taken as up to date */
-  });
-  S.matches.forEach(m => {
-    m.fmt = LEGACY[m.fmt] || m.fmt;
-    if (m.refSpec === undefined) m.refSpec = null;
-  });
-  return S;
-}
-
-function migrate7(o) {
-  S = o;
-  S.v = 7;
-  S.templates = S.templates || [];
-  delete S.subs;
-  delete S.subInv;
-  Object.values(S.teams || {}).forEach(t => delete t.subIn);
-  S.events.forEach(ev => {
-    ev.rules = Object.assign({}, DEF_RULES, ev.rules || {});
-    ev.rules.refCourts = clamp(+ev.rules.refCourts || DEF_RULES.refCourts, 1, 3);
-    delete ev.rules.refDouble;
-    ev.divs.forEach(d => {
-      if (!d.tb || d.tb.join(',') === OLD_TB) d.tb = DEF_TB.slice();
-    });
-  });
-  return S;
-}
-
-/* 8.5: the default for a 1–1 split became 'win to the team with more points'. */
-function migratePo() {
-  S.events.forEach(ev =>
-    ev.divs.forEach(d => {
-      if (d.poV2) return;
-      d.poV2 = true;
-      if (d.poMode !== 'overall') {
-        const n = d.pools.length || Math.max(1, Math.round((d.teams.length || d.max) / (d.poolSize || 4)));
-        d.advAll = (d.adv ?? 2) * n;
-        d.consAll = d.cons && d.consAdv > 0 ? d.consAdv * n : 0;
-      }
-    })
-  );
-}
-function migrateQf() {
-  S.events.forEach(ev =>
-    ev.divs.forEach(d => {
-      if (d.rfmt && !d.rfmt.qf) d.rfmt.qf = d.rfmt.early;
-    })
-  );
-}
-function migrateSplit() {
-  if (S.splitV2) return;
-  S.events.forEach(ev =>
-    ev.divs.forEach(d => {
-      d.split = 'points';
-    })
-  );
-  S.splitV2 = true;
 }
 
 /* ============ Lookups ============ */

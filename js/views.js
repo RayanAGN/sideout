@@ -1497,8 +1497,11 @@ function render() {
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme;
   else delete document.documentElement.dataset.theme;
   migrateAuth();
-  migratePo();
-  migrateQf();
+  /* a schedule made before 18.101 kept no copy of the settings it read: take it as up to date, so the Rebuild button can follow
+     the next change (model.js stale, poOnly) */
+  S.events.forEach(ev => {
+    if (ev.schedSet == null && S.matches.some(m => m.ev === ev.id)) markBuilt(ev);
+  });
   syncSwiss(notifyTeams);
   S.events.forEach(ev =>
     ev.divs.forEach(d => {
@@ -1511,7 +1514,6 @@ function render() {
       }
     })
   );
-  migrateSplit();
   S.events.forEach(ev => {
     const f = isFinished(ev);
     if (ev._fin === false && f && runsEv(ev)) setTimeout(() => finishedNotice(ev), 50);

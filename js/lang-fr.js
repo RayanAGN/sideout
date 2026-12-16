@@ -3,6 +3,16 @@
    Plain scripts loaded in order by index.html: everything declared at the top level is shared by all the files. */
 /* ============ Français (default language). Keys are the English strings. ============ */
 const FR = {
+  "You need an account to register your team.": "Il vous faut un compte pour inscrire votre équipe.",
+  "You need an account to manage your team.": "Il vous faut un compte pour gérer votre équipe.",
+  "You need an account to save your favorite players.": "Il vous faut un compte pour garder vos joueurs favoris.",
+  "You need an account to organize tournaments.": "Il vous faut un compte pour organiser des tournois.",
+  "You need an account to create a tournament.": "Il vous faut un compte pour créer un tournoi.",
+  "You need an account to get your notifications.": "Il vous faut un compte pour recevoir vos notifications.",
+  "You need an account to add your matches to your calendar.": "Il vous faut un compte pour ajouter vos matchs à votre calendrier.",
+  "You need an account to enter scores.": "Il vous faut un compte pour entrer des pointages.",
+  "You need an account to confirm this score.": "Il vous faut un compte pour confirmer ce pointage.",
+  "You need an account to dispute this score.": "Il vous faut un compte pour contester ce pointage.",
 '1 match has no referee.':'1 match n’a pas d’arbitre.',
 '1 pool':'1 poule',
 '1 spot left':'1 place restante',

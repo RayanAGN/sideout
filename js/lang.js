@@ -4,6 +4,16 @@
 /* ============ Language (French default) ============ */
 /* Spanish: same keys as FR. A key missing here falls back to English. */
 const ES = {
+  "You need an account to register your team.": "Necesita una cuenta para inscribir a su equipo.",
+  "You need an account to manage your team.": "Necesita una cuenta para gestionar su equipo.",
+  "You need an account to save your favorite players.": "Necesita una cuenta para guardar sus jugadores favoritos.",
+  "You need an account to organize tournaments.": "Necesita una cuenta para organizar torneos.",
+  "You need an account to create a tournament.": "Necesita una cuenta para crear un torneo.",
+  "You need an account to get your notifications.": "Necesita una cuenta para recibir sus notificaciones.",
+  "You need an account to add your matches to your calendar.": "Necesita una cuenta para añadir sus partidos a su calendario.",
+  "You need an account to enter scores.": "Necesita una cuenta para ingresar marcadores.",
+  "You need an account to confirm this score.": "Necesita una cuenta para confirmar este marcador.",
+  "You need an account to dispute this score.": "Necesita una cuenta para disputar este marcador.",
   "1 match has no referee.": "1 partido no tiene árbitro.",
   "1 pool": "1 grupo",
   "1 spot left": "Queda 1 lugar",

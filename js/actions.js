@@ -339,14 +339,6 @@ function stepField(k, dv, exact) {
       makePools(d);
       structural();
     }
-    if (f === 'adv') {
-      d.adv = clamp(d.adv + dv, 0, 8);
-      structural();
-    }
-    if (f === 'consAdv') {
-      d.consAdv = clamp(d.consAdv + dv, 1, 8);
-      structural();
-    }
     return;
   }
   if (p[0] === 'plen') {
@@ -867,7 +859,7 @@ function setField(t) {
     if (['max', 'price', 'min'].includes(f)) {
       d[f] = Math.max(f === 'price' ? 0 : 1, +t.value || 0);
       if (f === 'max') d.maxAuto = false;
-    } else if (['poolCount', 'poolSize', 'adv', 'gamesPer'].includes(f)) {
+    } else if (['poolCount', 'poolSize', 'gamesPer'].includes(f)) {
       d[f] = +t.value || 0;
       structural();
     } else if (f === 'startAt') {
@@ -900,11 +892,7 @@ function setField(t) {
       if (NETS.includes(t.value)) d.net = t.value;
       else delete d.net;
       structural();
-    } /* 18.59: the height only matters to the schedule */ else if (f === 'consAdv') {
-      d.consAdv = +t.value || 0;
-      d.cons = d.consAdv > 0;
-      structural();
-    } else {
+    } /* 18.59: the height only matters to the schedule */ else {
       d[f] = t.value;
       if (f === 'level') d.name = autoName(d);
     }

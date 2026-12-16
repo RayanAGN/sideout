@@ -531,9 +531,7 @@ const LIVE =
       return false;
     }
   })(); /* issue #10 (Rayan, 10 Dec.): the real site has no demo mode, so a shared tournament link always shows the real tournament */
-const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7',
-  KEY6 = 'sideout-claude-v6',
-  KEY5 = 'sideout-claude-v5';
+const KEY = LIVE ? 'sideout-live-v1' : 'sideout-claude-v7';
 function load() {
   const get = k => {
     try {
@@ -550,22 +548,6 @@ function load() {
   if (LIVE) {
     S = emptyLive();
     return;
-  }
-  try {
-    const s6 = get(KEY6);
-    if (s6 && s6.v === 6 && Array.isArray(s6.events)) {
-      migrate7(s6);
-      return;
-    }
-    const s5 = get(KEY5);
-    if (s5 && s5.v === 5 && Array.isArray(s5.events)) {
-      migrate(s5);
-      migrate7(S);
-      S.events.filter(e => e.started).forEach(fillMissingRefs);
-      return;
-    }
-  } catch (e) {
-    console.warn('Migration failed, starting fresh', e);
   }
   seed();
 }
