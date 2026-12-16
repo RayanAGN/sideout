@@ -260,7 +260,7 @@ function onClick(e){
     case 'relayGo': { const ev = OEV(), d = ODIV(); if (!d) break; const p = relayApply(ev, d); close(); if (!p){ toast(T('Nothing to place again in this category.')); break; } if (p.refused){ refusedNote(p); render(); break; }
       if (isPub(ev)) notifyTeams(d.teams, 'Schedule modified: new times for {0}. Check your matches.', [d.name], '#ev-' + ev.id);
       toast(T('New schedule for {0}. The other categories did not move.', d.name)); render(); break; }
-    case 'adjustSee': { const ev = OEV(), p = adjustPlan(ev); if (!p){ ev.schedStale = false; toast(T('Nothing to place again: every match is played or under way.')); render(); break; }
+    case 'adjustSee': { const ev = OEV(), p = adjustPlan(ev); if (!p){ ev.schedStale = false; markBuilt(ev); toast(T('Nothing to place again: every match is played or under way.')); render(); break; }
       ui.adj = { ev: ev.id, p };
       const late = p.end > p.closeT, worse = p.end > p.endWas, hm = fTime;
       modal(`${head(T('Adjust the schedule'))}

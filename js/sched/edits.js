@@ -13,7 +13,7 @@
              dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn,
              netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js
              (placePlayoffs), build.js (buildEvent0, simulate), utils.js (midnight, MIN), lang.js (cName, fTime), model.js (F, fkey, LET,
-             markForfeit, noRefM, played, S, schedDay, sig, syncDays, tName).
+             markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -239,6 +239,7 @@ function relayApply(ev, d) {
     fillMissingRefs(ev);
     ev.schedStale = false;
     ev.poStale = false;
+    markBuilt(ev);
     return p;
   });
 }
@@ -336,6 +337,7 @@ function adjustApply(ev, p) {
   if (!p || p.list.some(stale)) p = adjustPlan(ev);
   if (!p) {
     ev.schedStale = false;
+    markBuilt(ev);
     return null;
   }
   return keepRules(ev, () => {
@@ -352,6 +354,7 @@ function adjustApply(ev, p) {
       }
     });
     ev.schedStale = false;
+    markBuilt(ev);
     return p;
   });
 }
@@ -494,6 +497,7 @@ function dropTeam(ev, div, X) {
   fillMissingRefs(ev);
   ev.schedSig = sig(ev);
   ev.schedStale = false;
+  markBuilt(ev);
   const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m)); /* its referee duties that no free team could take */
   /* covered, but by a team that already referees another court at that time */
   const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);
@@ -619,6 +623,7 @@ function rebuildPlayoffs(ev) {
   lost.forEach(m => (m.ref = m.refSpec = null));
   assignRefs(ev, all, po.concat(lost), false);
   ev.poStale = false;
+  ev.poSet = poSet(ev);
   ev.schedSig = sig(ev);
 }
 

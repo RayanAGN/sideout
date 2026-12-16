@@ -21,7 +21,7 @@
              poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf, startSlot), ledger.js
              (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs), place-pools.js (autoSplit,
              packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN,
-             rng), model.js (S, sig, syncDays).
+             rng), model.js (S, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched after the build), or draw anything on a page.
 
@@ -29,7 +29,8 @@
      BUILD (contract.js)       the build's own memory, made at the start of buildEvent0 and put back at its end. A variable of the
                                whole generator: the placers read it without being handed it (still a global: CLAUDE.md, Known
                                debt).
-     ev.report, ev.schedSig, ev.schedStale, ev.poStale, ev.builtAt   the result, written on the tournament (the list BUILT).
+     ev.report, ev.schedSig, ev.schedSet, ev.poSet, ev.schedStale, ev.poStale, ev.builtAt
+       the result, written on the tournament (the list BUILT).
      delayRun (report.js)      which search for later starts is running (so that a newer build cancels an older search).
      swissBusy (edits.js)      syncSwiss is running.
      SLOT_C, SLOT_AT, NA_MEMO  small memories of calendar.js, keyed by the object they describe.
@@ -50,7 +51,7 @@
    on it (BUILT), or all of it (o.deep, for a trial that changes the teams, pools or rules too). o.events: what the generator sees
    meanwhile (a scratch copy added or swapped in); o.mutate(): a change for the trial only, returning its undo; o.keep(result): true
    keeps what run() did (absent3Plan when it is applied). */
-const BUILT = ['report', 'schedSig', 'schedStale', 'poStale', 'builtAt'];
+const BUILT = ['report', 'schedSig', 'schedSet', 'poSet', 'schedStale', 'poStale', 'builtAt'];
 
 function simulate(o, run) {
   const ev = o.ev;
@@ -515,6 +516,7 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   ev.schedSig = sig(ev);
   ev.schedStale = false;
   ev.poStale = false;
+  markBuilt(ev);
   ev.builtAt = Date.now();
   ev.report = {
     base,
