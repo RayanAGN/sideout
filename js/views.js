@@ -891,7 +891,7 @@ function teamsHtml(ev) {
       </div><span class="hint">${d.teams.length >= d.max ? T('This division is full ({0}/{0}). Add spots to generate more test teams.', d.max) : T('Fills the division up to its capacity ({0} spots left). Test teams are marked “Test” and can be removed at any time.', d.max - d.teams.length)}</span></div>
      ${
        d.teams.length
-         ? `<span class="hint">${T('The order is the seeding (1 = strongest): drag ⠿ to change it. Snake draft and brackets start from this order.')}</span>
+         ? `${explain(T('The order is the seeding (1 = strongest): drag ⠿ to change it. Snake draft and brackets start from this order.'))}
       ${d.teams.length > 1 ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="seedAuto" data-d="${d.id}">${T('Automatic seeding')}</button><span class="small muted">${T('From the results of your past tournaments. You can still change it by hand.')}</span></div>` : ''}<div class="scroll"><table class="seedt" data-seedt="${d.id}"><thead><tr><th title="${T('Seed')}">#</th><th style="text-align:left">${T('Team')}</th><th>${T('Players')}</th><th>${T('Paid')}</th><th style="text-align:left">${T('Note')}</th><th></th></tr></thead><tbody>
      ${d.teams.map((t, si) => `<tr data-t="${t}"><td class="seedc"><button class="tgrip" data-tgrip="${d.id}:${t}" aria-label="${T('Drag to change the seed')}" title="${T('Drag to change the seed')}">⠿</button><b class="num">${si + 1}</b></td><td class="tn">${tl(t)}${team(t).notBefore ? ` <span class="chip warn">${T('from {0}', team(t).notBefore.replace(':', ' h '))}</span>` : ''}${team(t).test ? ` <span class="chip">${T('Test')}</span>` : ''}${(pr => (pr ? `<span class="seedpast">${T('{0} of {1} · {2}', ord(pr.last.place), pr.last.n, esc(pr.last.ev.name))}${pr.last.d.level ? ' · ' + esc(T(pr.last.d.level)) : ''}</span>` : ''))(seedRating(ev, d, t))}</td><td>${team(t).players.length}${d.minReq && team(t).players.length < d.min ? ` <span class="chip warn">${T('min {0}', d.min)}</span>` : ''}</td><td>${d.price ? `<button class="chip ${team(t).paid ? 'good' : 'bad'}" style="border:0;cursor:pointer" data-act="paid" data-t="${t}">${team(t).paid ? T('paid') : T('unpaid')}</button>` : `<span class="chip">${T('Free')}</span>`}</td><td style="text-align:left;min-width:140px"><input type="text" data-note="${t}" value="${esc(team(t).note)}" placeholder="${T('Note')}" aria-label="${T('Payment note')}" style="min-height:32px;padding:4px 8px"></td><td style="white-space:nowrap"><button class="btn sm" data-act="lateT" data-t="${t}">${T('Arrives later')}</button> <button class="btn sm" data-act="editTeam" data-t="${t}">${T('Roster')}</button> <button class="btn sm danger" data-act="withdraw" data-t="${t}" data-d="${d.id}">${S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t)) ? T('Absent') : T('Remove')}</button></td></tr>`).join('')}
      </tbody></table></div>`
@@ -906,7 +906,7 @@ function teamsHtml(ev) {
                  `<div class="row between"><span><span class="num muted">${i + 1}.</span> ${tl(t)}</span><span class="row"><button class="btn sm" data-act="promote" data-t="${t}" data-d="${d.id}">${T('Add now')}</button></span></div>`
              )
              .join('')
-         : `<span class="hint">${T('When the category is full, new teams join this list. When a spot opens, the first team takes it at once and its captain gets an email.')}</span>`
+         : `${explain(T('When the category is full, new teams join this list. When a spot opens, the first team takes it at once and its captain gets an email.'))}`
      }
     `
     );
@@ -1257,7 +1257,7 @@ function drawScore() {
      .join('')}
    ${f.fixed && f.n % 2 === 0 && m.stage === 'pool' ? `<span class="hint">${divOf(m)?.split === 'tie' ? T('A split counts as a tie for both teams.') : T('If the sets are split, the team with more total points gets the win.')}</span>` : ''}
    <div id="scoreErr" class="banner bad" hidden></div>
-   ${m.start <= Date.now() && !played(m) ? `<span class="hint">${T('Each point you add with + or − is shown live right away. When the match is over, tap “Finish the match”.')}</span>` : ''}
+   ${m.start <= Date.now() && !played(m) ? `${explain(T('Each point you add with + or − is shown live right away. When the match is over, tap “Finish the match”.'))}` : ''}
    <button class="btn primary" data-act="submitScore">${m.start <= Date.now() && !played(m) ? T('Finish the match') : T('Submit score')}</button>
    ${played(m) ? '' : isAdmin(evById(m.ev).org) ? `<div class="row" style="gap:6px">${['home', 'away'].map(k => `<button class="btn sm ghost danger" data-act="forfeitT" data-t="${m[k]}">${T('Forfeit by {0}', esc(tName(m[k])))}</button>`).join('')}</div>` : onTeam(m.home) || onTeam(m.away) ? `<button class="btn ghost danger" data-act="forfeit">${T('Forfeit')}</button>` : ''}`);
 }

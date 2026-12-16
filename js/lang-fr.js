@@ -1108,6 +1108,7 @@ const FR = {
   "Fix": "Régler",
   "What each team gets": "Ce que chaque équipe reçoit",
   "Options that fit": "Options qui tiennent dans la journée",
+  "More info": "Plus d’infos",
   "Use this option": "Utiliser cette option",
   "Maximums updated: {0} teams per category. Referees from another pool are on.": "Maximums mis à jour : {0} équipes par catégorie. Les arbitres d'une autre poule sont activés.",
   "Referees from another pool": "Arbitres d'une autre poule",

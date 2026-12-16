@@ -66,7 +66,7 @@
   "raw reads": 9
  },
  "organizer.js": {
-  "long lines": 220,
+  "long lines": 216,
   "long functions": [
    "capHtml (88)",
    "capKick (208)",
@@ -91,7 +91,7 @@
   "raw reads": 0
  },
  "views.js": {
-  "long lines": 185,
+  "long lines": 184,
   "long functions": [
    "render (101)",
    "vEvent (114)",
