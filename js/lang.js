@@ -1083,6 +1083,7 @@ const ES = {
   "Fix": "Ajustar",
   "What each team gets": "Lo que recibe cada equipo",
   "Options that fit": "Opciones que caben en el día",
+  "More info": "Más información",
   "Use this option": "Usar esta opción",
   "Maximums updated: {0} teams per category. Referees from another pool are on.": "Máximos actualizados: {0} equipos por categoría. Los árbitros de otro grupo están activados.",
   "Referees from another pool": "Árbitros de otro grupo",
