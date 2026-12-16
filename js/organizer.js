@@ -2038,10 +2038,7 @@ function capDraw() {
   const box = $('#capBox');
   if (!box || !ui.cap) return;
   const h = capHtml();
-  if (box._h !== h) {
-    box._h = h;
-    box.innerHTML = h;
-  }
+  morph(box, h); /* in place: an unchanged option card stays, a picked one animates (18.105) */
 }
 function capHtml(c = ui.cap) {
   const w =
