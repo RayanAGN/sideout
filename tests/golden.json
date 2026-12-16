@@ -1,5 +1,5 @@
 {
- "version": "18.101",
+ "version": "18.102",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -15,7 +15,7 @@
  },
  "screens": {
   "home": "01237891cc2f",
-  "me": "be7ff0c1f3f6",
+  "me": "dc12a8e7dedc",
   "ev0/divisions": "a793e54b2fe1",
   "ev0/schedule": "d1369cb135d3",
   "ev0/standings": "aed3cff172a9",

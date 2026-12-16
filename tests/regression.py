@@ -33,7 +33,7 @@ HELPERS = """() => { S.me = 'u1'; S.orgMode = { u1: true }; S.lang = 'fr'; LANG 
         poolNoRef: ms.filter(m => m.stage === 'pool' && !m.ref).length, endMin: Math.round((Math.max(...ms.map(mEnd)) - day0) / 60000) }; } }; }"""
 
 SCREENS = """() => { const r = {}, app = () => document.querySelector('#app').innerHTML, M = () => document.querySelector('#modal').innerHTML;
-  const shot = (k, f) => { try { f(); r[k] = app() + '|' + M(); } catch (e) { r[k] = 'error: ' + e.message; } close(); };
+  const shot = (k, f) => { try { f(); r[k] = (app() + '|' + M()).split(APP_VERSION).join('VERSION'); } catch (e) { r[k] = 'error: ' + e.message; } close(); };
   shot('home', () => go('home')); shot('me', () => go('me'));
   S.events.forEach((ev, i) => {
     ['divisions', 'schedule', 'standings', 'playoffs', 'live', 'myteam'].forEach(t => shot('ev' + i + '/' + t, () => { ui.tab[ev.id] = t; go('ev', ev.id); }));
