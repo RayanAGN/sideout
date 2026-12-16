@@ -1,0 +1,52 @@
+{
+ "account.js": {
+  "long lines": 49,
+  "long functions": [],
+  "raw reads": 0
+ },
+ "actions.js": {
+  "long lines": 333,
+  "long functions": [
+   "onClick (449)",
+   "stepField (186)"
+  ],
+  "raw reads": 13
+ },
+ "cloud.js": {
+  "long lines": 90,
+  "long functions": [],
+  "raw reads": 0
+ },
+ "grid.js": {
+  "long lines": 63,
+  "long functions": [],
+  "raw reads": 3
+ },
+ "model.js": {
+  "long lines": 119,
+  "long functions": [
+   "seed (87)"
+  ],
+  "raw reads": 11
+ },
+ "organizer.js": {
+  "long lines": 368,
+  "long functions": [],
+  "raw reads": 19
+ },
+ "tournament.js": {
+  "long lines": 72,
+  "long functions": [],
+  "raw reads": 7
+ },
+ "utils.js": {
+  "long lines": 2,
+  "long functions": [],
+  "raw reads": 0
+ },
+ "views.js": {
+  "long lines": 314,
+  "long functions": [],
+  "raw reads": 0
+ }
+}

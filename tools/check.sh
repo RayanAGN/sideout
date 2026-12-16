@@ -20,6 +20,7 @@ for f in js/*.js js/sched/*.js sw.js tests/stress.js tests/unit/*.js; do node --
 
 step "structure of js/sched (layers, true headers, line and function length, nothing dead)"
 python3 tests/structure.py || fail=1
+python3 tests/pages.py || fail=1
 
 step "unit tests (tests/unit: each file of js/sched alone, in Node, a few seconds)"
 node --test tests/unit/ 2>&1 | grep -E "^(not ok|# (tests|pass|fail) )" | cut -c1-300

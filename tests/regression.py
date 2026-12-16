@@ -32,6 +32,19 @@ HELPERS = """() => { S.me = 'u1'; S.orgMode = { u1: true }; S.lang = 'fr'; LANG 
         teamClash: ms.filter(a => ms.some(b => a !== b && ov(a, b) && [a.home, a.away].filter(Boolean).some(t => [b.home, b.away, b.ref].includes(t)))).length,
         poolNoRef: ms.filter(m => m.stage === 'pool' && !m.ref).length, endMin: Math.round((Math.max(...ms.map(mEnd)) - day0) / 60000) }; } }; }"""
 
+SCREENS = """() => { const r = {}, app = () => document.querySelector('#app').innerHTML, M = () => document.querySelector('#modal').innerHTML;
+  const shot = (k, f) => { try { f(); r[k] = app() + '|' + M(); } catch (e) { r[k] = 'error: ' + e.message; } close(); };
+  shot('home', () => go('home')); shot('me', () => go('me'));
+  S.events.forEach((ev, i) => {
+    ['divisions', 'schedule', 'standings', 'playoffs', 'live', 'myteam'].forEach(t => shot('ev' + i + '/' + t, () => { ui.tab[ev.id] = t; go('ev', ev.id); }));
+    if (!isAdmin(ev.org)) return; ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
+    ['home', 'info', 'cats', 'cat', 'courts', 'teams', 'schedule', 'scores', 'announce'].forEach(op => shot('org' + i + '/' + op, () => { ui.op = op; go('organize'); }));
+  });
+  const ev = S.events.find(e => S.matches.some(m => m.ev === e.id)), m = S.matches.find(x => x.ev === ev.id), t = ev.divs[0].teams[0];
+  [['authModal', []], ['notesModal', []], ['newEvModal', []], ['calModal', [ev]], ['matchModal', [m.id]], ['scoreModal', [m.id]], ['teamModal', [t]],
+   ['registerModal', [ev.id]], ['orgModal', [ev.org]], ['tbModal', [ev.id, ev.divs[0].id]], ['payModal', [ev.id]]].forEach(([f, a]) => shot('modal/' + f, () => window[f](...a)));
+  return r; }"""
+
 async def page_for(pw):
     b = await pw.chromium.launch(); pg = await b.new_page(viewport={'width': 1280, 'height': 900}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300])); await pg.add_init_script(FREEZE)
@@ -47,6 +60,11 @@ async def run(ui):
         out['pages'] = await pg.evaluate("""() => { const r = {}, ev = S.events.find(e => isAdmin(e.org) && !e.started) || S.events.find(e => isAdmin(e.org)); ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
           ['home','info','cats','cat','courts','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
           ['home','me'].forEach(v => { try { go(v); r[v] = document.querySelector('#app').innerText.length > 20 ? 'ok' : 'empty'; } catch (e) { r[v] = 'error: ' + e.message; } }); return r; }""")
+        if ui:
+            # every screen of the demo data, as a player and as an organizer (before and after the start), and every window that opens
+            # with no choice to make first: the net under the page cleanup (any change of HTML shows)
+            shots = await pg.evaluate(SCREENS); out['screens'] = {k: md5(v) for k, v in shots.items()}
+            out['screenErrors'] = {k: v[:120] for k, v in shots.items() if v.startswith('error:') or len(v) < 200}
         out['bootErrors'] = errs[:]; await b.close()
         # 2. schedules of the fixtures
         out['schedule'] = {}
@@ -224,13 +242,16 @@ def main():
     ui = '--ui' in sys.argv; out = asyncio.run(run(ui))
     if '--update' in sys.argv or not GOLDEN.exists():
         keep = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
-        if not ui and 'ui' in keep: out['ui'] = keep['ui']
+        for k in ('ui', 'screens', 'screenErrors'):
+            if not ui and k in keep: out[k] = keep[k]
         GOLDEN.write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n'); print('reference recorded for version', out['version']); return 0
     gold = json.loads(GOLDEN.read_text()); bad = []
     for k in sorted(set(gold) | set(out)):
-        if k == 'version' or (k == 'ui' and not ui): continue
+        if k == 'version' or (k in ('ui', 'screens', 'screenErrors') and not ui): continue
         if gold.get(k) != out.get(k): bad.append(k)
-    for k in bad: print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
+    for k in bad:
+        if k == 'screens': print('DIFFERENT: screens', sorted(x for x in set(gold.get(k) or {}) | set(out.get(k) or {}) if (gold.get(k) or {}).get(x) != (out.get(k) or {}).get(x))); continue
+        print('DIFFERENT:', k, '\n  reference:', json.dumps(gold.get(k), ensure_ascii=False)[:600], '\n  now:      ', json.dumps(out.get(k), ensure_ascii=False)[:600])
     g = out['guaranteed']
     hard = [k for k in ('bootErrors', 'capacityErrors', 'lateErrors', 'guaranteedErrors', 'withdrawErrors') if out.get(k)] + (['scoreEntry'] if out['scoreEntry']['quickOnEmpty'] != '25- -' or not out['scoreEntry']['halfSetRefused'] else []) + (['guaranteed'] if not g['options'] or g['realSure'] < g['promise'] or g['realEnd'] != g['options'][0][2] or any(o[3] < g['promise'] for o in g['options']) or g['stats']['courtClash'] or g['stats']['teamClash'] else []) + (['leaveGuard'] if out['leaveGuard'] != {'untouched': True, 'asked': True, 'kept': 'Half done', 'stayGone': True, 'stillOpen': True, 'flags': ['', False]} else []) + (['bgMax'] if 16 in out['bgMax']['max'] else []) + (['withdraw'] if not out['withdraw']['captain'] or out['withdraw']['player'] or out['withdraw']['closed'] or out['withdraw']['after']['teams'] != ['wb'] or out['withdraw']['after']['wait'] or out['withdraw']['after']['card'] or out['withdraw']['again'] != 'not your team' or out['withdraw']['scheduled'] != 'schedule' else []) + (['liveBoot'] if out['liveBoot'] != {'drawn': True, 'errors': [], 'serverTriedAfterThrow': True} else []) + (['ownPools'] if out['ownPools']['own'] != [True, False] or out['ownPools']['keptMode'] != 'po' or not out['ownPools']['named'] or out['ownPools']['otherNamed'] else []) + (['sameChip'] if not out['sameChip']['same'].get('f') or out['sameChip']['longer'].get('f') else []) + (['wayFirst'] if not out['wayFirst']['way'] or not out['wayFirst']['earlier'] or out['wayFirst']['before'] != ['pool', 'pool'] or out['wayFirst']['after'] != out['wayFirst']['way'] else []) + (['pastMidnight'] if out['pastMidnight']['inGrid'] != out['pastMidnight']['matches'] else []) + (['typedTime'] if out['typedTime']['saved'] != '10:30' or out['typedTime']['stored'] != '10:30' or out['typedTime']['storedOnTab'] != '10:30' else []) + [k for k in ('adjustStarted',) if out.get(k) and (out[k]['courtClash'] or out[k]['teamClash'] or not out[k]['frozenUntouched'] or out[k]['overCourts'])] + [n for n, s in out['schedule'].items() if s['courtClash'] or s['teamClash'] or s['errors']] + [k for k, v in out['pages'].items() if v != 'ok']
     for k in hard: print('BROKEN:', k)
