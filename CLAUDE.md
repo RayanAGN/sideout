@@ -118,7 +118,11 @@ modules, no imports). Code that runs while a file loads may only use what earlie
 | `js/grid.js` | Schedule grid, rules for moving a match, drag and drop | `placeErrors` |
 | `js/account.js` | Sign-in, Google, installing on a phone | `doInstall` |
 | `js/cloud.js` | Supabase: read, write, live updates, notifications | `cloudPull`, `cloudPush`, `applyRemote` |
-| `js/actions.js` | Calendar export, every click and typed value, start of the app | `onClick` (switch on `data-act`), `setField`, `stepField` |
+| `js/actions.js` | Calendar export, typed values, start of the app; `onClick` finds the button and asks the click files in turn | `onClick`, `setField`, `stepField` |
+| `js/click-common.js` | The buttons every screen shares: windows, language, notifications, install bar, account | `clickCommon` (one `case` per `data-act`) |
+| `js/click-player.js` | The buttons of the player screens | `clickPlayer` |
+| `js/click-org.js` | The organizer's buttons that change settings, categories, teams, messages | `clickOrg` |
+| `js/click-sched.js` | The organizer's buttons that make or change the schedule (build, adjust, relay, absent, grid, referees) | `clickSched` |
 
 Styles are in `index.html` (`<style>`). `sw.js` is the service worker (offline cache, push notifications). It keeps no list
 of scripts: each one is cached the first time it is fetched, under its `?v=` (so a publication always changes the version).
@@ -218,7 +222,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   `js/model.js`, the creation window), and the fallback for older data is a named constant next to its reader in
   `contract.js` (`SLOT_DEF`), or simply « not set » (`''`, an empty list). Add its line in the data contract there; read
   it only through that reader (never `ev.rules.x` or `d.x` in a placer, a tool or the report); the control goes in
-  `js/organizer.js` and its click in `js/actions.js` (set `ev.schedStale` when a schedule exists); cover it in the random
+  `js/organizer.js` and its click in `js/click-org.js` or `js/click-sched.js` (set `ev.schedStale` when a schedule exists); cover it in the random
   scenarios of `tests/stress.js` (`genRandom`) and name one scenario for it.
 - *Add a hard rule.* In `ledger.js`: a line in the family it belongs to (`rulesTeams`, `rulesCourtHours`...), or a new
   function `rulesX(V)` added to `RULE_FAMILIES`; the same test in the bench's own checker (`B.check` in
@@ -259,7 +263,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   schedules exist, so a change is judged on a whole bench.
 - *Add a tool that changes a schedule after generation.* In `edits.js`, as a pair: `xPlan(ev, …)` changes nothing and returns
   what would happen (run it inside `simulate`), `xApply` does it. Place with `placeFree`. The window goes in
-  `js/organizer.js`, the click in `js/actions.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
+  `js/organizer.js`, the click in `js/click-sched.js`; add the operation to the bench (`op('x', …)` in `tests/stress.js`).
 - *Change a number that is not a setting* (a threshold, a limit of a search). Each has a name and a comment that says who
   asked, or that the reason was not recorded: `IN_ROW_GAP`, `CLASH_LOOK_BACK`, `SEAT_DEPTH` (ledger), `GRID_SLOTS`
   (calendar), `FMT_MIN` (brackets-model), `REF_RANK` (referees), `FIT_TRIES` (calendar), `ROUND` (place-playoffs),
@@ -286,7 +290,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   `ui` holds what is on screen (page, open tournament, open category).
 - **Drawing.** `render()` redraws the whole page from `S` and `ui`. It keeps the text and the cursor of the field being
   typed in; an update from the server waits until the field is left (`applyRemote`).
-- **Actions.** Every button carries `data-act="name"`; `onClick` in `js/actions.js` has one `case` per name. Typed values
+- **Actions.** Every button carries `data-act="name"`; `onClick` in `js/actions.js` asks `clickCommon`, `clickPlayer`, `clickOrg`, `clickSched` (js/click-*.js) in turn, each with one `case` per name, `return false` for a name that is not its own. Typed values
   go through `setField` (inputs with `data-evf`, `data-divf`...) and `stepField` (the − / + steppers).
 - **Organizer pages.** `ui.op` picks the page (`home`, `info`, `cats`, `cat`, `courts`, `teams`, `schedule`, `scores`,
   `announce`); the table of pages is in `js/organizer.js`. The preparation is 5 numbered steps (`PREP`: info, courts, cats,
@@ -428,7 +432,7 @@ responsibility, a structure check, this map, no change of behaviour):
     `js/organizer.js`; `courtName` is the one way).
 15. The trial builders live in the page files (`capProbe`, `schedPreview`, `refMissing`, `probeWith`, `fitLevers`,
     `poShortage`), each with its own set-up around `simulate`; `syncSwiss` runs on every redraw of every page.
-16. `onClick` in `js/actions.js` is one switch of several hundred cases: group the cases by page.
+16. The click files (js/click-*.js) still hold long `case` bodies: a long one should become a named function next to its screen.
 17. The three answers to an absent team are offered in two different places: one window for all three.
 18. No explicit lock on a category or a match; no time-proportional schedule grid; no cross-pool when a pool loses a team.
 19. Styles are still inside `index.html`; the page files have no unit test.
