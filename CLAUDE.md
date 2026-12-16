@@ -90,10 +90,10 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
 8. **Comments say why.** A comment names the request or the bug that led to the code, not what the next line does.
 9. **The whole app is kept clean, not only the schedule generator** (Rayan, 15 Dec. 2026: when he asks for a change, where to
    make it must be obvious). The owner decides WHAT changes outside the generator; the code follows the same organisation
-   everywhere: one job per file and per function, one statement per line, no line over 140 characters. The pages
-   (`organizer.js`, `actions.js`, `views.js`) are still written in very long lines: when you change a function there, leave
-   that function in the readable style (the settings are in `.prettierrc.json`; `tools/format.sh` itself only covers
-   `js/sched/` until the pages are reorganised) and keep the map below true.
+   everywhere: one job per file and per function, one statement per line, no line over 140 characters. Every JS file
+   but the dictionaries is formatted by `tools/format.sh` (Prettier, `.prettierrc.json`): run it after a change, and
+   `python3 tests/pages.py` (in `tools/check.sh`) fails if the pages get more long lines, long functions or raw reads
+   of schedule settings than `tests/pages-baseline.json` (the page cleanup, from 16 Dec. 2026); keep the map below true.
 10. **No feature or setting that adds little** (Rayan, 15 Dec. 2026: « il ne faut pas rajouter des fonctionnalités qui
     ramènent peu de valeur »). The aim is the simplest app: a first-time organizer enters what he has and the app makes the
     choices. Before adding an option, check that someone asked for it and that the generator cannot simply make the right
@@ -340,7 +340,7 @@ node --test tests/unit/              # unit tests: each file of js/sched alone, 
 node --test tests/unit/calendar.test.js   # one file of them
 tools/check.sh                       # ALL of the above + the named scenarios of the stress bench: before every commit on js/sched
 tools/check.sh --full                # the same with the whole bench (about 5 minutes more): before a merge
-tools/format.sh                      # format js/sched the agreed way (prettier, .prettierrc.json)
+tools/format.sh                      # format every JS file but the dictionaries the agreed way (prettier, .prettierrc.json)
 tools/version_check.sh               # the files of the site changed: did the version? (GitHub fails a push to main otherwise)
 ```
 

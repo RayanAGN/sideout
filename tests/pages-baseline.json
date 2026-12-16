@@ -1,52 +1,79 @@
 {
  "account.js": {
-  "long lines": 49,
-  "long functions": [],
+  "long lines": 19,
+  "long functions": [
+   "authAct (207)"
+  ],
   "raw reads": 0
  },
  "actions.js": {
-  "long lines": 333,
+  "long lines": 42,
   "long functions": [
-   "onClick (449)",
+   "cap (280)",
+   "onClick (2380)",
+   "pdDrop (231)",
+   "setField (246)",
    "stepField (186)"
   ],
   "raw reads": 13
  },
  "cloud.js": {
-  "long lines": 90,
-  "long functions": [],
+  "long lines": 9,
+  "long functions": [
+   "cloudPush (84)"
+  ],
   "raw reads": 0
  },
  "grid.js": {
-  "long lines": 63,
-  "long functions": [],
+  "long lines": 15,
+  "long functions": [
+   "dndDrop (119)",
+   "gridHtml (109)",
+   "placeErrors (109)"
+  ],
   "raw reads": 3
  },
  "model.js": {
-  "long lines": 119,
+  "long lines": 5,
   "long functions": [
-   "seed (87)"
+   "schedDay (135)",
+   "seed (419)",
+   "table (131)"
   ],
   "raw reads": 11
  },
  "organizer.js": {
-  "long lines": 368,
-  "long functions": [],
+  "long lines": 220,
+  "long functions": [
+   "capHtml (91)",
+   "capKick (208)",
+   "capProbe (102)",
+   "choicesCard (86)",
+   "manageHome (166)",
+   "newEvModal (83)",
+   "pPools (141)"
+  ],
   "raw reads": 19
  },
  "tournament.js": {
-  "long lines": 72,
-  "long functions": [],
+  "long lines": 4,
+  "long functions": [
+   "fitLevers (166)"
+  ],
   "raw reads": 7
  },
  "utils.js": {
-  "long lines": 2,
+  "long lines": 0,
   "long functions": [],
   "raw reads": 0
  },
  "views.js": {
-  "long lines": 314,
-  "long functions": [],
+  "long lines": 190,
+  "long functions": [
+   "render (99)",
+   "vEvent (118)",
+   "vHome (110)"
+  ],
   "raw reads": 0
  }
 }
