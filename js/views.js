@@ -933,6 +933,49 @@ const finePointer = () => {
    choice "How they are guaranteed" on a phone, filters, tabs, the schedule grid) came back scrolled to its start after a tap. Each one
    keeps its position, known by its kind and its rank on the page, and a choice row shows the option that is now chosen. */
 const SIDEWAYS = ['seg', 'fchips', 'utabs', 'scroll', 'bracket', 'gscroll'];
+/* Rayan (18.105, « des clics smooth, comme une application haut de gamme »): a render of the same page updates it in place instead of
+   rebuilding it, so the elements stay and their CSS transitions play (a switch slides, a choice fades in, a pressed button springs back).
+   The result must serialize exactly like the new HTML: if anything differs, the page is rebuilt the plain way. */
+function morph(root, html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const want = t.innerHTML; /* read first: the patch moves new nodes out of the template */
+  morphKids(root, t.content);
+  if (root.innerHTML !== want) root.innerHTML = html;
+}
+function morphKids(a, b) {
+  const an = [...a.childNodes],
+    bn = [...b.childNodes];
+  bn.forEach((n, i) => {
+    if (!an[i]) a.appendChild(n);
+    else if (!morphNode(an[i], n)) a.replaceChild(n, an[i]);
+  });
+  an.slice(bn.length).forEach(o => o.remove());
+}
+function morphNode(o, n) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return false;
+  if (o.nodeType !== 1) {
+    if (o.data !== n.data) o.data = n.data;
+    return true;
+  }
+  const sig = el => [...el.attributes].map(x => x.name + '=' + x.value).join('\n');
+  if (sig(o) !== sig(n)) {
+    if (o.classList.contains('stpin') && o.getAttribute('value') !== n.getAttribute('value'))
+      requestAnimationFrame(() => {
+        o.classList.add('bump'); /* the number a − / + just changed flashes (after the check below, which compares the plain HTML) */
+        setTimeout(() => o.classList.remove('bump'), 260);
+      });
+    /* rewritten in the new order, so the page serializes like the new HTML; an unchanged class or style does not restart anything */
+    [...o.attributes].forEach(x => o.removeAttribute(x.name));
+    [...n.attributes].forEach(x => o.setAttribute(x.name, x.value));
+  }
+  morphKids(o, n);
+  if (o.tagName === 'INPUT') {
+    if (o.type === 'checkbox' || o.type === 'radio') o.checked = n.checked;
+    else if (o !== document.activeElement && o.value !== n.value) o.value = n.value;
+  } else if ((o.tagName === 'SELECT' || o.tagName === 'TEXTAREA') && o !== document.activeElement && o.value !== n.value) o.value = n.value;
+  return true;
+}
 function keepView(root, where, swap, fresh) {
   const folds = () => {
     const n = {};
@@ -1015,7 +1058,9 @@ function modal(html) {
     box,
     title,
     () => {
-      box.innerHTML = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+      const h = `<div class="scrim${wasOpen ? '' : ' enter'}" data-act="closeScrim"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+      if (wasOpen) morph(box, h);
+      else box.innerHTML = h;
     },
     !wasOpen
   );
@@ -1546,7 +1591,11 @@ function render() {
   render.busy = true;
   try {
     keepView($('#app'), [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|'), () => {
-      $('#app').innerHTML = v();
+      const app = $('#app'),
+        at = [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|');
+      if (render.where === at && !ui.anim) morph(app, v());
+      else app.innerHTML = v();
+      render.where = at;
     });
   } finally {
     render.busy = false;
