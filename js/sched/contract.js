@@ -26,7 +26,7 @@
         neighbouring courts share a referee team), refOther (referees from another pool), refPreferBreak (teams with 2 breaks
         in a row referee first) }. The default of a rule is written once, in DEF_RULES (model.js), which the app puts on every
         tournament it makes or loads.
-     W  schedSig, schedStale, poStale, builtAt, and report = { base (the draw: the same number rebuilds the same schedule),
+     W  schedSig, schedSet, poSet, schedStale, poStale, builtAt, and report = { base (the draw: the same number rebuilds the same schedule),
         picked, me { end, late, changes, teams3, noRef, prefOver }, v (the schedule as the judge sees it: objective.js),
         alts[] { kind, sig, m, rec }, slot, layout, pri, opt, then delays and delayState written by the delay search }.
 

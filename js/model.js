@@ -240,6 +240,7 @@ function migrate(o){
     if (!ev.dayCfg) ev.dayCfg = Array.from({length: ev.days}, () => ({ start: hm(ev.start), end:'18:00', courts: (ev.courts || []).length || 4 }));
     const has = S.matches.some(m => m.ev === ev.id); if (ev.started == null) ev.started = has;
     ev.divs.forEach(normDiv); syncDays(ev); if (has) ev.schedSig = sig(ev);
+    if (has && ev.schedSet == null) markBuilt(ev);   /* a schedule saved before the settings were kept: taken as up to date */
   });
   S.matches.forEach(m => { m.fmt = LEGACY[m.fmt] || m.fmt; if (m.refSpec === undefined) m.refSpec = null; });
   return S;
@@ -301,9 +302,22 @@ const spotsLeftDiv = d => Math.max(0, d.max - d.teams.length);
 const spotsLeft = ev => ev.divs.reduce((n, d) => n + spotsLeftDiv(d), 0);
 function divStatus(d){ const n = d.teams.length; if (n >= d.max) return { cls:'bad', txt: T('Full'), col:'var(--bad)' }; if (n >= d.max - 2) return { cls:'warn', txt: d.max - n === 1 ? T('1 spot left') : T('{0} spots left', d.max - n), col:'var(--warn)' }; return { cls:'good', txt: T('Open'), col:'var(--good)' }; }
 const sig = ev => ev.divs.map(d => d.id + ':' + d.teams.join(',')).join('|');
-const stale = ev => S.matches.some(m => m.ev === ev.id) && (ev.schedStale || sig(ev) !== ev.schedSig);
+/* Rayan, 15 Dec. 2026: ANY setting the schedule reads shows the « Rebuild schedule » button, whatever page changed it. One list of
+   those settings, split in two: what places the pools (a change rebuilds the schedule) and what only shapes the playoffs (a change
+   rebuilds the playoffs alone). The settings as they were at the last build are kept on the tournament (markBuilt); a page never
+   has to remember to flag its own change. Names, prices, tie-breaks and other settings the schedule does not read are left out. */
+const SCHED_EV_KEYS = ['days', 'dayCfg', 'slot', 'b3Min', 'minGames', 'minWay', 'netMode', 'poDay'];
+const SCHED_POOL_KEYS = ['prefCourts', 'net', 'fmt', 'min', 'minReq', 'minMode', 'minOwn', 'planAuto', 'poolCount', 'poolSize', 'plan',
+  'drawMode', 'gamesPer', 'mlen', 'startAt'];
+const SCHED_PO_KEYS = ['third', 'rfmt', 'adv', 'cons', 'consAdv', 'poMode', 'advAll', 'consAll', 'advWant', 'advPut', 'consWant', 'rdur'];
+const poolSet = ev => { const { forfeitPts, ...rules } = ev.rules || {};
+  return JSON.stringify([SCHED_EV_KEYS.map(k => ev[k] ?? null), rules, ev.divs.map(d => [d.id, SCHED_POOL_KEYS.map(k => d[k] ?? null)])]); };
+const poSet = ev => JSON.stringify(ev.divs.map(d => [d.id, SCHED_PO_KEYS.map(k => d[k] ?? null)]));
+/* the schedule now matches the settings: called wherever a schedule is built, adjusted or its playoffs rebuilt */
+function markBuilt(ev){ ev.schedSet = poolSet(ev); ev.poSet = poSet(ev); }
+const stale = ev => S.matches.some(m => m.ev === ev.id) && (ev.schedStale || sig(ev) !== ev.schedSig || (ev.schedSet != null && poolSet(ev) !== ev.schedSet));
 /* only the playoff settings changed since the schedule was built: rebuild the playoffs alone */
-const poOnly = ev => !!ev.poStale && S.matches.some(m => m.ev === ev.id) && !stale(ev);
+const poOnly = ev => S.matches.some(m => m.ev === ev.id) && !stale(ev) && (!!ev.poStale || (ev.poSet != null && poSet(ev) !== ev.poSet));
 /* 18.4 (Muse: 3 matches showed no referee while the banner said every match had one): a referee that no longer exists,
    that plays this match or plays at the same time counts as no referee, everywhere (banner, filter, grid, fill-in button) */
 const refBad = m => !!m.ref && (!S.teams[m.ref] || m.ref === m.home || m.ref === m.away || S.matches.some(x => x !== m && x.ev === m.ev && (x.home === m.ref || x.away === m.ref) && x.start < mEnd(m) && m.start < mEnd(x)));
