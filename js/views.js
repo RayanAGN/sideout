@@ -495,10 +495,12 @@ function teamModal(t) {
   if (!T0) return;
   modal(
     `${head(esc(T0.name) + (T0.test ? ` <span class="chip">${T('Test')}</span>` : ''))}${teamSub(t)}` +
+      /* 18.111 (Rayan: « je suis perdu sur cet écran »). The players in a short wrapped list, then the team's matches as on « My team »:
+         from the team's side (« vs » the opponent, referee duties marked, the next match flagged), each row opening its match. */
       `
-   <div class="roster"><div class="rrow"><span class="lbl" style="align-self:start">${T('Players')}</span>` +
-      `<div class="rplayers">${T0.players.map(pl).join('')}</div></div></div>
-   <div class="list">${teamSched(t)}` +
+   <div class="tplay"><span class="lbl">${T('Players')} · ${T0.players.length}</span>` +
+      `<div class="tplay-w">${T0.players.map(pl).join('')}</div></div>
+   <div class="mylist">${teamSched(t, true)}` +
       `</div>
    ${isAdmin(evById(T0.ev)?.org) && !isFinished(evById(T0.ev)) && S.matches.some(m => m.ev === T0.ev && [m.home, m.away, m.ref].includes(t)) ? `<button class="btn danger" data-act="withdraw" data-t="${t}">${T('This team is absent')}</button>` : ''}` +
       `

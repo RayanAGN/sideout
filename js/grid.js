@@ -71,10 +71,12 @@ const teamColor = t => {
   return TEAM_COL[Math.max(0, i) % TEAM_COL.length];
 };
 const tdot = t => `<i class="tdot" style="background:${teamColor(t)}"></i>`;
+/* 18.111 (Rayan: « cliquer sur le match au lieu de cliquer sur les équipes »): a team name on a card is plain text, so a tap anywhere on
+   the card opens the match. A team's matches are one tap away in the legend above the grid, and its sheet from the match. */
 function gTeam(m, k) {
   const t = m[k];
   return t
-    ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>`
+    ? `<span class="gt">${tdot(t)}<span>${esc(tName(t))}</span></span>`
     : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>` +
         `${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`;
 }
@@ -225,7 +227,7 @@ function gridHtml(ev, divId, ro) {
           `${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}` +
           `</span>
           <span class="gmeta">${ic('whistle', 12)} ` +
-          `${m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec, m)) : `<b class="bad">${T('No referee')}</b>`}` +
+          `${m.ref && !refBad(m) ? tdot(m.ref) + esc(tName(m.ref)) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec, m)) : `<b class="bad">${T('No referee')}</b>`}` +
           `</span></button></div></div>`;
       }
     });
