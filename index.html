@@ -688,7 +688,7 @@ table.stand2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14
 .btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button,.rteam,.pl,.gchip{transition:transform .12s var(--ease-out),background-color .15s,border-color .15s,box-shadow .15s,color .15s}
 .btn:active,.fchip:active,.tbbtn:active,.seg button:active,.gchip:active{transform:scale(.96)}
 .stp button{transition:transform .12s var(--ease-out),background-color .15s}.stp button:active{transform:scale(.88);background:var(--soft)}
-.stpin{transition:background-color .3s}.stpin.bump{background:var(--accent-soft)}   /* the number just changed by − / + (18.105) */
+.stpin,.stepper input{transition:background-color .3s}.stpin.bump,.stepper input.bump{background:var(--accent-soft)}   /* the number just changed by − / + (18.105) */
 .trow:active,.orow:active,.rcard:active,.pr:active,.mc:active{transform:scale(.985)}
 .seg button[aria-pressed="true"]{transition:background-color .18s,box-shadow .18s,color .18s}
 @media (prefers-reduced-motion:reduce){#app.page-in>*,#app.tab-in .utabs~*,.scrim.enter,.scrim.enter .sheet,#toast.pop,.dcard.open.just>:not(.dhead),details[open].just>:not(summary){animation:none}.btn,.trow,.orow,.rcard,.fchip,.tbbtn,.pr,.mc,.seg button{transition:none}.btn:active,.trow:active,.orow:active,.rcard:active,.fchip:active,.mc:active{transform:none}}

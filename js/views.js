@@ -955,16 +955,16 @@ function morphKids(a, b) {
 function morphNode(o, n) {
   if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return false;
   if (o.nodeType !== 1) {
-    if (o.data !== n.data) o.data = n.data;
+    if (o.data !== n.data) {
+      rollNum(o, n.data);
+      o.data = n.data;
+    }
     return true;
   }
   const sig = el => [...el.attributes].map(x => x.name + '=' + x.value).join('\n');
   if (sig(o) !== sig(n)) {
-    if (o.classList.contains('stpin') && o.getAttribute('value') !== n.getAttribute('value'))
-      requestAnimationFrame(() => {
-        o.classList.add('bump'); /* the number a − / + just changed flashes (after the check below, which compares the plain HTML) */
-        setTimeout(() => o.classList.remove('bump'), 260);
-      });
+    if (o.tagName === 'INPUT' && o.closest('.stp,.stepper') && o.getAttribute('value') !== n.getAttribute('value'))
+      rollInput(o, n.getAttribute('value'));
     /* rewritten in the new order, so the page serializes like the new HTML; an unchanged class or style does not restart anything */
     [...o.attributes].forEach(x => o.removeAttribute(x.name));
     [...n.attributes].forEach(x => o.setAttribute(x.name, x.value));
@@ -975,6 +975,79 @@ function morphNode(o, n) {
     else if (o !== document.activeElement && o.value !== n.value) o.value = n.value;
   } else if ((o.tagName === 'SELECT' || o.tagName === 'TEXTAREA') && o !== document.activeElement && o.value !== n.value) o.value = n.value;
   return true;
+}
+/* A score or count that changes in place rolls: up when it grows, down when it shrinks (18.106). Run after the check in morph(),
+   which compares the plain HTML, and left without a trace (the inline position is removed at the end). */
+function rollNum(t, v) {
+  const el = t.parentElement;
+  if (!el || !el.classList.contains('num') || !/^\d{1,3}$/.test(t.data.trim()) || !/^\d{1,3}$/.test(v.trim()) || reduceMotion()) return;
+  const up = +v > +t.data;
+  requestAnimationFrame(() => {
+    el.style.position = 'relative'; /* top moves an inline score, where a transform would not */
+    el.animate(
+      [
+        { top: up ? '.5em' : '-.5em', opacity: 0 },
+        { top: '0', opacity: 1 }
+      ],
+      { duration: 260, easing: 'cubic-bezier(.2,0,0,1)' }
+    ).onfinish = () => {
+      el.style.removeProperty('position');
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+    };
+  });
+}
+/* The number in a − / + box (a setting or a set's score) rolls the same way and flashes (18.105, 18.106) */
+function rollInput(o, v) {
+  const up = +v > +o.getAttribute('value');
+  requestAnimationFrame(() => {
+    o.classList.add('bump');
+    setTimeout(() => o.classList.remove('bump'), 260);
+    if (!reduceMotion())
+      o.animate(
+        [
+          { transform: `translateY(${up ? 7 : -7}px)`, opacity: 0.2 },
+          { transform: 'none', opacity: 1 }
+        ],
+        {
+          duration: 240,
+          easing: 'cubic-bezier(.2,0,0,1)'
+        }
+      );
+  });
+}
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Teams and matches that change place slide there (18.106, « FLIP »): the seeding and standings rows, a pool's match sequence, the matches
+   of the schedule grid. Positions are read before and after the update, keyed by team or match, and each moved one is played back. */
+const FLIP = [
+  ['tr[data-t]', e => e.dataset.t],
+  /* a sequence row's data-k is its place, so it is known by its two teams */
+  ['.seqrow', e => (e.closest('[data-seqbox]')?.dataset.seqbox || '') + ':' + [...e.querySelectorAll('select')].map(x => x.value).join('-')],
+  ['.gc', e => e.querySelector('.gbody')?.dataset.id]
+];
+function flipRects(root) {
+  const m = new Map(),
+    twice = new Set();
+  FLIP.forEach(([sel, key], i) =>
+    root.querySelectorAll(sel).forEach(e => {
+      const k = key(e);
+      if (!k) return;
+      if (m.has(i + '|' + k)) twice.add(i + '|' + k);
+      m.set(i + '|' + k, [e, e.getBoundingClientRect()]);
+    })
+  );
+  twice.forEach(k => m.delete(k)); /* the same team in two tables: no way to tell which one moved */
+  return m;
+}
+function flipPlay(before, root) {
+  if (!before.size || reduceMotion()) return;
+  flipRects(root).forEach(([e, r], k) => {
+    const b = before.get(k)?.[1];
+    if (!b) return;
+    const dx = b.left - r.left,
+      dy = b.top - r.top;
+    if ((Math.abs(dx) < 1 && Math.abs(dy) < 1) || Math.abs(dy) > innerHeight) return;
+    e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,0,0,1)' });
+  });
 }
 function keepView(root, where, swap, fresh) {
   const folds = () => {
@@ -1089,7 +1162,7 @@ const close = () => {
   }
   ui.draft = null;
   const sc = $('#modal .scrim');
-  if (sc && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (sc && !reduceMotion()) {
     const g = document.createElement('div');
     g.className = 'modal-ghost';
     g.setAttribute('aria-hidden', 'true');
@@ -1593,8 +1666,11 @@ function render() {
     keepView($('#app'), [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|'), () => {
       const app = $('#app'),
         at = [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|');
-      if (render.where === at && !ui.anim) morph(app, v());
-      else app.innerHTML = v();
+      if (render.where === at && !ui.anim) {
+        const was = flipRects(app);
+        morph(app, v());
+        flipPlay(was, app);
+      } else app.innerHTML = v();
       render.where = at;
     });
   } finally {
@@ -1612,7 +1688,7 @@ function render() {
   const app = $('#app'),
     an = ui.anim;
   ui.anim = null;
-  if (an && render.ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (an && render.ready && !reduceMotion()) {
     app.classList.remove('page-in', 'tab-in');
     void app.offsetWidth;
     app.classList.add(an === 'tab' ? 'tab-in' : 'page-in');
