@@ -75,7 +75,8 @@ function gTeam(m, k) {
   const t = m[k];
   return t
     ? `<span class="gt">${tdot(t)}<span class="tl" data-act="team" data-t="${t}">${esc(tName(t))}</span></span>`
-    : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`;
+    : `<span class="gt muted"><i class="tdot" style="background:var(--line)"></i>` +
+        `${esc(slotLabel(m[k === 'home' ? 'hs' : 'as'], m))}</span>`;
 }
 /* legend: tap a team to see its matches (grid: highlighted; list: only its matches) */
 function hlTeamOf(ev, ro) {
@@ -84,8 +85,13 @@ function hlTeamOf(ev, ro) {
 }
 function teamLegend(ev, divId, hlT, list) {
   const divs = ev.divs.filter(d => (!divId || d.id === divId) && d.teams.length);
-  return `<div class="glegend">${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}</button>`).join('')}</div>`).join('')}
-    ${hlT && team(hlT) ? `<span class="hint">${list ? T('Schedule of {0}: its matches and its referee duties.', esc(tName(hlT))) : T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))} <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${list ? T('Tap a team to see only its schedule.') : T('Tap a team to highlight its matches.')}</span>`}</div>`;
+  return (
+    `<div class="glegend">` +
+    `${divs.map(d => `${ev.divs.length > 1 ? `<span class="lbl">${esc(d.name)}</span>` : ''}<div class="gchips">` + `${d.teams.map(t => `<button class="gchip ${hlT === t ? 'on' : ''}" data-act="hlTeam" data-t="${t}">${tdot(t)}${esc(tName(t))}` + `</button>`).join('')}` + `</div>`).join('')}` +
+    `
+    ${hlT && team(hlT) ? `<span class="hint">${list ? T('Schedule of {0}: its matches and its referee duties.', esc(tName(hlT))) : T('{0}: solid outline = plays, dashed = referees.', esc(tName(hlT)))}` + ` <button class="btn ghost sm" data-act="hlTeam" data-t="">${T('Show all')}</button></span>` : `<span class="hint">${list ? T('Tap a team to see only its schedule.') : T('Tap a team to highlight its matches.')}` + `</span>`}` +
+    `</div>`
+  );
 }
 function gridHtml(ev, divId, ro) {
   const brk = ro ? new Set() : new Set(breakRuns(ev).flatMap(r => r.mids)),
@@ -97,7 +103,9 @@ function gridHtml(ev, divId, ro) {
     hlT = ui.hlTeam === undefined || (ui.hlTeam && team(ui.hlTeam)?.ev !== ev.id) ? (ro ? mineT : null) : ui.hlTeam;
   let h = teamLegend(ev, divId, hlT, false);
   if (!ro && ui.undo && ui.undo.ev === ev.id)
-    h += `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span><button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
+    h +=
+      `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span>` +
+      `<button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
   for (let d = 0; d < ev.days; d++) {
     const day = dayTs(ev, d),
       dm = all.filter(m => schedDay(ev, m.start) === d),
@@ -142,23 +150,37 @@ function gridHtml(ev, divId, ro) {
       const g = Math.round(((times[i + 1] ?? t + extra) - t) / MIN);
       return Math.max(30, Math.min(fit ? 90 : 140, Math.round(g * (fit ? 1.2 : 1.9))));
     });
-    let g = `<div class="gbar"><div class="dayh" style="flex:1">${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="${T('Next courts')}">›</button>`}</div>
-      <div class="seg gzoom" role="group" aria-label="${T('Size')}">${[
+    let g =
+      `<div class="gbar"><div class="dayh" style="flex:1">` +
+      `${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>` +
+      `${fit ? '' : `<button class="btn sm" data-act="gscroll" data-d="${d}" data-v="-1" aria-label="${T('Previous courts')}` + (`">‹</button><button class="btn sm" data-act="gscroll" data-d="${d}" data-v="1" aria-label="` + `${T('Next courts')}`) + `">›</button>`}` +
+      `</div>
+      <div class="seg gzoom" role="group" aria-label="${T('Size')}">` +
+      `${[
         ['full', T('All courts')],
         ['s', T('Small')],
         ['m', T('Medium')],
         ['l', T('Large')]
       ]
         .map(([v, l]) => `<button data-act="gridZoom" data-v="${v}" aria-pressed="${Z === v}">${l}</button>`)
-        .join(
-          ''
-        )}</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}><div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')};grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
+        .join('')}` +
+      `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ` +
+      `${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"` +
+      `${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}>` +
+      `<div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')}` +
+      `;grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ` +
+      `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++)
-      g += `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}</div>`; /* every court on a phone: the number only (« TER TER TER ») */
+      g +=
+        `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}` +
+        `</div>`; /* every court on a phone: the number only (« TER TER TER ») */
     times.forEach((t, ri) => {
       g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
       if (pzAt.has(t)) {
-        g += `<div class="gpause" data-msg="${esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pzAt.get(t).s), fTime(pzAt.get(t).e)))}" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`;
+        g +=
+          `<div class="gpause" data-msg="` +
+          `${esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pzAt.get(t).s), fTime(pzAt.get(t).e)))}` +
+          `" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`;
         return;
       }
       for (let c = 1; c <= C; c++) {
@@ -183,11 +205,20 @@ function gridHtml(ev, divId, ro) {
           played(m) ? 'done' : '',
           hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''
         ].join(' ');
-        g += `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="${cellTint(dv, m)}">
-          ${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}
-          <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}
-          <span class="gmeta">${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}</span>
-          <span class="gmeta">${ic('whistle', 12)} ${m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec, m)) : `<b class="bad">${T('No referee')}</b>`}</span></button></div></div>`;
+        g +=
+          `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="` +
+          `${cellTint(dv, m)}">
+          ` +
+          `${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}` +
+          `
+          <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}` +
+          `
+          <span class="gmeta">` +
+          `${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}` +
+          `</span>
+          <span class="gmeta">${ic('whistle', 12)} ` +
+          `${m.ref && !refBad(m) ? tl(m.ref) : m.refSpec && !m.ref ? esc(T('TBD') + ' · ' + slotLabel(m.refSpec, m)) : `<b class="bad">${T('No referee')}</b>`}` +
+          `</span></button></div></div>`;
       }
     });
     h += g + `</div></div>`;
@@ -490,7 +521,10 @@ function dndHold(msg) {
   }
   const m = dnd.m,
     what = (m.home ? tName(m.home) : slotLabel(m.hs, m)) + ' ' + T('vs') + ' ' + (m.away ? tName(m.away) : slotLabel(m.as, m));
-  bar.innerHTML = `${msg ? `<div class="hb-err">${esc(msg)}</div>` : ''}<div class="hb-row"><span class="grow"><b>${esc(what)}</b><br><span class="small">${T('Tap the cell where you want to put it.')}</span></span><button class="btn sm" data-act="dndCancel">${T('Cancel')}</button></div>`;
+  bar.innerHTML =
+    `${msg ? `<div class="hb-err">${esc(msg)}</div>` : ''}<div class="hb-row"><span class="grow"><b>${esc(what)}` +
+    `</b><br><span class="small">${T('Tap the cell where you want to put it.')}</span></span>` +
+    `<button class="btn sm" data-act="dndCancel">${T('Cancel')}</button></div>`;
   if (dnd.ghost && matchMedia('(pointer: coarse)').matches) dnd.ghost.style.opacity = '.0';
 }
 function dndDrop(cell) {
@@ -529,7 +563,8 @@ function dndDrop(cell) {
   dndEnd();
   if (soft.length) {
     ask(
-      `<b>${soft.length === 1 ? T('This move creates 1 rule break:') : T('This move creates {0} rule breaks:', soft.length)}</b><br>${soft.map(x => '• ' + esc(x)).join('<br>')}`,
+      `<b>${soft.length === 1 ? T('This move creates 1 rule break:') : T('This move creates {0} rule breaks:', soft.length)}` +
+        `</b><br>${soft.map(x => '• ' + esc(x)).join('<br>')}`,
       T('Move anyway'),
       () => {
         applyPlace(m, ts, court, other);

@@ -1,13 +1,14 @@
 {
  "account.js": {
-  "long lines": 17,
+  "long lines": 8,
   "long functions": [
-   "authAct (206)"
+   "authAct (206)",
+   "authModal (83)"
   ],
   "raw reads": 0
  },
  "actions.js": {
-  "long lines": 10,
+  "long lines": 7,
   "long functions": [
    "setField (150)",
    "stepField (177)"
@@ -22,37 +23,37 @@
   "raw reads": 0
  },
  "click-org.js": {
-  "long lines": 18,
+  "long lines": 9,
   "long functions": [
-   "clickOrg (1044)"
+   "clickOrg (1088)"
   ],
   "raw reads": 1
  },
  "click-player.js": {
-  "long lines": 2,
+  "long lines": 1,
   "long functions": [
-   "clickPlayer (725)"
+   "clickPlayer (728)"
   ],
   "raw reads": 0
  },
  "click-sched.js": {
-  "long lines": 12,
+  "long lines": 8,
   "long functions": [
-   "clickSched (459)"
+   "clickSched (497)"
   ],
   "raw reads": 0
  },
  "cloud.js": {
-  "long lines": 9,
+  "long lines": 4,
   "long functions": [
    "cloudPush (84)"
   ],
   "raw reads": 0
  },
  "grid.js": {
-  "long lines": 15,
+  "long lines": 8,
   "long functions": [
-   "gridHtml (108)",
+   "gridHtml (133)",
    "placeErrors (108)"
   ],
   "raw reads": 0
@@ -66,20 +67,21 @@
   "raw reads": 9
  },
  "organizer.js": {
-  "long lines": 216,
+  "long lines": 121,
   "long functions": [
-   "capHtml (88)",
+   "capHtml (114)",
    "capKick (208)",
    "capProbe (95)",
-   "choicesCard (85)",
-   "manageHome (155)",
-   "newEvModal (82)",
-   "pPools (140)"
+   "choicesCard (115)",
+   "manageHome (207)",
+   "newEvModal (115)",
+   "pPools (216)",
+   "pSchedule (110)"
   ],
   "raw reads": 5
  },
  "tournament.js": {
-  "long lines": 4,
+  "long lines": 3,
   "long functions": [
    "fitLevers (164)"
   ],
@@ -91,11 +93,13 @@
   "raw reads": 0
  },
  "views.js": {
-  "long lines": 184,
+  "long lines": 84,
   "long functions": [
-   "render (101)",
-   "vEvent (114)",
-   "vHome (109)"
+   "liveHtml (84)",
+   "render (108)",
+   "vEvent (162)",
+   "vHome (149)",
+   "vMe (115)"
   ],
   "raw reads": 0
  }

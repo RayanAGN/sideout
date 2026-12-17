@@ -35,7 +35,10 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
           /* 18.62: the number is shown now, the moment the captain accepts the player */
           if (f && f.phone && !isAdmin(ev.org))
             modal(
-              `${head(T('{0} joined {1}', esc(nm), esc(team(tid).name)))}<p style="margin:0">${T('Call or text {0} to welcome them to the team.', esc(nm))}</p><a class="btn primary" href="tel:${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(fmtPhone(f.phone))}</a><span class="hint">${T('You will find this number again on the tournament page.')}</span>`
+              `${head(T('{0} joined {1}', esc(nm), esc(team(tid).name)))}<p style="margin:0">` +
+                `${T('Call or text {0} to welcome them to the team.', esc(nm))}</p><a class="btn primary" href="tel:` +
+                `${esc(f.phone.replace(/[^0-9+]/g, ''))}">${esc(fmtPhone(f.phone))}</a><span class="hint">` +
+                `${T('You will find this number again on the tournament page.')}</span>`
             );
           else toast(T('{0} joined {1}.', nm, team(tid).name));
         })
@@ -490,7 +493,8 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         left = S.matches.filter(m => m.ev === ev.id && !played(m)).length;
       ask(
         left
-          ? `<b>${left === 1 ? T('1 match is not played yet.') : T('{0} matches are not played yet.', left)}</b><br>${T('End the tournament anyway? These matches stay unplayed and a division only gets a champion if its final was played.')}`
+          ? `<b>${left === 1 ? T('1 match is not played yet.') : T('{0} matches are not played yet.', left)}</b><br>` +
+              `${T('End the tournament anyway? These matches stay unplayed and a division only gets a champion if its final was played.')}`
           : T('End the tournament? It shows as finished and the champions are announced.'),
         left ? T('End anyway') : T('End the tournament'),
         () => {
@@ -635,10 +639,21 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'lateT': {
       const t = a.dataset.t,
         T0 = team(t);
-      modal(`${head(T('Start later'))}<p style="margin:0"><b>${esc(T0.name)}</b> · ${T('The schedule will not give this team a match before this time.')}</p>
-       <div class="field"><label for="late-t">${T('Not before')}</label><input type="time" id="late-t" value="${T0.notBefore || hm(evById(T0.ev).start + (evById(T0.ev).slot || 45) * MIN)}"></div>
-       <label class="switch srow2"><span class="grow"><b>${T('No refereeing before either')}</b><span class="hint" style="display:block">${T('Off: the team can still referee before its first match.')}</span></span><input type="checkbox" id="late-r" ${T0.lateRefs ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>
-       <button class="btn primary" data-act="lateSave" data-t="${t}">${T('Save')}</button>${T0.notBefore ? `<button class="btn ghost" data-act="lateClear" data-t="${t}">${T('No time limit')}</button>` : ''}`);
+      modal(
+        `${head(T('Start later'))}<p style="margin:0"><b>${esc(T0.name)}</b> · ` +
+          `${T('The schedule will not give this team a match before this time.')}</p>
+       <div class="field">` +
+          `<label for="late-t">${T('Not before')}</label><input type="time" id="late-t" value="` +
+          `${T0.notBefore || hm(evById(T0.ev).start + (evById(T0.ev).slot || 45) * MIN)}">` +
+          `</div>
+       <label class="switch srow2"><span class="grow"><b>${T('No refereeing before either')}</b>` +
+          `<span class="hint" style="display:block">${T('Off: the team can still referee before its first match.')}` +
+          `</span></span><input type="checkbox" id="late-r" ${T0.lateRefs ? 'checked' : ''}>` +
+          `<span class="sw" aria-hidden="true"></span>` +
+          `</label>
+       <button class="btn primary" data-act="lateSave" data-t="${t}">${T('Save')}</button>` +
+          `${T0.notBefore ? `<button class="btn ghost" data-act="lateClear" data-t="${t}">${T('No time limit')}</button>` : ''}`
+      );
       break;
     }
     case 'lateSave':
@@ -811,22 +826,35 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         ev = evById(team(t).ev),
         d = ev.divs.find(x => x.id === team(t).div);
       if (S.matches.some(m => m.ev === ev.id && [m.home, m.away, m.ref].includes(t))) {
-        modal(`${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}</p>${(() => {
-          const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length,
-            rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length;
-          return pl || rf
-            ? `<ul class="small" style="margin:0;padding-left:18px">${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${rf === 1 ? T('Its referee duty goes to a free team (if none is free, the match is flagged).') : T('Its {0} referee duties go to free teams (a match with no free team is flagged).', rf)}</li>` : ''}</ul>`
-            : '';
-        })()}
-         <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">${T('Remove and adjust the schedule')}</button>
-         ${(() => {
-           const p3 = absent3Plan(ev, d, t, false);
-           return p3
-             ? `<div class="banner"><span class="grow">${T('Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.', p3.letter, p3.n, p3.n - 1, p3.nWas - 1, esc(shortFmt(p3.key)))}</span></div><button class="btn" data-act="absent3" data-t="${t}">${T('See the pool in 3 sets')}</button>`
-             : '';
-         })()}
-         ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">${T('Remove only (the schedule will have to be generated again)')}</button>`}
-         <button class="btn ghost" data-act="close">${T('Cancel')}</button>`);
+        modal(
+          `${head(T('{0} will not be there', esc(tName(t))))}<p style="margin:0">` +
+            `${T('Remove the team and adjust the schedule with as few changes as possible: every other team keeps its times, only some opponents change.')}` +
+            `</p>${(() => {
+              const pl = S.matches.filter(m => m.ev === ev.id && played(m) && (m.home === t || m.away === t)).length,
+                rf = S.matches.filter(m => m.ev === ev.id && !played(m) && m.ref === t).length;
+              return pl || rf
+                ? `<ul class="small" style="margin:0;padding-left:18px">` +
+                    `${pl ? `<li>${T('Its {0} played matches stay in the history but no longer count in the standings.', pl)}</li>` : ''}${rf ? `<li>${rf === 1 ? T('Its referee duty goes to a free team (if none is free, the match is flagged).') : T('Its {0} referee duties go to free teams (a match with no free team is flagged).', rf)}` + `</li>` : ''}` +
+                    `</ul>`
+                : '';
+            })()}` +
+            `
+         <button class="btn primary" data-act="absentGo" data-d="${d.id}" data-t="${t}">` +
+            `${T('Remove and adjust the schedule')}</button>
+         ` +
+            `${(() => {
+              const p3 = absent3Plan(ev, d, t, false);
+              return p3
+                ? `<div class="banner"><span class="grow">` +
+                    `${T('Pool {0} would have {1} teams: {2} matches each instead of {3}. In 3 sets ({4}), every team plays about as much as planned, and no other match of the day moves.', p3.letter, p3.n, p3.n - 1, p3.nWas - 1, esc(shortFmt(p3.key)))}` +
+                    `</span></div><button class="btn" data-act="absent3" data-t="${t}">${T('See the pool in 3 sets')}</button>`
+                : '';
+            })()}` +
+            `
+         ${ev.started ? '' : `<button class="btn" data-act="withdrawOnly" data-d="${d.id}" data-t="${t}">` + `${T('Remove only (the schedule will have to be generated again)')}</button>`}` +
+            `
+         <button class="btn ghost" data-act="close">${T('Cancel')}</button>`
+        );
         break;
       }
       ask(
@@ -853,17 +881,28 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         toast(T('This pool can no longer switch to 3 sets.'));
         break;
       }
-      modal(`${head(T('Pool {0} in 3 sets', p3.letter))}<p style="margin:0">${T('{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.', esc(tName(t)), p3.placed.length, esc(shortFmt(p3.key)), p3.L)}</p>
-        <div class="olist">${p3.placed
-          .slice()
-          .sort((x, y) => x.start - y.start)
-          .map(
-            q =>
-              `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${fTime(q.start)}</span><span class="grow"><b>${esc(tName(q.home))} – ${esc(tName(q.away))}</b><span class="tm2">${cName(q.court)}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`
-          )
-          .join('')}</div>
-        <p class="muted small" style="margin:0">${T('The pool ends at {0} (it was planned to end at {1}).', fTime(p3.end), fTime(p3.endWas))}</p>
-        <div class="row"><button class="btn primary" data-act="absent3Go" data-t="${t}">${T('Accept')}</button><button class="btn" data-act="withdraw" data-t="${t}">${T('Back')}</button></div>`);
+      modal(
+        `${head(T('Pool {0} in 3 sets', p3.letter))}<p style="margin:0">` +
+          `${T('{0} is removed. The {1} matches of the pool are played in 3 sets ({2}, {3} min each). No other match of the day moves.', esc(tName(t)), p3.placed.length, esc(shortFmt(p3.key)), p3.L)}` +
+          `</p>
+        <div class="olist">` +
+          `${p3.placed
+            .slice()
+            .sort((x, y) => x.start - y.start)
+            .map(
+              q =>
+                `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${fTime(q.start)}</span>` +
+                `<span class="grow"><b>${esc(tName(q.home))} – ${esc(tName(q.away))}</b><span class="tm2">` +
+                `${cName(q.court)}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`
+            )
+            .join('')}` +
+          `</div>
+        <p class="muted small" style="margin:0">` +
+          `${T('The pool ends at {0} (it was planned to end at {1}).', fTime(p3.end), fTime(p3.endWas))}` +
+          `</p>
+        <div class="row"><button class="btn primary" data-act="absent3Go" data-t="${t}">${T('Accept')}` +
+          `</button><button class="btn" data-act="withdraw" data-t="${t}">${T('Back')}</button></div>`
+      );
       break;
     }
     case 'absent3Go': {
@@ -1005,7 +1044,12 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         const c = capCheck(ev);
         if (c) {
           modal(
-            `${head(T('The day does not fit yet'))}<p style="margin:0">${c.far ? T('With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).', c.cur.join(' + '), c.pool, c.room) : T('With your maximums ({0}), the final would end at {1}, {2} after closing time.', c.cur.join(' + '), fTime(c.end), capDur(c.over))}</p><p class="muted small" style="margin:0">${T('Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.')}</p><div class="row"><button class="btn primary" data-act="capFix">${T('See what fits')}</button><button class="btn" data-act="openReg" data-force="1">${T('Open anyway')}</button></div>`
+            `${head(T('The day does not fit yet'))}<p style="margin:0">` +
+              `${c.far ? T('With your maximums ({0}), there are far too many matches for the day ({1} pool matches for about {2} places).', c.cur.join(' + '), c.pool, c.room) : T('With your maximums ({0}), the final would end at {1}, {2} after closing time.', c.cur.join(' + '), fTime(c.end), capDur(c.over))}` +
+              `</p><p class="muted small" style="margin:0">` +
+              `${T('Teams sign up for a number of teams and a format. It is much easier to fix it now than once they are registered.')}` +
+              `</p><div class="row"><button class="btn primary" data-act="capFix">${T('See what fits')}</button>` +
+              `<button class="btn" data-act="openReg" data-force="1">${T('Open anyway')}</button></div>`
           );
           break;
         }

@@ -1255,13 +1255,18 @@ async function findAddr(q, id, osm) {
     ? items
         .map(
           (x, i) =>
-            `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></button>`
+            `<button type="button" class="sg" data-act="pickAddr" data-i="${i}" data-for="${id}"><b>${esc(x.name)}</b>` +
+            `<span>${esc(x.line)}</span></button>`
         )
         .join('') + `<div class="sgnone sgosmc">© ${T('OpenStreetMap contributors')}</div>`
     : osm
-      ? `<div class="sgnone">${down ? T('The address search does not answer either. Type the full address, it will be kept as typed.') : T('No address found. Try the street and the city.')}</div>`
+      ? `<div class="sgnone">` +
+        `${down ? T('The address search does not answer either. Type the full address, it will be kept as typed.') : T('No address found. Try the street and the city.')}` +
+        `</div>`
       : down
-        ? `<div class="sgnone">${T('Suggestions as you type are not available right now.')}</div><button type="button" class="sg sgosm" data-act="addrOsm" data-for="${id}"><b>${T('Search this address')}</b></button>`
+        ? `<div class="sgnone">${T('Suggestions as you type are not available right now.')}</div>` +
+          `<button type="button" class="sg sgosm" data-act="addrOsm" data-for="${id}"><b>${T('Search this address')}</b>` +
+          `</button>`
         : `<div class="sgnone">${T('No address found. Try the street and the city.')}</div>`;
   if (box.innerHTML !== h) box.innerHTML = h; /* the same message again: left in place, so a tap on its button is not lost */
   box.hidden =
@@ -1421,7 +1426,10 @@ document.addEventListener('pointerup', e => {
     pd.ghost.style.opacity = '0';
     const bar = document.createElement('div');
     bar.id = 'holdbar';
-    bar.innerHTML = `<div class="hb-row"><span class="grow"><b>${esc(tName(pd.t))}</b><br><span class="small">${T('Tap the pool where you want to put it.')}</span></span><button class="btn sm" data-act="pdCancel">${T('Cancel')}</button></div>`;
+    bar.innerHTML =
+      `<div class="hb-row"><span class="grow"><b>${esc(tName(pd.t))}</b><br><span class="small">` +
+      `${T('Tap the pool where you want to put it.')}</span></span><button class="btn sm" data-act="pdCancel">` +
+      `${T('Cancel')}</button></div>`;
     document.body.appendChild(bar);
     return;
   }

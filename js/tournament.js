@@ -586,7 +586,10 @@ function staleBanner() {
   const el = document.createElement('div');
   el.id = 'stalebar';
   el.setAttribute('role', 'alertdialog');
-  el.innerHTML = `<div class="stalecard"><b>${T('Sideout was updated in another tab')}</b><span>${T('Reload this page to continue. Changes made here could not be saved.')}</span><button class="btn primary" onclick="location.reload()">${T('Reload')}</button></div>`;
+  el.innerHTML =
+    `<div class="stalecard"><b>${T('Sideout was updated in another tab')}</b><span>` +
+    `${T('Reload this page to continue. Changes made here could not be saved.')}</span>` +
+    `<button class="btn primary" onclick="location.reload()">${T('Reload')}</button></div>`;
   document.body.appendChild(el);
 }
 ['focus', 'visibilitychange'].forEach(t =>
