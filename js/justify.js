@@ -1,0 +1,642 @@
+/* Sideout · js/justify.js
+   « Pourquoi cet horaire », on the Schedule page (Rayan, 17 Dec. 2026: option 3 « avant / après » of the mockups).
+
+   For:      the organizer who wonders why the grid has empty spaces. Each empty space is hatched in the colour of its reason, with
+             the reason's number, and the reasons are listed under the grid. A reason offers the real settings that would fill it,
+             each with what it gains (the new end) and what it costs. As soon as one is ticked, a second grid « Avec tes choix »
+             appears beside the first: the real generator, run on a copy, with the moved matches ringed in green. « Appliquer ce
+             nouvel horaire » changes those settings exactly as the organizer would by hand, and the schedule becomes the one shown.
+             A banner then lists what changed, with a link to each setting and « Annuler » (the old settings and the old schedule).
+   Offers:   justifyCard (the card, under « Choix faits pour cet horaire »), jBanner (the banner after « Appliquer »), and for the
+             buttons (click-sched.js): jToggle (Masquer / show again), jTick (tick or untick an option, or untick all), jTab (the
+             phone tabs), jApply, jUndo.
+   Inside:   1. RAISONS   J_KINDS (the reasons, in the order they are numbered), jGaps (the empty spaces of each day), jWhy (the
+                          reason of one space), jText (what a reason says)
+             2. ESSAIS    jOptions (one real setting each), jTry (the generator on a copy, nothing kept), jSum (what a schedule
+                          gives: the end of each day, matches without referee, net changes), jState, jStep (one trial per tick, in
+                          the background, the ticked options first)
+             3. AFFICHAGE jGrid (a day to the scale of time, like the capacity preview), jOptRow, jRight (the new grid and what
+                          it changes), jBar (the dark bar), jRedraw (the card in place, without a full render)
+             4. APPLIQUER jApply, jUndo, jBanner
+   Uses:     js/sched (simulate, buildEvent, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
+             NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, b3Shown), organizer.js (capDur, DIV_HUE via grid.js),
+             model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
+   Does not: change anything before « Appliquer ». The trials run on the tournament itself inside simulate(), which puts back the
+             matches and the settings after each one. */
+
+/* ============ 1. RAISONS: why each empty space of the grid is empty ============ */
+
+/* The reasons, in the order they are numbered. Each has its colour in index.html (.jk-<kind>).
+     rest   the teams that could play there play already, or would play more matches in a row than allowed;
+     ref    a match could start there, but no free team is left to referee it;
+     wait   only playoff matches are left for that court: they wait for the end of the pools or of the round before;
+     net    « Never change the net »: the matches left need the other net height;
+     few    nothing is left for that court: the last rounds have fewer matches than there are courts;
+     order  a match could go there, but another place ended the day sooner (the generator compared them). */
+const J_KINDS = ['rest', 'ref', 'wait', 'net', 'few', 'order'];
+
+const jTeams = m => [m.home, m.away].filter(Boolean);
+const jDiv = (ev, id) => ev.divs.find(d => d.id === id);
+
+/* A court free for less than a third of a pool match is not an empty space worth a reason. */
+const jMinGap = ev => (slotMin(ev) * MIN) / 3;
+
+/* The empty spaces of each day, court by court, from the day's start to its last match, between the court's own hours and outside
+   the pauses: [{ d, t0, t1, nC, gaps: [{ c, s, e, kind, div }] }] (null for a day without a match). */
+function jGaps(ev, ms) {
+  return Array.from({ length: ev.days }, (_, d) => {
+    const day = dayTs(ev, d);
+    const dm = ms.filter(m => dayIndex(ev, m.start) === d);
+    if (!dm.length) return null;
+    const t0 = at(day, dayCfg(ev, d).start);
+    const t1 = Math.max(...dm.map(mEnd));
+    const nC = Math.max(dayCfg(ev, d).courts || 1, ...dm.map(m => courtNo(m.court)));
+    const pz = pausesOn(ev, d).map(p => [p.s, p.e]);
+    const gaps = [];
+    for (let c = 0; c < nC; c++) {
+      const w = courtWin(ev, d, c);
+      const close = Math.min(t1, at(day, w.end));
+      const busy = dm
+        .filter(m => courtNo(m.court) - 1 === c)
+        .map(m => [m.start, mEnd(m)])
+        .concat(pz, [[close, close]])
+        .sort((a, b) => a[0] - b[0]);
+      let t = Math.max(t0, at(day, w.start));
+      for (const [s, e] of busy) {
+        if (t >= close) break;
+        const g = Math.min(s, close);
+        if (g - t >= jMinGap(ev)) gaps.push(Object.assign({ c, s: t, e: g }, jWhy(ev, dm, c, t)));
+        t = Math.max(t, e);
+      }
+    }
+    return { d, t0, t1, nC, gaps };
+  });
+}
+
+/* The reason of the empty space that starts at t on court c (index from 0), from the matches of that day (dm). */
+function jWhy(ev, dm, c, t) {
+  const onC = dm.filter(m => courtNo(m.court) - 1 === c).sort((a, b) => a.start - b.start);
+  const net = netMode(ev) === 'never' && onC.length ? netOf(jDiv(ev, onC[0].div)) : null;
+  const later = dm.filter(m => m.start > t);
+  const fits = later.filter(m => !net || netOf(jDiv(ev, m.div)) === net);
+  if (!fits.length) return { kind: later.length ? 'net' : 'few' };
+  const pool = fits.filter(m => m.stage === 'pool');
+  if (!pool.length) return { kind: 'wait', div: fits[0].div };
+  const len = m => mEnd(m) - m.start;
+  const plays = (tm, s, e) => dm.some(x => jTeams(x).includes(tm) && x.start < e && mEnd(x) > s);
+  const refs = (tm, s, e) => dm.filter(x => x.ref === tm && x.start < e && mEnd(x) > s).length;
+  /* the matches a team plays in a row with one at [s, e): the ones that end right before it and start right after it */
+  const run = (tm, s, e) => {
+    const mine = dm.filter(x => jTeams(x).includes(tm));
+    let k = 1;
+    for (let u = s, p; (p = mine.find(x => mEnd(x) <= u && u - mEnd(x) < 5 * MIN)); u = p.start) k++;
+    for (let u = e, p; (p = mine.find(x => x.start >= u && x.start - u < 5 * MIN)); u = mEnd(p)) k++;
+    return k;
+  };
+  const free = pool.filter(m => jTeams(m).every(tm => !plays(tm, t, t + len(m))));
+  const rested = free.filter(m => jTeams(m).every(tm => run(tm, t, t + len(m)) <= maxPlay(ev)));
+  if (!rested.length) return { kind: 'rest', div: pool[0].div };
+  /* a referee: a team of the category (of any category with referees from anywhere) that does not play then and still has a court */
+  const ref = m => {
+    const from = refWide(ev) ? ev.divs.flatMap(d => d.teams) : jDiv(ev, m.div).teams;
+    return from.some(tm => !jTeams(m).includes(tm) && !plays(tm, t, t + len(m)) && refs(tm, t, t + len(m)) < refCap(ev));
+  };
+  if (!rested.some(ref)) return { kind: 'ref', div: rested[0].div };
+  return { kind: 'order', div: rested[0].div };
+}
+
+/* What a reason says: a title and one line with the numbers of the category it concerns most. */
+function jText(ev, kind, gaps, ms) {
+  const top = Object.entries(gaps.reduce((n, g) => ((n[g.div] = (n[g.div] || 0) + 1), n), {})).sort((a, b) => b[1] - a[1])[0];
+  const d = top && jDiv(ev, top[0]);
+  const n = d ? d.teams.length : 0;
+  const nC = d ? new Set(ms.filter(m => m.div === d.id && m.stage === 'pool').map(m => m.court)).size : 0;
+  const k = maxPlay(ev);
+  const say = {
+    rest: [
+      T('The teams are resting'),
+      d && 2 * nC < n
+        ? T(
+            '{0}: {1} teams for {2} courts: {3} of {1} should play in every slot, but a team plays at most {4} matches in a row.',
+            esc(d.name),
+            n,
+            nC,
+            2 * nC,
+            k
+          )
+        : T('The teams that could play here play already, or would play more than {0} matches in a row.', k)
+    ],
+    ref: [
+      T('Not enough teams to referee'),
+      d
+        ? T('{0}: each match needs a free team to referee it, and the others play already.', esc(d.name))
+        : T('Each match needs a free team to referee it, and the others play already.')
+    ],
+    wait: [T('The playoffs wait for the end of the pools'), T('A playoff match starts once its teams are known.')],
+    net: [T('Other net height: courts not shared'), T('« Never change the net »: each court keeps one net height all day.')],
+    few: [T('The last rounds have fewer matches than courts'), T('No match is left for this court.')],
+    order: [T('Another place ended the day sooner'), T('A match could go here, but the generator compared and this order ends earlier.')]
+  };
+  return say[kind];
+}
+
+/* ============ 2. ESSAIS: the options, each tried by the real generator on a copy, in the background ============ */
+
+/* Each entry gives its option, or false when the tournament cannot take it (the setting is already there). An option: its id,
+   the reasons it may fill (kinds), the page of its setting (for the banner's link), what it says, what it costs (from its trial:
+   r), its change (apply, on any copy of the tournament) and its group (g). */
+const J_OPTS = [
+  ev =>
+    maxPlay(ev) < 3 && {
+      id: 'maxPlay',
+      kinds: ['rest', 'order'],
+      page: 'cats',
+      say: T('Allow 3 matches in a row'),
+      cost: () => T('A team may play 3 matches in a row'),
+      apply: e => void (e.rules.maxPlay = 3)
+    },
+  ev =>
+    !refWide(ev) && {
+      id: 'refOther',
+      kinds: ['ref', 'rest'],
+      page: 'cats',
+      say: T('Referees from another pool'),
+      cost: () => T('A team may referee another pool or category'),
+      apply: e => void (e.rules.refOther = true)
+    },
+  ev =>
+    refCap(ev) < 3 && {
+      id: 'refCourts',
+      kinds: ['ref'],
+      page: 'cats',
+      say: T('One referee team covers {0} courts', refCap(ev) + 1),
+      cost: () => T('Fewer breaks between duties'),
+      apply: e => void Object.assign(e.rules, { refCourts: refCap(ev) + 1, refSet: true })
+    },
+  ev =>
+    !noRefMax(ev) && {
+      id: 'noRefFew',
+      g: 'noRef',
+      kinds: ['ref', 'rest'],
+      page: 'cats',
+      say: T('Accept a few matches without a referee (up to {0})', NOREF_FEW),
+      cost: jNoRefCost,
+      apply: e => void (e.rules.noRefOk = 'few')
+    },
+  ev =>
+    noRefMax(ev) < Infinity && {
+      id: 'noRefAny',
+      g: 'noRef',
+      kinds: ['ref', 'rest'],
+      page: 'cats',
+      say: T('Accept matches without a referee'),
+      cost: jNoRefCost,
+      apply: e => void (e.rules.noRefOk = 'any')
+    },
+  ev =>
+    netMode(ev) === 'never' && {
+      id: 'net',
+      kinds: ['net', 'few'],
+      page: 'cats',
+      say: T('Allow net changes'),
+      cost: r => T('{0} net changes', r.netCh),
+      apply: e => void (e.netMode = 'few')
+    },
+  ev =>
+    slotMin(ev) - 5 >= 20 && {
+      id: 'slot',
+      kinds: ['rest', 'ref', 'order'],
+      page: 'courts',
+      say: T('Pool matches of {0} min instead of {1}', slotMin(ev) - 5, slotMin(ev)),
+      cost: () => T('Shorter matches'),
+      apply: e => void (e.slot = slotMin(ev) - 5)
+    },
+  ev =>
+    b3Shown(ev) > 40 &&
+    ev.divs.some(d =>
+      Object.values(d.rfmt || {})
+        .concat(d.fmt || '')
+        .some(isB3)
+    ) && {
+      id: 'b3',
+      kinds: ['wait', 'few'],
+      page: 'courts',
+      say: T('Best-of-3 matches of {0} min instead of {1}', b3Shown(ev) - 10, b3Shown(ev)),
+      cost: () => T('Shorter playoff matches'),
+      apply: e => void (e.b3Min = b3Shown(ev) - 10)
+    }
+];
+const jNoRefCost = r => (r.noRef === 1 ? T('1 match without a referee') : T('{0} matches without a referee', r.noRef));
+
+/* The options this tournament can take (the settings already at their most generous are left out). */
+const jOptions = ev =>
+  J_OPTS.map(f => f(ev))
+    .filter(Boolean)
+    .map(o => Object.assign({ g: o.id }, o));
+
+/* A match across two builds: the same category, stage, pool, teams and round (the ids are new at each build). */
+const jKey = m => [m.div, m.stage, m.pool, m.home, m.away, m.round, m.label].join('|');
+
+/* What a schedule gives: the end of each day, the matches without a referee, the net changes, and its matches for the grid. */
+function jSum(ev, ms) {
+  const ends = Array.from({ length: ev.days }, (_, d) => {
+    const l = ms.filter(m => dayIndex(ev, m.start) === d).map(mEnd);
+    return l.length ? Math.max(...l) : 0;
+  });
+  let netCh = 0;
+  const byC = {};
+  ms.slice()
+    .sort((a, b) => a.start - b.start)
+    .forEach(m => {
+      const k = dayIndex(ev, m.start) + ':' + m.court,
+        n = netOf(jDiv(ev, m.div));
+      if (byC[k] && byC[k] !== n) netCh++;
+      byC[k] = n;
+    });
+  const cells = ms.map(m => ({
+    k: jKey(m),
+    div: m.div,
+    c: courtNo(m.court) - 1,
+    s: m.start,
+    e: mEnd(m),
+    pool: m.stage === 'pool' ? m.pool : '',
+    label: m.label || ''
+  }));
+  return { ends, noRef: ms.filter(noRefM).length, netCh, cells };
+}
+
+/* The generator on the tournament with the options ids set, inside simulate(): the settings and the matches come back after.
+   buildEvent is the very build « Appliquer » runs (same settings, same seed: the same schedule). null if the build failed. */
+function jTry(ev, ids, opts) {
+  const L = opts.filter(o => ids.includes(o.id));
+  const mutate = () => {
+    const undo = evSnap(ev);
+    L.forEach(o => o.apply(ev));
+    ev.divs.forEach(d => applyFormats(ev, d));
+    return undo;
+  };
+  return simulate({ ev, mutate }, () => {
+    try {
+      buildEvent(ev);
+      return jSum(
+        ev,
+        S.matches.filter(m => m.ev === ev.id)
+      );
+    } catch (e) {
+      console.warn('justify trial', e);
+      return null;
+    }
+  });
+}
+
+/* The minutes a trial gains over the schedule of today, all days counted (a day that ends later counts against). */
+const jGain = (base, r) => (r ? base.ends.reduce((n, e, d) => n + (e - (r.ends[d] || e)), 0) : 0);
+const jSetKey = ids => ids.slice().sort().join('+');
+/* anything else that changes (a setting, a match moved by hand) starts the trials over */
+const jSig = ev =>
+  fitSig(ev) +
+  '|' +
+  S.matches
+    .filter(m => m.ev === ev.id)
+    .map(m => m.court + '@' + m.start)
+    .join();
+/* the options may change the schedule: not once a match has a score or the tournament has started */
+const jCanTry = ev => !ev.started && !S.matches.some(m => m.ev === ev.id && played(m));
+
+/* ui.jx, the trials of the tournament on screen: key (its id), sig, base (the schedule of today), days (its empty spaces), opts,
+   res (a result per set of options, by jSetKey), on (the ticked options), tab (the phone tab), t (the timer). */
+function jState(ev) {
+  const sig = jSig(ev);
+  if (!ui.jx || ui.jx.key !== ev.id || ui.jx.sig !== sig) {
+    if (ui.jx) clearTimeout(ui.jx.t);
+    const ms = S.matches.filter(m => m.ev === ev.id);
+    ui.jx = {
+      key: ev.id,
+      sig,
+      base: jSum(ev, ms),
+      days: jGaps(ev, ms),
+      opts: jCanTry(ev) ? jOptions(ev) : [],
+      res: {},
+      on: [],
+      tab: 'now',
+      t: 0
+    };
+  }
+  return ui.jx;
+}
+
+/* One trial per tick: the ticked options first (the right grid waits for them), then each option alone. Stops when the card is
+   no longer on screen or the tournament changed. */
+function jStep() {
+  const x = ui.jx,
+    ev = x && evById(x.key);
+  if (!ev || !$('#jcard') || jSig(ev) !== x.sig) return;
+  const next = [x.on.length ? jSetKey(x.on) : '', ...x.opts.map(o => o.id)].find(k => k && !(k in x.res));
+  if (!next) return;
+  x.res[next] = jTry(ev, next.split('+'), x.opts);
+  jRedraw(ev);
+  x.t = setTimeout(jStep, 60);
+}
+const jKick = ev => {
+  const x = jState(ev);
+  clearTimeout(x.t);
+  x.t = setTimeout(jStep, 200);
+};
+
+/* ============ 3. AFFICHAGE: the two grids, the reasons and their options, the dark bar ============ */
+
+const jHue = i => `hsl(${DIV_HUE[i % DIV_HUE.length][0]} ${DIV_HUE[i % DIV_HUE.length][1]}% 45%)`;
+/* the end of a schedule: one time, or each day's (« J1 12 h 00 · J2 13 h 00 ») over several days */
+const jEnd = r =>
+  r.ends.length > 1
+    ? r.ends
+        .map((e, d) => (e ? T('D{0}', d + 1) + ' ' + fTime(e) : ''))
+        .filter(Boolean)
+        .join(' · ')
+    : fTime(r.ends[0]);
+
+/* One day to the scale of time (the capacity preview's look, index.html .capg): its matches, its empty spaces hatched with the
+   number of their reason (gaps), the matches that moved ringed in green (moved: their keys). fr: the frame { t0, t1, nC } shared
+   by the two grids, so that the same time is at the same height. */
+function jGrid(ev, fr, cells, gaps, num, moved) {
+  const mins = (fr.t1 - fr.t0) / MIN,
+    H = Math.round(Math.min(460, Math.max(240, mins * 0.56))),
+    y = t => (((t - fr.t0) / MIN) * H) / mins,
+    x = c => `left:calc(30px + ${c} * (100% - 30px) / ${fr.nC});width:calc((100% - 30px) / ${fr.nC} - 3px)`,
+    hrs = [];
+  for (let t = Math.ceil(fr.t0 / HOUR) * HOUR; t <= fr.t1; t += HOUR) hrs.push(t);
+  const di = id => ev.divs.findIndex(d => d.id === id);
+  const box = (s, e) => `top:${y(s).toFixed(1)}px;height:${Math.max(6, y(e) - y(s) - 2).toFixed(1)}px`;
+  return (
+    `<div class="capg jg"><div class="capg-h"><span></span>` +
+    Array.from({ length: fr.nC }, (_, i) => `<span>${i + 1}</span>`).join('') +
+    `</div><div class="capg-b" style="height:${H + 16}px">` +
+    hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t).replace(/ h 00$|:00$/, ' h')}</em></i>`).join('') +
+    gaps
+      .map(
+        g =>
+          `<i class="jgap jk-${g.kind}" style="${box(g.s, g.e)};${x(g.c)}">` +
+          `${y(g.e) - y(g.s) >= 18 ? `<b class="jpin">${num[g.kind]}</b>` : ''}</i>`
+      )
+      .join('') +
+    cells
+      .map(m => {
+        const h = y(m.e) - y(m.s);
+        return (
+          `<b class="capg-c${m.pool ? '' : ' po'}${moved && moved.has(m.k) ? ' mv' : ''}" ` +
+          `style="--pc:${jHue(di(m.div))};${box(m.s, m.e)};` +
+          `${x(m.c)}">${h >= 13 ? esc(m.pool || m.label) : ''}</b>`
+        );
+      })
+      .join('') +
+    `</div></div>`
+  );
+}
+
+/* What an option gains, from its trial: « Fin 16 h 30 · −30 min » (each day that changes, over several days). null: no trial yet. */
+function jGainText(ev, base, r) {
+  if (!r) return '';
+  const days = base.ends.map((e, d) => [d, e, r.ends[d]]).filter(([, e, n]) => e && n && n !== e);
+  const one = ([d, e, n]) =>
+    (ev.days > 1 ? T('Day {0}', d + 1) + ' : ' : '') + T('End {0}', fTime(n)) + ' · ' + (n < e ? '−' : '+') + capDur(Math.abs(e - n));
+  return days.map(one).join(' · ');
+}
+
+/* One option: its box, what it changes, its gain (green) and its cost (orange), or « Calcul… » while its trial waits. */
+function jOptRow(ev, x, o) {
+  const r = x.res[o.id];
+  return (
+    `<label class="jopt"><input type="checkbox" data-act="jTick" data-id="${o.id}" ${x.on.includes(o.id) ? 'checked' : ''}>` +
+    `<span class="grow"><b>${o.say}</b>` +
+    (o.id in x.res
+      ? `<span class="small"><span class="jgain">${jGainText(ev, x.base, r)}</span> · <span class="jcost">${o.cost(r)}</span></span>`
+      : `<span class="small muted">${T('Calculating…')}</span>`) +
+    `</span></label>`
+  );
+}
+
+/* The grid « Avec tes choix », what it gains, how many matches moved and what it costs; « Calcul… » while it is being built. */
+function jRight(ev, x, fr, r) {
+  if (!r)
+    return `<div class="jcol jnew"><div class="jhd">${T('With your choices')}</div><p class="muted small">${T('Calculating…')}</p></div>`;
+  const had = new Map(x.base.cells.map(m => [m.k, m]));
+  const moved = new Set(r.cells.filter(m => !had.has(m.k) || had.get(m.k).s !== m.s || had.get(m.k).c !== m.c).map(m => m.k));
+  const g = jGain(x.base, r);
+  const costs = x.opts
+    .filter(o => x.on.includes(o.id))
+    .map(o => `<li class="jcost">${o.cost(r)}</li>`)
+    .join('');
+  return (
+    `<div class="jcol jnew"><div class="jhd">${T('With your {0} choices · End {1}', x.on.length, jEnd(r))}</div>` +
+    fr
+      .map(
+        f =>
+          (ev.days > 1 ? `<b class="small">${T('Day {0}', f.d + 1)}</b>` : '') +
+          jGrid(
+            ev,
+            f,
+            r.cells.filter(m => dayIndex(ev, m.s) === f.d),
+            [],
+            {},
+            moved
+          )
+      )
+      .join('') +
+    `<ul class="jsum"><li class="jgain">${g > 0 ? '−' + capDur(g) : g < 0 ? '+' + capDur(-g) : T('same end time')}</li>` +
+    `<li>${moved.size === 1 ? T('1 match moved') : T('{0} matches moved', moved.size)}</li>${costs}</ul></div>`
+  );
+}
+
+/* « Fin à 12 h 00 au lieu de 13 h 00 », for each day whose end changes (« Jour 1 : … » over several days) */
+function jChanged(ev, base, r) {
+  const l = base.ends
+    .map((e, d) =>
+      e && r.ends[d] && r.ends[d] !== e
+        ? (ev.days > 1 ? T('Day {0}', d + 1) + ' : ' : '') + T('Ends at {0} instead of {1}', fTime(r.ends[d]), fTime(e))
+        : ''
+    )
+    .filter(Boolean);
+  return l.length ? l.join(' · ') : T('same end time');
+}
+
+/* The dark bar: how many choices, the new end, « Tout décocher » and « Appliquer ce nouvel horaire ». */
+function jBar(ev, x, r) {
+  const g = r ? jGain(x.base, r) : 0;
+  return (
+    `<div class="jbar"><span class="grow">${x.on.length === 1 ? T('1 choice') : T('{0} choices', x.on.length)}` +
+    (r ? ' · ' + jChanged(ev, x.base, r) + (g ? ` (${g > 0 ? '−' : '+'}${capDur(Math.abs(g))})` : '') : '') +
+    `</span><button class="btn sm" data-act="jTick">${T('Untick all')}</button>` +
+    `<button class="btn sm primary" data-act="jApply" ${r ? '' : 'disabled'}>${T('Apply this new schedule')}</button></div>`
+  );
+}
+
+/* The card. Hidden (« Masquer »), only a button to show it again. */
+function justifyCard(ev) {
+  if ((ui.jHide || {})[ev.id]) return `<div id="jcard"><button class="btn sm" data-act="jToggle">${T('Why this schedule?')}</button></div>`;
+  const x = jState(ev);
+  setTimeout(() => jKick(ev), 0);
+  const kinds = J_KINDS.filter(k => x.days.some(dy => dy && dy.gaps.some(g => g.kind === k)));
+  if (!kinds.length) return '';
+  const num = Object.fromEntries(kinds.map((k, i) => [k, i + 1]));
+  const allGaps = x.days.flatMap(dy => (dy ? dy.gaps : []));
+  const ms = S.matches.filter(m => m.ev === ev.id);
+  const r = x.on.length ? x.res[jSetKey(x.on)] : null;
+  /* each day's frame, shared by the two grids */
+  const fr = x.days.filter(Boolean).map(dy => {
+    const t1 = r ? Math.max(dy.t1, r.ends[dy.d] || 0) : dy.t1;
+    return { d: dy.d, t0: dy.t0, t1, nC: dy.nC };
+  });
+  /* each option under the first of its reasons on screen; one that gains nothing once tried is left out */
+  const shown = x.opts.filter(
+    o => kinds.some(k => o.kinds.includes(k)) && (!(o.id in x.res) || jGain(x.base, x.res[o.id]) > 0 || x.on.includes(o.id))
+  );
+  const home = o => kinds.find(k => o.kinds.includes(k));
+  const two = x.on.length > 0;
+  return (
+    `<section class="card stack jcard" id="jcard"><div class="row"><h2 class="grow">${T('Why this schedule')}</h2>` +
+    `<button class="btn sm ghost" data-act="jToggle">${T('Hide')}</button></div>` +
+    `<p class="hint">` +
+    T('Each empty space is hatched in the colour of its reason. Tick a setting to see the schedule it would give.') +
+    `</p>` +
+    (two
+      ? `<div class="jtabs" role="tablist"><button data-act="jTab" data-v="now" class="${x.tab === 'now' ? 'on' : ''}">` +
+        `${T('Current')}${ev.days > 1 ? '' : ' · ' + jEnd(x.base)}</button>` +
+        `<button data-act="jTab" data-v="new" class="${x.tab === 'new' ? 'on' : ''}">` +
+        `${T('With your choices')}${r && ev.days === 1 ? ' · ' + jEnd(r) : ''}</button></div>`
+      : '') +
+    `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}"><div class="jcol jnow">` +
+    `<div class="jhd">${two ? T('Current') + ' · ' : ''}${T('End {0}', jEnd(x.base))}</div>` +
+    fr
+      .map(
+        f =>
+          (ev.days > 1 ? `<b class="small">${T('Day {0}', f.d + 1)}</b>` : '') +
+          jGrid(
+            ev,
+            f,
+            x.base.cells.filter(m => dayIndex(ev, m.s) === f.d),
+            x.days[f.d].gaps,
+            num
+          )
+      )
+      .join('') +
+    `</div>${two ? jRight(ev, x, fr, r) : ''}</div>` +
+    `<ol class="jlist">` +
+    kinds
+      .map(k => {
+        const [title, line] = jText(
+          ev,
+          k,
+          allGaps.filter(g => g.kind === k),
+          ms
+        );
+        const opts = shown.filter(o => home(o) === k);
+        const tried = x.opts.filter(o => home(o) === k).every(o => o.id in x.res);
+        return (
+          `<li class="jk-${k}"><b class="jpin">${num[k]}</b><div class="grow stack" style="gap:4px"><b>${title}</b>` +
+          `<span class="small">${line}</span>` +
+          (opts.length ? `<div class="jopts">${opts.map(o => jOptRow(ev, x, o)).join('')}</div>` : '') +
+          (!opts.length && tried && jCanTry(ev)
+            ? `<span class="small muted">${T('No setting fills this space: it is the best possible.')}</span>`
+            : '') +
+          `</div></li>`
+        );
+      })
+      .join('') +
+    `</ol>${two ? jBar(ev, x, r) : ''}</section>`
+  );
+}
+
+/* The card again, in place: the trials finish one by one without a full render (the page keeps its scroll and its focus). */
+function jRedraw(ev) {
+  const el = $('#jcard');
+  if (el && evById(ui.orgEv) === ev) el.outerHTML = justifyCard(ev) || '<div id="jcard"></div>';
+}
+
+/* The buttons (click-sched.js). */
+function jToggle(ev) {
+  ui.jHide = Object.assign({}, ui.jHide, { [ev.id]: !(ui.jHide || {})[ev.id] });
+  jRedraw(ev);
+}
+/* id: tick or untick that option (the others of its group are unticked); none: untick all */
+function jTick(ev, id, on) {
+  const x = jState(ev);
+  const o = x.opts.find(y => y.id === id);
+  if (!o) x.on = [];
+  else x.on = x.on.filter(k => k !== id && x.opts.find(y => y.id === k).g !== o.g).concat(on ? [id] : []);
+  if (!x.on.length) x.tab = 'now';
+  jRedraw(ev);
+  jKick(ev);
+}
+function jTab(ev, v) {
+  jState(ev).tab = v === 'new' ? 'new' : 'now';
+  jRedraw(ev);
+}
+
+/* ============ 4. APPLIQUER: the settings changed as by hand, then the very schedule shown; « Annuler » puts both back ============ */
+
+function jApply(ev) {
+  const x = ui.jx;
+  if (!x || x.key !== ev.id || !x.on.length) return;
+  if (jSig(ev) !== x.sig || !jCanTry(ev)) {
+    toast(T('The tournament changed while the changes were being tried. Try again.'));
+    ui.jx = null;
+    render();
+    return;
+  }
+  const go = () => {
+    const L = x.opts.filter(o => x.on.includes(o.id));
+    const restore = evSnap(ev);
+    const old = JSON.parse(JSON.stringify(S.matches.filter(m => m.ev === ev.id)));
+    try {
+      L.forEach(o => o.apply(ev));
+      ev.divs.forEach(d => applyFormats(ev, d));
+      buildEvent(ev);
+    } catch (e) {
+      console.warn('justify apply', e);
+      restore();
+      S.matches = S.matches.filter(m => m.ev !== ev.id).concat(old);
+      toast(T('This change could not be applied. Nothing was changed.'));
+      render();
+      return;
+    }
+    ui.jx = null;
+    ui.jDone = { key: ev.id, restore, old, says: L.map(o => ({ say: o.say, page: o.page })), sig: jSig(ev) };
+    toast(T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd)))));
+    render();
+  };
+  if (isPub(ev)) ask(T('The schedule is published: the teams will see the new times.'), T('Apply'), go);
+  else go();
+}
+
+function jUndo(ev) {
+  const u = ui.jDone;
+  if (!u || u.key !== ev.id) return;
+  u.restore();
+  S.matches = S.matches.filter(m => m.ev !== ev.id).concat(u.old);
+  ui.jDone = null;
+  ui.jx = null;
+  toast(T('Back to the previous settings and schedule.'));
+  render();
+}
+
+/* The banner after « Appliquer »: what changed, a link to each setting, « Annuler ». It goes once anything else changes (the undo
+   would then put back more than this). */
+function jBanner(ev) {
+  const u = ui.jDone;
+  if (!u || u.key !== ev.id) return '';
+  if (u.sig !== jSig(ev)) {
+    ui.jDone = null;
+    return '';
+  }
+  return (
+    `<div class="banner good jdone"><div class="grow stack" style="gap:4px"><b>${T('New schedule applied. Settings changed:')}</b>` +
+    u.says
+      .map(
+        s =>
+          `<span class="small">${s.say} · <button class="btn sm ghost" data-act="opage" data-v="${s.page}">` +
+          `${T('See the setting')} ›</button></span>`
+      )
+      .join('') +
+    `</div><button class="btn sm" data-act="jUndo">${T('Undo')}</button></div>`
+  );
+}

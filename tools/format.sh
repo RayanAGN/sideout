@@ -6,4 +6,4 @@
 cd "$(dirname "$0")/.." || exit 1
 if [ "$1" = "--check" ]; then mode=--check; else mode=--write; fi
 npx --yes prettier@3.3.3 --config .prettierrc.json $mode "js/sched/*.js" js/account.js js/actions.js js/cloud.js js/grid.js \
-  js/model.js js/organizer.js js/tournament.js js/utils.js js/views.js js/click-*.js
+  js/model.js js/organizer.js js/justify.js js/tournament.js js/utils.js js/views.js js/click-*.js

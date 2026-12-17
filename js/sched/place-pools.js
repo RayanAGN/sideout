@@ -124,7 +124,7 @@ function packPools(ev, divs, slots, early, cap) {
   const group = d => (refWide(ev) ? '' : d.id);
   const size = {};
   divs.forEach(d => (size[group(d)] = (size[group(d)] || 0) + d.teams.length));
-  const K = { ev, slots, placed: [], busyAt: slots.map(() => new Set()), atOnce: slots.map(() => ({})), group, size };
+  const K = { ev, slots, placed: [], busyAt: slots.map(() => new Set()), atOnce: slots.map(() => ({})), group, size, cap };
   jobs.forEach(({ d, p, M, st }) => {
     let ok = NA && NA[d.id];
     /* 18.59: a court that never opens a whole slot is not in this layout: no block then (netOut counts it) */
@@ -200,7 +200,7 @@ function poolJobs(ev, divs, slots, early, cap) {
 /* packPools, one pool's matches round by round from its first round: on its own courts (spill false); if they close before the pool
    is over, any court of its net still free then (spill true), and at last any court at all (spill 'any'): never a match left out. */
 function poolFill(K, J, spill) {
-  const { ev, slots, placed, busyAt, atOnce, group, size } = K;
+  const { ev, slots, placed, busyAt, atOnce, group, size, cap } = K;
   const { d, p, ord, ok, W, pend, at } = J;
   let s = J.s0;
   let guard = 0;
@@ -210,7 +210,7 @@ function poolFill(K, J, spill) {
       : W.filter(c => slots[s].avail.includes(c) && !placed.some(y => y.s === s && y.c === c));
     const here = new Set();
     const got = [];
-    const room = Math.min(open.length, refRoom(size[group(d)], refCap(ev)) - (atOnce[s][group(d)] || 0));
+    const room = Math.min(open.length, refRoom(size[group(d)], cap === Infinity ? cap : refCap(ev)) - (atOnce[s][group(d)] || 0));
     for (const x of pend.slice()) {
       if (got.length >= room) break;
       /* a fixed order (Chris's for 4, 5, 6, 7, 9 and the crossed 8, or one the organizer typed): strictly in order here */
