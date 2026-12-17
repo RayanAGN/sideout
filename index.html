@@ -459,6 +459,9 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gc.noref{border-color:var(--bad);border-left-color:var(--pc)}
 .gc.done{opacity:.75}
 .gc.lifted{opacity:.3}
+/* while a match is dragged: its teams' other matches, and the places it can go (18.109) */
+.gc.mate{outline:2px solid var(--warn);outline-offset:1px;z-index:2}
+.gcell.can{background:color-mix(in srgb,var(--good) 26%,transparent);outline:2px dashed color-mix(in srgb,var(--good) 75%,transparent);outline-offset:-3px}
 .gbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 6px 6px 8px;cursor:pointer}
 .gt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gmeta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

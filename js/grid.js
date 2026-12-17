@@ -468,8 +468,24 @@ function dndStart(id, e) {
   dnd.dx = e.clientX - r.left;
   dnd.dy = e.clientY - r.top;
   card.classList.add('lifted');
+  dndMarks(dnd.m);
   dndPos(e.clientX, e.clientY);
   document.body.classList.add('dragging');
+}
+/* 18.109 (Rayan: « quand je déplace un match, highlight les matchs où les 2 équipes jouent, et les places où il pourrait aller »).
+   While a match is held, the other matches of its two teams are ringed (.mate) and every place it may be dropped is tinted (.can):
+   the same test as the drop itself (placeErrors), run once when the drag starts so moving the finger costs nothing. dndEnd clears both. */
+function dndMarks(m) {
+  const ids = [m.home, m.away].filter(Boolean),
+    byId = new Map(S.matches.map(x => [x.id, x]));
+  document.querySelectorAll('.gc[data-mid]').forEach(c => {
+    const x = byId.get(c.dataset.mid);
+    if (x && x.id !== m.id && ids.some(t => x.home === t || x.away === t)) c.classList.add('mate');
+  });
+  document.querySelectorAll('[data-cell]').forEach(cell => {
+    const [t, court] = cell.dataset.cell.split('|');
+    if (!(+t === m.start && court === m.court) && !placeErrors(m, +t, court).errs.length) cell.classList.add('can');
+  });
 }
 function dndPos(x, y) {
   dnd.x = x;
@@ -508,6 +524,7 @@ function dndEnd() {
   document.body.classList.remove('dragging', 'holding');
   $('#holdbar')?.remove();
   document.querySelectorAll('.gc.lifted').forEach(x => x.classList.remove('lifted'));
+  document.querySelectorAll('.gc.mate, [data-cell].can').forEach(x => x.classList.remove('mate', 'can'));
 }
 function dndHold(msg) {
   dnd.held = true;
