@@ -426,7 +426,8 @@ The schedule generator (`js/sched/`):
 11. One line of `autoSplit` (`place-pools.js`) reads `d.prefCourts` raw where `prefOf` would ignore courts since removed;
     making them agree changes the schedule of such a tournament.
 12. The two pool placers keep a fixed order of the categories in two different ways (`STRICT_ORDER_UPTO` and the tape's orders).
-13. Explicit imports between the files are postponed (Rayan, 15 Dec. 2026) until the rest of the app is cleaned.
+13. No ES modules (Rayan, 17 Dec. 2026, pass 5 dropped): the « Uses / Offers » headers, checked by `tests/structure.py`, already
+    make the links between files explicit; modules would break the `?v=` cache busting and the file:// tests for no gain.
 
 The rest of the app (Rayan, 15 Dec. 2026: the week after the schedule, when he starts it; readable lines, one file per
 responsibility, a structure check, this map, no change of behaviour):
