@@ -302,6 +302,13 @@ function stepField(k, dv, exact) {
   }
   if (p[0] === 'div') {
     const f = p[2];
+    if (f === 'net') {
+      const h = (clamp(netCm(d) + dv, 150, 260) / 100).toFixed(2);
+      if (h === netAuto(d)) delete d.net; /* the usual height stays automatic: it follows the gender if that changes */
+      else d.net = h;
+      structural();
+      return;
+    }
     if (f === 'max') {
       d.maxAuto = false;
       const lo = Math.max(2, d.teams.length);
@@ -888,11 +895,7 @@ function setField(t) {
             T('Later')
           );
       }
-    } else if (f === 'net') {
-      if (NETS.includes(t.value)) d.net = t.value;
-      else delete d.net;
-      structural();
-    } /* 18.59: the height only matters to the schedule */ else {
+    } else {
       d[f] = t.value;
       if (f === 'level') d.name = autoName(d);
     }

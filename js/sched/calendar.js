@@ -7,7 +7,7 @@
              courts: courtNo, courtName, evCourts, courtWin, courtOpen, closesLast (the courts that keep going after closing time),
              courtFit (the earliest time a court can take a match) and FIT_TRIES, fitDayToCourts; pauses: pausesOn, pauseHit; the
              slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts, startSlot; start times: poolStartHM, tooEarly,
-             startFloor (the earliest a match may start by them); nets: NETS, netAuto, netH, netOf, shareCourts, netAllow, keepNets
+             startFloor (the earliest a match may start by them); nets: netAuto, netOk, netH, netCm, netOf, shareCourts, netAllow, keepNets
              (while a tool runs, the courts per net height stay those the schedule was made with).
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
              SLOT_AT and NA_MEMO, each keyed by the object it describes, and NA_KEPT (the courts per net height pinned by keepNets).
@@ -321,12 +321,14 @@ function startFloor(ev, m, t) {
 /* Net height of a division. Beach / grass (4x4, 2x2): women and mixed share the low net. Indoor 6x6: mixed plays on the men's net.
    18.59 (Rayan: « have the user input a net height just for scheduling »): d.net, in metres, overrides it. netOf keeps 'H' and 'L' for the
    two usual heights so every schedule made before stays the same; another height is its own class. */
-const NETS = ['2.43', '2.35', '2.24', '2.15', '2.10', '2.05', '2.00'];
 
 /* Rayan (18.89): mixed 6x6 plays at 2.35 m, mixed 2x2 at 2.24 m */
 const netAuto = d => (d.gender === 'Men' || d.gender === 'Open' ? '2.43' : d.gender !== 'Women' && d.type === '6x6' ? '2.35' : '2.24');
 
-const netH = d => (NETS.includes(d.net) ? d.net : netAuto(d));
+/* 18.108 (Rayan: « la hauteur du filet comme un chiffre qu'on peut changer »): any height from 1.50 m to 2.60 m, typed in centimetres */
+const netOk = h => /^\d\.\d\d$/.test(h) && +h >= 1.5 && +h <= 2.6;
+const netH = d => (netOk(d.net) ? d.net : netAuto(d));
+const netCm = d => Math.round(netH(d) * 100);
 
 const netOf = d => {
   const h = netH(d);

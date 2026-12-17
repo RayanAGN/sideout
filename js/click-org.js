@@ -88,6 +88,17 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
 
+    case 'osec': {
+      /* a section link of the side menu: open the card if it is folded, then bring it to the top */
+      const e = orgSecs()[+a.dataset.i];
+      if (!e) break;
+      if (e.tagName === 'DETAILS' && !e.open) {
+        e.open = true;
+        delete ui.shut[e.dataset.fold];
+      }
+      e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      break;
+    }
     case 'ocat': {
       const before = NAV.before || navSnap();
       ui.odiv = a.dataset.d;
