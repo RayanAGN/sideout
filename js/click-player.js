@@ -132,7 +132,10 @@ function clickPlayer(e, g, a0, a, act, id, m, OEV, ODIV) {
       break;
     case 'dispute':
       modal(
-        `${head(T('Dispute score'))}<span class="muted small">${esc(tName(m.home))} ${setsText(m.sets)} ${esc(tName(m.away))}</span><div class="field"><label for="dp">${T('What is wrong?')}</label><textarea id="dp" placeholder="${T('Set 2 was 25–23 for us')}"></textarea></div><button class="btn primary" data-act="doDispute" data-id="${m.id}">${T('Send to the organizer')}</button>`
+        `${head(T('Dispute score'))}<span class="muted small">${esc(tName(m.home))} ${setsText(m.sets)} ` +
+          `${esc(tName(m.away))}</span><div class="field"><label for="dp">${T('What is wrong?')}</label>` +
+          `<textarea id="dp" placeholder="${T('Set 2 was 25–23 for us')}"></textarea></div>` +
+          `<button class="btn primary" data-act="doDispute" data-id="${m.id}">${T('Send to the organizer')}</button>`
       );
       break;
     case 'doDispute': {

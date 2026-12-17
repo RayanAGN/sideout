@@ -94,6 +94,8 @@ Rayan (the owner) asked for this on 10 Dec. 2026: one Claude leads, the others c
    but the dictionaries is formatted by `tools/format.sh` (Prettier, `.prettierrc.json`): run it after a change, and
    `python3 tests/pages.py` (in `tools/check.sh`) fails if the pages get more long lines, long functions or raw reads
    of schedule settings than `tests/pages-baseline.json` (the page cleanup, from 16 Dec. 2026); keep the map below true.
+   A long HTML template is written as `(`a` + `b` + …)` pieces cut between two tags, one per line (Prettier cannot break a template);
+   a long translation key stays whole, so `T('…')` lines may pass 140 (18.106).
 10. **No feature or setting that adds little** (Rayan, 15 Dec. 2026: « il ne faut pas rajouter des fonctionnalités qui
     ramènent peu de valeur »). The aim is the simplest app: a first-time organizer enters what he has and the app makes the
     choices. Before adding an option, check that someone asked for it and that the generator cannot simply make the right

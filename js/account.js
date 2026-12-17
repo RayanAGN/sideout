@@ -40,49 +40,89 @@ const G_LOGO =
    and when the password is forgotten (then a new password must be chosen right after). Google stays one tap. */
 const errLine = A => (A.err ? `<span class="hint" style="color:var(--bad)">${esc(A.err)}</span>` : '');
 const pwField = (id, label, ac, val) =>
-  `<div class="field"><label for="${id}">${label}</label><div class="pwbox"><input id="${id}" type="password" autocomplete="${ac}" value="${esc(val || '')}"><button class="pweye" type="button" data-act="pwEye" data-v="${id}" aria-label="${T('Show the password')}">${T('Show')}</button></div></div>`;
+  `<div class="field"><label for="${id}">${label}</label><div class="pwbox"><input id="${id}` +
+  `" type="password" autocomplete="${ac}" value="${esc(val || '')}">` +
+  `<button class="pweye" type="button" data-act="pwEye" data-v="${id}" aria-label="${T('Show the password')}">` +
+  `${T('Show')}</button></div></div>`;
 const emailField = A =>
-  `<div class="field"><label for="au-id">${T('Email')}</label><input id="au-id" type="email" inputmode="email" autocomplete="username" autocapitalize="off" placeholder="nom@exemple.com" value="${esc(A.id || '')}"></div>`;
+  `<div class="field"><label for="au-id">${T('Email')}</label>` +
+  `<input id="au-id" type="email" inputmode="email" autocomplete="username" autocapitalize="off" placeholder="nom@exemple.com" value="` +
+  `${esc(A.id || '')}"></div>`;
 function authModal() {
   loadGsi().catch(() => {});
   const A = ui.auth || (ui.auth = { step: 'start' }),
     back = to => `<button class="btn ghost sm" data-act="authStep" data-v="${to}" style="align-self:flex-start">‹ ${T('Back')}</button>`;
   let h = '';
   if (A.step === 'start')
-    h = `${head(T('Sign in to Sideout'))}
-    ${A.why ? `<p class="muted" style="margin:0">${T('You need an account ' + A.why + '.')}</p>` : ''}
+    h =
+      `${head(T('Sign in to Sideout'))}
+    ` +
+      `${A.why ? `<p class="muted" style="margin:0">${T('You need an account ' + A.why + '.')}</p>` : ''}` +
+      `
     <div class="stack auth" style="gap:10px">
-     ${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}</span></button>`}
-     <button class="btn abtn" data-act="authStep" data-v="login">${T('Continue with my email')}</button>
+     ` +
+      `${LIVE ? `<div id="g-btn" class="gbtn"><span class="hint">${T('Connecting to Google…')}</span></div>` : `<button class="btn abtn" data-act="authGo" data-v="google">${G_LOGO}<span>${T('Continue with Google')}` + `</span>` + `</button>`}` +
+      `
+     <button class="btn abtn" data-act="authStep" data-v="login">${T('Continue with my email')}` +
+      `</button>
     </div>
-    <p class="hint" style="margin:0;text-align:center">${T('We never post anything and never share your email.')}</p>`;
+    <p class="hint" style="margin:0;text-align:center">` +
+      `${T('We never post anything and never share your email.')}</p>`;
   else if (A.step === 'login')
-    h = `${head(T('Sign in'))}${back('start')}
-    ${emailField(A)}${pwField('au-pw', T('Password'), 'current-password')}${errLine(A)}
-    <button class="btn primary" data-act="authLogin">${T('Sign in')}</button>
-    <div class="row between" style="gap:8px"><button class="btn ghost sm" data-act="authForgot">${T('Forgot password?')}</button><button class="btn ghost sm" data-act="authStep" data-v="signup">${T('New? Create an account')}</button></div>`;
+    h =
+      `${head(T('Sign in'))}${back('start')}
+    ` +
+      `${emailField(A)}${pwField('au-pw', T('Password'), 'current-password')}${errLine(A)}` +
+      `
+    <button class="btn primary" data-act="authLogin">${T('Sign in')}` +
+      `</button>
+    <div class="row between" style="gap:8px"><button class="btn ghost sm" data-act="authForgot">` +
+      `${T('Forgot password?')}</button><button class="btn ghost sm" data-act="authStep" data-v="signup">` +
+      `${T('New? Create an account')}</button></div>`;
   else if (A.step === 'signup')
-    h = `${head(T('Create an account'))}${back('login')}
-    ${emailField(A)}${pwField('au-pw', T('Password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}
-    <button class="btn primary" data-act="authSignup">${T('Create my account')}</button>
+    h =
+      `${head(T('Create an account'))}${back('login')}
+    ` +
+      `${emailField(A)}${pwField('au-pw', T('Password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}` +
+      `
+    <button class="btn primary" data-act="authSignup">${T('Create my account')}` +
+      `</button>
     <span class="hint">${T('We email you a code once, to confirm your address.')}</span>`;
   else if (A.step === 'code')
-    h = `${head(A.kind === 'reset' ? T('Forgot password') : T('Confirm your email'))}
-    <p class="muted" style="margin:0">${T('Code sent to {0}.', `<b>${esc(A.id)}</b>`)}</p>
-    <div class="field"><label for="au-code">${T('Code')}</label><input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="••••••••">
-     ${A.err ? errLine(A) : `<span class="hint">${LIVE ? T('Check your inbox (and junk mail). The code expires in 1 hour.') : T('Demo: any 6 digits work.')}</span>`}</div>
-    <button class="btn primary" data-act="authCode">${T('Continue')}</button>
+    h =
+      `${head(A.kind === 'reset' ? T('Forgot password') : T('Confirm your email'))}` +
+      `
+    <p class="muted" style="margin:0">${T('Code sent to {0}.', `<b>${esc(A.id)}</b>`)}` +
+      `</p>
+    <div class="field"><label for="au-code">${T('Code')}</label>` +
+      `<input id="au-code" class="otp num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="••••••••">
+     ` +
+      `${A.err ? errLine(A) : `<span class="hint">${LIVE ? T('Check your inbox (and junk mail). The code expires in 1 hour.') : T('Demo: any 6 digits work.')}` + `</span>`}` +
+      `</div>
+    <button class="btn primary" data-act="authCode">${T('Continue')}` +
+      `</button>
     <button class="btn ghost sm" data-act="authResend">${T('Resend the code')}</button>`;
   else if (A.step === 'newpass')
-    h = `${head(T('Choose a new password'))}
-    <p class="muted" style="margin:0">${T('You are signed in. Choose a new password to finish.')}</p>
-    ${pwField('au-pw', T('New password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}
+    h =
+      `${head(T('Choose a new password'))}
+    <p class="muted" style="margin:0">` +
+      `${T('You are signed in. Choose a new password to finish.')}</p>
+    ` +
+      `${pwField('au-pw', T('New password (8 characters or more)'), 'new-password')}${pwField('au-pw2', T('Type the password again'), 'new-password')}${errLine(A)}` +
+      `
     <button class="btn primary" data-act="authNewPw">${T('Save my password')}</button>`;
   else if (A.step === 'name')
-    h = `${head(T('Last step'))}
-    <p class="muted" style="margin:0">${T('Your name, so your teammates and organizers recognize you.')}</p>
-    <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="field grow"><label for="au-first">${T('First name')}</label><input id="au-first" autocomplete="given-name" autocapitalize="words" value="${esc(A.first || '')}"></div>
-     <div class="field grow"><label for="au-last">${T('Last name')}</label><input id="au-last" autocomplete="family-name" autocapitalize="words" value="${esc(A.last || '')}"></div></div>
+    h =
+      `${head(T('Last step'))}
+    <p class="muted" style="margin:0">` +
+      `${T('Your name, so your teammates and organizers recognize you.')}` +
+      `</p>
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="field grow"><label for="au-first">` +
+      `${T('First name')}</label><input id="au-first" autocomplete="given-name" autocapitalize="words" value="` +
+      `${esc(A.first || '')}"></div>
+     <div class="field grow"><label for="au-last">${T('Last name')}</label>` +
+      `<input id="au-last" autocomplete="family-name" autocapitalize="words" value="${esc(A.last || '')}"></div>` +
+      `</div>
     ${errLine(A)}
     <button class="btn primary" data-act="authName">${T('Finish')}</button>`;
   modal(h);
@@ -478,8 +518,13 @@ function showInstallBar() {
   el.id = 'instbar';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', T('Install the app'));
-  el.innerHTML = `<img src="${window.LIVE_SITE ? 'icon-192.png' : 'icon-test-192.png'}" alt="" width="44" height="44" onerror="this.style.visibility='hidden'"><span class="grow"><b>${T('Install the app')}</b><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span></span>
-   <button class="btn primary sm" data-act="install">${T('Install')}</button><button class="btn ghost sm ix" data-act="installLater" aria-label="${T('Not now')}">✕</button>`;
+  el.innerHTML =
+    `<img src="${window.LIVE_SITE ? 'icon-192.png' : 'icon-test-192.png'}` +
+    `" alt="" width="44" height="44" onerror="this.style.visibility='hidden'"><span class="grow"><b>` +
+    `${T('Install the app')}</b><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}` +
+    `</span></span>
+   <button class="btn primary sm" data-act="install">${T('Install')}</button>` +
+    `<button class="btn ghost sm ix" data-act="installLater" aria-label="${T('Not now')}">✕</button>`;
   document.body.appendChild(el);
 }
 function hideInstallBar() {
@@ -527,14 +572,26 @@ function installHelp() {
           T('Tap {0} (or {1}).', box + T('Install app') + '</span>', box + T('Add to Home screen') + '</span>'),
           T('Confirm with {0}.', box + T('Install') + '</span>')
         ];
-  modal(`${head(T('Install Sideout'))}<ol class="isteps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
-   <p class="hint" style="margin:0">${ios ? T('On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.') : T('On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.')}</p>
-   <button class="btn primary" data-act="close">${T('Got it')}</button>`);
+  modal(
+    `${head(T('Install Sideout'))}<ol class="isteps">${steps.map(s => `<li>${s}</li>`).join('')}` +
+      `</ol>
+   <p class="hint" style="margin:0">` +
+      `${ios ? T('On iPhone: in Safari or Chrome. If you do not see the Share button, tap ··· first. It does not work from inside Messenger or Instagram.') : T('On a Samsung phone, in Samsung Internet: ☰ then “Add page to”, then “Home screen”.')}` +
+      `</p>
+   <button class="btn primary" data-act="close">${T('Got it')}</button>`
+  );
 }
 function installCard() {
   if (isStandalone())
-    return `<section class="card stack"><h2>${T('App')}</h2><span class="muted">✓ ${T('Sideout is installed on this device.')}</span></section>`;
-  return `<section class="card stack"><h2>${T('App')}</h2><span class="hint">${T('Sideout on your home screen, full screen, one tap away.')}</span><button class="btn" data-act="install">${T('Install the app')}</button></section>`;
+    return (
+      `<section class="card stack"><h2>${T('App')}</h2><span class="muted">✓ ` +
+      `${T('Sideout is installed on this device.')}</span></section>`
+    );
+  return (
+    `<section class="card stack"><h2>${T('App')}</h2><span class="hint">` +
+    `${T('Sideout on your home screen, full screen, one tap away.')}</span><button class="btn" data-act="install">` +
+    `${T('Install the app')}</button></section>`
+  );
 }
 
 /* Supabase error messages, in plain words. */

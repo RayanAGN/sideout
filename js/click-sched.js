@@ -29,19 +29,34 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       const late = p.end > p.closeT,
         worse = p.end > p.endWas,
         hm = fTime;
-      modal(`${head(T('New schedule of {0}', esc(d.name)))}
-        <p style="margin:0">${p.anyPlayed ? T('The {0} matches to come are placed again from now on. Played matches stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)} ${T('The {0} other matches of the tournament do not move.', p.frozen)}</p>
-        <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${p.poolEnd ? T('Pools end at {0} (now: {1}).', hm(p.poolEnd), p.poolEndWas ? hm(p.poolEndWas) : '–') + ' ' : ''}${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
-        <p class="muted small" style="margin:0">${T('{0} matches change time or court.', p.moved)}</p>
-        <div class="olist">${p.placed
-          .slice()
-          .sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true }))
-          .map(
-            q =>
-              `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span><span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs, q))} – ${esc(tName(q.away) || slotLabel(q.as, q))}</b><span class="tm2">${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}</span></span></div>`
-          )
-          .join('')}</div>
-        <div class="row"><button class="btn primary" data-act="relayGo" data-d="${d.id}">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`);
+      modal(
+        `${head(T('New schedule of {0}', esc(d.name)))}
+        <p style="margin:0">` +
+          `${p.anyPlayed ? T('The {0} matches to come are placed again from now on. Played matches stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)}` +
+          ` ${T('The {0} other matches of the tournament do not move.', p.frozen)}</p>
+        <div class="banner ` +
+          `${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">` +
+          `${p.poolEnd ? T('Pools end at {0} (now: {1}).', hm(p.poolEnd), p.poolEndWas ? hm(p.poolEndWas) : '–') + ' ' : ''}${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}` +
+          `</span></div>
+        <p class="muted small" style="margin:0">` +
+          `${T('{0} matches change time or court.', p.moved)}</p>
+        <div class="olist">` +
+          `${p.placed
+            .slice()
+            .sort((x, y) => x.start - y.start || String(x.court).localeCompare(String(y.court), undefined, { numeric: true }))
+            .map(
+              q =>
+                `<div class="orow" style="cursor:default"><span class="num" style="min-width:64px">${hm(q.start)}</span>` +
+                `<span class="grow"><b>${esc(tName(q.home) || slotLabel(q.hs, q))} – ` +
+                `${esc(tName(q.away) || slotLabel(q.as, q))}</b><span class="tm2">` +
+                `${cName(q.court)}${q.stage === 'pool' ? ' · ' + T('Pool {0}', q.pool) : q.label ? ' · ' + esc(q.label) : ''}${q.ref ? ' · ' + T('Referee') + ' ' + esc(tName(q.ref)) : ''}` +
+                `</span></span></div>`
+            )
+            .join('')}` +
+          `</div>
+        <div class="row"><button class="btn primary" data-act="relayGo" data-d="${d.id}">${T('Accept')}` +
+          `</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`
+      );
       break;
     }
     case 'relayGo': {
@@ -78,11 +93,20 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       const late = p.end > p.closeT,
         worse = p.end > p.endWas,
         hm = fTime;
-      modal(`${head(T('Adjust the schedule'))}
-        <p style="margin:0">${T('Played matches and matches under way stay. The {0} matches to come keep their court and time when the new settings allow it; the others are placed again in the free court time.', p.n)}</p>
-        <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}</span></div>
-        <p class="muted small" style="margin:0">${T('{0} matches change time, court or length.', p.moved)}</p>
-        <div class="row"><button class="btn primary" data-act="adjustGo">${T('Accept')}</button><button class="btn" data-act="close">${T('Cancel')}</button></div>`);
+      modal(
+        `${head(T('Adjust the schedule'))}
+        <p style="margin:0">` +
+          `${T('Played matches and matches under way stay. The {0} matches to come keep their court and time when the new settings allow it; the others are placed again in the free court time.', p.n)}` +
+          `</p>
+        <div class="banner ${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">` +
+          `${T('Last match ends at {0} (now: {1}).', hm(p.end), hm(p.endWas))}${late ? ' ' + T('That is after closing time ({0}).', hm(p.closeT)) : ''}` +
+          `</span></div>
+        <p class="muted small" style="margin:0">` +
+          `${T('{0} matches change time, court or length.', p.moved)}</p>
+        <div class="row">` +
+          `<button class="btn primary" data-act="adjustGo">${T('Accept')}</button><button class="btn" data-act="close">` +
+          `${T('Cancel')}</button></div>`
+      );
       break;
     }
     case 'adjustGo': {
@@ -403,14 +427,19 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
             '#ev-' + ev.id
           )
         );
-      modal(`${head(T('{0} removed', esc(name)))}
-       <p style="margin:0">${T('Every other team keeps its times.')}</p>
+      modal(
+        `${head(T('{0} removed', esc(name)))}
+       <p style="margin:0">${T('Every other team keeps its times.')}` +
+          `</p>
        ${
          r.changes.length
-           ? `<div class="stack" style="gap:6px">${r.changes
+           ? `<div class="stack" style="gap:6px">` +
+             `${r.changes
                .map(
                  c =>
-                   `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>${
+                   `<div class="banner ${c.cancel ? '' : 'good'}"><span class="grow"><span class="lbl">${fDay(c.m.start)} ` +
+                   `${fTime(c.m.start)} · ${esc(cName(c.m.court))}</span><br>` +
+                   `${
                      c.forfeit
                        ? T('{0} wins by forfeit.', tl(c.m.home === t ? c.m.away : c.m.home))
                        : c.cancel
@@ -439,17 +468,26 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
                                  ? ' ' + T('Its first match is now at {0}.', fTime(nx.start))
                                  : '';
                              })()
-                         : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`
-                   }</span></div>`
+                         : `<b>${tl(c.m.home)} ${T('vs')} ${tl(c.m.away)}</b><span class="hint" style="display:block">` +
+                           `${T('{0} replaces {1}', tl(c.P), esc(name))} · ${why[c.how]}</span>`
+                   }` +
+                   `</span></div>`
                )
-               .join('')}</div>`
+               .join('')}` +
+             `</div>`
            : `<span class="hint">${T('No match to change.')}</span>`
-       }
-       ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn, each round at its own length.')}</span>` : ''}
-       ${r.noRef.length ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>${r.noRef.length === 1 ? T('1 match has no referee: no team is free at that time.') : T('{0} matches have no referee: no team is free at that time.', r.noRef.length)}</b><span class="small">${r.noRef.map(m => `${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : ''}
-       ${r.doubled && r.doubled.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>${T('No free team: some teams referee 2 courts at the same time.')}</b><span class="small">${r.doubled.map(m => `${esc(tName(m.ref))} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : !r.noRef.length && r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}</span>` : ''}
-       <span class="hint">${T('The teams concerned were notified.')}</span>
-       <button class="btn primary" data-act="close">${T('OK')}</button>`);
+       }` +
+          `
+       ${r.bracket === 'redrawn' ? `<span class="hint">${T('The playoff brackets were redrawn, each round at its own length.')}</span>` : ''}` +
+          `
+       ${r.noRef.length ? `<div class="banner bad" style="flex-direction:column;align-items:flex-start"><b>` + `${r.noRef.length === 1 ? T('1 match has no referee: no team is free at that time.') : T('{0} matches have no referee: no team is free at that time.', r.noRef.length)}` + `</b><span class="small">` + `${r.noRef.map(m => `${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}</span>` + `<button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : ''}` +
+          `
+       ${r.doubled && r.doubled.length ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` + `${T('No free team: some teams referee 2 courts at the same time.')}</b><span class="small">` + `${r.doubled.map(m => `${esc(tName(m.ref))} · ${fDay(m.start)} ${fTime(m.start)} · ${esc(cName(m.court))}`).join('<br>')}` + `</span><button class="btn sm" data-act="fixRefs">${T('Pick a referee')}</button></div>` : !r.noRef.length && r.refsMoved ? `<span class="hint">${r.refsMoved === 1 ? T('Its referee duty went to another team.') : T('Its {0} referee duties went to other teams.', r.refsMoved)}` + `</span>` : ''}` +
+          `
+       <span class="hint">${T('The teams concerned were notified.')}` +
+          `</span>
+       <button class="btn primary" data-act="close">${T('OK')}</button>`
+      );
       render();
       break;
     }

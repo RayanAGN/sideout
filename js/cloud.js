@@ -532,9 +532,17 @@ async function liveSignOut() {
 }
 
 function dataCard() {
-  return `<section class="card stack"><h2>${T('Data')}${LIVE && SB_ENV === 'test' ? ` <span class="envtag">${T('Test server')}</span>` : ''}</h2>
-   <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button></div>
-   <span class="hint">${LIVE ? T('Real tournaments, shared between every phone. Sign in with your email to organize.') : T('Fictional tournaments to try the app. Nothing is shared.')}</span></section>`;
+  return (
+    `<section class="card stack"><h2>` +
+    `${T('Data')}${LIVE && SB_ENV === 'test' ? ` <span class="envtag">${T('Test server')}</span>` : ''}` +
+    `</h2>
+   <div class="seg"><button data-act="dataMode" data-v="demo" aria-pressed="${!LIVE}">${T('Demo')}` +
+    `</button><button data-act="dataMode" data-v="live" aria-pressed="${LIVE}">${T('Real data (beta)')}</button>` +
+    `</div>
+   <span class="hint">` +
+    `${LIVE ? T('Real tournaments, shared between every phone. Sign in with your email to organize.') : T('Fictional tournaments to try the app. Nothing is shared.')}` +
+    `</span></section>`
+  );
 }
 
 /* ---- players write through server functions (they never write the whole tournament) ---- */
@@ -921,8 +929,13 @@ function showPushBar() {
   el.id = 'pushbar';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', T('Turn on notifications?'));
-  el.innerHTML = `<span class="grow"><b>${T('Turn on notifications?')}</b><span class="hint">${T('Your matches, scores to confirm and schedule changes, even when the app is closed.')}</span></span>
-   <button class="btn primary sm" data-act="pushYes">${T('Turn on')}</button><button class="btn ghost sm" data-act="pushNo">${T('No thanks')}</button><button class="btn ghost sm ix" data-act="pushNo" aria-label="${T('Close')}">✕</button>`;
+  el.innerHTML =
+    `<span class="grow"><b>${T('Turn on notifications?')}</b><span class="hint">` +
+    `${T('Your matches, scores to confirm and schedule changes, even when the app is closed.')}</span>` +
+    `</span>
+   <button class="btn primary sm" data-act="pushYes">${T('Turn on')}</button>` +
+    `<button class="btn ghost sm" data-act="pushNo">${T('No thanks')}</button>` +
+    `<button class="btn ghost sm ix" data-act="pushNo" aria-label="${T('Close')}">✕</button>`;
   document.body.appendChild(el);
 }
 function pushNever() {
@@ -934,17 +947,23 @@ function pushNever() {
 function pushCard() {
   if (!LIVE || isGuest()) return '';
   const st = pushState();
-  return `<section class="card stack"><h2>${T('Notifications on this phone')}</h2>
-   <span class="hint">${T('When the pools are out, 15 minutes before your matches and when you referee.')}</span>
-   ${
-     st === 'on'
-       ? `<span class="muted">✓ ${T('On')}</span><button class="btn ghost sm" data-act="pushOff">${T('Turn off')}</button>`
-       : st === 'denied'
-         ? `<span class="hint">${T('Notifications are blocked. Allow them in your phone settings for this site.')}</span>`
-         : st === 'unsupported'
-           ? `<span class="hint">${T('This browser cannot receive notifications.')}</span>`
-           : `<button class="btn primary" data-act="pushOn">${T('Turn on notifications')}</button>${st === 'install' ? `<span class="hint">${T('On iPhone, install Sideout on your home screen first.')}</span>` : ''}`
-   }</section>`;
+  return (
+    `<section class="card stack"><h2>${T('Notifications on this phone')}</h2>
+   <span class="hint">` +
+    `${T('When the pools are out, 15 minutes before your matches and when you referee.')}</span>
+   ` +
+    `${
+      st === 'on'
+        ? `<span class="muted">✓ ${T('On')}</span><button class="btn ghost sm" data-act="pushOff">${T('Turn off')}</button>`
+        : st === 'denied'
+          ? `<span class="hint">${T('Notifications are blocked. Allow them in your phone settings for this site.')}</span>`
+          : st === 'unsupported'
+            ? `<span class="hint">${T('This browser cannot receive notifications.')}</span>`
+            : `<button class="btn primary" data-act="pushOn">${T('Turn on notifications')}</button>` +
+              `${st === 'install' ? `<span class="hint">${T('On iPhone, install Sideout on your home screen first.')}</span>` : ''}`
+    }` +
+    `</section>`
+  );
 }
 /* After registering a team, offer notifications once. */
 function offerPush() {
