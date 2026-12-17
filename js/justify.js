@@ -3,20 +3,22 @@
 
    For:      the organizer who wonders why the grid has empty spaces. Each empty space is hatched in the colour of its reason, with
              the reason's number, and the reasons are listed under the grid. A reason offers the real settings that would fill it,
-             each with what it gains (the new end) and what it costs. As soon as one is ticked, a second grid « Avec tes choix »
+             each with what it gains (the new end) and what it costs. As soon as one is ticked, a second grid « Avec vos choix »
              appears beside the first: the real generator, run on a copy, with the moved matches ringed in green. « Appliquer ce
              nouvel horaire » changes those settings exactly as the organizer would by hand, and the schedule becomes the one shown.
              A banner then lists what changed, with a link to each setting and « Annuler » (the old settings and the old schedule).
    Offers:   justifyCard (the card, under « Choix faits pour cet horaire »), jBanner (the banner after « Appliquer »), and for the
-             buttons (click-sched.js): jToggle (Masquer / show again), jTick (tick or untick an option, or untick all), jTab (the
-             phone tabs), jApply, jUndo.
+             buttons (click-sched.js): jToggle (Masquer / show again), jTick (tick or untick an option, or untick all), jBest
+             (« Essayer tous les gains »), jTab (the phone tabs), jApply, jUndo.
    Inside:   1. RAISONS   J_KINDS (the reasons, in the order they are numbered), jGaps (the empty spaces of each day), jWhy (the
                           reason of one space), jText (what a reason says)
-             2. ESSAIS    jOptions (one real setting each), jTry (the generator on a copy, nothing kept), jSum (what a schedule
-                          gives: the end of each day, matches without referee, net changes), jState, jStep (one trial per tick, in
-                          the background, the ticked options first)
-             3. AFFICHAGE jGrid (a day to the scale of time, like the capacity preview), jOptRow, jRight (the new grid and what
-                          it changes), jBar (the dark bar), jRedraw (the card in place, without a full render)
+             2. ESSAIS    J_OPTS and jOptions (the options, one real setting each), jFewerCourts (one court less for a category),
+                          jTry (the generator on a copy, nothing kept), jSum (what a schedule gives: the end of each day, matches
+                          without referee, net changes), jGain and jUseful, jState, jStep (one trial per tick, in the background,
+                          the ticked options first)
+             3. AFFICHAGE jGrid (a day to the scale of time, like the capacity preview), jOptRow, jTabs, jLeft (today's grid), jRight
+                          (the new grid and what it changes), jReasons, jCapLink, jBar (the dark bar), justifyCard, jRedraw (the
+                          card in place, without a full render), and the buttons
              4. APPLIQUER jApply, jUndo, jBanner
    Uses:     js/sched (simulate, buildEvent, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
              NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, b3Shown), organizer.js (capDur, DIV_HUE via grid.js),
@@ -224,13 +226,50 @@ const J_OPTS = [
       say: T('Best-of-3 matches of {0} min instead of {1}', b3Shown(ev) - 10, b3Shown(ev)),
       cost: () => T('Shorter playoff matches'),
       apply: e => void (e.b3Min = b3Shown(ev) - 10)
-    }
+    },
+  ev => ev.divs.map((d, i) => jFewerCourts(ev, d, i))
 ];
-const jNoRefCost = r => (r.noRef === 1 ? T('1 match without a referee') : T('{0} matches without a referee', r.noRef));
+const jNoRefCost = r =>
+  !r.noRef
+    ? T('Every match still has a referee')
+    : r.noRef === 1
+      ? T('1 match without a referee')
+      : T('{0} matches without a referee', r.noRef);
 
-/* The options this tournament can take (the settings already at their most generous are left out). */
+/* « 2 terrains pour une catégorie au lieu de 3 » (Rayan's list): a category whose pools leave its teams resting plays on one court
+   less, so it plays without holes and the court freed goes to the others. The setting is its preferred courts (d.prefCourts, « Terrains
+   prioritaires », as the prefTog button writes it): the courts it uses most today, minus the least used. False when it plays on one
+   court only. */
+function jFewerCourts(ev, d, i) {
+  const n = {};
+  S.matches
+    .filter(m => m.ev === ev.id && m.div === d.id && m.stage === 'pool')
+    .forEach(m => {
+      const c = courtNo(m.court) - 1;
+      n[c] = (n[c] || 0) + 1;
+    });
+  const used = Object.keys(n)
+    .map(Number)
+    .sort((a, b) => n[b] - n[a] || a - b);
+  if (used.length < 2) return false;
+  const keep = used.slice(0, -1).sort((a, b) => a - b);
+  return {
+    id: 'courts:' + d.id,
+    kinds: ['rest', 'order'],
+    page: 'cats',
+    say: T('{0}: {1} courts instead of {2} (courts {3})', esc(d.name), keep.length, used.length, keep.map(c => c + 1).join(', ')),
+    cost: () => T('{0} plays longer on fewer courts', esc(d.name)),
+    apply: e => {
+      e.divs[i].prefCourts = keep;
+      delete e.divs[i].prefTxt;
+    }
+  };
+}
+
+/* The options this tournament can take (the settings already at their most generous are left out). An entry of J_OPTS gives one
+   option, a list of them (one per category), or false. */
 const jOptions = ev =>
-  J_OPTS.map(f => f(ev))
+  J_OPTS.flatMap(f => f(ev) || [])
     .filter(Boolean)
     .map(o => Object.assign({ g: o.id }, o));
 
@@ -291,6 +330,8 @@ function jTry(ev, ids, opts) {
 
 /* The minutes a trial gains over the schedule of today, all days counted (a day that ends later counts against). */
 const jGain = (base, r) => (r ? base.ends.reduce((n, e, d) => n + (e - (r.ends[d] || e)), 0) : 0);
+/* an option worth showing: once tried, it ends a day sooner */
+const jUseful = (x, o) => o.id in x.res && jGain(x.base, x.res[o.id]) > 0;
 const jSetKey = ids => ids.slice().sort().join('+');
 /* anything else that changes (a setting, a match moved by hand) starts the trials over */
 const jSig = ev =>
@@ -402,6 +443,12 @@ function jGainText(ev, base, r) {
   return days.map(one).join(' · ');
 }
 
+/* What an option costs, in orange; nothing when it costs nothing (« sans arbitre » that still leaves every match a referee). */
+const jCost = (o, r, sep, tag = 'span') => {
+  const c = r ? o.cost(r) : '';
+  return c ? `${sep}<${tag} class="jcost">${c}</${tag}>` : '';
+};
+
 /* One option: its box, what it changes, its gain (green) and its cost (orange), or « Calcul… » while its trial waits. */
 function jOptRow(ev, x, o) {
   const r = x.res[o.id];
@@ -409,7 +456,7 @@ function jOptRow(ev, x, o) {
     `<label class="jopt"><input type="checkbox" data-act="jTick" data-id="${o.id}" ${x.on.includes(o.id) ? 'checked' : ''}>` +
     `<span class="grow"><b>${o.say}</b>` +
     (o.id in x.res
-      ? `<span class="small"><span class="jgain">${jGainText(ev, x.base, r)}</span> · <span class="jcost">${o.cost(r)}</span></span>`
+      ? `<span class="small"><span class="jgain">${jGainText(ev, x.base, r)}</span>${jCost(o, r, ' · ')}</span>`
       : `<span class="small muted">${T('Calculating…')}</span>`) +
     `</span></label>`
   );
@@ -424,7 +471,7 @@ function jRight(ev, x, fr, r) {
   const g = jGain(x.base, r);
   const costs = x.opts
     .filter(o => x.on.includes(o.id))
-    .map(o => `<li class="jcost">${o.cost(r)}</li>`)
+    .map(o => jCost(o, r, '', 'li'))
     .join('');
   return (
     `<div class="jcol jnew"><div class="jhd">${T('With your {0} choices · End {1}', x.on.length, jEnd(r))}</div>` +
@@ -470,7 +517,57 @@ function jBar(ev, x, r) {
   );
 }
 
-/* The card. Hidden (« Masquer »), only a button to show it again. */
+/* The phone tabs « Actuel · 13 h 00 / Avec vos choix · 12 h 00 » (index.html shows them under 640 px only). */
+function jTabs(ev, x, r) {
+  const tab = (v, label) => `<button data-act="jTab" data-v="${v}" class="${x.tab === v ? 'on' : ''}">${label}</button>`;
+  const one = ev.days === 1;
+  return (
+    `<div class="jtabs" role="tablist">${tab('now', T('Current') + (one ? ' · ' + jEnd(x.base) : ''))}` +
+    `${tab('new', T('With your choices') + (r && one ? ' · ' + jEnd(r) : ''))}</div>`
+  );
+}
+
+/* The grid of today, each day with its empty spaces hatched and numbered. */
+function jLeft(ev, x, fr, num, two) {
+  const day = f => (ev.days > 1 ? `<b class="small">${T('Day {0}', f.d + 1)}</b>` : '');
+  const cells = f => x.base.cells.filter(m => dayIndex(ev, m.s) === f.d);
+  return (
+    `<div class="jcol jnow"><div class="jhd">${two ? T('Current') + ' · ' : ''}${T('End {0}', jEnd(x.base))}</div>` +
+    fr.map(f => day(f) + jGrid(ev, f, cells(f), x.days[f.d].gaps, num)).join('') +
+    `</div>`
+  );
+}
+
+/* The reasons, numbered, each with its options. An option sits under the first of its reasons on screen; one that gains nothing
+   once tried is left out (unless it is ticked), and a reason with no option left says so. */
+function jReasons(ev, x, kinds, num) {
+  const allGaps = x.days.flatMap(dy => (dy ? dy.gaps : []));
+  const ms = S.matches.filter(m => m.ev === ev.id);
+  const home = o => kinds.find(k => o.kinds.includes(k));
+  const keep = o => !(o.id in x.res) || jUseful(x, o) || x.on.includes(o.id);
+  const reason = k => {
+    const [title, line] = jText(
+      ev,
+      k,
+      allGaps.filter(g => g.kind === k),
+      ms
+    );
+    const mine = x.opts.filter(o => home(o) === k);
+    const opts = mine.filter(keep);
+    const best = !opts.length && mine.every(o => o.id in x.res) && jCanTry(ev);
+    return (
+      `<li class="jk-${k}"><b class="jpin">${num[k]}</b><div class="grow stack" style="gap:4px"><b>${title}</b>` +
+      `<span class="small">${line}</span>` +
+      (opts.length ? `<div class="jopts">${opts.map(o => jOptRow(ev, x, o)).join('')}</div>` : '') +
+      (best ? `<span class="small muted">${T('No setting fills this space: it is the best possible.')}</span>` : '') +
+      `</div></li>`
+    );
+  };
+  return `<ol class="jlist">${kinds.map(reason).join('')}</ol>`;
+}
+
+/* The card: the title, the grids (today, and with the ticked options), the reasons, the dark bar. Hidden (« Masquer »): only a
+   button to show it again. */
 function justifyCard(ev) {
   if ((ui.jHide || {})[ev.id]) return `<div id="jcard"><button class="btn sm" data-act="jToggle">${T('Why this schedule?')}</button></div>`;
   const x = jState(ev);
@@ -478,73 +575,34 @@ function justifyCard(ev) {
   const kinds = J_KINDS.filter(k => x.days.some(dy => dy && dy.gaps.some(g => g.kind === k)));
   if (!kinds.length) return '';
   const num = Object.fromEntries(kinds.map((k, i) => [k, i + 1]));
-  const allGaps = x.days.flatMap(dy => (dy ? dy.gaps : []));
-  const ms = S.matches.filter(m => m.ev === ev.id);
   const r = x.on.length ? x.res[jSetKey(x.on)] : null;
-  /* each day's frame, shared by the two grids */
-  const fr = x.days.filter(Boolean).map(dy => {
-    const t1 = r ? Math.max(dy.t1, r.ends[dy.d] || 0) : dy.t1;
-    return { d: dy.d, t0: dy.t0, t1, nC: dy.nC };
-  });
-  /* each option under the first of its reasons on screen; one that gains nothing once tried is left out */
-  const shown = x.opts.filter(
-    o => kinds.some(k => o.kinds.includes(k)) && (!(o.id in x.res) || jGain(x.base, x.res[o.id]) > 0 || x.on.includes(o.id))
-  );
-  const home = o => kinds.find(k => o.kinds.includes(k));
   const two = x.on.length > 0;
+  /* each day's frame, shared by the two grids so that the same time is at the same height */
+  const fr = x.days.filter(Boolean).map(dy => ({ d: dy.d, t0: dy.t0, t1: r ? Math.max(dy.t1, r.ends[dy.d] || 0) : dy.t1, nC: dy.nC }));
+  const useful = x.opts.filter(o => jUseful(x, o));
   return (
     `<section class="card stack jcard" id="jcard"><div class="row"><h2 class="grow">${T('Why this schedule')}</h2>` +
     `<button class="btn sm ghost" data-act="jToggle">${T('Hide')}</button></div>` +
     `<p class="hint">` +
     T('Each empty space is hatched in the colour of its reason. Tick a setting to see the schedule it would give.') +
     `</p>` +
-    (two
-      ? `<div class="jtabs" role="tablist"><button data-act="jTab" data-v="now" class="${x.tab === 'now' ? 'on' : ''}">` +
-        `${T('Current')}${ev.days > 1 ? '' : ' · ' + jEnd(x.base)}</button>` +
-        `<button data-act="jTab" data-v="new" class="${x.tab === 'new' ? 'on' : ''}">` +
-        `${T('With your choices')}${r && ev.days === 1 ? ' · ' + jEnd(r) : ''}</button></div>`
+    (useful.length > 1 && !two
+      ? `<button class="btn sm" data-act="jBest" style="align-self:flex-start">${T('Try all the gains together')}</button>`
       : '') +
-    `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}"><div class="jcol jnow">` +
-    `<div class="jhd">${two ? T('Current') + ' · ' : ''}${T('End {0}', jEnd(x.base))}</div>` +
-    fr
-      .map(
-        f =>
-          (ev.days > 1 ? `<b class="small">${T('Day {0}', f.d + 1)}</b>` : '') +
-          jGrid(
-            ev,
-            f,
-            x.base.cells.filter(m => dayIndex(ev, m.s) === f.d),
-            x.days[f.d].gaps,
-            num
-          )
-      )
-      .join('') +
-    `</div>${two ? jRight(ev, x, fr, r) : ''}</div>` +
-    `<ol class="jlist">` +
-    kinds
-      .map(k => {
-        const [title, line] = jText(
-          ev,
-          k,
-          allGaps.filter(g => g.kind === k),
-          ms
-        );
-        const opts = shown.filter(o => home(o) === k);
-        const tried = x.opts.filter(o => home(o) === k).every(o => o.id in x.res);
-        return (
-          `<li class="jk-${k}"><b class="jpin">${num[k]}</b><div class="grow stack" style="gap:4px"><b>${title}</b>` +
-          `<span class="small">${line}</span>` +
-          (opts.length ? `<div class="jopts">${opts.map(o => jOptRow(ev, x, o)).join('')}</div>` : '') +
-          (!opts.length && tried && jCanTry(ev)
-            ? `<span class="small muted">${T('No setting fills this space: it is the best possible.')}</span>`
-            : '') +
-          `</div></li>`
-        );
-      })
-      .join('') +
-    `</ol>${two ? jBar(ev, x, r) : ''}</section>`
+    (two ? jTabs(ev, x, r) : '') +
+    `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}">${jLeft(ev, x, fr, num, two)}${two ? jRight(ev, x, fr, r) : ''}</div>` +
+    jReasons(ev, x, kinds, num) +
+    (capShown(ev) ? jCapLink() : '') +
+    `${two ? jBar(ev, x, r) : ''}</section>`
   );
 }
+
+/* « Accepter 2 équipes de plus » (Rayan's list): more teams means more matches, so it never ends the day sooner; what it fills is
+   the empty spaces. How many teams still fit is the capacity card's job (organizer.js, capSection, with its own trials): the card
+   points there instead of trying the same thing twice. */
+const jCapLink = () =>
+  `<div class="row small" style="gap:8px"><span class="grow muted">${T('The empty spaces could also take more teams.')}</span>` +
+  `<button class="btn sm ghost" data-act="opage" data-v="cats">${T('See the capacity')} ›</button></div>`;
 
 /* The card again, in place: the trials finish one by one without a full render (the page keeps its scroll and its focus). */
 function jRedraw(ev) {
@@ -564,6 +622,20 @@ function jTick(ev, id, on) {
   if (!o) x.on = [];
   else x.on = x.on.filter(k => k !== id && x.opts.find(y => y.id === k).g !== o.g).concat(on ? [id] : []);
   if (!x.on.length) x.tab = 'now';
+  jRedraw(ev);
+  jKick(ev);
+}
+/* « Essayer tous les gains » : the options that gain alone, the best of each group, ticked together (the gains do not simply add
+   up: the grid on the right shows what they really give together) */
+function jBest(ev) {
+  const x = jState(ev);
+  const best = {};
+  x.opts
+    .filter(o => jUseful(x, o))
+    .forEach(o => {
+      if (!best[o.g] || jGain(x.base, x.res[o.id]) > jGain(x.base, x.res[best[o.g].id])) best[o.g] = o;
+    });
+  x.on = Object.values(best).map(o => o.id);
   jRedraw(ev);
   jKick(ev);
 }

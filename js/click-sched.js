@@ -195,6 +195,9 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'jApply':
       jApply(OEV());
       break;
+    case 'jBest':
+      jBest(OEV());
+      break;
     case 'jUndo':
       jUndo(OEV());
       break;

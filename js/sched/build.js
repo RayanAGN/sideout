@@ -272,7 +272,11 @@ function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
       .slice(0, lite ? SEARCH.liteOrders : k)
       .map(x => x.order);
   tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
-    if (i % every === 0 && !netAllow(ev)) cands.push(packTape(ev, divs, slots, o));
+    if (i % every !== 0 || netAllow(ev)) return;
+    cands.push(packTape(ev, divs, slots, o));
+    /* « Matchs sans arbitre permis » (noRefMax): the same layout with no referee planned for, as many matches at once as the free
+       teams allow; refFit then keeps it only if it leaves no more matches without a referee than allowed */
+    if (noRefMax(ev)) cands.push(packTape(ev, divs, slots, Object.assign({}, o, { noRef: true })));
   });
   /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »). With no preferred courts, the layouts
      above never tried giving each category its own block of courts, so a schedule with categories mixed on the last courts was kept
