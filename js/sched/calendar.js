@@ -7,7 +7,7 @@
              courts: courtNo, courtName, evCourts, courtWin, courtOpen, closesLast (the courts that keep going after closing time),
              courtFit (the earliest time a court can take a match) and FIT_TRIES, fitDayToCourts; pauses: pausesOn, pauseHit; the
              slot grid: slotsOf, GRID_SLOTS (how many slots it holds), slotCourts, startSlot; start times: poolStartHM, tooEarly,
-             startFloor (the earliest a match may start by them); nets: netAuto, netOk, netH, netCm, netOf, shareCourts, netAllow, keepNets
+             startFloor (the earliest a match may start by them); nets: netAuto, netH, netCm, netOf, shareCourts, netAllow, keepNets
              (while a tool runs, the courts per net height stay those the schedule was made with).
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
              SLOT_AT and NA_MEMO, each keyed by the object it describes, and NA_KEPT (the courts per net height pinned by keepNets).
