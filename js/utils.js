@@ -6,6 +6,12 @@ const DAY = 864e5,
   MIN = 6e4,
   HOUR = 36e5;
 const $ = s => document.querySelector(s);
+/* Is something being typed or picked (a text, number, time field, a list) inside `within`? A switch or a radio is not typing:
+   it keeps the focus after a tap on Chrome, and waiting for it to lose the focus held the capacity status on « Working out… ». */
+const inField = (within = document) => {
+  const a = document.activeElement;
+  return !!(a && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select') && within.contains(a));
+};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pad = n => String(n).padStart(2, '0');

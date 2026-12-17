@@ -520,8 +520,7 @@ function capStatus(ev) {
   clearTimeout(CAPST.t);
   const go = () => {
     if (capStatusKey(ev) !== key) return;
-    const f = document.activeElement;
-    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) {
+    if (inField()) {
       CAPST.t = setTimeout(go, 700);
       return;
     } /* never while something is typed or picked: wait until the field is left */

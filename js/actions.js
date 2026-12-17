@@ -970,7 +970,7 @@ try {
   cloudStart();
 }
 setInterval(() => {
-  if (!$('#modal').innerHTML && !document.activeElement?.matches('input,textarea,select')) render();
+  if (!$('#modal').innerHTML && !inField()) render();
 }, 60000);
 /* Installable on phones: the site root serves manifest.webmanifest, sw.js and the icons. */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
