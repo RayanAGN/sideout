@@ -148,9 +148,12 @@ const secTitle = e => {
 function orgSubNav() {
   const box = document.querySelector('.oside .os-sub');
   if (!box) return;
-  const items = orgSecs().map((e, i) => [i, secTitle(e)]).filter(x => x[1]);
+  const items = orgSecs()
+    .map((e, i) => [i, secTitle(e)])
+    .filter(x => x[1]);
   /* one section is the page itself: no list */
-  box.innerHTML = items.length < 2 ? '' : items.map(([i, t]) => `<button class="os-s" data-act="osec" data-i="${i}">${esc(t)}</button>`).join('');
+  box.innerHTML =
+    items.length < 2 ? '' : items.map(([i, t]) => `<button class="os-s" data-act="osec" data-i="${i}">${esc(t)}</button>`).join('');
 }
 /* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
    would hold a single link has no title. */
@@ -1226,6 +1229,12 @@ function daysBody(ev) {
 }
 /* Rayan (18.86): the fair-schedule and referee settings live in the capacity card, which tries its options with them; the
    Courts page shows them only once the capacity card is gone (tournament started), to adjust the schedule on the day */
+/* « Matchs sans arbitre permis » (Rayan, 17 Dec. 2026): the three choices of rules.noRefOk (noRefMax, js/sched/contract.js) */
+const noRefOpts = () => [
+  ['', T('None when possible'), T('Every match gets a referee when the free teams allow it.')],
+  ['few', T('A few (up to {0})', NOREF_FEW), T('Up to {0} pool matches without a referee, to end earlier.', NOREF_FEW)],
+  ['any', T('As many as needed'), T('The day ends as early as it can; some matches have no referee.')]
+];
 function ruleCards(ev) {
   const R = ev.rules,
     pair = [
@@ -1260,6 +1269,7 @@ function ruleCards(ev) {
         `${tog('refOther', refWide(ev), T('Referees from another pool'), T('A pool can play one more match at once, refereed by a free team of another pool or category. It fills a court only when such a team is free. Off: each pool referees itself.'))}` +
         `
     ${stp('rules:refCourts', refCap(ev), T('Courts one referee team covers at once'))}
+    <span class="lbl">${T('Matches without a referee allowed')}</span>${pick('noRefOk', noRefOpts(), R.noRefOk || '')}
     ` +
         `${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}`,
       pair[refPair(ev) ? 1 : 0][1]
@@ -1686,7 +1696,7 @@ function pSchedule(ev) {
         `</div>`)
     : pageHead(T('Schedule'), T('Courts, times, pauses and referees have their own page.')) +
       `<button class="btn sm" data-act="opage" data-v="courts" style="align-self:flex-start">${T('Courts, times and pauses')}</button>`;
-  h += netWarnings(ev);
+  h += netWarnings(ev) + jBanner(ev);
   h +=
     `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
     `${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
@@ -1694,7 +1704,8 @@ function pSchedule(ev) {
     h +=
       `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span>` +
       `<button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`; /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
-  if (S.matches.some(m => m.ev === ev.id) && !stale(ev)) h += choicesCard(ev);
+  if (S.matches.some(m => m.ev === ev.id) && !stale(ev))
+    h += choicesCard(ev) + justifyCard(ev); /* « Pourquoi cet horaire » (js/justify.js) */
   if (S.matches.some(m => m.ev === ev.id)) {
     const issues = fairness(ev),
       missing = S.matches.filter(m => m.ev === ev.id && noRefM(m)).length;

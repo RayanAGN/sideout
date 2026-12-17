@@ -155,6 +155,15 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    case 'noRefOk': {
+      /* « Matchs sans arbitre permis » (Rayan, 17 Dec. 2026): '' (none when possible), 'few' or 'any' */
+      const ev = OEV();
+      if (a.dataset.v) ev.rules.noRefOk = a.dataset.v;
+      else delete ev.rules.noRefOk;
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      render();
+      break;
+    }
     case 'refPair': {
       /* 18.87 (JF): « each team takes 2 courts » */
       const ev = OEV();

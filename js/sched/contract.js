@@ -4,8 +4,8 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, refWide, refPair, refRest, netMode, prefOf, poDayOf, poOverall, thirdPlace, mainSeats, consSeats,
-             startAtOf; the referee model in numbers
+             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, refPair, refRest, netMode, prefOf, poDayOf,
+             poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
              refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
              match length MATCH_LEN and matchLen.
    Uses:     utils.js (clamp, uid), model.js (DEF_RULES, S).
@@ -147,7 +147,16 @@ const refCap = ev => {
                less than 1 (a pool of 2 or 3 plays its match). 5 teams: 1 match with one court per referee team, 2 with two. */
 const refCover = (n, m, cap) => Math.max(0, n - 2 * m) * cap;
 
-const refRoom = (n, cap) => Math.max(1, Math.floor((n * cap) / (2 * cap + 1)));
+/* cap Infinity: no referee is planned for (« Matchs sans arbitre permis », below): every team that is free may play. */
+const refRoom = (n, cap) => Math.max(1, cap === Infinity ? Math.floor(n / 2) : Math.floor((n * cap) / (2 * cap + 1)));
+
+/* « Matchs sans arbitre permis » (Rayan, 17 Dec. 2026: a box « Accepter des matchs sans arbitre » to end the day earlier).
+   rules.noRefOk: '' (the default) = the pools are planned so that every match has a referee when it can; 'few' = up to NOREF_FEW
+   pool matches may be planned without one; 'any' = as many as an earlier end needs. A match never waits for a referee either way
+   (referees.js): this only lets the placers put more matches at once than the free teams can referee (build.js, poolLayouts).
+   The courts one team covers (refCap) do not change. */
+const NOREF_FEW = 4;
+const noRefMax = ev => ({ few: NOREF_FEW, any: Infinity })[(ev.rules || {}).noRefOk] || 0;
 
 /* 18.67 (Rayan: « les arbitres d'une autre poule, une option dans l'arbitrage »): a pool may then play one more match at once, its
    referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,

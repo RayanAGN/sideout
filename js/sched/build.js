@@ -17,11 +17,11 @@
                4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, maxPlay, mkMatch, newBuild, refCap, slotMin), pools-model.js (isSwiss, makePools, poolFmt, poolMatches,
-             poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf, startSlot), ledger.js
-             (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs), place-pools.js (autoSplit,
-             packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN,
-             rng), model.js (S, sig, syncDays, markBuilt).
+   Uses:     contract.js (BUILD, maxPlay, mkMatch, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss, makePools, poolFmt,
+             poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf,
+             startSlot), ledger.js (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs),
+             place-pools.js (autoSplit, packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeOptions), place-playoffs.js
+             (placePlayoffs), utils.js (MIN, rng), model.js (S, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched after the build), or draw anything on a page.
 
@@ -245,7 +245,9 @@ const SEARCH = {
    the order of the list, then the ones that start first served first. */
 function poolLayouts(ev, divs, slots) {
   const out = [];
-  [...new Set([1, refCap(ev)])].forEach(cap => [false, true].forEach(early => out.push(packPools(ev, divs, slots, early, cap))));
+  const caps = [...new Set([1, refCap(ev)])];
+  if (noRefMax(ev)) caps.push(Infinity); /* « Matchs sans arbitre permis »: also as many matches at once as the free teams allow */
+  caps.forEach(cap => [false, true].forEach(early => out.push(packPools(ev, divs, slots, early, cap))));
   return out;
 }
 
@@ -302,8 +304,9 @@ function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
 /* Chris's model for the pools (7 Dec. 2026): every pool match has a free team to referee it. The placers plan each round with
    that in mind (refRoom, contract.js), and a layout where a category still plays more matches at once than its free teams can
    referee (refShort, objective.js) is not kept, as long as one layout does better. No match is held back for a referee once it has
-   its time: the referees are named last, on the real times (Rayan, 13 Dec. 2026). */
-const refFit = r => !objTerm(r.q, 'noRef');
+   its time: the referees are named last, on the real times (Rayan, 13 Dec. 2026). With « Matchs sans arbitre permis » (noRefMax)
+   a layout may leave that many matches without one. */
+const refFit = ev => r => objTerm(r.q, 'noRef') <= noRefMax(ev);
 
 /* What tells two pool layouts apart: which match is on which court in which round. Two layouts with the same key give the same
    schedule (the playoff placer and the referee assigner draw nothing). */
@@ -327,7 +330,8 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
     if (cands[i].tape && cands[i].tape.pri && cands.length > 1) priC.unshift(cands.splice(i, 1)[0]);
   cands.forEach(qOf);
   priC.forEach(qOf);
-  if (cands.some(refFit)) for (let i = cands.length - 1; i >= 0; i--) if (!refFit(cands[i])) cands.splice(i, 1);
+  const fits = refFit(ev);
+  if (cands.some(fits)) for (let i = cands.length - 1; i >= 0; i--) if (!fits(cands[i])) cands.splice(i, 1);
   {
     const seenP = new Set();
     for (let i = cands.length - 1; i >= 0; i--) {
@@ -553,8 +557,9 @@ function buildEvent0(ev, seedNum, pick, lite) {
     const priC = rankLayouts(ev, divs, slots, base, lite, want, qOf, cands);
     /* 3. whole schedules for the best layouts, each judged for real */
     const full = [];
-    const fit = cands.some(refFit);
-    const tryFull = r => (fit && !refFit(r) ? null : completeLayout(ev, divs, slots, full, r));
+    const fits = refFit(ev);
+    const fit = cands.some(fits);
+    const tryFull = r => (fit && !fits(r) ? null : completeLayout(ev, divs, slots, full, r));
     const top = cands.slice(0, SEARCH.completed[mode]);
     top.forEach(tryFull);
     cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
