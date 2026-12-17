@@ -132,7 +132,8 @@ Dans l'horaire :
 
 - Les textes disent « 3 pauses de suite » même si le réglage du nombre de pauses a une autre valeur (aucun écran ne le change).
 - Les placeurs de poules comptent les arbitres en équipes, alors qu'une équipe ne couvre que des terrains côte à côte : quelques
-  matchs de poule restent sans arbitre dans de gros tournois.
+  matchs de poule restent sans arbitre dans de gros tournois (moins depuis la 18.107 : une équipe qui arbitre au même moment
+  peut prendre le match si l'autre match trouve quelqu'un d'autre).
 - Pendant qu'un tableau se joue, aucune équipe de sa catégorie n'arbitre, et les placeurs de poules ne le voient pas.
 - Les placeurs gardent leurs propres poids (nommés, mais souvent sans raison connue) ; le juge ne fait que choisir entre leurs
   propositions.
