@@ -129,18 +129,41 @@ function vOrganize() {
     );
   return wrap(manageHome(ev));
 }
+/* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
+   section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
+   to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
+const SUB = '<div class="os-sub"></div>';
+const orgSecs = () => {
+  const main = document.querySelector('.omain');
+  if (!main) return [];
+  return [...main.querySelectorAll('details.fold, h2')].filter(e => !e.parentElement.closest('details.fold'));
+};
+/* a card's title is its h2, else the first words of its summary (not the count, button or choice drawn after them) */
+const secTitle = e => {
+  const h = e.tagName === 'H2' ? e : e.querySelector(':scope > summary h2') || e.querySelector(':scope > summary');
+  if (!h) return '';
+  const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.textContent.trim() ? 1 : 3) });
+  return h.tagName === 'H2' ? h.textContent.trim() : (w.nextNode()?.textContent || '').trim();
+};
+function orgSubNav() {
+  const box = document.querySelector('.oside .os-sub');
+  if (!box) return;
+  const items = orgSecs().map((e, i) => [i, secTitle(e)]).filter(x => x[1]);
+  /* one section is the page itself: no list */
+  box.innerHTML = items.length < 2 ? '' : items.map(([i, t]) => `<button class="os-s" data-act="osec" data-i="${i}">${esc(t)}</button>`).join('');
+}
 /* Side menu: every link has an icon and dark text; section titles have neither, so a title never looks like a link. A section that
    would hold a single link has no title. */
 function orgSide(ev, page) {
   const it = (k, i, l, r) =>
     `<button class="os-i ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ` +
     `${page === k ? 'aria-current="page"' : ''}>${ic(i, 18)}<span class="os-l">${l}</span>` +
-    `${r ? `<span class="os-r num">${r}</span>` : ''}</button>`;
+    `${r ? `<span class="os-r num">${r}</span>` : ''}</button>${page === k ? SUB : ''}`;
   const cat = d => {
     const on = page === 'cat' && ui.odiv === d.id;
     return (
       `<button class="os-i ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>` +
-      `${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>`
+      `${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>${on ? SUB : ''}`
     );
   };
   const grp = l => `<div class="os-g">${l}</div>`;
@@ -382,7 +405,7 @@ function manageHome(ev) {
         (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''),
       true
     ),
-    false
+    stepState(ev, 'courts') === 'done' /* was false: step 2 never showed « Prêt » nor its green number (Rayan, 18.107) */
   );
   const sSched = sect(
     stepT(5, T('Schedule')),
@@ -520,8 +543,7 @@ function capStatus(ev) {
   clearTimeout(CAPST.t);
   const go = () => {
     if (capStatusKey(ev) !== key) return;
-    const f = document.activeElement;
-    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) {
+    if (inField()) {
       CAPST.t = setTimeout(go, 700);
       return;
     } /* never while something is typed or picked: wait until the field is left */
@@ -720,10 +742,8 @@ function pDivs(ev, only) {
             d.level
           )}</select>` +
           `</div>
-    <div class="field"><label for="df-net-${d.id}">${T('Net height (for the schedule)')}</label>` +
-          `<select id="df-net-${d.id}" data-divf="${d.id}:net">` +
-          `${optsOf([['', T('Automatic ({0})', netTxt(netAuto(d)))], ...NETS.map(h => [h, netTxt(h)])], NETS.includes(d.net) ? d.net : '')}` +
-          `</select><span class="hint">${T('Used only to place matches on courts.')}</span></div>
+    ` +
+          `${stp('div:' + d.id + ':net', netCm(d), T('Net height (for the schedule)'), T('Used only to place matches on courts.'), 'cm')}
     ` +
           `${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
     <label class="switch"><span class="grow"><b>` +

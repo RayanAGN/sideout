@@ -2025,6 +2025,7 @@ function render() {
       showPushBar();
     }, 1500);
   }
+  if (ui.route === 'organize') orgSubNav();
   if ($('#daysm')) daysModal(); /* the courts window (18.90) follows each + / − and typed time */
   const app = $('#app'),
     an = ui.anim;

@@ -251,7 +251,7 @@ a.btn{text-decoration:none}a.btn:not(.primary){color:var(--ink)}
 .tm2{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spot{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;background:var(--soft);color:var(--muted)}
 .spot.good{background:var(--good-soft);color:var(--good)} .spot.warn{background:var(--warn-soft);color:var(--warn)} .spot.bad{background:var(--bad-soft);color:var(--bad)} .spot.acc{background:var(--accent-soft);color:var(--accent)}
-.spot.live{background:var(--bad);color:#fff}
+.spot.live{background:color-mix(in srgb,var(--bad) 80%,#000);color:#fff} /* white on the dark mode's lighter red was 3.2:1 */
 .spot.cap{background:linear-gradient(90deg,var(--good-soft) var(--p,0%),var(--soft) var(--p,0%))}
 .spot.cap.warn{background:linear-gradient(90deg,var(--warn-soft) var(--p,0%),var(--soft) var(--p,0%))}
 .trow.is-past .tn2,.trow.is-past .tm2 b{color:var(--muted)}
@@ -462,7 +462,8 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 6px 6px 8px;cursor:pointer}
 .gt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gmeta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gmeta .bad{color:var(--bad)}
+/* red on a category's tinted cell fell to 3:1 (18.107 audit): the same red, pulled toward the text colour, reads at 4.5:1 or more */
+.gmeta .bad,.gmeta .live{color:color-mix(in srgb,var(--bad) 65%,var(--ink))}
 .grip{flex:none;width:26px;border:0;border-right:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:16px;cursor:grab;touch-action:none;border-radius:4px 0 0 4px;-webkit-user-select:none;user-select:none}
 .grip:hover{color:var(--ink)}
 .gc.ghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;opacity:.95;box-shadow:0 12px 28px rgba(0,0,0,.35);transform-origin:0 0;min-height:76px}
@@ -885,6 +886,11 @@ h1{font-size:40px;line-height:1} h2{font-size:28px;line-height:1.05} h3{font-siz
 .os-i{min-height:42px;display:flex;align-items:center;border:1px solid transparent;border-radius:10px;background:none;font:inherit;font-size:14px;cursor:pointer;text-align:left}
 .os-i.top,.os-i.pub{padding-left:12px}
 .os-i.pub{margin-top:auto}
+.os-sub:empty{display:none}
+.os-sub{display:flex;flex-direction:column;margin:2px 0 6px 30px;border-left:1px solid var(--line)}
+.os-s{background:none;border:0;font:inherit;font-size:13px;color:var(--muted);text-align:left;padding:6px 10px;border-radius:8px;cursor:pointer}
+.os-s:hover{color:var(--ink);background:var(--accent-soft)}
+.omain details.fold,.omain h2{scroll-margin-top:80px}
 .os-i:hover{background:var(--soft)}
 .os-i.on{background:var(--hl-soft);border-color:var(--hl-line)}
 .os-g{display:flex;align-items:center;gap:10px;text-transform:uppercase}

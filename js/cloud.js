@@ -125,10 +125,6 @@ document.addEventListener(
   },
   true
 );
-const inField = () => {
-  const a = document.activeElement;
-  return !!(a && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select') && a.closest('#app'));
-};
 let ptrHeld = false;
 document.addEventListener(
   'pointerdown',
@@ -154,7 +150,7 @@ document.addEventListener('focusout', () => {
       setTimeout(go, 200);
       return;
     }
-    if (inField()) return;
+    if (inField($('#app'))) return;
     applyRemote.pending = false;
     applyRemote();
   };
@@ -165,7 +161,7 @@ function applyRemote() {
   try {
     save0();
     /* 18.34: every save comes back from the server a moment later; redrawing then, in the middle of a word or of a time, is what moved the cursor (never seen in demo mode, which has no server) */
-    if (!$('#modal').innerHTML && inField()) {
+    if (!$('#modal').innerHTML && inField($('#app'))) {
       applyRemote.pending = true;
       return;
     }
