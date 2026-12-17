@@ -406,10 +406,13 @@ The schedule generator (`js/sched/`):
 1. `fairness` (`report.js`) and the texts of the pages say « 3 breaks in a row » whatever `rules.maxBreak` holds, which no
    screen sets (only a tournament changed by hand has another number).
 2. The pool placers count the referees in teams (`refRoom`), while a team covers only courts side by side: where the
-   referees may come from other categories and cover 2 or 3 courts, some pool matches stay without a referee (423 of about
-   32 000 on the full bench; the owner's order puts the end of the day first).
+   referees may come from other categories and cover 2 or 3 courts, some pool matches stay without a referee (302 of about
+   32 000 on the full bench since the swaps of 18.107, `refSwaps`, 423 before; the owner's order puts the end of the day
+   first, so no match moves for a referee).
 3. While a bracket is played no team of its category referees, and the pool placers do not see it: pool matches beside their
-   own bracket stay without a referee when no other category has a free team (63 in the bench scenario `r1-33`).
+   own bracket stay without a referee when no other category has a free team (most in the bench scenario `r1-33`, 52 teams
+   on 16 courts over 3 days). A bracket seat of another category (« the loser of QF1 ») as a pool referee would cover them:
+   a product choice for Rayan, not done.
 4. The placers rank their own tries with their own named weights (`POOL_COURT_COST`, `PICK`, `CELL_RANK`, `WAIT_COST`,
    `PLAN_RANK`...), most marked « reason not recorded »; the judge only chooses between the candidates they make.
 5. `BUILD` is a variable of the whole generator, not an argument: passing it down changes the signatures of the pool placers.

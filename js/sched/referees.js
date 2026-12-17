@@ -452,6 +452,38 @@ function serveWave(F, wave) {
   return n;
 }
 
+/* A pool match the waves left without a referee gets one by a swap (18.107, Rayan: « les arbitres, points 2 et 3 »): a team that
+   referees another match at that time takes this one, when that other match finds someone else. Two matches refereed instead of
+   one; no time and no court moves. A referee chosen by hand or a bracket seat is never taken. Returns how many matches got one. */
+function refSwaps(F, list) {
+  let n = 0;
+  list.forEach(m => {
+    if (m.stage !== 'pool' || m.ref || m.refSpec) return;
+    const d = F.ev.divs.find(x => x.id === m.div);
+    if (!d) return;
+    const tierOf = t => (F.teamDiv[t] !== d ? 2 : (F.teamPool[t] || {}).id === m.pool ? 0 : 1);
+    const busy = list.filter(x => x !== m && x.ref && !x.refSpec && !x.refManual && overlap(x, m));
+    for (const x of busy) {
+      const t = x.ref,
+        was = { t, double: x.refDouble };
+      setRef(F, x, null);
+      const mine = nameChoice(F, m, t, tierOf(t));
+      const other = mine && [false, true].map(wide => refChoices(F, x, wide).filter(c => c.t !== t)).find(l => l.length);
+      if (mine && other) {
+        setRef(F, m, mine);
+        setRef(F, x, bestChoice(F, x, other));
+        if (refHolds(F, m) && refHolds(F, x)) {
+          n++;
+          return;
+        }
+        setRef(F, m, null);
+      }
+      setRef(F, x, was);
+    }
+  });
+  return n;
+}
+
 /* THE assigner. ms: every match of the tournament as it stands (a schedule being built, or the one in S.matches), placed. Gives a
    referee to each match of `todo` (all of ms unless given) that has none. even: then share the pool duties equally (a build; not
    when only the missing referees are completed: nothing the organizer has seen moves). A Swiss round not paired yet gets no
@@ -465,6 +497,7 @@ function assignRefs(ev, ms, todo, even) {
     while (j < list.length && list[j].start === list[i].start) j++;
     n += serveWave(F, list.slice(i, j));
   }
+  n += refSwaps(F, list);
   if (even)
     evenDuties(
       F,
