@@ -129,14 +129,6 @@ function gridHtml(ev, divId, ro) {
             ])
           ]
     ).sort((a, b) => a - b);
-    /* a match covers every row that starts before it ends (playoff rounds can be longer than a pool match): one tall block */
-    const span = m => Math.max(1, times.filter(t => t >= m.start && t < mEnd(m)).length),
-      covered = new Set();
-    dm.forEach(m => {
-      const i = times.indexOf(m.start),
-        c = courtNo(m.court);
-      for (let k = 1; k < span(m); k++) covered.add(i + k + '|' + c);
-    });
     if (!times.length) continue;
     const at2 = {};
     dm.forEach(m => (at2[m.start + '|' + m.court] = m));
@@ -145,10 +137,23 @@ function gridHtml(ev, divId, ro) {
     const Z = ['full', 's', 'm', 'l'].includes(S.gridZoom) ? S.gridZoom : C <= 4 ? 'full' : 'm',
       fit = Z === 'full',
       colW = { s: 96, m: 150, l: 190 }[Z];
-    const rowH = times.map((t, i) => {
-      if (pzAt.has(t)) return 34;
-      const g = Math.round(((times[i + 1] ?? t + extra) - t) / MIN);
-      return Math.max(30, Math.min(fit ? 90 : 140, Math.round(g * (fit ? 1.2 : 1.9))));
+    /* 18.110 (Rayan: « pourquoi les matchs de poule changent de durée ? »). The grid had one row per start time, so a 30-min match
+       looked short on one row and long when another category's start time (11 h 05) cut it in two. Now the grid is drawn to the
+       time: one grid row per 5 minutes, every match as tall as it lasts, a gap as tall as it is. The rows are as small as they can be
+       while the shortest match keeps room for its two teams (and, off « All courts », its category and referee). */
+    const U = 5 * MIN,
+      t0 = times[0],
+      tEnd = Math.max(times[times.length - 1] + extra, ...dm.map(mEnd), ...[...pzAt.values()].map(p => p.e)),
+      line = t => Math.round((t - t0) / U) + 2 /* the grid line at time t: line 1 is above the court names */,
+      shortest = Math.min(slotMin(ev), ...dm.map(m => (mEnd(m) - m.start) / MIN)),
+      rowPx = Math.min(fit ? 20 : 32, Math.max(fit ? 6 : 10, Math.ceil((fit ? 56 : 116) / Math.max(1, shortest / 5)))),
+      nRows = Math.max(1, line(tEnd) - 2),
+      next = t => times.find(x => x > t) ?? t + extra,
+      busy = (c, t) => dm.some(m => courtNo(m.court) === c && m.start < t && mEnd(m) > t);
+    /* a start time gets a label unless it is too close to the one above (11 h 00, then 11 h 05: only 11 h 00) */
+    const labels = [];
+    times.forEach(t => {
+      if (!labels.length || t - labels[labels.length - 1] >= 15 * MIN) labels.push(t);
     });
     let g =
       `<div class="gbar"><div class="dayh" style="flex:1">` +
@@ -167,27 +172,30 @@ function gridHtml(ev, divId, ro) {
       `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ` +
       `${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"` +
       `${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}>` +
-      `<div class="sgrid" style="grid-template-rows:auto ${rowH.map(h => `minmax(${h}px, auto)`).join(' ')}` +
+      `<div class="sgrid" style="grid-template-rows:auto repeat(${nRows}, ${rowPx}px)` +
       `;grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ` +
       `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++)
       g +=
         `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}` +
         `</div>`; /* every court on a phone: the number only (« TER TER TER ») */
-    times.forEach((t, ri) => {
-      g += `<div class="gtime gsticky num" style="grid-row:${ri + 2};grid-column:1">${fTime(t)}</div>`;
+    labels.forEach(t => (g += `<div class="gtime gsticky num" style="grid-row:${line(t)} / span 3;grid-column:1">${fTime(t)}</div>`));
+    times.forEach(t => {
       if (pzAt.has(t)) {
+        const pz = pzAt.get(t);
         g +=
           `<div class="gpause" data-msg="` +
-          `${esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pzAt.get(t).s), fTime(pzAt.get(t).e)))}` +
-          `" style="grid-row:${ri + 2};grid-column:2 / span ${C}"><span>${esc(pauseText(pzAt.get(t)))}</span></div>`;
+          `${esc(T('Pause from {0} to {1}: no match can be played then.', fTime(pz.s), fTime(pz.e)))}` +
+          `" style="grid-row:${line(t)} / ${Math.max(line(t) + 2, line(pz.e))};grid-column:2 / span ${C}">` +
+          `<span>${esc(pauseText(pz))}</span></div>`;
         return;
       }
       for (let c = 1; c <= C; c++) {
-        if (covered.has(ri + '|' + c)) continue;
+        if (busy(c, t)) continue; /* a match that started earlier is still on this court */
         const m = at2[t + '|Court ' + c],
           key = `${t}|Court ${c}`,
-          pos = `grid-row:${ri + 2}${m && span(m) > 1 ? ' / span ' + span(m) : ''};grid-column:${c + 1}`;
+          /* a match: as tall as it lasts; a free place to drop one: down to the next start time */
+          pos = `grid-row:${line(t)} / ${Math.max(line(t) + 1, line(m ? mEnd(m) : next(t)))};grid-column:${c + 1}`;
         if (!m) {
           g += courtOpen(ev, t, courtName(c - 1))
             ? `<div class="gcell empty" style="${pos}" data-cell="${key}"></div>`
