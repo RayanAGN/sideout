@@ -1526,6 +1526,11 @@ const ES = {
   "With your {0} choices · End {1}": "Con sus {0} opciones · Fin {1}",
   "{0} net changes": "{0} cambios de red",
   "« Never change the net »: each court keeps one net height all day.": "«No cambiar nunca la red»: cada cancha mantiene una altura de red todo el día.",
+  "Try all the gains together": "Probar todas las mejoras juntas",
+  "The empty spaces could also take more teams.": "Los espacios vacíos también podrían recibir más equipos.",
+  "See the capacity": "Ver la capacidad",
+  "{0}: {1} courts instead of {2} (courts {3})": "{0}: {1} canchas en lugar de {2} (canchas {3})",
+  "{0} plays longer on fewer courts": "{0} juega más tiempo en menos canchas",
 };
 let LANG = 'fr';
 const LANGS = ['fr', 'en', 'es'], okLang = l => LANGS.includes(l) ? l : 'fr';

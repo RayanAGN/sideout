@@ -1552,4 +1552,9 @@ const FR = {
   "With your {0} choices · End {1}": "Avec vos {0} choix · Fin {1}",
   "{0} net changes": "{0} changements de filet",
   "« Never change the net »: each court keeps one net height all day.": "« Ne jamais changer le filet » : chaque terrain garde une hauteur de filet toute la journée.",
+  "Try all the gains together": "Essayer tous les gains ensemble",
+  "The empty spaces could also take more teams.": "Les espaces vides pourraient aussi accueillir plus d’équipes.",
+  "See the capacity": "Voir la capacité",
+  "{0}: {1} courts instead of {2} (courts {3})": "{0} : {1} terrains au lieu de {2} (terrains {3})",
+  "{0} plays longer on fewer courts": "{0} joue plus longtemps sur moins de terrains",
 };

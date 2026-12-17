@@ -280,7 +280,7 @@ function tapeContext(ev, divs, slots, o) {
     nC,
     mp: maxPlay(ev),
     wide: refWide(ev),
-    rc: refCap(ev),
+    rc: o.noRef ? Infinity : refCap(ev) /* o.noRef: « Matchs sans arbitre permis », no referee planned for (refRoom) */,
     pcOf,
     busyAt: slots.map(() => new Set()),
     taken: slots.map(() => new Set()),
@@ -467,7 +467,10 @@ function tapeBlocks(K, jobs) {
     const n = j.p.teams.length;
     /* o.wide: one court more for a pool of 5 or more beside other pools (a referee comes from them), and never fewer than the pool
        can referee itself with the tournament's courts per referee team */
-    const w = Math.min(nC, o.wide ? Math.max(refRoom(n, 1) + (n >= 5 && j.d.pools.length > 1 ? 1 : 0), refRoom(n, K.rc)) : refRoom(n, 1));
+    const w = Math.min(
+      nC,
+      o.wide ? Math.max(refRoom(n, 1) + (n >= 5 && j.d.pools.length > 1 ? 1 : 0), refRoom(n, K.rc)) : refRoom(n, o.noRef ? Infinity : 1)
+    );
     const pc = K.pcOf(j.d);
     let best = null;
     for (const strict of pc.length >= w ? [true, false] : [false]) {
@@ -510,7 +513,7 @@ function tapePlay(K, jobs) {
     j.courts = new Set();
     /* a category of one pool referees itself: as many matches at once as its free teams cover (JF, 12 Dec. 2026: 5 teams and 2
        courts per referee team play 2 matches at once). Beside other pools, a referee may come from them. */
-    j.cap = j.d.pools.length > 1 || wide ? poolCap(j.p.teams.length, wide) : refRoom(j.p.teams.length, rc);
+    j.cap = j.d.pools.length > 1 || wide ? poolCap(j.p.teams.length, wide || o.noRef) : refRoom(j.p.teams.length, rc);
     j.win = Math.max(SEQ_AHEAD, j.cap + 1); /* how many matches ahead of its sequence a pool may go */
     j.cols = new Set(j.cells.map(x => x[1]));
     j.first = j.cells.length ? Math.min(...j.cells.map(x => x[0])) : Infinity;
