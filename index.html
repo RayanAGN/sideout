@@ -456,6 +456,7 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
 .gcell.over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-3px}
 .gc{position:relative;height:100%;display:flex;transition:opacity .15s}
+.sgrid .gcell{min-height:0;overflow:hidden}.sgrid .gbody{overflow:hidden} /* 18.110: rows to the time, a card never grows its row */
 .gc.noref{border-color:var(--bad);border-left-color:var(--pc)}
 .gc.done{opacity:.75}
 .gc.lifted{opacity:.3}
