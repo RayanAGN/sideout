@@ -1447,7 +1447,8 @@ function pCats(ev) {
     fold(
       'cat:' + d.id,
       `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b>` +
-        `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
+        `<span class="chip nb">${T('{0} teams', d.max)}</span>` +
+        `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger rmcat" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
         `</span>`,
       `
     <div class="seg">` +
@@ -1465,7 +1466,7 @@ function pCats(ev) {
         `
     <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>` +
         catMore(ev, d),
-      T('{0} teams max', d.max) + ' · ' + esc(fmtSum(ev, d)),
+      fmtChips(ev, d),
       'catrow'
     ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the scoring is changed right here.
      18.115: one row per phase (pools, then each playoff round), each opening its format window (formats.js).

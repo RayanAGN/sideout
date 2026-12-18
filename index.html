@@ -95,6 +95,9 @@ main{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-lef
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--soft);color:var(--muted);white-space:nowrap}
 .chip.good{background:var(--good-soft);color:var(--good)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)}
 .chip.acc{background:var(--accent-soft);color:var(--accent)}
+/* 18.122: the chips of a folded category (format, length, playoff rounds) and its team badge */
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip.sq{border-radius:6px;padding:3px 8px;color:var(--ink)}
+.chip.po{background:var(--hl-soft);color:var(--hl)}.chip.nb{background:var(--navy);color:#fff;flex:none}.fold:not([open]) .rmcat{display:none} /* folded: name, teams, chips only */
 .kind{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase} .kind.tourney{color:var(--tourney)}
 .sdot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .sdot.good{background:var(--good)} .sdot.warn{background:var(--warn)} .sdot.bad{background:var(--bad)} .sdot.idle{background:var(--line)}

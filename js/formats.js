@@ -7,11 +7,11 @@
              and the length of a match. A tap on a row opens the same window for every phase: sets, points per set, points of
              the last set, length of a match, then the rules of a set. It works the same before and during the tournament; a
              round with a played match shows « Played » and cannot be changed (its other matches keep the format already played).
-   Offers:   fmtRows (the rows of one category: all, only its pools or only its playoffs), fmtSum (the one-line summary of a
+   Offers:   fmtRows (the rows of one category: all, only its pools or only its playoffs), fmtChips (the summary of a
              folded category), fmtSheet (the window of the phase in ui.fsheet, redrawn by render() after each + / −), and the
              round helpers the setters use (actions.js): kindOf, RSHAPES, roundsOf, roundsDone, roundName, setRound.
    Inside:   1. PHASES   kindOf, RSHAPES / RSHAPE_L (the shapes of a match), roundsOf, roundsDone, roundName, setRound
-             2. RANGÉES  fmtRow, fmtRows, fmtSum
+             2. RANGÉES  fmtRow, fmtRows, fmtChips
              3. FENÊTRE  fmtBlock (the four steppers), fmtRules (win by 2, point cap), fmtMore (« Tiebreakers »:
                          1–1, tie breakers, forfeits),
                          fmtSheet
@@ -105,8 +105,15 @@ function fmtRows(ev, d, which = 'all') {
     (which === 'po' && !L.length ? `<span class="hint">${T('No bracket in this category.')}</span>` : '')
   );
 }
-const fmtSum = (ev, d) =>
-  [T('Pools') + ' ' + shortFmt(d.fmt) + ' · ' + T('{0} min', catLen(ev, d)), ...roundsOf(ev, d).map(k => roundName(d, k))].join(' → ');
+/* 18.122 (Rayan, mockup C1): folded, a category shows one chip per piece of its format: sets and points, length of a match, then one
+   chip per playoff round */
+const fmtChips = (ev, d) =>
+  `<span class="chips">` +
+  `<span class="chip sq">${esc(shortFmt(d.fmt))}</span><span class="chip sq">${T('{0} min', catLen(ev, d))}</span>` +
+  roundsOf(ev, d)
+    .map(k => `<span class="chip sq po">${roundName(d, k)}</span>`)
+    .join('') +
+  `</span>`;
 
 /* ============ 3. FENÊTRE: the format of one phase ============ */
 
