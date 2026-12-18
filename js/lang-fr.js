@@ -1555,5 +1555,6 @@ const FR = {
   "The tournament has started: the maximums no longer change the schedule.": "Le tournoi est commencé : les maximums ne changent plus l’horaire.",
   "Trying the changes an organizer would make ({0} of {1})…": "Essai des changements qu’un organisateur ferait ({0} sur {1})…",
   "When and where matches are played: hours, courts and pauses (lunch, a ceremony).": "Quand et où les matchs se jouent : heures, terrains et pauses (dîner, cérémonie).",
+  "Tiebreakers": "Tiebreaker",
   "Pick at least one category.": "Choisissez au moins une catégorie.",
 };

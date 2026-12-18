@@ -12,7 +12,8 @@
              round helpers the setters use (actions.js): kindOf, RSHAPES, roundsOf, roundsDone, roundName, setRound.
    Inside:   1. PHASES   kindOf, RSHAPES / RSHAPE_L (the shapes of a match), roundsOf, roundsDone, roundName, setRound
              2. RANGÉES  fmtRow, fmtRows, fmtSum
-             3. FENÊTRE  fmtBlock (the four steppers), fmtRules (win by 2, point cap), fmtMore (1–1, tie breakers, forfeits),
+             3. FENÊTRE  fmtBlock (the four steppers), fmtRules (win by 2, point cap), fmtMore (« Tiebreakers »:
+                         1–1, tie breakers, forfeits),
                          fmtSheet
    Uses:     model.js (F, shortFmt, rFmt, roundMin, mainSeats, consSeats, played, TBN, ALL_TB), contract.js (catLen, thirdPlace),
              organizer.js (stp, tog), views.js (modal, head, esc, ic, optsOf, evById).
@@ -125,14 +126,15 @@ function fmtRules(d) {
     (cap ? stp('cap:' + d.id, cap, T('Cap at')) : '')
   );
 }
-/* the ranking of the pools: a 1–1 result, the tie breakers in order, forfeit points */
+/* the ranking of the pools: a 1–1 result, the tie breakers in order, forfeit points.
+   18.117 (Rayan: « Tiebreaker au lieu de plus d'options »): titled « Tiebreakers » */
 function fmtMore(ev, d) {
   const btn = (act, i, v, on, label, body, cls = '') =>
     `<button class="btn sm ghost ${cls}" data-act="${act}" data-d="${d.id}" data-i="${i}" ${v == null ? '' : `data-v="${v}"`} ` +
     `${on ? '' : 'disabled'} aria-label="${label}">${body}</button>`;
   const rest = ALL_TB.filter(k => !d.tb.includes(k));
   return (
-    `<details class="card"><summary class="small" style="cursor:pointer;font-weight:600">${T('More options')}</summary>` +
+    `<details class="card"><summary class="small" style="cursor:pointer;font-weight:600">${T('Tiebreakers')}</summary>` +
     `<div class="stack" style="margin-top:12px"><div class="field"><label for="df-sp-${d.id}">${T('Split result (1–1)')}</label>` +
     `<select id="df-sp-${d.id}" data-divf="${d.id}:split">${optsOf(
       [

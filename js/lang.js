@@ -1529,6 +1529,7 @@ const ES = {
   "The tournament has started: the maximums no longer change the schedule.": "El torneo ha comenzado: los máximos ya no cambian el horario.",
   "Trying the changes an organizer would make ({0} of {1})…": "Probando los cambios que haría un organizador ({0} de {1})…",
   "When and where matches are played: hours, courts and pauses (lunch, a ceremony).": "Cuándo y dónde se juegan los partidos: horas, canchas y pausas (almuerzo, ceremonia).",
+  "Tiebreakers": "Desempates",
   "Pick at least one category.": "Elija al menos una categoría.",
 };
 let LANG = 'fr';
