@@ -62,7 +62,7 @@ function orgRow(e) {
   const st = evState(e),
     n = e.divs.reduce((s, x) => s + x.teams.length, 0),
     max = e.divs.reduce((s, x) => s + x.max, 0),
-    types = [...new Set(e.divs.map(x => x.type))].join(' · ');
+    types = [...new Set(e.divs.map(x => x.type))]; /* 18.124: one C1 chip per format */
   /* registration open: the pill shows how full it is, like the players' list */
   const pill =
     st[0] === 'good' && e.listed !== false
@@ -76,7 +76,7 @@ function orgRow(e) {
     `${e.id}">${timeBlock(e.start, isLiveEv(e) ? 'is-live' : '')}
    <span class="tb"><span class="tn2">` +
     `${esc(e.name)}</span><span class="tm2">` +
-    `${types ? `<b class="fmtt">${esc(types)}</b> · ` : ''}${esc(e.city || e.venue || '—')}</span></span>${pill}` +
+    `${chipRow(types.map(esc), 'inl')}${esc(e.city || e.venue || '—')}</span></span>${pill}` +
     `</button>`
   );
 }
@@ -310,9 +310,13 @@ function manageHome(ev) {
       np = d.pools.length;
     return (
       `<button class="orow" data-act="ocat" data-d="${d.id}"><span class="ok ${np ? 'on' : ''}">${np ? CHECK : ''}` +
-      `</span><span class="grow"><b>${esc(d.name)}</b><span class="tm2">${T('{0}/{1} teams', d.teams.length, d.max)}` +
-      ` · ${np ? (np === 1 ? T('1 pool') : T('{0} pools', np)) : T('Not drawn yet')} · ` +
-      `${d.poMode === 'overall' ? T('Top {0} overall', n) : T('{0} teams to the main bracket', n)}</span></span>` +
+      `</span><span class="grow"><span class="c1top"><b>${esc(d.name)}</b>${chip(T('{0}/{1} teams', d.teams.length, d.max), 'nb')}</span>` +
+      /* 18.124: C1, the count as a badge, the pools and the bracket as chips */
+      chipRow([
+        np ? (np === 1 ? T('1 pool') : T('{0} pools', np)) : T('Not drawn yet'),
+        [d.poMode === 'overall' ? T('Top {0} overall', n) : T('{0} teams to the main bracket', n), 'po']
+      ]) +
+      `</span>` +
       `${CHEVR}</button>`
     );
   };
@@ -384,9 +388,11 @@ function manageHome(ev) {
       orow(
         'courts',
         T('Days and courts'),
-        T('{0} courts', c0.courts || ev.courts.length) +
-          ` · ${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}` +
-          (nPz ? ' · ' + (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''),
+        chipRow([
+          T('{0} courts', c0.courts || ev.courts.length),
+          `${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}`,
+          nPz ? (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''
+        ]),
         true
       ) +
         orow(
@@ -397,7 +403,7 @@ function manageHome(ev) {
         ) +
         ev.divs.map(crow).join('') +
         `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button></div>` +
-        orow('rules', T('Schedule rules'), T('{0} matches in a row max', R.maxPlay), true) +
+        orow('rules', T('Schedule rules'), chipRow([T('{0} matches in a row max', R.maxPlay)]), true) +
         capRow +
         `<div class="ph-act"><button class="btn primary" data-act="build" ` +
         `${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
@@ -412,9 +418,11 @@ function manageHome(ev) {
     orow(
       'teams',
       T('Teams and waiting list'),
-      T('{0}/{1} teams', total, max) +
-        (wait ? ' · ' + T('{0} waiting', wait) : '') +
-        (paidOf.length ? ' · ' + T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''),
+      chipRow([
+        [T('{0}/{1} teams', total, max), 'nb'],
+        wait ? T('{0} waiting', wait) : '',
+        paidOf.length ? T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''
+      ]),
       total >= 2
     ),
     total >= 2
@@ -836,8 +844,8 @@ function pPools(ev, only) {
         cur = plan.map(x => x.size).join(',');
       h += foldHead(
         'pl:' + d.id,
-        `<div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2><span class="muted small num">${T('{0} teams', n)}</span></div>`,
-        esc(shortFmt(d.fmt)) + (d.pools.length ? ' · ' + T('Pools of {0}', d.pools.map(p => p.teams.length).join('-')) : '')
+        `<div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2>${chip(T('{0} teams', n), 'nb')}</div>`,
+        chipRow([esc(shortFmt(d.fmt)), d.pools.length ? T('Pools of {0}', d.pools.map(p => p.teams.length).join('-')) : ''])
       );
       /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
@@ -1036,12 +1044,13 @@ function pPools(ev, only) {
   return h;
 }
 /* 18.19: courts, times, pauses, rest and referees have their own page (« Courts, times and pauses »); a category's start time and preferred courts are on the category page. (Before: all in Configuration, as Chris had asked.) */
+/* 18.124: as C1 chips */
 const daysSum = ev =>
-  T('{0} courts · {1} min per match', courtsOf(ev), slotMin(ev)) +
-  ' · ' +
-  fTime(at(dayTs(ev, 0), dayCfg(ev, 0).start)) +
-  ' – ' +
-  fTime(at(dayTs(ev, 0), dayCfg(ev, 0).end));
+  chipRow([
+    T('{0} courts', courtsOf(ev)),
+    T('{0} min per match', slotMin(ev)),
+    fTime(at(dayTs(ev, 0), dayCfg(ev, 0).start)) + ' – ' + fTime(at(dayTs(ev, 0), dayCfg(ev, 0).end))
+  ]);
 function schedSettings(ev) {
   return fold('days', `<span class="sh">${T('Days, courts and times')}</span>`, daysBody(ev), daysSum(ev));
 }
@@ -1119,7 +1128,7 @@ function ruleCards(ev) {
       `
     ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
     ${explain(T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.'))}`,
-      T('{0} matches in a row max', R.maxPlay)
+      chipRow([T('{0} matches in a row max', R.maxPlay)])
     ) +
     fold(
       'rules:ref',

@@ -13,6 +13,14 @@ const inField = (within = document) => {
   return !!(a && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select') && within.contains(a));
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/* 18.124 (Rayan: « le style de C1 »): the chips of mockup C1, the same on every screen. chip: one square chip; kind '' is a grey fact,
+   'po' a lime playoff round, 'nb' the navy count, 'good' / 'warn' / 'bad' a state. chipRow: a wrapping row of them; each item is text
+   already escaped, or [text, kind]; empty items are skipped and a row with none gives ''. cls 'inl': the row sits inside a line of text. */
+const chip = (txt, kind = '') => `<span class="chip sq ${kind}">${txt}</span>`;
+const chipRow = (items, cls = '') => {
+  const l = items.filter(x => (Array.isArray(x) ? x[0] : x));
+  return l.length ? `<span class="chips ${cls}">${l.map(x => (Array.isArray(x) ? chip(...x) : chip(x))).join('')}</span>` : '';
+};
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pad = n => String(n).padStart(2, '0');
 /* midnight and at are asked hundreds of thousands of times per schedule build (every court hour, pause and start time): each

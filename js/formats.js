@@ -108,12 +108,7 @@ function fmtRows(ev, d, which = 'all') {
 /* 18.122 (Rayan, mockup C1): folded, a category shows one chip per piece of its format: sets and points, length of a match, then one
    chip per playoff round */
 const fmtChips = (ev, d) =>
-  `<span class="chips">` +
-  `<span class="chip sq">${esc(shortFmt(d.fmt))}</span><span class="chip sq">${T('{0} min', catLen(ev, d))}</span>` +
-  roundsOf(ev, d)
-    .map(k => `<span class="chip sq po">${roundName(d, k)}</span>`)
-    .join('') +
-  `</span>`;
+  chipRow([esc(shortFmt(d.fmt)), T('{0} min', catLen(ev, d)), ...roundsOf(ev, d).map(k => [roundName(d, k), 'po'])]);
 
 /* ============ 3. FENÊTRE: the format of one phase ============ */
 

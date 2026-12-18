@@ -98,6 +98,10 @@ main{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-lef
 /* 18.122: the chips of a folded category (format, length, playoff rounds) and its team badge */
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip.sq{border-radius:6px;padding:3px 8px;color:var(--ink)}
 .chip.po{background:var(--hl-soft);color:var(--hl)}.chip.nb{background:var(--navy);color:#fff;flex:none}.fold:not([open]) .rmcat{display:none} /* folded: name, teams, chips only */
+/* 18.124: the C1 chips on the other screens: a state chip keeps its colour, a name with its count on one row, chips inline in a summary */
+.chip.sq.good{color:var(--good)}.chip.sq.warn{color:var(--warn)}.chip.sq.bad{color:var(--bad)}
+.c1top{display:flex;align-items:center;gap:8px}.c1top>b{flex:1;min-width:0}
+.tm2 .chips.inl{display:inline-flex;margin:0 6px 0 0;vertical-align:middle}
 .kind{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase} .kind.tourney{color:var(--tourney)}
 .sdot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .sdot.good{background:var(--good)} .sdot.warn{background:var(--warn)} .sdot.bad{background:var(--bad)} .sdot.idle{background:var(--line)}

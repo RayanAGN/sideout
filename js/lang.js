@@ -1309,7 +1309,7 @@ const ES = {
   "In the schedule": "En el horario",
   "Starts at": "Empieza a las",
   "Courts, times, pauses and referees have their own page.": "Las canchas, los horarios, las pausas y los árbitros tienen su propia página.",
-  "{0} courts · {1} min per match": "{0} canchas · {1} min por partido",
+  "{0} min per match": "{0} min por partido",
   "1 pause": "1 pausa",
   "{0} pauses": "{0} pausas",
   "Pause": "Pausa",
