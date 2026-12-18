@@ -2030,6 +2030,7 @@ function render() {
   if (ui.route === 'organize') orgSubNav();
   if ($('#daysm')) daysModal(); /* the courts window (18.90) follows each + / − and typed time */
   if ($('#fmtsm')) fmtSheet(); /* the format window of a phase (18.115) follows each + / − */
+  if ($('#cappop')) capPop(); /* the capacity window at the end of creation (18.118) */
   const app = $('#app'),
     an = ui.anim;
   ui.anim = null;

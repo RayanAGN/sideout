@@ -344,38 +344,41 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     }
     case 'capPick': {
       if (ui.cap) {
-        ui.cap.pick = +a.dataset.i;
+        ui.cap.pick = a.dataset.i === 'p' ? 'p' : +a.dataset.i; /* 'p': more teams in one category (18.118) */
+        ui.cap.picked = true;
+        capDraw();
+      }
+      break;
+    }
+    case 'capPlus': {
+      if (ui.cap) {
+        ui.cap.pick = 'p';
+        ui.cap.plusI = +a.dataset.v; /* the category that gets the extra teams (18.118) */
+        ui.cap.picked = true;
         capDraw();
       }
       break;
     }
     case 'capUse': {
-      const n = +a.dataset.n,
-        c = ui.cap;
-      if (!c) break;
-      if (c.key === 'ne') {
-        readNe();
-        ui.nev.cats.forEach(x => {
-          x.max = n;
-        });
-        newEvModal();
-      } else {
-        const ev = evById(c.key),
-          o = c.opts.find(x => x.nPer === n);
-        ev.divs.forEach(d => {
-          d.max = Math.max(n, d.teams.length);
-          d.maxAuto = false;
-          if (o && o.mode) d.minMode = o.mode;
-        });
-        if (o && o.ro) ev.rules.refOther = true;
-        /* 18.67: the option was found with referees from another pool */ promiseChanged(ev);
-        if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      const c = ui.cap,
+        o = c && capOpt(c);
+      if (!o) break;
+      capApply(c, o);
+      if (c.key !== 'ne') {
         if ($('#modal').innerHTML) close();
-        /* what was announced is what gets played (review, 18.49) */ toast(
-          o && o.ro
-            ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', n)
-            : T('Maximums updated: {0} teams per category.', n)
-        );
+        render();
+      }
+      break;
+    }
+    /* « Done » in the capacity window at the end of creation (18.118): the option on screen becomes the maximums. Still searching with
+       nothing picked, or the maximums already match it: the window just closes (the search goes on and sets them by itself). */
+    case 'capDone': {
+      const c = ui.cap,
+        o = c && (!c.run || c.picked) && capOpt(c),
+        ro = o && o.ro && !refWide(evById(c.key));
+      close();
+      if (o && !capThin(c, o) && (capCounts(o, c.cur.length).join() !== c.curKey || ro)) {
+        capApply(c, o);
         render();
       }
       break;
@@ -422,9 +425,9 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       toast(T('Tournament created'));
       go('organize');
       if (!srcOf(d.from)) {
-        capKick(ev.id);
-        if (ui.cap) ui.cap.bg = true;
-      } /* issue #6 (Rayan: « always »): the maximums fit the day from the start, not only once Capacity is opened */
+        ui.capPop = ev.id;
+        capPop();
+      } /* issue #6 (Rayan: « always »): the maximums fit the day from the start; 18.118: in a window where the organizer chooses */
       break;
     }
     case 'useTpl': {

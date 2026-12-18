@@ -609,6 +609,53 @@ function capStrip(ev) {
 }
 /* The capacity: how many teams fit in the day, with the options that fit. 18.81 put it at the end of the Categories step; 18.116 gives it
    its own page again in section 2, after the rules it tries its options with (Schedule rules). */
+/* The guaranteed matches and how they are given: on the Capacity page and in the window at the end of creation (18.118) */
+const capPromise = ev =>
+  `${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
+  `
+      ${
+        minOf(ev)
+          ? `<span class="lbl">${T('How they are guaranteed')}</span>` +
+            `${pick(
+              'minWay',
+              [
+                ['', T('Whichever ends first')],
+                ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)],
+                ['pool', T('{0} in pools', minOf(ev))]
+              ],
+              minWayOf(ev)
+            )}${(() => {
+              /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own =
+                ev.divs.filter(ownPools);
+              return own.length
+                ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}` +
+                    `</span>`
+                : '';
+            })()}`
+          : ''
+      }` +
+  `
+      ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary>` + `<div class="stack" style="margin-top:8px">` + `${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}` +
+  '';
+/* 18.118 (Rayan: « un pop up qui propose un nombre d'équipes… il fait click sur done »). Right after a tournament is created, its
+   capacity opens in a window: the options that fit (the same number everywhere, or more teams in one category the organizer
+   chooses), the guaranteed matches, then « Done » sets the maximums. Closed without « Done », the search still sets them by itself
+   (issue #6). Drawn again by render() after each + / − (see views.js). */
+function capPop() {
+  const ev = evById(ui.capPop);
+  if (!ev || !capShown(ev)) return close();
+  capKick(ev.id);
+  if (ui.cap) ui.cap.bg = true; /* a new search after a + / − keeps setting the maximums by itself */
+  modal(
+    head(T('Capacity')) +
+      `<div id="cappop" class="stack">` +
+      `<p class="muted small">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p>` +
+      `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>` +
+      `<details><summary class="small">${T('Guaranteed matches per team')}</summary>` /* the same title: it stays open after a + / − */ +
+      `<div class="stack" style="margin-top:8px">${capPromise(ev)}</div></details>` +
+      `<button class="btn primary big" data-act="capDone">${T('Done')}</button></div>`
+  );
+}
 function pCap(ev) {
   if (!capShown(ev))
     return (
@@ -637,32 +684,7 @@ function pCap(ev) {
       `<span class="sh">${T('Options that fit')}</span>`,
       /* Rayan (18.104): the guaranteed matches sit at the top of the card that builds the options from them */
       `
-      ${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
-        `
-      ${
-        minOf(ev)
-          ? `<span class="lbl">${T('How they are guaranteed')}</span>` +
-            `${pick(
-              'minWay',
-              [
-                ['', T('Whichever ends first')],
-                ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)],
-                ['pool', T('{0} in pools', minOf(ev))]
-              ],
-              minWayOf(ev)
-            )}${(() => {
-              /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own =
-                ev.divs.filter(ownPools);
-              return own.length
-                ? `<span class="hint">${T('{0}: pools chosen on the category page, this choice does not apply.', own.map(d => esc(d.name)).join(', '))}` +
-                    `</span>`
-                : '';
-            })()}`
-          : ''
-      }` +
-        `
-      ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary>` + `<div class="stack" style="margin-top:8px">` + `${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}` +
-        `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>`,
+      ${capPromise(ev)}` + `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>`,
       minOf(ev) ? T('{0} matches guaranteed', minOf(ev)) : ''
     )}` +
     `
@@ -2082,6 +2104,16 @@ const capSrc = key =>
           sig: JSON.stringify(st)
         };
       })();
+/* 18.118: an option is the same number of teams in every category, or a few more in one of them (plus: that category's index).
+   The team counts tried are kept with each option (capProbe). */
+const capCounts = (o, nC) => o.counts || Array(nC).fill(o.nPer);
+/* the option on screen: one of the equal sizes, or « more in one category » with the category the organizer chose */
+const capOpt = c =>
+  c.pick === 'p' && c.plus && c.plus.length
+    ? c.plus.find(x => x.plus === c.plusI) || c.plus[0]
+    : c.opts[Math.min(+c.pick || 0, c.opts.length - 1)];
+/* of two schedules for the same teams: the one with no empty court, then the one that ends sooner */
+const capBetter = (x, y) => (x.holes > 0) - (y.holes > 0) || x.end - y.end;
 /* Started after each change: the options are searched in the background, one schedule per tick, so typing stays fluid.
    More teams nearly always means a later end, so the largest size that fits is found by halving (a few schedules), then the two sizes
    above it are tried too (11 teams in pools of 3-4-4 can fit where 12 does not, and 10 in 3-3-4 ends sooner than 9 in 4-5), then smaller ones. */
@@ -2135,6 +2167,49 @@ function capKick(key) {
   clearTimeout(capKick.t);
   const modes = src.min ? (src.way ? [src.way] : ['po', 'pool']) : [''],
     keeps = r => !!r && !r.over && r.gu.every((g, i) => g[0] >= r.mins[i]); /* fits in the day and keeps the promise in every category */
+  /* One schedule tried with these team counts (one per category).
+     18.67 (Rayan: « si une option laisse des terrains vides, active les arbitres d'une autre poule; et ne plus proposer de terrain
+     vide »): an option with courts empty during the pools is tried again with referees from another pool, kept when it fills them
+     without ending later. Not for a draft: « Use » could not carry the switch; not counted in the search budget (review of 18.67).
+     18.118 (more: more teams in one category): also tried again when it does not fit (6/6/8 ended at 17:05, at 17:00 with them). */
+  const trial = (s2, counts, md, more) => {
+    const r = capProbe(s2.mk, counts, false, md),
+      fits = keeps(r);
+    if (key === 'ne' || (r && r.ro) || (fits ? !r.holes : !more)) return r;
+    const r2 = capProbe(
+      () => {
+        const e = s2.mk();
+        e.rules = Object.assign({}, e.rules, { refOther: true });
+        return e;
+      },
+      counts,
+      false,
+      md
+    );
+    if (!fits) return r2;
+    return keeps(r2) && r2.holes < r.holes && r2.end <= r.end && r2.noRef <= r.noRef ? r2 : r;
+  };
+  /* 18.118 (Rayan: « on a tellement d'espace… 2 équipes de plus dans une seule catégorie »). Once the equal sizes are known, each
+     category is tried with 2 teams more than the best equal size (1 more when 2 do not fit), the others staying at that size. Each one
+     that fits joins one more option, where the organizer chooses the category that gets the extra teams. One trial per tick. */
+  const plusStep = s2 => {
+    const best = c.opts[0];
+    if (!c.plusL) {
+      c.plus = [];
+      c.plusL = c.cur.length > 1 && best && !capThin(c, best) ? c.cur.map((_, i) => [i, 2]) : [];
+    }
+    const t = c.plusL.shift();
+    if (!t) return false;
+    const [i, more] = t,
+      counts = c.cur.map((_, j) => best.nPer + (j === i ? more : 0)),
+      r = modes
+        .map(md => trial(s2, counts, md, true))
+        .filter(keeps)
+        .sort(capBetter)[0];
+    if (r) c.plus.push(Object.assign(r, { nPer: best.nPer, counts, plus: i }));
+    else if (more === 2) c.plusL.unshift([i, 1]);
+    return true;
+  };
   const next = () => {
     const L = c.todo,
       fit = i => c.res[L[i]];
@@ -2217,39 +2292,28 @@ function capKick(key) {
       if (n !== null) {
         const tr = (c.part[n] = c.part[n] || []),
           md = modes[tr.length];
-        let r = capProbe(
-          s2.mk,
+        const r = trial(
+          s2,
           c.cur.map(() => n),
-          false,
           md
         );
         c.built++;
-        /* 18.67 (Rayan: « si une option laisse des terrains vides, active les arbitres d'une autre poule; et ne plus proposer de terrain
-           vide »): an option with courts empty during the pools is tried again with referees from another pool, kept when it fills them
-           without ending later. */
-        if (key !== 'ne' && keeps(r) && r.holes && !r.ro) {
-          const r2 = capProbe(
-            () => {
-              const e = s2.mk();
-              e.rules = Object.assign({}, e.rules, { refOther: true });
-              return e;
-            },
-            c.cur.map(() => n),
-            false,
-            md
-          ); /* not for a draft: « Use » could not carry the switch; not counted in the search budget (review of 18.67) */
-          if (keeps(r2) && r2.holes < r.holes && r2.end <= r.end && r2.noRef <= r.noRef) r = r2;
-        }
         tr.push(keeps(r) ? Object.assign(r, { nPer: n }) : false);
         if (tr.length === modes.length) {
-          c.res[n] = tr.filter(Boolean).sort((x, y) => (x.holes > 0) - (y.holes > 0) || x.end - y.end)[0] || false;
+          c.res[n] = tr.filter(Boolean).sort(capBetter)[0] || false;
           const all = c.todo.filter(k => c.res[k]).map(k => c.res[k]),
             full = all.filter(x => !x.holes);
           c.opts = (full.length ? full : all).slice(0, 3);
         }
+      } else if (plusStep(s2)) {
+        /* one more trial with more teams in one category (18.118) */
       } else if (!c.curDone) {
         c.curDone = true;
-        const same = c.opts.find(o => c.cur.every(x => x === o.nPer));
+        const same = c.opts.concat(c.plus || []).find(o => capCounts(o, nC).join() === c.curKey);
+        if (same && !c.picked) {
+          c.pick = 'plus' in same ? 'p' : c.opts.indexOf(same);
+          c.plusI = same.plus;
+        } /* the card opens on the option the maximums already follow (18.118) */
         if (!same) {
           const ev0 = key === 'ne' ? null : evById(key),
             st = ev0 ? capStatusNow(ev0) : null; /* one trial of the current maximums, shared with the status bar (review of 18.68) */
@@ -2412,8 +2476,10 @@ function capHtml(c = ui.cap) {
   if (w && w.opts.length && !capThin(w, w.opts[0]))
     return loading(T('Working out what fits in the day…'), c.t0) + `<div class="capwait" aria-busy="true" inert>${capHtml(w)}</div>`;
   const inf = c.info,
-    o = c.opts[Math.min(c.pick, c.opts.length - 1)],
-    nC = c.cur.length;
+    o = capOpt(c),
+    nC = c.cur.length,
+    pop = !!$('#cappop') /* 18.118: the window at the end of creation picks, its « Done » uses the option */,
+    names = c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name);
   const line = r => {
     const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null,
       mn = Math.min(...r.per.map(x => x[0])),
@@ -2445,6 +2511,8 @@ function capHtml(c = ui.cap) {
       .join(' · ');
   };
   const per = n => (nC === 1 ? T(n === 1 ? '1 team' : '{0} teams', n) : T('{0} teams per category', n));
+  const catOf = (r, i) => esc((names || r.names)[i]),
+    title = r => ('plus' in r ? T('{0} teams per category, {1} in {2}', r.nPer, r.counts[r.plus], catOf(r, r.plus)) : per(r.nPer));
   let h = inf
     ? `<div class="muted small">` +
       `${inf.days.map(d => `${d.courts === 1 ? T('1 court') : T('{0} courts', d.courts)} · ${fTime(d.s)} – ${fTime(d.e)}`).join(' / ')}` +
@@ -2473,22 +2541,31 @@ function capHtml(c = ui.cap) {
     h +=
       `<div class="stack" style="gap:6px">` +
       `${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span>` + `<span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}` +
+      capPlusCard(c, o, title, line, catOf) +
       `</div>`;
     if (c.run) h += loading(T('Looking for other options…'), c.t0);
     /* 18.50 (Muse, audit 18.49: "Use 6" on a category with 10 teams said "Maximums updated" and changed nothing). Registered teams are
        never removed, so an option smaller than a category's teams cannot be used: say so instead of offering the button. */
-    const regd = c.key === 'ne' ? 0 : Math.max(0, ...((evById(c.key) || {}).divs || []).map(d => d.teams.length));
+    const counts = capCounts(o, nC),
+      same = counts.join() === c.curKey,
+      regd = Math.max(
+        0,
+        ...((c.key !== 'ne' && evById(c.key)) || { divs: [] }).divs.map((d, i) => (d.teams.length > counts[i] ? d.teams.length : 0))
+      );
     const roOff =
       o.ro && c.key !== 'ne' && !refWide(evById(c.key)); /* 18.67: the option needs referees from another pool: the button turns them on */
-    h +=
-      c.cur.every(x => x === o.nPer) && !roOff
+    /* in the window at the end of creation, « Done » uses the option: no button of its own (18.118) */
+    h += pop
+      ? ''
+      : same && !roOff
         ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>`
-        : regd > o.nPer
+        : regd
           ? `<div class="muted small">${T('{0} teams are already registered in a category: this option is for fewer teams.', regd)}</div>`
-          : `<button class="btn" data-act="capUse" data-n="${o.nPer}">` +
-            `${roOff && c.cur.every(x => x === o.nPer) ? T('Use this option') : nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}` +
+          : `<button class="btn" data-act="capUse">` +
+            `${(roOff && same) || 'plus' in o ? T('Use this option') : nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}` +
             `</button>`;
   }
+  if (pop) return capFoot(h, o, title, names, pop);
   if (c.auto && c.cur.every(x => x === c.auto))
     h +=
       `<div class="banner">` +
@@ -2508,16 +2585,44 @@ function capHtml(c = ui.cap) {
         `</span>${c.key !== 'ne' ? `<button class="btn sm" data-act="capFit" style="margin-top:6px">${T('Find how to make it fit')}</button>` : ''}` +
         `</div>`
       : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
+  return capFoot(h, o, title, names);
+}
+/* The end of the card: what the option leaves empty, and the example of the day it gives */
+function capFoot(h, o, title, names, pop) {
   if (o && o.idle)
     h +=
       `<div class="banner">` +
       `${o.idle === 1 ? T('1 court stays empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).') : T('{0} courts stay empty with this option: the referees are the limit, not the courts (a team cannot play and referee at the same time).', o.idle)}` +
       `</div>`;
-  if (o)
-    h +=
-      `<span class="label" style="margin-top:4px">${T('Example of the day')} · ${per(o.nPer)}</span>` +
-      `${capGrid(o, c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name))}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
-  return h;
+  if (!o) return h;
+  const lbl = `${T('Example of the day')} · ${title(o)}`,
+    body = `${capGrid(o, names)}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
+  /* in the window at the end of creation, folded: the choice and « Done » stay in view (18.118) */
+  return (
+    h +
+    (pop
+      ? `<details><summary class="small">${lbl}</summary><div class="stack" style="margin-top:8px">${body}</div></details>`
+      : `<span class="label" style="margin-top:4px">${lbl}</span>${body}`)
+  );
+}
+/* 18.118 (Rayan: « quand c'est inégal, il peut choisir la catégorie qui aura plus d'équipes »): the option with more teams in one
+   category, then, once it is picked, the categories it can go to (each one tried, see plusStep in capKick). */
+function capPlusCard(c, o, title, line, catOf) {
+  const P = c.plus || [];
+  if (!P.length) return '';
+  const r = o && 'plus' in o ? o : P[0];
+  return (
+    `<button class="rcard ${r === o ? 'on' : ''}" data-act="capPick" data-i="p"><span class="rdot"></span>` +
+    `<span class="grow"><b>${title(r)}</b><span class="tm2">${line(r)}</span></span></button>` +
+    (r === o && P.length > 1
+      ? `<span class="lbl">${T('Which category gets more teams?')}</span>` +
+        pick(
+          'capPlus',
+          P.map(x => [x.plus, catOf(x, x.plus), T('{0} teams', x.counts[x.plus])]),
+          o.plus
+        )
+      : '')
+  );
 }
 
 /* 18.61: the « Make the day fit » window, drawn again after each schedule tried (see fitStart in js/tournament.js). */
