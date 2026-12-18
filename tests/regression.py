@@ -38,7 +38,7 @@ SCREENS = """() => { const r = {}, app = () => document.querySelector('#app').in
   S.events.forEach((ev, i) => {
     ['divisions', 'schedule', 'standings', 'playoffs', 'live', 'myteam'].forEach(t => shot('ev' + i + '/' + t, () => { ui.tab[ev.id] = t; go('ev', ev.id); }));
     if (!isAdmin(ev.org)) return; ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
-    ['home', 'info', 'cats', 'cat', 'courts', 'teams', 'schedule', 'scores', 'announce'].forEach(op => shot('org' + i + '/' + op, () => { ui.op = op; go('organize'); }));
+    ['home', 'info', 'courts', 'cats', 'cat', 'rules', 'cap', 'teams', 'schedule', 'scores', 'announce'].forEach(op => shot('org' + i + '/' + op, () => { ui.op = op; go('organize'); }));
   });
   const ev = S.events.find(e => S.matches.some(m => m.ev === e.id)), m = S.matches.find(x => x.ev === ev.id), t = ev.divs[0].teams[0];
   [['authModal', []], ['notesModal', []], ['newEvModal', []], ['calModal', [ev]], ['matchModal', [m.id]], ['scoreModal', [m.id]], ['teamModal', [t]],
@@ -58,7 +58,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         out['version'] = await pg.evaluate('APP_VERSION')
         out['pages'] = await pg.evaluate("""() => { const r = {}, ev = S.events.find(e => isAdmin(e.org) && !e.started) || S.events.find(e => isAdmin(e.org)); ui.orgEv = ev.id; ui.odiv = ev.divs[0].id;
-          ['home','info','cats','cat','courts','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
+          ['home','info','courts','cats','cat','rules','cap','teams','schedule','scores','announce'].forEach(op => { try { ui.op = op; go('organize'); r['organize/' + op] = document.querySelector('#app').innerText.length > 50 ? 'ok' : 'empty'; } catch (e) { r['organize/' + op] = 'error: ' + e.message; } });
           ['home','me'].forEach(v => { try { go(v); r[v] = document.querySelector('#app').innerText.length > 20 ? 'ok' : 'empty'; } catch (e) { r[v] = 'error: ' + e.message; } }); return r; }""")
         if ui:
             # every screen of the demo data, as a player and as an organizer (before and after the start), and every window that opens
@@ -75,7 +75,7 @@ async def run(ui):
             if f.stem == 'big-10-courts':
                 # the pages are always drawn (drawing a page settles a few things, so the checks below see the same state with or without --ui);
                 # their HTML is compared only with --ui
-                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','cats','cat','courts','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
+                pages = await pg.evaluate("""() => { const ev = OEV0(), r = {}; ui.odiv = ev.divs[0].id; ['home','info','courts','cats','cat','rules','cap','teams','schedule'].forEach(op => { ui.op = op; go('organize'); r[op] = document.querySelector('#app').innerHTML; }); return r; }""")
                 if ui: out['ui'] = {k: md5(v) for k, v in pages.items()}
                 # 3. one category redone, the others frozen
                 out['redoCategory'] = await pg.evaluate("""() => { const ev = OEV0(), d = ev.divs[0], others = () => RT.sig(ev, S.matches.filter(m => m.ev === ev.id && m.div !== d.id)), before = others();
@@ -127,11 +127,11 @@ async def run(ui):
         out['ownPools'] = await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'own', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
             cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 8 })) }); S.events.push(ev); const [a, b] = ev.divs;
           a.plan = [{ size: 4, games: 0, cross: false, seq: null }, { size: 4, games: 0, cross: false, seq: null }]; delete a.planAuto; a.minMode = 'po'; ev.minWay = 'pool'; promiseChanged(ev);
-          ui.orgEv = ev.id; const html = capSection(ev); S.events = S.events.filter(x => x !== ev);
+          ui.orgEv = ev.id; const html = pCap(ev); S.events = S.events.filter(x => x !== ev);
           return { own: [ownPools(a), ownPools(b)], keptMode: a.minMode, named: html.includes(esc(a.name) + ' : ') || html.includes(esc(a.name) + ':'), otherNamed: html.includes(esc(b.name) + ' : ') }; }""")
         # issue #6 (Rayan: always): a blank tournament fits its maximums in the background right after creation, even if edited meanwhile
         await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'bg', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
-            cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 16 })) }); S.events.push(ev); ui.orgEv = ev.id; ui.op = 'cats'; go('organize');
+            cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 16 })) }); S.events.push(ev); ui.orgEv = ev.id; ui.op = 'cap'; go('organize');
           capKick(ev.id); ui.cap.bg = true; window.BGEV = ev; }""")
         await pg.wait_for_timeout(800); await pg.evaluate("() => { BGEV.name = 'bg edited'; }")
         for _ in range(60):
@@ -169,7 +169,7 @@ async def run(ui):
         b, pg, errs = await page_for(pw)
         await pg.evaluate("""() => { S.me = 'u1'; S.orgMode = { u1: true }; const G = ['Coed', 'Men'];
           ui.nev = { name: 'promise', date: '2027-03-06', start: '09:00', end: '18:00', days: 1, courts: 4, venue: '', city: '', preset: 'indoor', type: '6x6', genders: G, cats: G.map(g => ({ gender: g, level: 'Intermediate', type: '6x6', max: 16 })) };
-          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cats'; go('organize'); }""")   # 18.81: the capacity card is the end of the Categories step
+          const ev = neBuild(ui.nev); S.events.push(ev); ui.nev = null; ui.orgEv = ev.id; ui.op = 'cap'; go('organize'); }""")   # 18.116: the capacity has its own page
         # up to 3 minutes: the search runs in the background, and a slow machine (GitHub's) needed more than the 30 s first allowed
         # The search runs twice: the first one sets the maximums to what fits, which starts a second one a few milliseconds later
         # with an empty list. A look that fell between the two read no option (1 run in 10 on a busy machine, 14 Dec. 2026), so the

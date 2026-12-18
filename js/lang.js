@@ -1517,6 +1517,18 @@ const ES = {
   "Best possible": "Lo mejor posible",
   "Tap each category of the tournament; tap again to remove it. Levels and team counts come at the next step.": "Toque cada categoría del torneo; tóquela de nuevo para quitarla. Los niveles y el número de equipos vienen en el paso siguiente.",
   "A change also goes to the next rounds that had the same format.": "El cambio también se aplica a las rondas siguientes que tenían el mismo formato.",
+  "Add a category first.": "Añada primero una categoría.",
+  "Category formats": "Formato de las categorías",
+  "Days and courts": "Días y canchas",
+  "Each setting that changes the schedule has its page in this section.": "Cada ajuste que cambia el horario tiene su página en esta sección.",
+  "Every category of the tournament, its match format by phase and its courts.": "Cada categoría del torneo, el formato de sus partidos por fase y sus canchas.",
+  "Every match still has a referee": "Cada partido sigue teniendo árbitro",
+  "Referees, matches in a row, the day of the playoffs: what changes the length of the day.": "Árbitros, partidos seguidos, día de las eliminatorias: lo que cambia la duración de la jornada.",
+  "Schedule and capacity": "Horario y capacidad",
+  "Schedule rules": "Reglas del horario",
+  "The tournament has started: the maximums no longer change the schedule.": "El torneo ha comenzado: los máximos ya no cambian el horario.",
+  "Trying the changes an organizer would make ({0} of {1})…": "Probando los cambios que haría un organizador ({0} de {1})…",
+  "When and where matches are played: hours, courts and pauses (lunch, a ceremony).": "Cuándo y dónde se juegan los partidos: horas, canchas y pausas (almuerzo, ceremonia).",
   "Pick at least one category.": "Elija al menos una categoría.",
 };
 let LANG = 'fr';
