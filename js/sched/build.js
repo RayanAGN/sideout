@@ -237,7 +237,11 @@ const SEARCH = {
   moreIfBroken: { full: 100, lite: 20 },
   /* retryBest (full only): the best column layouts again, each with other draws of the polish. big: a tournament of more than
      bigFrom pool matches gets a little less, to stay quick. */
-  retry: { bigFrom: 150, layouts: { usual: 5, big: 3 }, draws: { usual: 4, big: 2 } }
+  retry: { bigFrom: 150, layouts: { usual: 5, big: 3 }, draws: { usual: 4, big: 2 } },
+  /* loose (Rayan, 18 Dec. 2026: « teste ça »): the column layouts with no referee planned for (o.noRef of packTape), best first,
+     completed for real even when every match must have a referee: one is kept only if, once the referees are named, it really
+     leaves no more matches without one than allowed (realRefFit). The planning of referees is careful: it may be too careful. */
+  loose: { full: 4, lite: 2 }
 };
 
 /* The court-per-pool layouts (packPools): with one court per referee team (Chris's grid: a free team of the pool for each match)
@@ -274,9 +278,8 @@ function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
   tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
     if (i % every !== 0 || netAllow(ev)) return;
     cands.push(packTape(ev, divs, slots, o));
-    /* « Matchs sans arbitre permis » (noRefMax): the same layout with no referee planned for, as many matches at once as the free
-       teams allow; refFit then keeps it only if it leaves no more matches without a referee than allowed */
-    if (noRefMax(ev)) cands.push(packTape(ev, divs, slots, Object.assign({}, o, { noRef: true })));
+    /* the same layout with no referee planned for, as many matches at once as the free teams allow (SEARCH.loose, realRefFit) */
+    cands.push(packTape(ev, divs, slots, Object.assign({}, o, { noRef: true })));
   });
   /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »). With no preferred courts, the layouts
      above never tried giving each category its own block of courts, so a schedule with categories mixed on the last courts was kept
@@ -494,6 +497,21 @@ function completeLayout(ev, divs, slots, full, r) {
   full.push({ r, v: o.v, m, sig: tape + '|' + r.q.join('.') + '|' + full.length });
 }
 
+/* The layouts with no referee planned for (o.noRef of packTape), taken out of cands: with every match needing a referee, the quick
+   vector cannot judge them (it counts the referees missing on paper), so they are completed apart (SEARCH.loose). */
+function looseLayouts(cands) {
+  const out = cands.filter(r => r.tape && r.tape.noRef);
+  for (let i = cands.length - 1; i >= 0; i--) if (out.includes(cands[i])) cands.splice(i, 1);
+  return out;
+}
+
+/* The complete schedules the recommendation may come from: a layout with no referee planned for only if, its referees named, it
+   leaves no more matches without one than allowed (noRefMax). The others stay among the options shown to the organizer. */
+const realRefFit = (ev, full) => {
+  const ok = full.filter(f => !(f.r.tape && f.r.tape.noRef) || objTerm(f.v, 'noRef') <= noRefMax(ev));
+  return ok.length ? ok : full;
+};
+
 /* The complete schedule the judge ranks first; among equals, the one completed first. */
 const bestOf = full => full.reduce((best, f) => (!best || objCmp(f.v, best.v) < 0 ? f : best), null);
 
@@ -557,6 +575,7 @@ function buildEvent0(ev, seedNum, pick, lite) {
     const want = poolMatchCount(divs);
     const qOf = r => quickScore(ev, divs, slots, r);
     columnLayouts(ev, divs, slots, lite, want, qOf, cands);
+    const loose = noRefMax(ev) ? [] : looseLayouts(cands);
     /* 2. the quick vector of each layout (quickScore, objective.js), the most promising polished */
     const priC = rankLayouts(ev, divs, slots, base, lite, want, qOf, cands);
     /* 3. whole schedules for the best layouts, each judged for real */
@@ -568,6 +587,8 @@ function buildEvent0(ev, seedNum, pick, lite) {
     top.forEach(tryFull);
     cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
     priC.forEach(tryFull);
+    loose.forEach(qOf);
+    loose.sort((a, b) => objCmp(a.q, b.q)).slice(0, SEARCH.loose[mode]).forEach(r => completeLayout(ev, divs, slots, full, r));
     sequenceLayouts(ev, divs, slots, base, want, qOf, top.concat(priC), tryFull);
     if (!lite) {
       /* the court-per-pool layouts always stay in the running (the quick ranking can misjudge them) */
@@ -576,7 +597,7 @@ function buildEvent0(ev, seedNum, pick, lite) {
     }
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
-    const rec = bestOf(full);
+    const rec = bestOf(realRefFit(ev, full));
     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
   } finally {
     BUILD = outer;
