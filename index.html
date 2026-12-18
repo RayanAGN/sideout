@@ -960,16 +960,17 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 .os-back svg{width:16px;height:16px;flex:none}
 .bracket .bround{flex:1 1 190px;width:auto;min-width:190px;max-width:236px}
 /* « Pourquoi cet horaire » (js/justify.js): one colour per reason, the hatched empty spaces, the pins, the two grids, the dark bar */
-.jk-rest{--jk:#3b7dd8}.jk-ref{--jk:#8a5cd0}.jk-wait{--jk:#d4870f}.jk-net{--jk:#14998a}.jk-few{--jk:#7d8896}.jk-order{--jk:#b0705a}
-.jpin{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--jk);color:#fff;font-size:11px;font-weight:700;line-height:1}
-.jgap{position:absolute;box-sizing:border-box;display:grid;place-items:center;border:1px dashed var(--jk);border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--jk) 30%,transparent) 0 3px,transparent 3px 7px)}
+.jk-busy{--jk:#c2417e}.jk-rest{--jk:#3b7dd8}.jk-ref{--jk:#8a5cd0}.jk-wait{--jk:#d4870f}.jk-net{--jk:#14998a}.jk-few{--jk:#7d8896}.jk-order{--jk:#b0705a}
+.jpin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border-radius:50%;background:var(--jk);color:#fff;font:700 11px/1 system-ui,sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+.jgap{font-style:normal;position:absolute;box-sizing:border-box;display:grid;place-items:center;border:1px dashed var(--jk);border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--jk) 30%,transparent) 0 3px,transparent 3px 7px)}
 .capg-c.mv{outline:2px solid var(--good);outline-offset:1px;z-index:1}
-.jcols{display:grid;gap:14px}.jcols.two{grid-template-columns:1fr 1fr}.jcol{min-width:0}.jhd{font-weight:700;font-size:14px;margin-bottom:6px}
+.jcard.stack{gap:12px}.jtop{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 10px}.jtop{align-items:center}.jtop{flex-wrap:nowrap}.jtop h2{margin:0;flex:1 1 auto}.jcard .jhint{margin:-6px 0 0}.jttl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.jok{font-size:12px;font-weight:600;color:var(--good);background:var(--good-soft);border-radius:999px;padding:2px 8px}
+.jcols{display:grid;gap:14px}.jcols.two{grid-template-columns:1fr 1fr}.jcol{min-width:0}.jhd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-weight:700;font-size:14px;margin-bottom:6px}.jhd>.grow{flex:1 0 auto}/* the end time stays on one line; the button wraps under it */
 .jg .capg-h span:first-child{flex-basis:30px}.jtabs{display:none;gap:6px}.jtabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
 .jtabs button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 .jsum{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .jlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.jlist>li{display:flex;gap:10px;align-items:flex-start}
-.jopts{display:flex;flex-direction:column;gap:6px;margin-top:4px}.jopt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.jopts{display:flex;flex-direction:column;gap:6px;margin-top:4px}.jopt{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .jopt input{margin-top:3px;accent-color:var(--accent)}.jopt b{display:block;font-size:14px}.jgain{color:var(--good);font-weight:600}.jcost{color:var(--warn)}
 .jbar{position:sticky;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:#1b2433;color:#fff;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .jbar .btn:not(.primary){background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}

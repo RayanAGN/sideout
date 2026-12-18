@@ -1503,7 +1503,6 @@ const ES = {
   "Matches without a referee allowed": "Partidos sin árbitro permitidos",
   "New schedule applied. Settings changed:": "Nuevo horario aplicado. Ajustes cambiados:",
   "No match is left for this court.": "No queda ningún partido para esta cancha.",
-  "No setting fills this space: it is the best possible.": "Ningún ajuste llena este espacio: es lo mejor posible.",
   "None when possible": "Ninguno si es posible",
   "Not enough teams to referee": "No hay suficientes equipos para arbitrar",
   "One referee team covers {0} courts": "Un equipo de árbitros cubre {0} canchas",
@@ -1531,6 +1530,10 @@ const ES = {
   "See the capacity": "Ver la capacidad",
   "{0}: {1} courts instead of {2} (courts {3})": "{0}: {1} canchas en lugar de {2} (canchas {3})",
   "{0} plays longer on fewer courts": "{0} juega más tiempo en menos canchas",
+  "Every team plays already": "Todos los equipos ya juegan",
+  "{0}: with {1} teams, at most {2} matches at once; the other teams referee or wait.": "{0}: con {1} equipos, como máximo {2} partidos a la vez; los demás equipos arbitran o esperan.",
+  "Every team that could play here plays already.": "Todos los equipos que podrían jugar aquí ya juegan.",
+  "Best possible": "Lo mejor posible",
 };
 let LANG = 'fr';
 const LANGS = ['fr', 'en', 'es'], okLang = l => LANGS.includes(l) ? l : 'fr';

@@ -1529,7 +1529,6 @@ const FR = {
   "Matches without a referee allowed": "Matchs sans arbitre permis",
   "New schedule applied. Settings changed:": "Nouvel horaire appliqué. Réglages changés :",
   "No match is left for this court.": "Il ne reste plus de match pour ce terrain.",
-  "No setting fills this space: it is the best possible.": "Aucun réglage ne remplit cet espace : c’est le mieux possible.",
   "None when possible": "Aucun si possible",
   "Not enough teams to referee": "Pas assez d’équipes pour arbitrer",
   "One referee team covers {0} courts": "Une équipe d’arbitres couvre {0} terrains",
@@ -1557,4 +1556,8 @@ const FR = {
   "See the capacity": "Voir la capacité",
   "{0}: {1} courts instead of {2} (courts {3})": "{0} : {1} terrains au lieu de {2} (terrains {3})",
   "{0} plays longer on fewer courts": "{0} joue plus longtemps sur moins de terrains",
+  "Every team plays already": "Toutes les équipes jouent déjà",
+  "{0}: with {1} teams, at most {2} matches at once; the other teams referee or wait.": "{0} : avec {1} équipes, au plus {2} matchs à la fois ; les autres équipes arbitrent ou attendent.",
+  "Every team that could play here plays already.": "Toutes les équipes qui pourraient jouer ici jouent déjà.",
+  "Best possible": "Le mieux possible",
 };
