@@ -29,19 +29,22 @@
 /* ============ 1. RAISONS: why each empty space of the grid is empty ============ */
 
 /* The reasons, in the order they are numbered. Each has its colour in index.html (.jk-<kind>).
-     rest   the teams that could play there play already, or would play more matches in a row than allowed;
+     busy   every match left has a team that plays already then: more courts than the teams can fill (Rayan, 18 Dec. 2026: courts
+            7 and 8 empty all day read « the teams are resting »);
+     rest   the teams of the match left are free, but would play more matches in a row than allowed;
      ref    a match could start there, but no free team is left to referee it;
      wait   only playoff matches are left for that court: they wait for the end of the pools or of the round before;
      net    « Never change the net »: the matches left need the other net height;
      few    nothing is left for that court: the last rounds have fewer matches than there are courts;
      order  a match could go there, but another place ended the day sooner (the generator compared them). */
-const J_KINDS = ['rest', 'ref', 'wait', 'net', 'few', 'order'];
+const J_KINDS = ['busy', 'rest', 'ref', 'wait', 'net', 'few', 'order'];
 
 const jTeams = m => [m.home, m.away].filter(Boolean);
 const jDiv = (ev, id) => ev.divs.find(d => d.id === id);
 
-/* A court free for less than a third of a pool match is not an empty space worth a reason. */
-const jMinGap = ev => (slotMin(ev) * MIN) / 3;
+/* A court free for less than half a pool match, or 15 minutes, is not an empty space worth a reason (Rayan, 18 Dec. 2026: the thin
+   hatched strips between two playoff matches read as a bug). */
+const jMinGap = ev => Math.max(15 * MIN, (slotMin(ev) * MIN) / 2);
 
 /* The empty spaces of each day, court by court, from the day's start to its last match, between the court's own hours and outside
    the pauses: [{ d, t0, t1, nC, gaps: [{ c, s, e, kind, div }] }] (null for a day without a match). */
@@ -97,7 +100,8 @@ function jWhy(ev, dm, c, t) {
   };
   const free = pool.filter(m => jTeams(m).every(tm => !plays(tm, t, t + len(m))));
   const rested = free.filter(m => jTeams(m).every(tm => run(tm, t, t + len(m)) <= maxPlay(ev)));
-  if (!rested.length) return { kind: 'rest', div: pool[0].div };
+  if (!free.length) return { kind: 'busy', div: pool[0].div };
+  if (!rested.length) return { kind: 'rest', div: free[0].div };
   /* a referee: a team of the category (of any category with referees from anywhere) that does not play then and still has a court */
   const ref = m => {
     const from = refWide(ev) ? ev.divs.flatMap(d => d.teams) : jDiv(ev, m.div).teams;
@@ -114,7 +118,16 @@ function jText(ev, kind, gaps, ms) {
   const n = d ? d.teams.length : 0;
   const nC = d ? new Set(ms.filter(m => m.div === d.id && m.stage === 'pool').map(m => m.court)).size : 0;
   const k = maxPlay(ev);
+  /* the most pool matches the category plays at once today */
+  const pm = d ? ms.filter(m => m.div === d.id && m.stage === 'pool') : [];
+  const most = Math.max(0, ...pm.map(m => pm.filter(x => x.start <= m.start && mEnd(x) > m.start).length));
   const say = {
+    busy: [
+      T('Every team plays already'),
+      d
+        ? T('{0}: with {1} teams, at most {2} matches at once; the other teams referee or wait.', esc(d.name), n, most)
+        : T('Every team that could play here plays already.')
+    ],
     rest: [
       T('The teams are resting'),
       d && 2 * nC < n
@@ -179,7 +192,7 @@ const J_OPTS = [
     !noRefMax(ev) && {
       id: 'noRefFew',
       g: 'noRef',
-      kinds: ['ref', 'rest'],
+      kinds: ['busy', 'ref', 'rest'],
       page: 'cats',
       say: T('Accept a few matches without a referee (up to {0})', NOREF_FEW),
       cost: jNoRefCost,
@@ -189,7 +202,7 @@ const J_OPTS = [
     noRefMax(ev) < Infinity && {
       id: 'noRefAny',
       g: 'noRef',
-      kinds: ['ref', 'rest'],
+      kinds: ['busy', 'ref', 'rest'],
       page: 'cats',
       say: T('Accept matches without a referee'),
       cost: jNoRefCost,
@@ -527,12 +540,14 @@ function jTabs(ev, x, r) {
   );
 }
 
-/* The grid of today, each day with its empty spaces hatched and numbered. */
-function jLeft(ev, x, fr, num, two) {
+/* The grid of today, each day with its empty spaces hatched and numbered; best: « Essayer tous les gains » beside its title. */
+function jLeft(ev, x, fr, num, two, best) {
   const day = f => (ev.days > 1 ? `<b class="small">${T('Day {0}', f.d + 1)}</b>` : '');
   const cells = f => x.base.cells.filter(m => dayIndex(ev, m.s) === f.d);
   return (
-    `<div class="jcol jnow"><div class="jhd">${two ? T('Current') + ' · ' : ''}${T('End {0}', jEnd(x.base))}</div>` +
+    `<div class="jcol jnow"><div class="jhd"><span class="grow">${two ? T('Current') + ' · ' : ''}${T('End {0}', jEnd(x.base))}</span>` +
+    (best && !two ? `<button class="btn sm" data-act="jBest">${T('Try all the gains together')}</button>` : '') +
+    `</div>` +
     fr.map(f => day(f) + jGrid(ev, f, cells(f), x.days[f.d].gaps, num)).join('') +
     `</div>`
   );
@@ -556,10 +571,11 @@ function jReasons(ev, x, kinds, num) {
     const opts = mine.filter(keep);
     const best = !opts.length && mine.every(o => o.id in x.res) && jCanTry(ev);
     return (
-      `<li class="jk-${k}"><b class="jpin">${num[k]}</b><div class="grow stack" style="gap:4px"><b>${title}</b>` +
+      `<li class="jk-${k}"><b class="jpin">${num[k]}</b><div class="grow stack" style="gap:4px"><div class="jttl"><b>${title}</b>` +
+      (best ? `<span class="jok">${T('Best possible')}</span>` : '') +
+      `</div>` +
       `<span class="small">${line}</span>` +
       (opts.length ? `<div class="jopts">${opts.map(o => jOptRow(ev, x, o)).join('')}</div>` : '') +
-      (best ? `<span class="small muted">${T('No setting fills this space: it is the best possible.')}</span>` : '') +
       `</div></li>`
     );
   };
@@ -581,16 +597,14 @@ function justifyCard(ev) {
   const fr = x.days.filter(Boolean).map(dy => ({ d: dy.d, t0: dy.t0, t1: r ? Math.max(dy.t1, r.ends[dy.d] || 0) : dy.t1, nC: dy.nC }));
   const useful = x.opts.filter(o => jUseful(x, o));
   return (
-    `<section class="card stack jcard" id="jcard"><div class="row"><h2 class="grow">${T('Why this schedule')}</h2>` +
+    `<section class="card stack jcard" id="jcard"><div class="jtop"><h2 class="grow">${T('Why this schedule')}</h2>` +
     `<button class="btn sm ghost" data-act="jToggle">${T('Hide')}</button></div>` +
-    `<p class="hint">` +
+    `<p class="hint jhint">` +
     T('Each empty space is hatched in the colour of its reason. Tick a setting to see the schedule it would give.') +
     `</p>` +
-    (useful.length > 1 && !two
-      ? `<button class="btn sm" data-act="jBest" style="align-self:flex-start">${T('Try all the gains together')}</button>`
-      : '') +
     (two ? jTabs(ev, x, r) : '') +
-    `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}">${jLeft(ev, x, fr, num, two)}${two ? jRight(ev, x, fr, r) : ''}</div>` +
+    `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}">` +
+    `${jLeft(ev, x, fr, num, two, useful.length > 1)}${two ? jRight(ev, x, fr, r) : ''}</div>` +
     jReasons(ev, x, kinds, num) +
     (capShown(ev) ? jCapLink() : '') +
     `${two ? jBar(ev, x, r) : ''}</section>`
