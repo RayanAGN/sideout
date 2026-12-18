@@ -445,6 +445,10 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .fline .num{white-space:nowrap}
 .fline .fchev{color:var(--muted);font-size:20px;line-height:1}
 .fline.done{cursor:default;opacity:.55}
+/* 18.117: everything else about a category folds under its card (catMore) */
+.catmore{border-top:1px solid var(--line);padding-top:12px}
+.catmore>summary{cursor:pointer;font-weight:600;padding:4px 0}
+.catmore[open]>summary{margin-bottom:12px}
 /* 18.115: the categories of a new tournament, a row per gender, a button per type (neGrid) */
 .negrid{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}
 .gtime{font-size:13px;font-weight:700;padding:8px 4px;white-space:nowrap;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}

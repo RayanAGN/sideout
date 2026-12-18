@@ -91,9 +91,10 @@ function vOrganize() {
   const ev = evById(ui.orgEv);
   if (!ev || !isAdmin(ev.org)) return orgListHtml();
   if (SUPER) SUPER_EV.add(ev.id); /* a platform admin opened it as organizer: his changes to it are saved (runsEv) */
+  if (ui.op === 'cat') ui.op = 'cats'; /* 18.117: a category's page became « More options » of its card on Category formats */
   const page = ui.op || 'home';
   const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}${redoBar(ev)}</div></div>`;
-  const si = PREP.findIndex(x => x[0] === (page === 'cat' ? 'cats' : page)),
+  const si = PREP.findIndex(x => x[0] === page),
     crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
   if (page !== 'home')
     return wrap(
@@ -103,7 +104,6 @@ function vOrganize() {
         (
           {
             info: pInfo,
-            cat: pCat,
             cats: pCats,
             courts: pCourts,
             rules: pRules,
@@ -163,13 +163,6 @@ function orgSide(ev, page) {
     `<button class="os-i ${cls} ${page === k ? 'on' : ''}" data-act="opage" data-v="${k}" ` +
     `${page === k ? 'aria-current="page"' : ''}>${ic(i, 18)}<span class="os-l">${l}</span>` +
     `${r ? `<span class="os-r num">${r}</span>` : ''}</button>${page === k ? SUB : ''}`;
-  const cat = d => {
-    const on = page === 'cat' && ui.odiv === d.id;
-    return (
-      `<button class="os-i in2 ${on ? 'on' : ''}" data-act="ocat" data-d="${d.id}" ${on ? 'aria-current="page"' : ''}>` +
-      `${ic('cat', 18)}<span class="os-l">${esc(d.name)}</span></button>${on ? SUB : ''}`
-    );
-  };
   const grp = l => `<div class="os-g">${l}</div>`;
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0),
     max = ev.divs.reduce((n, d) => n + d.max, 0);
@@ -189,7 +182,6 @@ function orgSide(ev, page) {
         title +
         (k === 'cats'
           ? it(k, icon, label, ev.divs.length, lone ? '' : 'in') +
-            ev.divs.map(cat).join('') +
             `<button class="os-i add in2" data-act="addDiv">${ic('plus', 16)}<span class="os-l">${T('Add a category')}</span></button>`
           : it(k, icon, label, k === 'teams' && max ? total + '/' + max : stepState(ev, k) === 'warn' ? '!' : '', lone ? '' : 'in'))
       );
@@ -345,7 +337,7 @@ function manageHome(ev) {
       .map(d =>
         tool(
           'ocat',
-          `data-d="${d.id}"`,
+          `data-d="${d.id}" data-more="1"`,
           T('Redo the schedule of {0}', esc(d.name)),
           T('After a change to this category: the other categories do not move.')
         )
@@ -733,11 +725,22 @@ function pInfo(ev) {
    <button class="btn danger ghost" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button>`
   );
 }
-function pDivs(ev, only) {
+/* the net height and the registration rules of a category (pDivs, and « More options » of its card on Category formats) */
+const catNet = d =>
+  stp('div:' + d.id + ':net', netCm(d), T('Net height (for the schedule)'), T('Used only to place matches on courts.'), 'cm');
+const catReg = d =>
+  `<label class="switch"><span class="grow"><b>${T('Require a minimum number of players to register')}</b>` +
+  `<span class="hint" style="display:block">` +
+  (d.minReq
+    ? T('On: a team needs at least {0} players to register.', d.min)
+    : T('Off: a team can register with a single player and add the others later.')) +
+  `</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>` +
+  (d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : '') +
+  stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$');
+function pDivs(ev) {
   return (
-    (only ? '' : pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.'))) +
+    pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.')) +
     ev.divs
-      .filter(d => !only || d.id === only)
       .map(d => {
         const body =
           `
@@ -758,24 +761,13 @@ function pDivs(ev, only) {
           )}</select>` +
           `</div>
     ` +
-          `${stp('div:' + d.id + ':net', netCm(d), T('Net height (for the schedule)'), T('Used only to place matches on courts.'), 'cm')}
-    ` +
-          `${stp('div:' + d.id + ':max', d.max, T('Max teams'))}
-    <label class="switch"><span class="grow"><b>` +
-          `${T('Require a minimum number of players to register')}</b><span class="hint" style="display:block">` +
-          `${d.minReq ? T('On: a team needs at least {0} players to register.', d.min) : T('Off: a team can register with a single player and add the others later.')}` +
-          `</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}>` +
-          `<span class="sw" aria-hidden="true"></span></label>
-    ` +
-          `${d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : ''}
-    ` +
-          `${stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$')}`;
-        return only
-          ? fold('reg:' + d.id, `<h2>${T('Registration')}</h2>`, body, esc(d.name) + ' · ' + T('{0} teams max', d.max))
-          : `<section class="card stack">${body}</section>`;
+          catNet(d) +
+          stp('div:' + d.id + ':max', d.max, T('Max teams')) +
+          catReg(d);
+        return `<section class="card stack">${body}</section>`;
       })
       .join('') +
-    (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`)
+    `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`
   );
 }
 /* The match format editors (rows per phase and their window) live in formats.js since 18.115. */
@@ -824,9 +816,10 @@ function pPools(ev, only) {
       );
       /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
-      h +=
-        `<div class="stack" style="gap:2px"><span class="sh">${T('Pool match format')}</span>${fmtRows(ev, d, 'pool')}` +
-        `<span class="hint">${T('For every pool. Change one pool below if needed.')}</span></div>`;
+      if (!only)
+        h +=
+          `<div class="stack" style="gap:2px"><span class="sh">${T('Pool match format')}</span>${fmtRows(ev, d, 'pool')}` +
+          `<span class="hint">${T('For every pool. Change one pool below if needed.')}</span></div>`; /* in a category card, its rows are at the top */
       if (n < 2) {
         h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div>${FOLD_END}`;
         return;
@@ -1320,22 +1313,6 @@ function catSched(ev, d0) {
   );
 }
 /* One page per category: everything that belongs to it, in the order an organizer sets it. */
-function pCat(ev) {
-  const d = ev.divs.find(x => x.id === ui.odiv) || ev.divs[0];
-  if (!d) return pDivs(ev);
-  ui.odiv = d.id;
-  return (
-    pageHead(
-      esc(d.name),
-      T('Everything about this category is on this page: registration, pools, playoffs and its place in the schedule.')
-    ) +
-    pDivs(ev, d.id) +
-    pPools(ev, d.id) +
-    pPlayoffs(ev, d.id) +
-    catSched(ev, d) +
-    relayCard(ev, d)
-  );
-}
 /* 18.31: step 2 of a new tournament. Simulated as an organizer: after naming the event, the next question is "which categories, and
    how many teams can I take?". Both are answered on one page: the list on the left, what fits in the day on the right. */
 /* 18.35 (Chris: "this button is broken, you should just click the courts"). The courts are shown and tapped; the same action serves
@@ -1412,17 +1389,43 @@ function courtTable(ev) {
     any ? '' : T('Automatic')
   );
 }
+/* 18.117 (Rayan: « je préfère que les réglages sont tous au même endroit… on touche à la catégorie au même endroit »): what was the
+   page of a category (name, net, registration rules, pools, playoffs, its place in the schedule, relay) folds under its card */
+const catMore = (ev, d) =>
+  `<details class="catmore" data-fold="more:${d.id}"><summary>${T('More options')}</summary><div class="stack">` +
+  `<div class="field"><label for="df-n-${d.id}">${T('Name')}</label>` +
+  `<input type="text" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}"></div>` +
+  catNet(d) +
+  catReg(d) +
+  pPools(ev, d.id) +
+  pPlayoffs(ev, d.id) +
+  catSched(ev, d) +
+  relayCard(ev, d) +
+  `</div></details>`;
+/* 18.117: a category opens as its card on Category formats (overview, a new category), unfolded and brought to the top; more: with
+   its « More options » open too (« Redo the schedule of … » on the overview, whose button is there) */
+function openCat(id, more) {
+  ui.op = 'cats';
+  ui.odiv = id;
+  ui.anim = 'page';
+  delete ui.shut['cat:' + id];
+  render();
+  const e = document.querySelector(`details[data-fold="cat:${id}"]`),
+    m = more && document.querySelector(`details[data-fold="more:${id}"]`);
+  if (m) m.open = true;
+  if (e) e.scrollIntoView({ block: 'start' });
+  else window.scrollTo(0, 0);
+}
 function pCats(ev) {
   const row = d =>
     fold(
       'cat:' + d.id,
       `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b>` +
-        `<button class="btn ghost sm" data-act="ocat" data-d="${d.id}">${T('More settings')} ›</button>` +
         `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
         `</span>`,
       `
     <div class="seg">` +
-        `${['Coed', 'Men', 'Women'].map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">` + `${T(x)}</button>`).join('')}` +
+        `${GENDERS.map(x => `<button data-act="divSet" data-d="${d.id}" data-f="gender" data-v="${x}" aria-pressed="${d.gender === x}">` + `${T(x)}</button>`).join('')}` +
         `</div>
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label>` +
         `<select id="cl-lv-${d.id}" data-catf="${d.id}:level">` +
@@ -1434,11 +1437,13 @@ function pCats(ev) {
         `</div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}` +
         `
-    <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>`,
+    <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>` +
+        catMore(ev, d),
       T('{0} teams max', d.max) + ' · ' + esc(fmtSum(ev, d)),
       'catrow'
-    ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the scoring is changed right here, « More settings » opens the page.
-     18.115: one row per phase (pools, then each playoff round), each opening its format window (formats.js) */
+    ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the scoring is changed right here.
+     18.115: one row per phase (pools, then each playoff round), each opening its format window (formats.js).
+     18.117: the rest of the category under « More options » (catMore), its page is gone */
   return (
     pageHead(T('Category formats'), T('Every category of the tournament, its match format by phase and its courts.')) +
     (`<div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}` +
@@ -1712,7 +1717,7 @@ function pPlayoffs(ev, only) {
           `
      ${tog('thirdTog', thirdPlace(d), T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}` +
           `
-     <div class="stack" style="gap:2px"><span class="sh">${T('Playoff match format')}</span>${fmtRows(ev, d, 'po')}</div>
+     ${only ? '' : `<div class="stack" style="gap:2px"><span class="sh">${T('Playoff match format')}</span>${fmtRows(ev, d, 'po')}</div>`}
      ` +
           `${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}` + `" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="` + `${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>` + `${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}` +
           `

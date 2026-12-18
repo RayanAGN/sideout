@@ -101,11 +101,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     }
     case 'ocat': {
       const before = NAV.before || navSnap();
-      ui.odiv = a.dataset.d;
-      ui.op = 'cat';
-      ui.anim = 'page';
-      render();
-      window.scrollTo(0, 0);
+      openCat(a.dataset.d, !!a.dataset.more);
       navStep(before);
       break;
     }
@@ -985,18 +981,13 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         while (used.includes(nm)) nm = nd.name + ' ' + k++;
         nd.name = nm;
       }
-      if (ui.op !== 'divs' && ui.op !== 'cats') {
-        ui.op = 'cat';
-        ui.odiv = nd.id;
-        window.scrollTo(0, 0);
-      }
-      render();
+      if (ui.op !== 'divs' && ui.op !== 'cats') openCat(nd.id);
+      else render();
       break;
     }
     case 'rmDiv': {
       const ev = OEV();
       ev.divs = ev.divs.filter(d => d.id !== a.dataset.d);
-      if (ui.op === 'cat') ui.op = 'home';
       render();
       break;
     }
