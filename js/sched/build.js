@@ -20,10 +20,11 @@
    Uses:     contract.js (BUILD, maxPlay, mkMatch, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss, makePools, poolFmt,
              poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf,
              startSlot), ledger.js (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs),
-             place-pools.js (autoSplit, packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeOptions), place-playoffs.js
-             (placePlayoffs), utils.js (MIN, rng), model.js (S, sig, syncDays, markBuilt).
+             place-pools.js (autoSplit, backStarts, packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeBackward,
+             tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
-             searched after the build), or draw anything on a page.
+             searched when the organizer asks; the build itself tries later starts, read backward from the end of the day), or
+             draw anything on a page.
 
    What outlives a call in the whole generator, all of it (nothing else is kept between two builds):
      BUILD (contract.js)       the build's own memory, made at the start of buildEvent0 and put back at its end. A variable of the
@@ -224,6 +225,12 @@ const SEARCH = {
   liteEvery: 3,
   /* layouts where a category ends its pools early to play its playoffs in waves, kept after the quick ranking */
   waves: { full: 6, lite: 2 },
+  /* 18.126: layouts where a category starts later (read backward from the end of the day: tapeBackward and backStarts of
+     place-pools.js), kept after the quick ranking. every: the later starts of backStarts are tried with every layout where a
+     category ends its pools early to play its playoffs in waves (Chris's grids: a category starts later and the others play
+     their quarter-finals in 2 rounds), and with one other column layout in this many (every one of them made a build twice as
+     long). Set on Chris's 51 teams of 18 Dec.: the layout he would have made is kept, and the build takes a fifth longer. */
+  later: { full: 8, lite: 2, every: 6 },
   /* best layouts polished (fewer long breaks) */
   polished: { full: 10, lite: 4 },
   /* best layouts completed with their playoffs and judged for real */
@@ -271,13 +278,26 @@ function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
       .sort((a, b) => (a.q && b.q ? objCmp(a.q, b.q) : (a.q ? 0 : 1) - (b.q ? 0 : 1)))
       .slice(0, lite ? SEARCH.liteOrders : k)
       .map(x => x.order);
-  tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
+  const opts = tapeOptions(ev, divs, slots, pickOrders);
+  opts.forEach((o, i) => {
     if (i % every !== 0 || netAllow(ev)) return;
     cands.push(packTape(ev, divs, slots, o));
     /* « Matchs sans arbitre permis » (noRefMax): the same layout with no referee planned for, as many matches at once as the free
        teams allow; refFit then keeps it only if it leaves no more matches without a referee than allowed */
     if (noRefMax(ev)) cands.push(packTape(ev, divs, slots, Object.assign({}, o, { noRef: true })));
   });
+  /* 18.126: Chris's grids, read backward from the end of the day (tapeBackward), and the later starts read the same way tried with
+     the layouts above (backStarts) */
+  const back = tapeBackward(ev, divs, slots);
+  back.forEach((o, i) => {
+    if (!lite || i % every === 0) cands.push(packTape(ev, divs, slots, o));
+  });
+  backStarts(ev, divs, slots).forEach(from =>
+    opts.forEach((o, i) => {
+      if (i % every === 0 && !netAllow(ev) && (o.pri || i % (every * SEARCH.later.every) === 0))
+        cands.push(packTape(ev, divs, slots, Object.assign({}, o, { from })));
+    })
+  );
   /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »). With no preferred courts, the layouts
      above never tried giving each category its own block of courts, so a schedule with categories mixed on the last courts was kept
      even when a clean one ends at the same time (as with preferred courts). The same layouts are also tried with an automatic
@@ -327,11 +347,11 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   const byQ = (a, b) => objCmp(a.q, b.q);
   /* a layout that leaves a pool match out is never kept (Chris: no match forgotten) */
   for (let i = cands.length - 1; i >= 0; i--) if (cands[i].placed.length < want && cands.length > 1) cands.splice(i, 1);
-  /* 18.23: the layouts where a category ends early are ranked apart (the quick ranking cannot see their playoffs): the usual ones are
-     built exactly as before */
+  /* 18.23: the layouts where a category ends early, and 18.126: where one starts later, are ranked apart (the quick ranking cannot
+     see their playoffs): the usual ones are built exactly as before */
   let priC = [];
   for (let i = cands.length - 1; i >= 0; i--)
-    if (cands[i].tape && cands[i].tape.pri && cands.length > 1) priC.unshift(cands.splice(i, 1)[0]);
+    if (cands[i].tape && (cands[i].tape.pri || cands[i].tape.from) && cands.length > 1) priC.unshift(cands.splice(i, 1)[0]);
   cands.forEach(qOf);
   priC.forEach(qOf);
   const fits = refFit(ev);
@@ -350,8 +370,11 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
         seenP.add(k);
         return true;
       })
-      .sort(byQ)
-      .slice(0, SEARCH.waves[mode]);
+      .sort(byQ);
+    /* 18.126: the layouts where a category starts later (tapeBackward, backStarts) have their own share: the quick vector cannot
+       see their playoffs either, and the layouts of every build before them keep their places (a build only gains options) */
+    const later = r => !!r.tape.from;
+    priC = [...priC.filter(r => !later(r)).slice(0, SEARCH.waves[mode]), ...priC.filter(later).slice(0, SEARCH.later[mode])];
   }
   cands.sort(byQ);
   /* polish the most promising layouts (fewer long breaks), then rank them again */
@@ -534,7 +557,9 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
     alts,
     slot: slotMin(ev),
     layout: tape ? 'tape' : 'pools',
-    pri: tape && tape.pri ? divs.filter((d, i) => tape.pri[i] > 0).map(d => d.id) : [],
+    pri: tape && tape.pri && !tape.back ? divs.filter((d, i) => tape.pri[i] > 0).map(d => d.id) : [],
+    /* 18.126: the categories that start later than asked, the day being read backward from its end (tapeBackward, backStarts) */
+    late: tape && tape.from ? divs.filter((d, i) => tape.from[i] > startSlot(slots, d)).map(d => d.id) : [],
     opt: tape ? { T: tape.T, dir: tape.dir, big: tape.big, fill: tape.fill, w: tape.w, oi: tape.oi } : null
   };
 }

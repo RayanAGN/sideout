@@ -3,21 +3,24 @@
 
    For:      placing every pool match on the slot grid, in two layouts: a court (or two) per pool for the whole pool phase, and Chris's
              columns (courts filled one after the other like columns of the same height).
-   Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), autoSplit (a block of
-             courts per category), polish (fewer long breaks, same courts), retimePools (every pool match gets its real time: a
-             match shorter or longer than the slot, or a start between two slots, moves its pool's next matches; a match may take
-             another court of its net that is free sooner); STRICT_ORDER_UPTO (up to how many teams Chris's orders are kept
-             strictly in the columns).
+   Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), tapeBackward (the column
+             layouts read backward from the end of the day, 18.126), backStarts (the later starts tried with every layout, 18.126),
+             autoSplit (a block of courts per category), polish (fewer long breaks, same courts), retimePools (every pool match
+             gets its real time: a match shorter or longer than the slot, or a start between two slots, moves its pool's next
+             matches; a match may take another court of its net that is free sooner); STRICT_ORDER_UPTO (up to how many teams
+             Chris's orders are kept strictly in the columns).
    Inside:   the steps of packTape: tapeContext, tapeJobs, tapeReserve (tapeTake, tapeBlocks), tapePlay (tapeChoose, tapePut,
              tapeShare, tapeUrgency, tapeFreeCells, tapeRowsLeft); the steps of packPools: poolJobs, poolFill; the steps of
              tapeOptions: tapeHeights, tapeOrders (with permutations), tapeLayouts, tapePriorities; poolPace and poolCap (matches a
              pool can play at once), poolCourts (the courts of one pool in packPools), poPriority (which categories end early to
              play their playoffs in waves), playedRounds and waitCost (what polish holds against a team's waits); polishCategory
-             and poolRulesBroken (the steps of polish); retimeInOrder, poolsEndCmp and refereeRoom (the steps of retimePools: a
-             match waits while its group has fewer free teams than referees needed). The numbers that decide, each named with its
-             reason: POOL_COURT_COST (packPools), PICK, CELL_RANK, BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), TAPE_ORDERS,
-             TAPE_HEIGHTS, PRIORITY_ALONE (tapeOptions), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
-   Uses:     contract.js (consSeats, mainSeats, maxBreak, maxPlay, netMode, prefOf, refCap, refRoom, refWide, slotMin, startAtOf),
+             and poolRulesBroken (the steps of polish); poTail and backShares (the steps of tapeBackward); retimeInOrder,
+             poolsEndCmp and refereeRoom (the steps of retimePools: a match waits while its group has fewer free teams than
+             referees needed). The numbers that decide, each named with its reason: POOL_COURT_COST (packPools), PICK, CELL_RANK,
+             BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE (tapeOptions), BACKWARD
+             (tapeBackward), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
+   Uses:     contract.js (allStart, consSeats, mainSeats, maxBreak, maxPlay, netMode, prefOf, refCap, refRoom, refWide, slotMin,
+             startAtOf, thirdPlace),
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
              startSlot, tooEarly), ledger.js (backToBack, busyBook, earliestOn, IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
@@ -255,7 +258,7 @@ function packTape(ev, divs, slots, o) {
   tapeReserve(K, jobs);
   tapePlay(K, jobs);
   const { placed } = K;
-  return { placed, ...tapeFacts(divs, slots, placed), tape: o, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
+  return { placed, ...tapeFacts(divs, slots, placed, o), tape: o, ordKeys: new Set(jobs.filter(j => j.ord).map(j => j.key)) };
 }
 
 /* packTape, step 0: what every step reads and writes. busyAt: the teams playing in each round; taken: the courts used in each
@@ -343,7 +346,9 @@ function tapeJobs(K) {
       .filter(p => !isSwiss(d, p) && p.teams.length >= 2)
       .map(p => {
         const gp = poolMatches(d, p);
-        return { d, p, gp, ord: poolOrd(d, p, gp), M: gp.length, st: startSlot(slots, d, p), pace: poolPace(p.teams.length, K.mp, K.wide) };
+        /* o.from (tapeBackward, backStarts): the round its category starts, later than asked when its bracket is short */
+        const st = Math.max(startSlot(slots, d, p), (o.from && o.from[di]) || 0);
+        return { d, p, gp, ord: poolOrd(d, p, gp), M: gp.length, st, pace: poolPace(p.teams.length, K.mp, K.wide) };
       });
     if (o.big) ps.sort((a, b) => b.M - a.M);
     jobs.push(...ps);
@@ -777,12 +782,13 @@ function tapeFreeCells(K, jobs, live, s, R) {
 
 /* What the build reads of a layout of packTape besides its matches: the longest wait of a category before its first match (in
    rounds). */
-function tapeFacts(divs, slots, placed) {
+function tapeFacts(divs, slots, placed, o) {
+  /* a start planned later (o.from: tapeBackward, backStarts) is not a wait */
   const wait = Math.max(
     0,
-    ...divs.map(d => {
+    ...divs.map((d, i) => {
       const l = placed.filter(x => x.div === d.id).map(x => x.s);
-      return l.length ? Math.min(...l) - startSlot(slots, d) : 0;
+      return l.length ? Math.min(...l) - Math.max(startSlot(slots, d), (o && o.from && o.from[i]) || 0) : 0;
     })
   );
   return { wait };
@@ -1056,6 +1062,145 @@ function tapePriorities(ev, divs, slots, orders, Ts, fills) {
           });
   });
   return out;
+}
+
+/* 18.126 (Chris, 18 Dec. 2026, on his own grids of 47 and 51 teams: « valoriser de faire commencer du monde plus tard », « faire les
+   quarts de finale plus tôt et en 2 rounds pour libérer d'autres terrains »). His grids are read backward from the end of the day:
+     1. each category has its block of courts and plays its playoffs there, in waves (4 quarter-finals on 2 courts: 2 rounds), so the
+        courts of the others stay free for their own pools and playoffs;
+     2. so its pools end at the end of the day minus that playoff path (poTail): a long bracket (16 teams, 12 with byes) starts at
+        opening and ends its pools first; a short one (4 teams) ends its pools last and starts later, as late as its pool matches
+        allow;
+     3. its block is as wide as its pool matches need between its start and the end of its pools (backShares): the men's 4 pools of
+        5 over 10 rounds take 4 courts; a category that starts later lends the first rounds of its courts to the others (the shared
+        tape gives them out: his Coed and Women A play their first rounds on Women B's courts).
+   The layouts: the day ending E rounds after opening, from the shortest day the courts can hold (backShares) and a few rounds
+   later (BACKWARD.above: 3, tried on Chris's two grids of 18 Dec. and not tuned further; without these layouts, 4 tournaments of
+   the bench end later). Never with « Toutes les
+   catégories commencent dès l'ouverture » (allStart), nor when a category asked for its courts (the organizer's blocks then hold)
+   or the nets split the courts. Ranked apart (o.pri): only their playoffs tell (rankLayouts, build.js). */
+const BACKWARD = { above: 3 };
+
+/* The minutes of a category's playoffs on c courts: each round in as many waves as it has matches for the courts, the rounds of the
+   main bracket and of the consolation counted back from the final and played together, the bronze match beside the final. */
+function poTail(d, c) {
+  const main = bracketShape(Math.max(0, Math.min(mainSeats(d), d.teams.length)));
+  const cons = bracketShape(Math.max(0, consSeats(d)));
+  let t = 0;
+  for (let k = 1; k <= Math.max(main.length, cons.length); k++) {
+    const a = main[main.length - k];
+    const b = cons[cons.length - k];
+    const m = (a ? a.m : 0) + (b ? b.m : 0) + (k === 1 && a && thirdPlace(d) ? 1 : 0);
+    const len = Math.max(a ? roundMin(d, roundKey(a.left)) : 0, b ? roundMin(d, 'cons') : 0);
+    t += Math.ceil(m / Math.max(1, c)) * len;
+  }
+  return t;
+}
+
+/* For a day of E rounds: each category's courts, the round its pools end (E minus its playoffs on those courts, in rounds) and the
+   round they start (as late as its pool matches allow on its courts, never before the start asked). The courts are shared by the
+   pool matches of each category, and once more by what it must play per round before its pools end (the end depends on the courts,
+   through its playoffs). None when a category has no round left for its pools, or when the courts cannot hold the
+   pool matches of the categories that end by a given round before it. Returns the ways to share ([] when none). */
+function backShares(divs, nC, slot, cats, E) {
+  const planOf = n =>
+    cats.map((x, i) => {
+      const end = Math.min(cats.rows, E - Math.ceil(poTail(divs[i], n[i]) / slot));
+      return { end, from: Math.max(x.st, end - Math.ceil(x.M / Math.min(n[i], x.pace))), per: x.M / Math.max(1, end - x.st) };
+    });
+  const sound = plan =>
+    plan.every((p, i) => p.end > cats[i].st) &&
+    plan.every(p => plan.reduce((a, q, k) => a + (q.end <= p.end ? cats[k].M : 0), 0) <= nC * p.end);
+  const n0 = shareCourts(
+    cats.map(x => x.M),
+    nC
+  );
+  const p0 = n0 && planOf(n0);
+  if (!p0 || !sound(p0)) return [];
+  const n1 = shareCourts(
+    p0.map(p => p.per),
+    nC
+  );
+  const p1 = n1 && planOf(n1);
+  /* both are tried: by the rate, each category on courts of its own; by the matches (Chris's 4-2-2-2), the categories that end their
+     pools first borrow the first rounds of the courts of one that starts later */
+  const out = [{ n: n0, plan: p0 }];
+  if (p1 && sound(p1) && n1.join() !== n0.join()) out.push({ n: n1, plan: p1 });
+  return out;
+}
+
+function tapeBackward(ev, divs, slots) {
+  const nC = slotCourts(slots);
+  if (allStart(ev) || divs.length < 2 || divs.length > nC || netAllow(ev) || divs.some(d => prefOf(d, nC).length)) return [];
+  const mp = maxPlay(ev);
+  const slot = slotMin(ev);
+  /* each category: its first round, its pool matches, how many it can play per round at its pools' pace */
+  const cats = divs.map(d => {
+    const ps = d.pools.filter(p => !isSwiss(d, p) && p.teams.length >= 2);
+    return {
+      st: startSlot(slots, d),
+      M: ps.reduce((a, p) => a + poolMatches(d, p).length, 0),
+      pace: ps.reduce((a, p) => a + poolPace(p.teams.length, mp, refWide(ev)), 0)
+    };
+  });
+  if (cats.some(x => !x.M)) return [];
+  cats.rows = slots.length;
+  /* E1: the shortest day the courts can hold */
+  let E1 = 0;
+  for (let E = 1; E <= 2 * slots.length && !E1; E++) if (backShares(divs, nC, slot, cats, E).length) E1 = E;
+  if (!E1) return [];
+  const out = [];
+  for (let E = E1; E <= E1 + BACKWARD.above; E++)
+    backShares(divs, nC, slot, cats, E).forEach(r => {
+      /* the blocks side by side, in the order of the list (same net height together, as autoSplit) */
+      const pref = {};
+      let c = 0;
+      divs
+        .map((d, i) => i)
+        .sort((a, b) => netOf(divs[b]).localeCompare(netOf(divs[a])) || a - b)
+        .forEach(i => {
+          pref[divs[i].id] = Array.from({ length: r.n[i] }, (_, k) => c + k);
+          c += r.n[i];
+        });
+      const T = Math.max(...r.plan.map(p => p.end));
+      const pri = r.plan.map(p => T - p.end);
+      const from = r.plan.map(p => p.from);
+      /* the categories that start first take their cells first; then the list order */
+      const early = divs.map((d, i) => i).sort((a, b) => from[a] - from[b] || a - b);
+      [early, divs.map((d, i) => i)].forEach((order, oi) =>
+        [0, 1].forEach(dir =>
+          ['div', 'all'].forEach(fill => out.push({ order, T, dir, big: false, fill, w: 1, pair: false, oi, pri, from, pref, back: E }))
+        )
+      );
+    });
+  return out;
+}
+
+/* 18.126: the later starts worth trying with every column layout (build.js), read on Chris's grids the same backward way, each pool
+   on its own natural width (a court per referee team: 5 teams → 1 court, 6 to 8 → 2, as his blocks, tapeBlocks): a category takes
+   as many rounds as its longest pool, then its playoffs on those courts in waves (poTail); the day lasts as long as the longest
+   category; a category starts that day's end, minus its playoffs, minus its rounds (never before the start asked). Tried for a
+   day 1 and 2 rounds shorter: the courts a late category leaves free in the morning let the others end sooner (the longest day
+   itself was never kept on Chris's grids, and each day tried makes a build about a tenth longer). His 51 teams: the 7 Women B
+   start at 11:30 on 2 courts, as on his grid (10:45), and the day ends 15 minutes sooner than with every category at opening.
+   Lists of rounds, one per category; only those where a category starts later than asked, each once. */
+function backStarts(ev, divs, slots) {
+  if (allStart(ev) || divs.length < 2) return [];
+  const slot = slotMin(ev);
+  const cat = divs.map(d => {
+    const ps = d.pools.filter(p => !isSwiss(d, p) && p.teams.length >= 2);
+    const w = ps.map(p => refRoom(p.teams.length, 1));
+    const rows = Math.max(0, ...ps.map((p, k) => Math.ceil(poolMatches(d, p).length / w[k])));
+    const width = w.reduce((a, x) => a + x, 0);
+    return { st: startSlot(slots, d), rows, tail: Math.ceil(poTail(d, width) / slot) };
+  });
+  const E1 = Math.max(...cat.map(x => x.st + x.rows + x.tail));
+  const seen = new Map();
+  for (let E = E1 - 1; E >= E1 - 2; E--) {
+    const from = cat.map(x => Math.min(slots.length - 1, Math.max(x.st, E - x.tail - x.rows)));
+    if (from.some((f, i) => f > cat[i].st)) seen.set(from.join(), from);
+  }
+  return [...seen.values()];
 }
 
 /* How many swaps of two matches the polishing tries, per pool match. Part of how wide the search is, with the table SEARCH of

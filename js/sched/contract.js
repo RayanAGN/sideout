@@ -4,8 +4,8 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, refPair, refRest, netMode, prefOf, poDayOf,
-             poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
+             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode, prefOf,
+             poDayOf, poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
              refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
              match length MATCH_LEN and matchLen.
    Uses:     utils.js (clamp, uid), model.js (DEF_RULES, S).
@@ -162,6 +162,10 @@ const noRefMax = ev => ({ few: NOREF_FEW, any: Infinity })[(ev.rules || {}).noRe
    referee coming from another pool or category, so a pool of 4 can use 2 courts and no court stays empty (16 teams, 4 pools of 4,
    10 courts: 2 courts were empty all morning). Off by default: a pool referees itself, as Chris's grids do. */
 const refWide = ev => !!(ev && ev.rules && ev.rules.refOther);
+
+/* 18.126 (Chris, 18 Dec.: « une option qui oblige de tous commencer au début du tournoi »): every category starts at opening. Off by
+   default: a category with a short bracket may start later so that every category ends its day about together (tapeBackward). */
+const allStart = ev => !!(ev && ev.rules && ev.rules.allStart);
 
 /* JF (12 Dec.), « Each team takes 2 courts »: two pool matches of a category played at the same time on neighbouring courts share
    one referee team, so the other teams get a break (the assigner of referees.js prefers it to a team per court). */

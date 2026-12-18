@@ -6,11 +6,11 @@
    Offers:   the warnings: fairness (teams that play too many in a row, referee too much or too little, wait too long), netShort
              (« Never change nets » asked with more net heights than courts), netOff (how many matches are on a court of another
              net height all the same), prefOut (matches off the courts their category asked for). The advice of a later start:
-             findDelays (the search, in the background of the page), delayTries (the starts it will try), probeStart (one try, which
-             leaves no trace), delayRun (the search running now).
-   Uses:     contract.js (maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches), calendar.js (courtNo,
-             evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (breakRuns, courtChanges, OBJ_MAIN,
-             objCmp), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById, played, S).
+             findDelays (the search, in the background of the page, only when the organizer asks for it since 18.126), delayTries
+             (the starts it will try), probeStart (one try, which leaves no trace), delayRun (the search running now).
+   Uses:     contract.js (allStart, maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches), calendar.js
+             (courtNo, evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (breakRuns, courtChanges,
+             OBJ_MAIN, objCmp), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById, played, S).
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
@@ -131,7 +131,8 @@ function probeStart(ev, d, to, lite) {
 
 function delayTries(ev) {
   const r = ev.report;
-  if (!r || !r.me || r.picked || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
+  /* « Toutes les catégories commencent dès l'ouverture » (allStart): no later start is ever suggested */
+  if (!r || !r.me || r.picked || allStart(ev) || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
   const me = r.me;
   /* nothing to gain: the schedule kept has no compromise (18.25: ending after closing time is one) */
   if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !me.late) return [];

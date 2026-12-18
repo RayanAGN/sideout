@@ -153,6 +153,14 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    case 'allStart': {
+      /* 18.126 (Chris, 18 Dec. 2026: « une option qui oblige de tous commencer au début du tournoi ») */
+      const ev = OEV();
+      ev.rules.allStart = a.checked;
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      render();
+      break;
+    }
     case 'refOther': {
       const ev = OEV();
       ev.rules.refOther = a.checked;

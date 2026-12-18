@@ -1127,8 +1127,9 @@ function ruleCards(ev) {
       `<span class="sh">${T('Fair schedule')}</span>`,
       `
     ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
-    ${explain(T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.'))}`,
-      chipRow([T('{0} matches in a row max', R.maxPlay)])
+    ${explain(T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.'))}
+    ${tog('allStart', allStart(ev), T('Every category starts at opening'), T('Off: a category with a short bracket may start later, so that every category ends its day about together.'))}`,
+      chipRow([T('{0} matches in a row max', R.maxPlay), allStart(ev) && T('Every category starts at opening')])
     ) +
     fold(
       'rules:ref',
@@ -1248,6 +1249,19 @@ function choicesCard(ev) {
           `</span></div>`
       );
     });
+  /* 18.126 (Chris, 18 Dec.): a category with a short bracket starts later, so that every category ends its day about together */
+  (r.late || [])
+    .filter(id => ev.divs.some(d => d.id === id))
+    .forEach(id => {
+      const pl = S.matches.filter(m => m.ev === ev.id && m.div === id && m.stage === 'pool');
+      if (!pl.length) return;
+      items.push(
+        `<div class="stack" style="gap:4px"><b>` +
+          `${T('{0} starts later, at {1}', div(id), fTime(Math.min(...pl.map(m => m.start))))}</b><span class="small">` +
+          `${T('Its playoffs are short: it starts later and lends its courts to the others in the morning, so every category ends its day about together. To start every category at opening: Schedule rules, Fair schedule.')}` +
+          `</span></div>`
+      );
+    });
   const hmT = x => (x ? x.replace(/^0/, '').replace(':', '\u00a0h\u00a0') : '');
   if (r.undo && ev.divs.some(d => d.id === r.undo.div))
     items.unshift(
@@ -1265,8 +1279,18 @@ function choicesCard(ev) {
         `<button class="btn sm primary" data-act="delayDiv" data-v="${i}">${T('Apply')}</button></div>`
     )
   );
+  /* 18.126 (Chris, 18 Dec.: « ça lag »): the search for a later start runs only when the organizer asks for it. It builds the
+     schedule about fifteen times and the page waits meanwhile; the build itself already tries later starts (tapeBackward). */
   if (r.delayState === 'busy' && delayRun && delayRun.id === ev.id)
     items.push(loading(T('Sideout checks whether starting a category later would give a better schedule…')));
+  else if (!r.delayState && delayTries(ev).length)
+    items.push(
+      `<div class="stack" style="gap:6px;align-items:flex-start"><b>${T('Would starting a category later give a better schedule?')}</b>` +
+        `<span class="small muted">${T('Sideout tries a few later starts. The page may slow down for a moment.')}</span>` +
+        `<button class="btn sm" data-act="findDelays">${T('Check')}</button></div>`
+    );
+  else if (r.delayState === 'done' && !(r.delays || []).length && delayTries(ev).length)
+    items.push(`<span class="small muted">${T('No later start gives a better schedule.')}</span>`);
   if (!items.length) return '';
   return (
     `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2>` +

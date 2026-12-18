@@ -1545,6 +1545,14 @@ const ES = {
   "1 playoff match is out of order": "1 partido de eliminatorias está fuera de orden",
   "{0} playoff matches are out of order": "{0} partidos de eliminatorias están fuera de orden",
   "Move them by hand, or generate the schedule again.": "Muévalos a mano o vuelva a generar el horario.",
+  "Every category starts at opening": "Todas las categorías empiezan a la apertura",
+  "Off: a category with a short bracket may start later, so that every category ends its day about together.": "Desactivado: una categoría con un cuadro corto puede empezar más tarde, para que todas las categorías terminen su día más o menos juntas.",
+  "{0} starts later, at {1}": "{0} empieza más tarde, a las {1}",
+  "Its playoffs are short: it starts later and lends its courts to the others in the morning, so every category ends its day about together. To start every category at opening: Schedule rules, Fair schedule.": "Sus eliminatorias son cortas: empieza más tarde y presta sus canchas a las demás por la mañana, para que todas las categorías terminen su día más o menos juntas. Para que todas empiecen a la apertura: Reglas del horario, Horario equilibrado.",
+  "Would starting a category later give a better schedule?": "¿Empezar una categoría más tarde daría un mejor horario?",
+  "Sideout tries a few later starts. The page may slow down for a moment.": "Sideout prueba algunos inicios más tardíos. La página puede ir más lenta un momento.",
+  "Check": "Verificar",
+  "No later start gives a better schedule.": "Ningún inicio más tardío da un mejor horario.",
   "Pick at least one category.": "Elija al menos una categoría.",
 };
 let LANG = 'fr';
