@@ -221,7 +221,7 @@ const J_OPTS = [
     slotMin(ev) - 5 >= 20 && {
       id: 'slot',
       kinds: ['rest', 'ref', 'order'],
-      page: 'courts',
+      page: 'cats' /* the lengths sit with the formats since 18.115 */,
       say: T('Pool matches of {0} min instead of {1}', slotMin(ev) - 5, slotMin(ev)),
       cost: () => T('Shorter matches'),
       apply: e => void (e.slot = slotMin(ev) - 5)
@@ -235,7 +235,7 @@ const J_OPTS = [
     ) && {
       id: 'b3',
       kinds: ['wait', 'few'],
-      page: 'courts',
+      page: 'cats' /* the lengths sit with the formats since 18.115 */,
       say: T('Best-of-3 matches of {0} min instead of {1}', b3Shown(ev) - 10, b3Shown(ev)),
       cost: () => T('Shorter playoff matches'),
       apply: e => void (e.b3Min = b3Shown(ev) - 10)

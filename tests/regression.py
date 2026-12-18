@@ -120,7 +120,7 @@ async def run(ui):
         out['sameChip'] = await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'chip', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
             cats: [{ gender: 'Coed', type: '4x4', level: 'Intermediate', max: 8 }] }); const d = ev.divs[0]; d.advAll = 4; S.events.push(ev);
           d.rfmt = Object.assign({}, d.rfmt, { f: d.rfmt.sf }); d.rdur = Object.assign({}, d.rdur, { f: roundMin(d, 'sf') });
-          const chips = () => { const box = document.createElement('div'); box.innerHTML = roundPath(ev, d); return Object.fromEntries([...box.querySelectorAll('details.rstep[data-fold^="r:"]')].map(x => [x.dataset.fold.split(':').pop(), /Comme la précédente|Same as before/.test(x.querySelector('summary').textContent)])); };
+          const chips = () => { const box = document.createElement('div'); box.innerHTML = fmtRows(ev, d, 'po'); return Object.fromEntries([...box.querySelectorAll('button.fline[data-k]')].map(x => [x.dataset.k, /Comme la précédente|Same as before/.test(x.textContent)])); };
           const same = chips(); d.rdur.f = roundMin(d, 'sf') + 5; const longer = chips();
           S.events = S.events.filter(x => x !== ev); return { same, longer }; }""")
         # review of 18.73: a category with pools chosen on its page keeps them (promiseChanged) and is named under the way on Capacity

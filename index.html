@@ -437,20 +437,16 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .gh{position:sticky;top:0;z-index:2;background:var(--soft);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);text-align:center}
 .gsticky{position:sticky;left:0;z-index:3;background:var(--soft)}
 .gh.gsticky{z-index:4}
-/* 18.62: the playoffs as a path, one fold per round, a line through the dots */
-.rpath{display:flex;flex-direction:column;position:relative}
-.rpath::before{content:'';position:absolute;left:9px;top:22px;bottom:22px;width:2px;background:var(--line)}
-.rstep{position:relative;padding:8px 0}
-.rstep>summary,.rstep:not(details){display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
-.rstep>summary::-webkit-details-marker{display:none}
-.rstep>summary::after{content:'›';color:var(--muted);font-weight:700;transform:rotate(90deg)}
-.rstep[open]>summary::after{transform:rotate(-90deg)}
-.rstep .rdot{position:relative;z-index:1}
-.rstep[open] .rdot{border:6px solid var(--accent)}
-.rstep>div{padding-left:30px}
-.rstep.first,.rstep.done{cursor:default}
-.rtxt{display:flex;flex-direction:column;min-width:0;gap:2px}.rtxt .chip{align-self:flex-start;margin-top:2px}
-.rstep.done{opacity:.55}.rstep.done .rdot{background:var(--line)}
+/* 18.115: the format of a category, one row per phase (formats.js); a tap opens its window */
+.flines{display:flex;flex-direction:column}
+.fline{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.flines>.fline:first-child{border-top:0}
+.fline .fname{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.fline .num{white-space:nowrap}
+.fline .fchev{color:var(--muted);font-size:20px;line-height:1}
+.fline.done{cursor:default;opacity:.55}
+/* 18.115: the categories of a new tournament, a row per gender, a button per type (neGrid) */
+.negrid{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}
 .gtime{font-size:13px;font-weight:700;padding:8px 4px;white-space:nowrap;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
 .gcell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:0;transition:background .1s}
 .gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
@@ -616,7 +612,6 @@ tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
 .pl .star{margin-right:3px}
 .favn{display:inline-block;font-family:var(--body);font-size:13px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .favsum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.fmtbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
 /* 18.68: steps of the preparation and the status bar (mockups A and B) */
 .capstrip{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;text-align:left;cursor:pointer;background:var(--soft);color:var(--ink)}
 .capstrip b{flex:none;font-weight:700;white-space:nowrap}.capstrip .loading{margin:0}
@@ -626,11 +621,6 @@ tbody.dropend tr:last-child td{box-shadow:inset 0 -2px 0 var(--accent)}
 .phase.done .stepn{background:var(--good)}
 .stepbar{display:flex;align-items:center;gap:12px}.stepmeter{flex:0 0 38%;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.stepmeter i{display:block;height:100%;background:var(--good)}
 .stepnext{align-self:flex-start;margin-top:6px}
-.fmtbox>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;list-style:none}
-.fmtbox>summary::-webkit-details-marker{display:none}
-.fmtbox>summary::after{content:'›';margin-left:auto;transform:rotate(90deg);color:var(--muted);font-weight:700}
-.fmtbox[open]>summary::after{transform:rotate(-90deg)}
-.fmtbox>summary .hint{flex-basis:100%}
 /* 18.88: a settings card that folds; folded, it shows its main choice (.fsub) under the title */
 .fold>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;cursor:pointer;list-style:none}
 .fold>summary::-webkit-details-marker{display:none}
@@ -1008,6 +998,7 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <script src="js/tournament.js?v=18.114"></script>
 <script src="js/views.js?v=18.114"></script>
 <script src="js/organizer.js?v=18.114"></script>
+<script src="js/formats.js?v=18.114"></script>
 <script src="js/grid.js?v=18.114"></script>
 <script src="js/justify.js?v=18.114"></script>
 <script src="js/account.js?v=18.114"></script>
