@@ -834,8 +834,8 @@ function divCard(ev, d) {
     open = os === undefined ? mine.length > 0 : !!os;
   const count =
     left <= 0
-      ? `<span class="spot bad">${d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full')}</span>`
-      : `<span class="spot ${left <= 2 ? 'warn' : ''} num">${d.teams.length} / ${d.max}</span>`;
+      ? chip(d.wait.length ? T('Full · {0} waiting', d.wait.length) : T('Full'), 'bad')
+      : chip(T('{0}/{1} teams', d.teams.length, d.max), left <= 2 ? 'warn' : 'nb'); /* 18.124: C1 badge */
   const same = d.fmt === d.rfmt.f;
   let h =
     `<section class="dcard ${open ? 'open' : ''} ${mine.length ? 'mine' : ''} ` +
@@ -843,7 +843,9 @@ function divCard(ev, d) {
     `" data-o="${open ? 1 : 0}" aria-expanded="${open}">
     <span class="grow"><span class="yrow">` +
     `<b class="dname">${esc(d.name)} ${favBadge(favIn(ev, d).length)}</b>` +
-    `${mine.length ? `<span class="yours">${T('Your category')}</span>` : ''}</span></span>
+    `${mine.length ? `<span class="yours">${T('Your category')}</span>` : ''}</span>` +
+    chipRow([esc(d.type), esc(shortFmt(d.fmt)), d.price ? T('{0} $ / team', d.price) : '']) +
+    `</span>
     ${count}` +
     `<span class="chev">${CHEVR}</span></button>`;
   if (open) {
@@ -1070,8 +1072,7 @@ function teamsHtml(ev) {
       tests = d.teams.concat(d.wait).filter(t => team(t).test).length;
     h += fold(
       'tm:' + d.id,
-      `<div class="sec-h"><h2>${esc(d.name)}</h2><span class="muted small num">${d.teams.length}/` +
-        `${d.max}${d.price ? ' · ' + T('{0} paid', paid) : ''}</span></div>`,
+      `<div class="sec-h"><h2>${esc(d.name)}</h2>${chip(T('{0}/{1} teams', d.teams.length, d.max), 'nb')}</div>`,
       `
      <div class="row"><span class="small">${T('Spots')}</span><button class="btn sm" data-act="max" data-d="` +
         `${d.id}" data-v="-1" aria-label="${T('One fewer spot')}" ` +
@@ -1128,7 +1129,9 @@ function teamsHtml(ev) {
             : `${explain(T('When the category is full, new teams join this list. When a spot opens, the first team takes it at once and its captain gets an email.'))}`
         }` +
         `
-    `
+    `,
+      /* 18.124: folded, the paid and waiting teams as C1 chips */
+      chipRow([d.price ? T('{0} paid', paid) : '', d.wait.length ? T('{0} waiting', d.wait.length) : ''])
     );
   });
   if (ev.divs.some(d => d.teams.length))
@@ -1741,10 +1744,11 @@ function registerModal(evId, editT) {
                 return (
                   `<label class="row card" style="padding:10px;cursor:pointer;` +
                   `${d.id === R.div ? 'border-color:var(--accent)' : ''}"><input type="radio" name="rdiv" value="${d.id}" ` +
-                  `${d.id === R.div ? 'checked' : ''} data-act="rdiv"><span class="grow"><b>${esc(d.name)}` +
-                  `</b> <span class="muted small">${d.type}${d.price ? ' · ' + d.price + ' $' : ''}</span></span>` +
-                  `<span class="num small">${d.teams.length}/${d.max}</span><span class="chip ${s.cls}">` +
-                  `${dfull ? T('Full · waiting list') : s.txt}</span></label>`
+                  `${d.id === R.div ? 'checked' : ''} data-act="rdiv"><span class="grow">` +
+                  /* 18.124: C1, the name with its count, then the format, the fee and the state */
+                  `<span class="c1top"><b>${esc(d.name)}</b>${chip(T('{0}/{1} teams', d.teams.length, d.max), 'nb')}</span>` +
+                  chipRow([esc(d.type), d.price ? T('{0} $ / team', d.price) : '', [dfull ? T('Full · waiting list') : s.txt, s.cls]]) +
+                  `</span></label>`
                 );
               })
               .join('')}` +
@@ -2126,7 +2130,7 @@ function tRow(e, mine, grouped) {
             : left === 0
               ? ['bad', T('Full')]
               : ['cap ' + (left <= 2 ? 'warn' : 'good'), T('{0}/{1} teams', nT, cap), Math.round((nT / Math.max(1, cap)) * 100)];
-  const types = [...new Set(e.divs.map(x => x.type))].join(' · '),
+  const types = [...new Set(e.divs.map(x => x.type))] /* 18.124: one C1 chip per format, the city stays text */,
     lv = [...new Set(e.divs.map(x => T(x.level)))].join(', ');
   return (
     `<button class="trow ${past ? 'is-past' : ''}" data-go="ev" data-id="${e.id}">
@@ -2134,7 +2138,7 @@ function tRow(e, mine, grouped) {
     `${timeBlock(e.start, live ? 'is-live' : '', grouped)}
    <span class="tb"><span class="tn2">${esc(e.name)} ` +
     `${favBadge(favIn(e).length)}</span><span class="tm2">` +
-    `${[types ? `<b class="fmtt">${esc(types)}</b>` : '', esc(e.city || e.venue || '')].filter(Boolean).join(' · ')}` +
+    `${chipRow(types.map(esc), 'inl')}${esc(e.city || e.venue || '')}` +
     `</span></span>
    ${st[1] ? `<span class="spot ${st[0]}"${st[2] !== undefined ? ` style="--p:${st[2]}%"` : ''}>${st[1]}</span>` : '<span></span>'}` +
     `</button>`

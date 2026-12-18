@@ -1335,7 +1335,7 @@ const FR = {
   "In the schedule": "Dans l’horaire",
   "Starts at": "Début",
   "Courts, times, pauses and referees have their own page.": "Les terrains, les heures, les pauses et les arbitres ont leur propre page.",
-  "{0} courts · {1} min per match": "{0} terrains · {1} min par match",
+  "{0} min per match": "{0} min par match",
   "1 pause": "1 pause",
   "{0} pauses": "{0} pauses",
   "Pause": "Pause",
