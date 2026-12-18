@@ -265,6 +265,9 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       if (sc) sc.scrollBy({ left: +a.dataset.v * ((col?.offsetWidth || 160) + 1), behavior: 'smooth' });
       break;
     }
+    case 'testFill' /* 18.120: test teams in every category, then the same build as the button (falls through) */:
+      testFill(OEV());
+    // falls through
     case 'build': {
       const ev = OEV(),
         scored = S.matches.some(x => x.ev === ev.id && played(x));

@@ -727,7 +727,7 @@ function pInfo(ev) {
         `</select></div>
      <div class="field"><label for="ef-reg">${T('Registration closes')}</label>` +
         `<input type="date" id="ef-reg" data-evf="regEnd" value="${dIn(ev.regEnd)}"></div>
-     <div class="field">` +
+     <div class="field" style="grid-column:1/-1">` /* 18.120 (Rayan): the full width, so the address suggestions can be read */ +
         `<label for="ef-venue">${T('Venue')}</label>` +
         `<input type="text" id="ef-venue" data-evf="venue" data-addr="ev" autocomplete="off" value="${esc(ev.venue)}` +
         `" placeholder="${T('Venue name or address')}"><div class="sugg" id="sg-ef-venue" hidden></div>` +
@@ -1579,6 +1579,25 @@ function pRules(ev) {
     po
   );
 }
+/* 18.120 (Rayan: « montrer à quoi l'horaire ressemblerait… proposer de générer des fausses équipes pour tester »). Before anyone
+   registers, one tap fills every category up to its maximum with test teams and builds the schedule: the page then shows it, with why it
+   is the best one (justifyCard). Once there are test teams, the way to remove them all before the real teams register. */
+function schedTest(ev) {
+  const tests = ev.divs.reduce((n, d) => n + d.teams.concat(d.wait).filter(t => team(t).test).length, 0);
+  if (tests)
+    return (
+      `<div class="banner"><span class="grow">${T('Schedule with {0} test teams. Remove them before the real teams register; the schedule is built again with them.', tests)}</span>` +
+      `<button class="btn sm" data-act="rmTestAll">${T('Remove the test teams')}</button></div>`
+    );
+  if (ev.started || ev.divs.some(d => d.teams.length >= 2)) return '';
+  /* issue #3 (Duo, 18.69): the button was greyed out with no reason */
+  return (
+    `<section class="card stack"><span class="sh">${T('Test the schedule')}</span>` +
+    `<span class="hint">${T('No team has registered yet. Fill every category up to its maximum with test teams to see the schedule and why it is the best one.')}</span>` +
+    `<button class="btn primary" data-act="testFill">${T('Fill with test teams and build the schedule')}</button>` +
+    `<button class="btn ghost sm" style="align-self:flex-start" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></section>`
+  );
+}
 function pSchedule(ev) {
   const R = ev.rules;
   const link = (v, l) => `<button class="btn sm" data-act="opage" data-v="${v}">${l}</button>`;
@@ -1590,10 +1609,7 @@ function pSchedule(ev) {
   h +=
     `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
     `${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
-  if (!ev.divs.some(d => d.teams.length >= 2))
-    h +=
-      `<div class="row"><span class="hint grow">${T('Add teams, or generate test teams in one tap.')}</span>` +
-      `<button class="btn sm" data-act="opage" data-v="teams">${T('Teams and waiting list')} ›</button></div>`; /* issue #3 (Duo, 18.69): the button was greyed out with no reason on step 6 */
+  h += schedTest(ev);
   if (S.matches.some(m => m.ev === ev.id) && !stale(ev))
     h += choicesCard(ev) + justifyCard(ev); /* « Pourquoi cet horaire » (js/justify.js) */
   if (S.matches.some(m => m.ev === ev.id)) {
