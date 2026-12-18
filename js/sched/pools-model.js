@@ -39,22 +39,30 @@ function specFor(s, G) {
 const PLAN_IDEAS_KEPT = 6;
 
 /* The pools a plan idea may hold. most: no pool larger than 9 (18.27, Chris, 8 Dec.: « never propose 1 pool of 10, it is 2 pools of
-   5 »). least (pools of 4 or more), count (8 pools at most) and spread (two sizes in one plan at most 2 apart): reason not recorded. */
+   5 »). least (pools of 4 or more), count (8 pools at most) and spread (two sizes in one plan at most 2 apart): reason not recorded.
+   18.125 (Chris, 18 Dec.: « pour 13 équipes, ça devrait prioriser poule de 5 et 8 (cross), c'est même pas une suggestion »): the
+   spread is measured on what a team plays, not on the number of teams: a crossed pool of 2G plays like a pool of G + 1 (each team
+   meets G opponents, the whole other half), so a pool of 5 and a crossed pool of 8 are the same size for 4 games (seenSize). */
 const PLAN_POOLS = { least: 4, most: 9, count: 8, spread: 2 };
 
-/* How the plan ideas are ranked, the lowest first: each pool costs `pool`, each pool where a team does not meet every other (nor
-   the whole other half) `partial`, and each team of distance between the average pool and a pool of G + 1 (everyone plays everyone
-   once) costs 1. The reason for these weights was not recorded. */
-const PLAN_RANK = { pool: 10, partial: 3 };
+/* How the plan ideas are ranked, the lowest first: each pool size in the plan costs `pool`, each size of partial pool (where a team
+   meets neither every other team nor the whole other half) `partial`, and each team of distance between the average pool and a pool
+   of G + 1 (everyone plays everyone once) costs 1. The reason for these weights was not recorded.
+   18.125 (Chris, 18 Dec.: 13 teams are « poule de 5 et 8 (cross) »; his 18 men of December were 5 + 5 + crossed 8): a plan where
+   every pool is complete (round robins and crossed pools: every team meets the same opponents as its pool mates) comes before any
+   plan with a partial pool, whatever the rest (`complete`). Between two plans with partial pools, the order is the one before. */
+const PLAN_RANK = { pool: 10, partial: 3, complete: 100 };
 
 function planIdeas(n, G) {
   const out = [];
   const ok = s => !!specFor(s, G);
   const { least, most, count, spread } = PLAN_POOLS;
   for (let s = least; s <= most; s++) if (ok(s) && n % s === 0 && n / s <= count) out.push([[n / s, s]]);
+  /* the pool a team feels it is in: a crossed pool of 2G is a pool of G + 1 (see PLAN_POOLS) */
+  const seenSize = s => (specFor(s, G).cross ? G + 1 : s);
   for (let s1 = least; s1 <= most - 1; s1++)
-    for (let s2 = s1 + 1; s2 <= Math.min(most, s1 + spread); s2++) {
-      if (!ok(s1) || !ok(s2)) continue;
+    for (let s2 = s1 + 1; s2 <= most; s2++) {
+      if (!ok(s1) || !ok(s2) || Math.abs(seenSize(s2) - seenSize(s1)) > spread) continue;
       for (let a = 1; a * s1 < n; a++) {
         const r = n - a * s1;
         if (r % s2 === 0 && r / s2 >= 1 && a + r / s2 <= count)
@@ -64,9 +72,10 @@ function planIdeas(n, G) {
           ]);
       }
     }
-  const exact = s => (specFor(s, G) && specFor(s, G).games === 0 ? 0 : 1);
+  const exact = s => (specFor(s, G) && specFor(s, G).games === 0 ? 0 : 1); /* 1: a partial pool */
   const score = c =>
     c.length * PLAN_RANK.pool +
+    (c.some(([, s]) => exact(s)) ? PLAN_RANK.complete : 0) +
     c.reduce((x, [, s]) => x + exact(s) * PLAN_RANK.partial, 0) +
     Math.abs(c.reduce((x, [k, s]) => x + k * s, 0) / c.reduce((x, [k]) => x + k, 0) - (G + 1));
   return out.sort((a, b) => score(a) - score(b)).slice(0, PLAN_IDEAS_KEPT);

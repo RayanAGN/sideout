@@ -108,6 +108,7 @@ function gridHtml(ev, divId, ro) {
     h +=
       `<div class="banner good"><span class="grow">${esc(ui.undo.msg)}</span>` +
       `<button class="btn sm" data-act="undoMove">${T('Undo')}</button></div>`;
+  if (!ro) h += orderBanner(ev);
   for (let d = 0; d < ev.days; d++) {
     const day = dayTs(ev, d),
       dm = all.filter(m => schedDay(ev, m.start) === d),
@@ -255,7 +256,8 @@ function placeErrors(m, t, court) {
   }
   const when = x => (plan.has(x.id) ? plan.get(x.id) : x.start),
     at2 = x => (where.has(x.id) ? where.get(x.id) : x.court),
-    errs = [];
+    errs = [],
+    order = []; /* 18.125: the order of a bracket, never a reason to refuse a move (see the playoffs below) */
   {
     const NA = netAllow(ev),
       ok = NA && NA[m.div],
@@ -325,25 +327,58 @@ function placeErrors(m, t, court) {
         .reduce((a, y) => Math.min(a, when(y)), Infinity);
       if (tt >= first) errs.push(T('The playoffs of {0} start at {1}; a pool match must be earlier.', divOf(x).name, fTime(first)));
     } else {
+      /* 18.125 (Chris: « déplacer des finales c'est l'enfer… ça devrait te laisser le faire, mais t'avertir sur le côté »): a playoff
+         match may be put before the match it waits for, so a bracket can be moved one match at a time; the grid then says what is
+         out of order (orderBanner) until it is put right. Only a team or a court twice at once, a pause or closed court refuse. */
       const lastPool = S.matches
         .filter(y => y.ev === x.ev && y.div === x.div && y.stage === 'pool')
         .reduce((a, y) => Math.max(a, when(y) + L(y)), -Infinity);
-      if (tt < lastPool) errs.push(T('A playoff match must come after the last pool match ({0}).', fTime(lastPool)));
+      if (tt < lastPool) order.push(T('A playoff match must come after the last pool match ({0}).', fTime(lastPool)));
       [x.hs, x.as]
         .filter(s => s && /^[WL]:/.test(s))
         .forEach(s => {
           const src = S.matches.find(y => y.id === s.slice(2));
           if (src && when(src) + L(src) > tt)
-            errs.push(T('{0} must come after {1} ({2}).', lab(x.label), lab(src.label), fTime(when(src) + L(src))));
+            order.push(T('{0} must come after {1} ({2}).', lab(x.label), lab(src.label), fTime(when(src) + L(src))));
         });
       S.matches
         .filter(y => y.ev === x.ev && ([y.hs, y.as].includes('W:' + x.id) || [y.hs, y.as].includes('L:' + x.id)))
         .forEach(y => {
-          if (when(y) < tt + L(x)) errs.push(T('{0} must come before {1} ({2}).', lab(x.label), lab(y.label), fTime(when(y))));
+          if (when(y) < tt + L(x)) order.push(T('{0} must come before {1} ({2}).', lab(x.label), lab(y.label), fTime(when(y))));
         });
     }
   });
-  return { errs: [...new Set(errs)], other };
+  return { errs: [...new Set(errs)], order: [...new Set(order)], other };
+}
+/* 18.125: the playoff matches out of order after moves by hand, said above the grid until they are put right. The facts are the hard
+   rules of the schedule (schedViolations, ledger.js), so the grid and the generator never disagree on what « in order » is. */
+const ORDER_RULES = {
+  DEP_ORDER: 'starts before the match it waits for ends',
+  PO_BEFORE_POOLS: 'starts before the end of the pools',
+  REF_EARLY: 'its referee is not known yet at that time'
+};
+function orderBanner(ev) {
+  const byId = new Map(S.matches.map(m => [m.id, m])),
+    seen = new Set(),
+    lines = schedViolations(
+      ev,
+      S.matches.filter(m => m.ev === ev.id)
+    )
+      .filter(v => ORDER_RULES[v.rule])
+      .flatMap(v => v.ids.map(id => [byId.get(id), v.rule]))
+      .filter(([m, r]) => m && !seen.has(m.id + r) && seen.add(m.id + r))
+      .sort(([a], [b]) => a.start - b.start);
+  if (!lines.length) return '';
+  const n = new Set(lines.map(([m]) => m.id)).size;
+  return (
+    `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` +
+    `${n === 1 ? T('1 playoff match is out of order') : T('{0} playoff matches are out of order', n)}</b>` +
+    lines
+      .slice(0, 8)
+      .map(([m, r]) => `<span class="issue">${esc(mTag(m))} · ${fTime(m.start)}, ${esc(cName(m.court))} · ${T(ORDER_RULES[r])}</span>`)
+      .join('') +
+    `<span class="small">${T('Move them by hand, or generate the schedule again.')}</span></div>`
+  );
 }
 /* Rule breaks (matches in a row, breaks in a row, referee load) that a move would ADD, checked before anything is saved. */
 function issueText(ev, x) {
