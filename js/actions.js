@@ -166,12 +166,16 @@ function startEv(ev) {
 
 /* ============ Events ============ */
 /* A match-format editor edits the pool format or the playoff format. On a category page both are on screen, so the slot comes from the box the control sits in. */
+/* 18.121 (Rayan's video: Rules › « Capacity » in the status bar, then « ‹ » opened the overview). A click that changes the page without
+   keeping the step itself (capFix, capDone, openCat…) is kept here, so « back » always returns to the screen before. */
 document.addEventListener('click', e => {
-  NAV.before = navSnap();
+  const before = (NAV.before = navSnap());
+  NAV.done = false;
   try {
     onClick(e);
   } finally {
     NAV.before = null;
+    if (!NAV.done && !navSame(before, navSnap())) navStep(before);
   }
 });
 function onClick(e) {

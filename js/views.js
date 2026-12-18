@@ -34,7 +34,7 @@ const ic = (k, s = 22) =>
 /* 17.7 Back gesture (Android swipe, browser back) = the previous step inside the app, not leaving it.
    Each step (page, organizer page) is kept on a small stack; one extra history entry catches the back gesture.
    An open sheet closes first. With nothing left to go back to, the gesture leaves the app as usual. */
-const NAV = { stack: [], armed: false, eat: false, before: null };
+const NAV = { stack: [], armed: false, eat: false, before: null, done: false };
 const navSnap = () => ({
   route: ui.route,
   id: ui.id,
@@ -54,6 +54,7 @@ function navArm() {
 }
 /* Call with the state from before a navigation: pressing an in-app "back" to the previous step pops instead of piling up. */
 function navStep(before) {
+  NAV.done = true; /* this click's step is kept: the click listener does not keep it again (18.121) */
   const now = navSnap(),
     top = NAV.stack[NAV.stack.length - 1];
   if (navSame(before, now)) return;
@@ -120,8 +121,13 @@ function navBack() {
     if (NAV.stack.length) navArm();
     return;
   } /* a 2nd back while asked: leave (review of 18.74: no stacked entries) */
+  navPop();
+}
+/* Back to the step before (the back gesture, and the « ‹ » of the organizer pages since 18.121). false: nothing to go back to. */
+function navPop() {
+  NAV.done = true;
   const s = NAV.stack.pop();
-  if (!s) return;
+  if (!s) return false;
   ui.anim = 'page';
   ui.route = s.route;
   ui.id = s.id;
@@ -133,6 +139,8 @@ function navBack() {
   render();
   window.scrollTo(0, s.y || 0);
   if (NAV.stack.length) navArm();
+  else navTrim();
+  return true;
 }
 /* A sheet closed with its own button while nothing else is on the stack: drop the extra entry so the next back gesture is not wasted. */
 function navAfterClose() {

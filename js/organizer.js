@@ -98,7 +98,7 @@ function vOrganize() {
     crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
   if (page !== 'home')
     return wrap(
-      `<div class="evtop sub"><button class="back" data-act="opage" data-v="home" aria-label="${T('Back')}">${CHEV}` +
+      `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}` +
         `</button><span class="muted small">${esc(ev.name)}${crumb}</span></div>` +
         (si >= 0 ? capStrip(ev) : '') +
         (
