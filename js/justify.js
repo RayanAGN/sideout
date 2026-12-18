@@ -165,7 +165,7 @@ const J_OPTS = [
     maxPlay(ev) < 3 && {
       id: 'maxPlay',
       kinds: ['rest', 'order'],
-      page: 'cats',
+      page: 'rules',
       say: T('Allow 3 matches in a row'),
       cost: () => T('A team may play 3 matches in a row'),
       apply: e => void (e.rules.maxPlay = 3)
@@ -174,7 +174,7 @@ const J_OPTS = [
     !refWide(ev) && {
       id: 'refOther',
       kinds: ['ref', 'rest'],
-      page: 'cats',
+      page: 'rules',
       say: T('Referees from another pool'),
       cost: () => T('A team may referee another pool or category'),
       apply: e => void (e.rules.refOther = true)
@@ -183,7 +183,7 @@ const J_OPTS = [
     refCap(ev) < 3 && {
       id: 'refCourts',
       kinds: ['ref'],
-      page: 'cats',
+      page: 'rules',
       say: T('One referee team covers {0} courts', refCap(ev) + 1),
       cost: () => T('Fewer breaks between duties'),
       apply: e => void Object.assign(e.rules, { refCourts: refCap(ev) + 1, refSet: true })
@@ -193,7 +193,7 @@ const J_OPTS = [
       id: 'noRefFew',
       g: 'noRef',
       kinds: ['busy', 'ref', 'rest'],
-      page: 'cats',
+      page: 'rules',
       say: T('Accept a few matches without a referee (up to {0})', NOREF_FEW),
       cost: jNoRefCost,
       apply: e => void (e.rules.noRefOk = 'few')
@@ -203,7 +203,7 @@ const J_OPTS = [
       id: 'noRefAny',
       g: 'noRef',
       kinds: ['busy', 'ref', 'rest'],
-      page: 'cats',
+      page: 'rules',
       say: T('Accept matches without a referee'),
       cost: jNoRefCost,
       apply: e => void (e.rules.noRefOk = 'any')
@@ -612,11 +612,11 @@ function justifyCard(ev) {
 }
 
 /* « Accepter 2 équipes de plus » (Rayan's list): more teams means more matches, so it never ends the day sooner; what it fills is
-   the empty spaces. How many teams still fit is the capacity card's job (organizer.js, capSection, with its own trials): the card
+   the empty spaces. How many teams still fit is the capacity card's job (organizer.js, pCap, with its own trials): the card
    points there instead of trying the same thing twice. */
 const jCapLink = () =>
   `<div class="row small" style="gap:8px"><span class="grow muted">${T('The empty spaces could also take more teams.')}</span>` +
-  `<button class="btn sm ghost" data-act="opage" data-v="cats">${T('See the capacity')} ›</button></div>`;
+  `<button class="btn sm ghost" data-act="opage" data-v="cap">${T('See the capacity')} ›</button></div>`;
 
 /* The card again, in place: the trials finish one by one without a full render (the page keeps its scroll and its focus). */
 function jRedraw(ev) {

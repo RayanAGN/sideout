@@ -331,15 +331,13 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       }
       break;
     }
-    case 'capFix': {
+    case 'capFix':
+      /* the status bar and the overview row: the Capacity page (18.116: its own page again) */
       close();
-      ui.op = 'cats';
+      ui.op = 'cap';
       render();
-      const el = $('#capSec');
-      if (el) el.scrollIntoView({ block: 'start' });
-      else window.scrollTo(0, 0);
+      window.scrollTo(0, 0);
       break;
-    }
     case 'minWay': {
       const ev = OEV();
       ev.minWay = a.dataset.v || '';
