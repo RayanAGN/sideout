@@ -1556,5 +1556,9 @@ const FR = {
   "Trying the changes an organizer would make ({0} of {1})…": "Essai des changements qu’un organisateur ferait ({0} sur {1})…",
   "When and where matches are played: hours, courts and pauses (lunch, a ceremony).": "Quand et où les matchs se jouent : heures, terrains et pauses (dîner, cérémonie).",
   "Tiebreakers": "Tiebreaker",
+  "{0} teams per category, {1} in {2}": "{0} équipes par catégorie, {1} en {2}",
+  "Which category gets more teams?": "Quelle catégorie a plus d'équipes ?",
+  "Maximums updated: {0} teams per category, {1} in {2}.": "Maximums mis à jour : {0} équipes par catégorie, {1} en {2}.",
+  "Referees from another pool are on.": "Les arbitres d'une autre poule sont activés.",
   "Pick at least one category.": "Choisissez au moins une catégorie.",
 };

@@ -235,6 +235,37 @@ function promiseChanged(ev) {
     if (d.teams.length >= 2) makePools(d);
   });
 }
+/* The capacity option picked becomes the maximums: the same number in every category, or a few more in the one the organizer chose
+   (18.118). Registered teams are never removed; the way the option keeps the promise, and the referees from another pool it needs,
+   come with it (what was announced is what gets played: review of 18.49 and 18.67). */
+function capApply(c, o) {
+  const counts = capCounts(o, c.cur.length);
+  if (c.key === 'ne') {
+    readNe();
+    ui.nev.cats.forEach((x, i) => {
+      x.max = counts[i];
+    });
+    newEvModal();
+    return;
+  }
+  const ev = evById(c.key);
+  ev.divs.forEach((d, i) => {
+    d.max = Math.max(counts[i], d.teams.length);
+    d.maxAuto = false;
+    if (o.mode) d.minMode = o.mode;
+  });
+  if (o.ro) ev.rules.refOther = true;
+  promiseChanged(ev);
+  if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+  toast(
+    'plus' in o
+      ? T('Maximums updated: {0} teams per category, {1} in {2}.', o.nPer, counts[o.plus], ev.divs[o.plus].name) +
+          (o.ro ? ' ' + T('Referees from another pool are on.') : '')
+      : o.ro
+        ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', o.nPer)
+        : T('Maximums updated: {0} teams per category.', o.nPer)
+  );
+}
 /* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */
 const pinLen = ev => {
   if (ev.started)

@@ -1530,6 +1530,10 @@ const ES = {
   "Trying the changes an organizer would make ({0} of {1})…": "Probando los cambios que haría un organizador ({0} de {1})…",
   "When and where matches are played: hours, courts and pauses (lunch, a ceremony).": "Cuándo y dónde se juegan los partidos: horas, canchas y pausas (almuerzo, ceremonia).",
   "Tiebreakers": "Desempates",
+  "{0} teams per category, {1} in {2}": "{0} equipos por categoría, {1} en {2}",
+  "Which category gets more teams?": "¿Qué categoría tiene más equipos?",
+  "Maximums updated: {0} teams per category, {1} in {2}.": "Máximos actualizados: {0} equipos por categoría, {1} en {2}.",
+  "Referees from another pool are on.": "Los árbitros de otro grupo están activados.",
   "Pick at least one category.": "Elija al menos una categoría.",
 };
 let LANG = 'fr';
