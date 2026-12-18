@@ -123,11 +123,11 @@ async def run(ui):
           const chips = () => { const box = document.createElement('div'); box.innerHTML = fmtRows(ev, d, 'po'); return Object.fromEntries([...box.querySelectorAll('button.fline[data-k]')].map(x => [x.dataset.k, /Comme la précédente|Same as before/.test(x.textContent)])); };
           const same = chips(); d.rdur.f = roundMin(d, 'sf') + 5; const longer = chips();
           S.events = S.events.filter(x => x !== ev); return { same, longer }; }""")
-        # review of 18.73: a category with pools chosen on its page keeps them (promiseChanged) and is named under the way on Capacity
+        # review of 18.73: a category with pools chosen on its page keeps them (promiseChanged) and is named under the way (18.123: on Schedule rules)
         out['ownPools'] = await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'own', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
             cats: ['Coed', 'Men'].map(g => ({ gender: g, type: '4x4', level: 'Intermediate', max: 8 })) }); S.events.push(ev); const [a, b] = ev.divs;
           a.plan = [{ size: 4, games: 0, cross: false, seq: null }, { size: 4, games: 0, cross: false, seq: null }]; delete a.planAuto; a.minMode = 'po'; ev.minWay = 'pool'; promiseChanged(ev);
-          ui.orgEv = ev.id; const html = pCap(ev); S.events = S.events.filter(x => x !== ev);
+          ui.orgEv = ev.id; const html = pRules(ev); S.events = S.events.filter(x => x !== ev);
           return { own: [ownPools(a), ownPools(b)], keptMode: a.minMode, named: html.includes(esc(a.name) + ' : ') || html.includes(esc(a.name) + ':'), otherNamed: html.includes(esc(b.name) + ' : ') }; }""")
         # issue #6 (Rayan: always): a blank tournament fits its maximums in the background right after creation, even if edited meanwhile
         await pg.evaluate("""() => { const ev = neBuild({ from: '', name: 'bg', date: '2027-03-06', start: '09:00', end: '18:00', courts: 4, days: 1, preset: 'indoor', city: '', venue: '', naming: 'name',
