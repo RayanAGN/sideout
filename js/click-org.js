@@ -74,6 +74,15 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         go('organize');
       }
       break;
+    /* « ‹ » on an organizer page: the screen before (18.121), else the overview */
+    case 'oback':
+      if (!navPop()) {
+        ui.op = 'home';
+        ui.anim = 'page';
+        render();
+        window.scrollTo(0, 0);
+      }
+      break;
     case 'opage': {
       const before = NAV.before || navSnap();
       ui.op = a.dataset.v;
