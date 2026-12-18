@@ -1560,5 +1560,11 @@ const FR = {
   "Which category gets more teams?": "Quelle catégorie a plus d'équipes ?",
   "Maximums updated: {0} teams per category, {1} in {2}.": "Maximums mis à jour : {0} équipes par catégorie, {1} en {2}.",
   "Referees from another pool are on.": "Les arbitres d'une autre poule sont activés.",
+  "Schedule with {0} test teams. Remove them before the real teams register; the schedule is built again with them.": "Horaire avec {0} équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles.",
+  "Remove the test teams": "Retirer les équipes test",
+  "Test the schedule": "Tester l'horaire",
+  "No team has registered yet. Fill every category up to its maximum with test teams to see the schedule and why it is the best one.": "Aucune équipe n'est encore inscrite. Remplissez chaque catégorie jusqu'à son maximum avec des équipes test pour voir l'horaire et pourquoi c'est le meilleur.",
+  "Fill with test teams and build the schedule": "Remplir avec des équipes test et générer l'horaire",
+  "Remove every test team? A schedule that uses them is cleared.": "Retirer toutes les équipes test ? Un horaire qui les utilise est effacé.",
   "Pick at least one category.": "Choisissez au moins une catégorie.",
 };

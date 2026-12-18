@@ -1534,6 +1534,12 @@ const ES = {
   "Which category gets more teams?": "¿Qué categoría tiene más equipos?",
   "Maximums updated: {0} teams per category, {1} in {2}.": "Máximos actualizados: {0} equipos por categoría, {1} en {2}.",
   "Referees from another pool are on.": "Los árbitros de otro grupo están activados.",
+  "Schedule with {0} test teams. Remove them before the real teams register; the schedule is built again with them.": "Horario con {0} equipos de prueba. Quítelos antes de que se inscriban los equipos reales; el horario se rehará con ellos.",
+  "Remove the test teams": "Quitar los equipos de prueba",
+  "Test the schedule": "Probar el horario",
+  "No team has registered yet. Fill every category up to its maximum with test teams to see the schedule and why it is the best one.": "Aún no hay equipos inscritos. Llene cada categoría hasta su máximo con equipos de prueba para ver el horario y por qué es el mejor.",
+  "Fill with test teams and build the schedule": "Llenar con equipos de prueba y generar el horario",
+  "Remove every test team? A schedule that uses them is cleared.": "¿Quitar todos los equipos de prueba? Se borra el horario que los usa.",
   "Pick at least one category.": "Elija al menos una categoría.",
 };
 let LANG = 'fr';

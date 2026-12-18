@@ -593,6 +593,20 @@ function clickPlayer(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    case 'rmTestAll': {
+      const ev = OEV();
+      ask(
+        T('Remove every test team? A schedule that uses them is cleared.'),
+        T('Remove'),
+        () => {
+          const n = ev.divs.reduce((k, d) => k + rmTest(ev, d), 0);
+          toast(T('{0} test teams removed', n));
+          render();
+        },
+        true
+      );
+      break;
+    } /* the Schedule page, 18.120 */
     case 'rmTest': {
       const ev = OEV(),
         d = ODIV();

@@ -115,6 +115,13 @@ function genTest(ev, div, n, p) {
     div.teams.push(id);
   }
 }
+/* 18.120: every category filled up to its maximum with test teams, to see the schedule before anyone registers (Schedule page) */
+function testFill(ev) {
+  ev.divs.forEach(d => {
+    const n = d.max - d.teams.length;
+    if (n > 0) genTest(ev, d, n, clamp(d.min || 2, 1, 15));
+  });
+}
 function rmTest(ev, div) {
   const ids = div.teams.concat(div.wait).filter(t => team(t).test);
   ids.forEach(t => {
