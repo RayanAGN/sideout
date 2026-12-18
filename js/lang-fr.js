@@ -1565,5 +1565,11 @@ const FR = {
   "No team has registered yet. Fill every category up to its maximum with test teams to see the schedule and why it is the best one.": "Aucune équipe n'est encore inscrite. Remplissez chaque catégorie jusqu'à son maximum avec des équipes test pour voir l'horaire et pourquoi c'est le meilleur.",
   "Fill with test teams and build the schedule": "Remplir avec des équipes test et générer l'horaire",
   "Remove every test team? A schedule that uses them is cleared.": "Retirer toutes les équipes test ? Un horaire qui les utilise est effacé.",
+  "starts before the match it waits for ends": "commence avant la fin du match qu’il attend",
+  "starts before the end of the pools": "commence avant la fin des poules",
+  "its referee is not known yet at that time": "son arbitre n’est pas encore connu à cette heure",
+  "1 playoff match is out of order": "1 match d’éliminatoires n’est pas dans l’ordre",
+  "{0} playoff matches are out of order": "{0} matchs d’éliminatoires ne sont pas dans l’ordre",
+  "Move them by hand, or generate the schedule again.": "Déplacez-les à la main, ou générez l’horaire de nouveau.",
   "Pick at least one category.": "Choisissez au moins une catégorie.",
 };
