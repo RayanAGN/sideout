@@ -613,9 +613,10 @@ function capStrip(ev) {
 }
 /* The capacity: how many teams fit in the day, with the options that fit. 18.81 put it at the end of the Categories step; 18.116 gives it
    its own page again in section 2, after the rules it tries its options with (Schedule rules). */
-/* The guaranteed matches and how they are given: on the Capacity page and in the window at the end of creation (18.118) */
+/* The guaranteed matches and how they are given. 18.123 (Rayan: « Ça devrait être dans règle d'horaire »): at the top of the
+   Schedule rules, set before the capacity tries its options with them; no longer on the Capacity page nor in its window. */
 const capPromise = ev =>
-  `${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
+  `${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Each team plays at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
   `
       ${
         minOf(ev)
@@ -643,7 +644,7 @@ const capPromise = ev =>
   '';
 /* 18.118 (Rayan: « un pop up qui propose un nombre d'équipes… il fait click sur done »). 18.119: opened from the last step of the
    preparation (« Next: Capacity » under the schedule rules), once the formats and the rules are set. The capacity in a window: the options that fit (the same number everywhere, or more teams in one category the organizer
-   chooses), the guaranteed matches, then « Done » sets the maximums. Without it, the search still sets them by itself
+   chooses), then « Done » sets the maximums (the guaranteed matches: Schedule rules, 18.123). Without it, the search still sets them by itself
    (issue #6). Drawn again by render() after each + / − (see views.js). */
 function capPop() {
   const ev = evById(ui.capPop);
@@ -655,8 +656,6 @@ function capPop() {
       `<div id="cappop" class="stack">` +
       `<p class="muted small">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p>` +
       `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>` +
-      `<details><summary class="small">${T('Guaranteed matches per team')}</summary>` /* the same title: it stays open after a + / − */ +
-      `<div class="stack" style="margin-top:8px">${capPromise(ev)}</div></details>` +
       `<button class="btn primary big" data-act="capDone">${T('Done')}</button></div>`
   );
 }
@@ -686,9 +685,9 @@ function pCap(ev) {
     `${fold(
       'cap:opts',
       `<span class="sh">${T('Options that fit')}</span>`,
-      /* Rayan (18.104): the guaranteed matches sit at the top of the card that builds the options from them */
-      `
-      ${capPromise(ev)}` + `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>`,
+      /* 18.123: the guaranteed matches are set in the Schedule rules; a link back to them */
+      `<button class="btn ghost sm" style="align-self:flex-start" data-act="opage" data-v="rules">${T('Guaranteed matches per team')} ›</button>` +
+        `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>`,
       minOf(ev) ? T('{0} matches guaranteed', minOf(ev)) : ''
     )}` +
     `
@@ -1576,6 +1575,7 @@ function pRules(ev) {
       : '';
   return (
     pageHead(T('Schedule rules'), T('Referees, matches in a row, the day of the playoffs: what changes the length of the day.')) +
+    `<section class="card stack">${capPromise(ev)}</section>` /* 18.123: first, the matches each team is promised */ +
     ruleCards(ev) +
     po
   );

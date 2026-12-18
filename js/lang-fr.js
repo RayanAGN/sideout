@@ -1205,7 +1205,7 @@ const FR = {
   "{0} of the pool": "{0} de la poule",
   "The date is in the past. Choose today or a later day.": "Cette date est passée. Choisissez aujourd’hui ou une date à venir.",
   "Guaranteed matches per team": "Matchs garantis par équipe",
-  "Every option below gives each team at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.": "Chaque option ci-dessous donne au moins ce nombre de matchs à chaque équipe : ses matchs de poule, plus un match d’éliminatoires quand toutes les équipes vont dans un tableau.",
+  "Each team plays at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.": "Chaque équipe joue au moins ce nombre de matchs : ses matchs de poule, plus un match d’éliminatoires quand toutes les équipes vont dans un tableau.",
   "{0} pool matches + 1 playoff match": "{0} matchs de poule + 1 match d’éliminatoires",
   "{0} to {1} pool matches + 1 playoff match": "{0} à {1} matchs de poule + 1 match d’éliminatoires",
   "with consolation": "avec consolation",
