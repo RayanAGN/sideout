@@ -1006,7 +1006,6 @@ const ES = {
   "{0} matches without a referee": "{0} partidos sin árbitro",
   "The new schedule could not be worked out.": "No se pudo calcular el nuevo horario.",
   "Matches you moved and referees you picked by hand will be replaced.": "Los partidos movidos y los árbitros elegidos a mano serán reemplazados.",
-  "{0} teams max": "{0} equipos máx.",
   "{0} matches guaranteed": "{0} partidos garantizados",
   "Consolation: {0}/{1} categories": "Consolación: {0}/{1} categorías",
   "No consolation": "Sin consolación",

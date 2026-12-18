@@ -1032,7 +1032,6 @@ const FR = {
   "{0} matches without a referee": "{0} matchs sans arbitre",
   "The new schedule could not be worked out.": "Le nouvel horaire n’a pas pu être calculé.",
   "Matches you moved and referees you picked by hand will be replaced.": "Les matchs déplacés et les arbitres choisis à la main seront remplacés.",
-  "{0} teams max": "{0} équipes max",
   "{0} matches guaranteed": "{0} matchs garantis",
   "Consolation: {0}/{1} categories": "Consolation : {0}/{1} catégories",
   "No consolation": "Aucune consolation",
