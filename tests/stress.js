@@ -114,17 +114,18 @@ const VRS = [
         pools: [[0, 7, 8, 15, 16], [1, 6, 9, 14, 17], [2, 5, 10, 13, 18], [3, 4, 11, 12, 19]] },
       { gender: 'Men', type: '2x2', level: 'C+', n: 9, set: { fmt: 'f2-21', advAll: 6, advPut: 9, advWant: 8, consWant: 0, consAll: 0, minMode: 'po', prefCourts: [], rfmt: { f: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', cons: 'b3-21-15', early: 'f1-25' } },
         plan: [{ size: 4, cross: false, games: 0 }, { size: 5, cross: false, games: 0 }], planAuto: true, pools: [[0, 3, 4, 7], [1, 2, 5, 6, 8]] }] }];
-/* Chris's two tournaments of 18 Dec. 2026 (Messenger, screenshots): settings and team counts only, pools left to the plan. He made
-   both by hand: categories start later on their own (the 7 Women B at 10:45 in the second), small brackets in waves on 2 courts. The
-   measure to beat is when his day ends: about 19:00 for the first, 19:15 for the second. */
+/* Chris's two tournaments of 18 Dec. 2026 (Messenger, screenshots): settings, team counts and bracket sizes read from his grids
+   (12 men: 4 round-of-16 matches; 6: 2 quarterfinals), pools left to the plan. He made both by hand: categories start later on
+   their own (the 7 Women B at 10:45 in the second), small brackets in waves on 2 courts. The measure to beat is when his day
+   ends: about 19:00 for the first, 19:40 for the second (his Women B final starts about 18:40). */
 const VRS_1218 = { start: '08:30', end: '21:00', courts: 10, slot: 45, b3Min: 60, minGames: 4, netMode: '', rules: { maxPlay: 2, maxBreak: 2, refCourts: 2, refPreferBreak: true } };
 const VRS_FMT = { fmt: 'f2-21', consAll: 0, rfmt: { f: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', cons: 'b3-21-15', early: 'f1-25' } };
 const vrsCat = (gender, level, n, adv) => ({ gender, type: '2x2', level, n, set: Object.assign({ advAll: adv }, VRS_FMT) });
 VRS.push(
   { id: 'vrs-1218a', desc: 'real (Chris, 18 Dec.): 13 Men + 8 Women A + 16 Coed + 10 Women B, 10 courts 08:30, b3 60; his day ends ~19:00', ev: VRS_1218,
-    cats: [vrsCat('Men', 'A', 13, 8), vrsCat('Women', 'A', 8, 8), vrsCat('Coed', 'A', 16, 8), vrsCat('Women', 'B', 10, 6)] },
-  { id: 'vrs-1218b', desc: 'real (Chris, 18 Dec.): 20 Men + 13 Coed + 11 Women A + 7 Women B, 10 courts 08:30, b3 60; his day ends ~19:15', ev: VRS_1218,
-    cats: [vrsCat('Men', 'A', 20, 16), vrsCat('Coed', 'A', 13, 8), vrsCat('Women', 'A', 11, 8), vrsCat('Women', 'B', 7, 4)] });
+    cats: [vrsCat('Men', 'A', 13, 8), vrsCat('Women', 'A', 8, 6), vrsCat('Coed', 'A', 16, 8), vrsCat('Women', 'B', 10, 6)] },
+  { id: 'vrs-1218b', desc: 'real (Chris, 18 Dec.): 20 Men + 13 Coed + 11 Women A + 7 Women B, 10 courts 08:30, b3 60; his day ends ~19:40', ev: VRS_1218,
+    cats: [vrsCat('Men', 'A', 20, 12), vrsCat('Coed', 'A', 13, 8), vrsCat('Women', 'A', 11, 6), vrsCat('Women', 'B', 7, 4)] });
 NAMED.push(...VRS);
 NAMED.push({ id: 'fx-big-10-courts', desc: 'regression fixture big-10-courts (4 categories, 10 courts)', fixture: 'tests/fixtures/big-10-courts.json' },
   { id: 'fx-sequences-45-min', desc: 'regression fixture sequences-45-min (Chris sequences, cross 8)', fixture: 'tests/fixtures/sequences-45-min.json' });

@@ -285,10 +285,6 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length);
         ui.orgTab = 'schedule';
         offerCut(ev);
-        setTimeout(() => {
-          findDelays(ev, delayRefresh);
-          delayRefresh(ev)();
-        }, 400);
         const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1)
           setTimeout(
@@ -332,6 +328,13 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
           : run();
       break;
     }
+    case 'findDelays': {
+      /* 18.126: the search for a later start, only when the organizer asks for it (choicesCard) */
+      const ev = OEV();
+      findDelays(ev, delayRefresh);
+      delayRefresh(ev)();
+      break;
+    }
     case 'delayDiv':
     case 'undoDelay': {
       const ev = OEV(),
@@ -347,10 +350,6 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         if (act === 'delayDiv') ev.report.undo = { div: d.id, from: p.from, to: p.to, had };
         render();
         toast(T('{0} starts at {1}', d.name, (startAtOf(d) || dayCfg(ev, 0).start).replace(/^0/, '').replace(':', ' h ')));
-        setTimeout(() => {
-          findDelays(ev, delayRefresh);
-          delayRefresh(ev)();
-        }, 400);
       };
       isPub(ev) ? ask(T('The schedule is published: the teams will see the new times.'), T('Apply'), go) : go();
       break;
@@ -371,11 +370,7 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
           );
         render();
         toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored'));
-        setTimeout(() => {
-          findDelays(ev, delayRefresh);
-          delayRefresh(ev)();
-        }, 400);
-      }; /* back on the recommended schedule: its start-later proposals come back */
+      };
       scored
         ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), go, true)
         : isPub(ev)
