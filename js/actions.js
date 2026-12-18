@@ -235,7 +235,6 @@ function promiseChanged(ev) {
     if (d.teams.length >= 2) makePools(d);
   });
 }
-/* +/− buttons on organizer screens. */
 /* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */
 const pinLen = ev => {
   if (ev.started)
@@ -243,6 +242,33 @@ const pinLen = ev => {
       if (m.ev === ev.id && !m.dur) m.dur = slotMin(ev);
     });
 };
+/* + / − on the points of a format (pools or a round): [points per set, points of the last set]. A last set on the same points as
+   the others follows them (18.115: « 2 sets to 25 » at − became « 2 sets to 24, last to 25 ») */
+const stepPts = (f, part, dv) => {
+  const pts = part === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts,
+    last = part === 'last' ? clamp(f.last + dv, 5, 50) : f.last === f.pts ? pts : f.last;
+  return [pts, f.n > 1 ? last : pts];
+};
+/* Another shape of match for the pools of a category (f1 / f2 / b3 / f3 / b5). 18.36: the length follows the format (Chris: "the time
+   must also follow the length of the games"); a schedule already made is marked out of date. */
+function setPoolKind(ev, d, k) {
+  const f = F(d.fmt),
+    last = f.last !== f.pts ? f.last : 15;
+  const key =
+    { f1: fkey('f', 1, f.pts), f2: fkey('f', 2, f.pts), f3: fkey('f', 3, f.pts, last) }[k] || fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
+  if (key !== d.fmt) {
+    const was = catLen(ev, d),
+      now = scaleLen(was, d.fmt, key);
+    if (now !== was || d.mlen) {
+      d.mlen = now;
+      toast(T('Length of a match: {0} min. Change it below if needed.', now));
+    }
+    if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+  }
+  d.fmt = key;
+  applyFormats(ev, d);
+}
+/* +/− buttons on organizer screens. */
 function stepField(k, dv, exact) {
   const ev = OEV0();
   if (!ev) return;
@@ -361,10 +387,15 @@ function stepField(k, dv, exact) {
     return;
   } /* emptied, or back at the category's length: follows the category again (review 18.60) */ /* a pool's own match length (18.60: a stepper) */
   if (p[0] === 'fmt') {
+    /* the pools of a category (fmtSheet, formats.js): Sets walks RSHAPES like a round; the last set is kept from 2 sets up, like a
+       round (before 18.115 the « last set » of 3 sets all played went back to the points of a set) */
     const f = F(d.fmt);
-    const pts = p[2] === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts,
-      last = p[2] === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
-    d.fmt = fkey(f.kind, f.n, pts, f.bestOf ? last : pts);
+    if (p[2] === 'shape') {
+      setPoolKind(ev, d, RSHAPES[clamp(RSHAPES.indexOf(kindOf(f)) + Math.sign(dv), 0, RSHAPES.length - 1)]);
+      return;
+    }
+    const [pts, last] = stepPts(f, p[2], dv);
+    d.fmt = fkey(f.kind, f.n, pts, last);
     applyFormats(ev, d);
     if (d.srules.cap && d.srules.cap <= pts) d.srules.cap = pts + 5;
     return;
@@ -375,7 +406,7 @@ function stepField(k, dv, exact) {
       f = F(rFmt(d, k));
     if (roundsDone(ev, d).has(k)) return;
     d.rfmt = d.rfmt || {};
-    d.rfmtAuto = false; /* a playoff round (18.63, roundPath); not one already played, even if scored meanwhile on another phone */
+    d.rfmtAuto = false; /* a playoff round (18.63, formats.js); not one already played, even if scored meanwhile on another phone */
     if (part === 'len') {
       const auto = kk => {
         const o = (d.rdur || {})[kk];
@@ -404,9 +435,7 @@ function stepField(k, dv, exact) {
       const s = RSHAPES[clamp(RSHAPES.indexOf(kindOf(f)) + Math.sign(dv), 0, RSHAPES.length - 1)];
       key = fkey(s[0], +s[1], f.pts, f.last !== f.pts ? f.last : 15);
     } else {
-      const pts = part === 'pts' ? clamp(f.pts + dv, 5, 50) : f.pts,
-        last = part === 'last' ? clamp(f.last + dv, 5, 50) : f.last;
-      key = fkey(f.kind, f.n, pts, f.n > 1 ? last : pts);
+      key = fkey(f.kind, f.n, ...stepPts(f, part, dv));
     }
     setRound(
       ev,

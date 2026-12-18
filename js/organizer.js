@@ -766,166 +766,7 @@ function pDivs(ev, only) {
     (only ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a division')}</button>`)
   );
 }
-/* Match format: 4 clear choices, then points, win by 2, cap and tiebreak. */
-const FKINDS = [
-  ['f1', '1 set only', 'One set, first to the points wins'],
-  ['f2', '2 sets', 'Both sets always played; at 1–1 the team with more points wins'],
-  ['b3', '2 sets + tiebreak', 'Tiebreak set if it is 1–1'],
-  ['f3', '3 sets, all played', 'The 3rd set is always played, to fewer points: more play time when a pool has fewer matches'],
-  ['b5', 'Best of 5', 'First to win 3 sets wins the match']
-];
-const kindOf = f => (f.kind === 'f' ? 'f' + Math.min(f.n, 3) : f.n >= 5 ? 'b5' : 'b3');
-/* Match format editor of one category: the pools (Pools page) or the playoffs (Brackets page). */
-function fmtEditor(ev, d, slot) {
-  const r = d.srules,
-    rules = `${tog('by2', r.by2 !== false, T('Must win by 2'), T('Deuce rule'), `data-d="${d.id}"`)}
-    ${tog('capTog', !!r.cap, T('Point cap'), r.cap ? T('First team to {0} wins the set', r.cap) : T('No cap'), `data-d="${d.id}"`)}
-    ${r.cap ? stp('cap:' + d.id, r.cap, T('Cap at')) : ''}`;
-  if (slot !== 'pool')
-    return roundPath(ev, d) + `<section class="card stack"><span class="sh">${T('Every round')}</span>${rules}</section>`;
-  const f = F(d.fmt),
-    kind = kindOf(f);
-  return (
-    `
-   <section class="stack" style="gap:8px"><span class="sh">${T('Match rules')}</span>
-    ` +
-    `${FKINDS.map(([k, l, hint]) => `<button class="rcard ${kind === k ? 'on' : ''}" data-act="fkind" data-d="${d.id}" data-v="${k}">` + `<span class="rdot"></span><span class="grow"><b>` + `${T(l)}${k === 'b3' ? ` <span class="chip acc">${T('Popular')}</span>` : ''}</b><span class="tm2">${T(hint)}` + `</span></span></button>`).join('')}` +
-    `
-   </section>
-   <section class="card stack"><span class="sh">${T('Points')}</span>
-    ` +
-    `${stp('fmt:' + d.id + ':pts', f.pts, T('Points per set'))}
-    ` +
-    `${f.bestOf && f.n > 1 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the tiebreak set')) : f.n > 2 ? stp('fmt:' + d.id + ':last', f.last, T('Points in the last set')) : ''}` +
-    `
-    ${stp('div:' + d.id + ':mlen', catLen(ev, d), T('Length of a match'), T('For every pool of this category. A pool with another format gets a length in proportion, and each pool can also have its own.'), 'min')}` +
-    `
-    ${rules}
-   </section>
-   <div class="banner">` +
-    `${esc(shortFmt(d.fmt))}${r.by2 === false ? ' · ' + T('no win by 2') : ''}${r.cap ? ' · ' + T('cap {0}', r.cap) : ''}` +
-    `</div>
-   <details class="card"><summary class="small" style="cursor:pointer;font-weight:600">` +
-    `${T('More options')}</summary><div class="stack" style="margin-top:12px">
-    <div class="field">` +
-    `<label for="df-sp-${d.id}">${T('Split result (1–1)')}</label><select id="df-sp-${d.id}" data-divf="${d.id}` +
-    `:split">${optsOf(
-      [
-        ['points', T('Win to the team with more points (default)')],
-        ['tie', T('Counts as a tie')]
-      ],
-      d.split
-    )}` +
-    `</select></div>
-    <span class="label">${T('Tie breakers, in order')}</span>
-    <ol class="tbl">` +
-    `${d.tb.map((k, i) => `<li><span class="n num">${i + 1}</span><span class="tbn">${T(TBN[k])}</span><span class="tbc">` + `<button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="-1" ` + `${i ? '' : 'disabled'} aria-label="${T('Move up')}">${ic('up', 16)}</button>` + `<button class="btn sm ghost" data-act="tbMove" data-d="${d.id}" data-i="${i}" data-v="1" ` + `${i < d.tb.length - 1 ? '' : 'disabled'} aria-label="${T('Move down')}">${ic('down', 16)}</button>` + `<button class="btn sm ghost danger" data-act="tbRm" data-d="${d.id}" data-i="${i}" ` + `${d.tb.length > 1 ? '' : 'disabled'} aria-label="${T('Remove')}">✕</button></span></li>`).join('')}` +
-    `</ol>
-    ${
-      ALL_TB.filter(k => !d.tb.includes(k)).length
-        ? `<div class="row" style="gap:6px">${ALL_TB.filter(k => !d.tb.includes(k))
-            .map(k => `<button class="btn sm" data-act="tbAdd" data-d="${d.id}" data-v="${k}">+ ${T(TBN[k])}</button>`)
-            .join('')}</div>`
-        : ''
-    }` +
-    `
-    ${tog('forfeitPtsTog', !!ev.rules.forfeitPts, T('Count forfeit points in the point difference'), T('Off: a forfeit counts as a win and in the sets, but its points (e.g. 21–0) do not change the point difference. Applies to the whole tournament.'))}` +
-    `
-   </div></details>`
-  );
-}
-/* 18.62 (Rayan: « Pourquoi est-ce que le format selon la ronde n'est pas un compteur comme ceux des points par manche plus haut? »;
-   option 2 chosen). The playoffs are a path, pools → … → final (→ consolation): each round folds open on the same − / + as the
-   points, with its match length. A change carries on to the next rounds that had the same format (so « 21 points » set on the
-   quarterfinals reaches the final), and stops at the first round set otherwise. A round with a played match is greyed: its
-   remaining matches keep the format the others were played in. */
-const RSHAPES = ['f1', 'f2', 'b3', 'f3', 'b5'],
-  RSHAPE_L = { f1: '1 set', f2: '2 sets', b3: 'Best of 3', f3: '3 sets', b5: 'Best of 5' };
-/* the rounds of the schedule, or of the settings while the schedule is out of date (review of 18.63: a bracket made smaller) */
-function roundsOf(ev, d) {
-  const ms = S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool');
-  if (ms.length && !ev.schedStale && !ev.poStale) {
-    const have = new Set(ms.map(m => rKey(m.stage, m.label)));
-    return ['early', 'qf', 'sf', 'f', 'cons'].filter(k => have.has(k));
-  }
-  const nT = d.teams.length || d.max,
-    main = Math.min(mainSeats(d), nT);
-  let P = 2;
-  while (P < main) P *= 2;
-  const L = [];
-  if (main >= 2) {
-    if (P >= 16) L.push('early');
-    if (P >= 8) L.push('qf');
-    if (P >= 4) L.push('sf');
-    L.push('f');
-  }
-  if (Math.min(consSeats(d), Math.max(0, nT - main)) >= 2) L.push('cons');
-  return L;
-}
-const roundsDone = (ev, d) =>
-  new Set(S.matches.filter(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool' && played(m)).map(m => rKey(m.stage, m.label)));
-function roundPath(ev, d) {
-  const L = roundsOf(ev, d),
-    done = roundsDone(ev, d);
-  const name = k =>
-    ({
-      early: T('Round of 16 and earlier'),
-      qf: T('Quarterfinals'),
-      sf: T('Semifinals'),
-      f: thirdPlace(d) ? T('Final and 3rd place') : T('Final'),
-      cons: T('Consolation bracket')
-    })[k];
-  const sum = k => `${esc(shortFmt(rFmt(d, k)))} · ${T('{0} min', roundMin(d, k))}`,
-    head = (k, extra) =>
-      `<span class="rdot"></span><span class="grow rtxt"><b>${name(k)}</b><span class="small muted">${sum(k)}</span>${extra}</span>`;
-  /* issue #11 (Duo, 18.70): a Final of 65 min after 60 min semifinals still said « Same as before »: the length counts too */
-  const step = (k, i) => {
-    const f = F(rFmt(d, k)),
-      same = i && rFmt(d, L[i - 1]) === rFmt(d, k) && roundMin(d, L[i - 1]) === roundMin(d, k),
-      key = p => `rf:${d.id}:${k}:${p}`;
-    if (done.has(k)) return `<div class="rstep done">${head(k, `<span class="chip">${T('Played')}</span>`)}</div>`;
-    return (
-      `<details class="rstep" data-fold="r:${d.id}:${k}"><summary>` +
-      `${head(k, same ? `<span class="chip">${T('Same as before')}</span>` : '')}</summary>` +
-      `<div class="stack" style="margin-top:8px">
-      ${stp(key('shape'), T(RSHAPE_L[kindOf(f)]), T('Sets'))}` +
-      `
-      ${stp(key('pts'), f.pts, T('Points per set'))}
-      ` +
-      `${f.n > 1 ? stp(key('last'), f.last, f.bestOf ? T('Points in the tiebreak set') : T('Points in the last set')) : ''}` +
-      `
-      ${stp(key('len'), roundMin(d, k), T('Length of a match'), T('Used to place this round in the schedule.'), 'min')}` +
-      `</div></details>`
-    );
-  };
-  return (
-    `<section class="card stack"><span class="sh">${T('Format by round')}</span>` +
-    `${explain(T('Tap a round to change it. A change also goes to the next rounds that had the same format.'))}` +
-    `
-    <div class="rpath"><div class="rstep first"><span class="rdot"></span><span class="grow rtxt"><b>` +
-    `${T('Pools')}</b><span class="small muted">${esc(shortFmt(d.fmt))}</span></span></div>${L.map(step).join('')}` +
-    `</div>
-    ${L.length ? '' : `<span class="hint">${T('No bracket in this category.')}</span>`}</section>`
-  );
-}
-/* One round changed: it and the next unplayed rounds that had the same value follow (see roundPath).
-   The consolation is its own bracket: it follows only a change of the first round of the main bracket. */
-function setRound(ev, d, k, put, get) {
-  const all = roundsOf(ev, d),
-    L = all.filter(x => x !== 'cons'),
-    done = roundsDone(ev, d),
-    old = get(k);
-  if (k === 'cons') {
-    put(k);
-    return;
-  }
-  for (let i = L.indexOf(k); i >= 0 && i < L.length; i++) {
-    const kk = L[i];
-    if (kk !== k && (done.has(kk) || get(kk) !== old)) break;
-    put(kk);
-  }
-  if (k === L[0] && all.includes('cons') && !done.has('cons') && get('cons') === old) put('cons');
-}
+/* The match format editors (rows per phase and their window) live in formats.js since 18.115. */
 const ideaText = (c, G) => {
   const gs = [
     ...new Set(
@@ -972,9 +813,8 @@ function pPools(ev, only) {
       /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
       h +=
-        `<details class="fmtbox" data-fold="pf:${d.id}"><summary><span class="lbl">${T('Pool match format')}</span><b>` +
-        `${esc(shortFmt(d.fmt))}</b><span class="hint">${T('For every pool. Change one pool below if needed.')}</span>` +
-        `</summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'pool')}</div></details>`;
+        `<div class="stack" style="gap:2px"><span class="sh">${T('Pool match format')}</span>${fmtRows(ev, d, 'pool')}` +
+        `<span class="hint">${T('For every pool. Change one pool below if needed.')}</span></div>`;
       if (n < 2) {
         h += `<div class="empty">${T('Add at least 2 teams to draw pools.')}</div>${FOLD_END}`;
         return;
@@ -1182,12 +1022,9 @@ function daysModal() {
 }
 function daysBody(ev) {
   return (
-    `
-    ${stp('ev:slot', ev.slot, T('Length of a pool match'), '', 'min')}
-    ` +
-    `${stp('ev:b3Min', b3Shown(ev), T('Length of a best-of-3 playoff match'), T('Recommended: 1 hour. A round played in a single set keeps its own length; each category can still set a length per round in its playoff settings.'), 'min')}` +
-    `
-    ${ev.dayCfg
+    /* 18.115 (Rayan: « la durée des matchs de poule devrait être dans les réglages de poule »): the lengths of a match moved to the
+       format window of each phase (formats.js); ev.slot stays the step of the grid and the length a category follows by default */
+    `${ev.dayCfg
       .map(
         (c, i) =>
           `<div class="daycfg"><div class="dl"><b>${T('Day {0}', i + 1)}</b><div class="muted small">` +
@@ -1589,12 +1426,11 @@ function pCats(ev) {
         `</div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}` +
         `
-    <details class="fmtbox" data-fold="cf:${d.id}"><summary><span class="lbl">${T('Pool match format')}` +
-        `</span><b>${esc(shortFmt(d.fmt))}</b></summary><div class="stack" style="margin-top:10px">` +
-        `${fmtEditor(ev, d, 'pool')}</div></details>`,
-      T('{0} teams max', d.max) + ' · ' + esc(shortFmt(d.fmt)),
+    <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>`,
+      T('{0} teams max', d.max) + ' · ' + esc(fmtSum(ev, d)),
       'catrow'
-    ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the pool scoring is changed right here, « More settings » opens the page */
+    ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the scoring is changed right here, « More settings » opens the page.
+     18.115: one row per phase (pools, then each playoff round), each opening its format window (formats.js) */
   return (
     pageHead(T('Categories'), T('Add every category of the tournament and choose how many teams each one takes.')) +
     (`<div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}` +
@@ -1853,9 +1689,7 @@ function pPlayoffs(ev, only) {
           `
      ${tog('thirdTog', thirdPlace(d), T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}` +
           `
-     <details class="fmtbox" data-fold="po:${d.id}"><summary><span class="lbl">${T('Playoff match format')}` +
-          `</span><b>${esc(new Set(roundsOf(ev, d).map(k => rFmt(d, k))).size > 1 ? T('By round') + ' · ' + shortFmt(d.rfmt.f) : shortFmt(d.rfmt.f))}` +
-          `</b></summary><div class="stack" style="margin-top:10px">${fmtEditor(ev, d, 'playoffs')}</div></details>
+     <div class="stack" style="gap:2px"><span class="sh">${T('Playoff match format')}</span>${fmtRows(ev, d, 'po')}</div>
      ` +
           `${has ? `<div class="seg" style="align-self:flex-start"><button data-act="bracket" data-d="${d.id}` + `" data-v="main" aria-pressed="${bk(d) === 'main'}">${T('Main')}</button><button data-act="bracket" data-d="` + `${d.id}" data-v="cons" aria-pressed="${bk(d) === 'cons'}">${T('Consolation')}</button></div>` + `${bracketHtml(ev, d, bk(d))}` : `<span class="hint">${T('The brackets appear here once the schedule is generated.')}</span>`}` +
           `
@@ -1894,37 +1728,33 @@ function pAnnounce(ev) {
   );
 }
 /* Create a tournament: one short form with sensible defaults. */
-/* Starting presets (Chris can adjust the values). Pools then playoffs at 2 sets + 15 on the same points. */
+/* Starting values by type of game (Chris can adjust them). Pools at 2 sets on the points of the type, playoffs at best of 3 (+ 15).
+   18.29 (Rayan): three types only, 6x6, 4x4 and 2x2. The RSEQ-style preset (2 sets to 25 and a tie-break to 15: fmt 'b3-25-15',
+   slot 60) comes back later. 18.115: chosen by the categories picked (neBuild), no longer by a « Type of tournament ». */
 const EV_PRESETS = [
-  {
-    id: 'indoor',
-    surface: 'indoor',
-    label: '6x6',
-    type: '6x6',
-    fmt: 'f2-25',
-    slot: 60,
-    hint: 'Pools: 2 sets to 25 · playoffs: best of 3 (25, 25, 15) · 60 min per match'
-  },
-  /* 18.29 (Rayan): three types only, 6x6, 4x4 and 2x2. The RSEQ-style preset (2 sets to 25 and a tie-break to 15: fmt 'b3-25-15', slot 60) comes back later. */
-  {
-    id: 'grass4',
-    surface: 'beach',
-    label: '4x4',
-    type: '4x4',
-    fmt: 'f2-21',
-    slot: 45,
-    hint: 'Pools: 2 sets to 21 · playoffs: best of 3 (21, 21, 15) · 45 min per match'
-  },
-  {
-    id: 'beach2',
-    surface: 'beach',
-    label: '2x2',
-    type: '2x2',
-    fmt: 'f2-21',
-    slot: 45,
-    hint: 'Pools: 2 sets to 21 · playoffs: best of 3 (21, 21, 15) · 45 min per match'
-  }
+  { id: 'indoor', surface: 'indoor', type: '6x6', fmt: 'f2-25', slot: 60 },
+  { id: 'grass4', surface: 'beach', type: '4x4', fmt: 'f2-21', slot: 45 },
+  { id: 'beach2', surface: 'beach', type: '2x2', fmt: 'f2-21', slot: 45 }
 ];
+/* 18.115 (Rayan: « pas coché par défaut, tu cliques sur 2v2, 4v4, 6v6… recliquer désélectionne »): the categories of a new
+   tournament, one row per gender and a button per type; ui.nev.picks holds 'gender|type' */
+const NE_GENDERS = ['Coed', 'Men', 'Women'],
+  NE_TYPES = ['2x2', '4x4', '6x6'];
+const nePicked = d =>
+  NE_GENDERS.flatMap(g =>
+    NE_TYPES.filter(t => d.picks.includes(g + '|' + t)).map(t => ({ gender: g, type: t, level: 'Intermediate', max: 16 }))
+  );
+const neGrid = d =>
+  `<span class="label">${T('Categories')}</span><div class="negrid">` +
+  NE_GENDERS.map(
+    g =>
+      `<b class="small">${T(g)}</b><div class="seg">` +
+      NE_TYPES.map(t => `<button data-act="nePick" data-v="${g}|${t}" aria-pressed="${d.picks.includes(g + '|' + t)}">${t}</button>`).join(
+        ''
+      ) +
+      `</div>`
+  ).join('') +
+  `</div><span class="hint">${T('Tap each category of the tournament; tap again to remove it. Levels and team counts come at the next step.')}</span>`;
 function newEvModal() {
   /* 18.25 (Chris, 1 Dec.: "the house template is the default"): the starred template, else the organization's only template */
   const mineT = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org));
@@ -1950,7 +1780,6 @@ function newEvModal() {
   const d = (ui.nev = ui.nev || {
     from: '',
     name: '',
-    preset: 'indoor',
     date: dIn(satAhead()),
     start: '09:00',
     city: '',
@@ -1964,20 +1793,9 @@ function newEvModal() {
   const tpls = (S.templates || []).filter(t => myOrgs().some(o => o.id === t.org)),
     past = S.events.filter(e => isAdmin(e.org)).sort((a, b) => b.start - a.start),
     src = srcOf(d.from);
-  /* 18.29 (Rayan: "an organizer who wants 3 categories, what does he do here?"): the categories are listed and added right here */
-  if (!EV_PRESETS.some(x => x.id === d.preset)) {
-    d.preset = 'indoor';
-    d.type = d.type || '6x6';
-  }
-  d.genders = d.genders && d.genders.length ? d.genders : ['Coed'];
-  d.cats = ['Coed', 'Men', 'Women']
-    .filter(g => d.genders.includes(g))
-    .map(g => ({
-      gender: g,
-      level: 'Intermediate',
-      type: d.type || '6x6',
-      max: 16
-    })); /* 18.31: one starting category; the others are added at step 2 (Categories) */
+  /* 18.29 (Rayan: "an organizer who wants 3 categories, what does he do here?"): the categories are picked right here (neGrid) */
+  d.picks = d.picks || [];
+  d.cats = nePicked(d);
   d.courts = d.courts || 4;
   modal(
     `${head(T('New tournament'))}<i hidden data-guard="org"></i>
@@ -2023,15 +1841,7 @@ function newEvModal() {
        ? `<div class="banner">` +
          `${T(src.divs.length === 1 ? '1 division copied: {1}' : '{0} divisions copied: {1}', src.divs.length, src.divs.map(x => esc(x.name)).join(', '))}` +
          `</div>`
-       : `
-   <span class="label">${T('Type of tournament')}</span><div class="stack" style="gap:6px">` +
-         `${EV_PRESETS.map(pr => `<button class="rcard ${d.preset === pr.id ? 'on' : ''}" data-act="nePreset" data-v="${pr.id}">` + `<span class="rdot"></span><span class="grow"><b>${T(pr.label)}</b><span class="tm2">${T(pr.hint)}</span>` + `</span></button>`).join('')}` +
-         `</div>
-
-   <span class="label">${T('Categories')}</span><div class="seg">` +
-         `${['Coed', 'Men', 'Women'].map(x => `<button data-act="neGen" data-v="${x}" aria-pressed="${d.genders.includes(x)}">${T(x)}</button>`).join('')}` +
-         `</div>
-   <span class="hint">${T('Pick one or more. Levels and team counts come at the next step.')}</span>`
+       : neGrid(d)
    }` +
       `
    <div id="neErr" class="banner bad" hidden></div>
@@ -2040,6 +1850,9 @@ function newEvModal() {
   );
   ui.cap = null;
 }
+/* the starting values of the type most picked; a tie goes to the bigger game (6x6, then 4x4) */
+const nePreset = cats =>
+  EV_PRESETS.reduce((best, p) => (cats.filter(c => c.type === p.type).length > cats.filter(c => c.type === best.type).length ? p : best));
 /* The tournament the creation window would create (not saved): also used to work out how many teams fit in the day. */
 function neBuild(d) {
   const [y, mo, dd] = d.date.split('-').map(Number),
@@ -2088,14 +1901,19 @@ function neBuild(d) {
   }
   if (ev.poDay >= ev.days) ev.poDay = 0;
   if (ev.days > 1 && !ev.poDaySet) ev.poDay = 1;
-  const pr = !src && EV_PRESETS.find(x => x.id === d.preset);
+  /* the preset of the type most picked; a category of another type keeps the length of its own type (18.115: 2x2 at 45 min beside
+     6x6 at 60 min). A preset given (the tests and the bench) is applied as before 18.115, the same length for every category. */
+  const given = EV_PRESETS.find(x => x.id === d.preset),
+    pr = !src && (given || nePreset(cats));
   if (pr) {
     ev.slot = pr.slot;
     ev.surface = pr.surface;
     ev.divs.forEach(x => {
-      x.fmt = x.type === '6x6' ? 'f2-25' : 'f2-21';
+      const own = EV_PRESETS.find(p => p.type === x.type) || pr;
+      x.fmt = own.fmt; /* 18.29: by the category's own format (a 4x4 category in a 2x2 tournament) */
+      if (!given && own.slot !== pr.slot) x.mlen = own.slot;
     });
-  } /* 18.29: by the category's own format (a 4x4 category in a 2x2 tournament) */
+  }
   if (!src)
     ev.divs.forEach(x => {
       defaultRfmt(x);
@@ -2214,15 +2032,7 @@ const capSrc = key =>
           mk: () => neBuild(ui.nev),
           min: 4,
           cur: ui.nev.cats.map(c => c.max),
-          sig: JSON.stringify([
-            ui.nev.courts,
-            ui.nev.start,
-            ui.nev.end,
-            ui.nev.days,
-            ui.nev.preset,
-            ui.nev.date,
-            ui.nev.cats.map(c => c.type)
-          ])
+          sig: JSON.stringify([ui.nev.courts, ui.nev.start, ui.nev.end, ui.nev.days, ui.nev.date, ui.nev.cats.map(c => c.type)])
         }
       : null
     : (() => {

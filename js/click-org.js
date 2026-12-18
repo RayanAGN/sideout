@@ -211,35 +211,11 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
-    case 'fkind': {
-      const ev = OEV(),
-        d = ODIV(),
-        f = F(d.fmt),
-        k = a.dataset.v,
-        last = f.last !== f.pts ? f.last : 15;
-      const key =
-        k === 'f1'
-          ? fkey('f', 1, f.pts)
-          : k === 'f2'
-            ? fkey('f', 2, f.pts)
-            : k === 'f3'
-              ? fkey('f', 3, f.pts, last)
-              : fkey('b', k === 'b5' ? 5 : 3, f.pts, last);
-      /* 18.36: the length follows the format (Chris: "the time must also follow the length of the games") */
-      if (key !== d.fmt) {
-        const was = catLen(ev, d),
-          now = scaleLen(was, d.fmt, key);
-        if (now !== was || d.mlen) {
-          d.mlen = now;
-          toast(T('Length of a match: {0} min. Change it below if needed.', now));
-        }
-        if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
-      }
-      d.fmt = key;
-      applyFormats(ev, d);
-      render();
+    case 'fmtOpen':
+      /* a phase row of a category (formats.js): its format window */
+      ui.fsheet = { d: a.dataset.d, k: a.dataset.k };
+      fmtSheet();
       break;
-    }
     case 'draw': {
       const ev = OEV(),
         d = ODIV();
@@ -273,25 +249,12 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       newEvModal();
       break;
     }
-    case 'nePreset': {
-      const d = ui.nev;
+    case 'nePick': {
+      /* a category of the new tournament (neGrid, 18.115): a tap picks it, a second tap removes it */
+      const d = ui.nev,
+        v = a.dataset.v;
       readNe();
-      const pr = EV_PRESETS.find(x => x.id === a.dataset.v);
-      d.preset = pr.id;
-      d.type = pr.type;
-      (d.cats || []).forEach(c => {
-        c.type = pr.type;
-      });
-      newEvModal();
-      break;
-    }
-    case 'neGen': {
-      const d = ui.nev;
-      readNe();
-      const g = a.dataset.v,
-        on = d.genders.includes(g);
-      if (on && d.genders.length > 1) d.genders = d.genders.filter(x => x !== g);
-      else if (!on) d.genders = d.genders.concat(g);
+      d.picks = d.picks.includes(v) ? d.picks.filter(x => x !== v) : d.picks.concat(v);
       newEvModal();
       break;
     }
@@ -438,8 +401,13 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         el.hidden = false;
         break;
       } /* 18.43 (Rayan: "we cannot create a tournament in the past"): nothing refused it, and a mistyped year was saved as is */
-      const cats =
-        d.cats && d.cats.length ? d.cats : [{ gender: d.gender || 'Coed', type: d.type || '6x6', level: 'Intermediate', max: d.max || 16 }];
+      if (!srcOf(d.from) && !d.cats.length) {
+        const el = $('#neErr');
+        el.textContent = T('Pick at least one category.');
+        el.hidden = false;
+        break;
+      } /* 18.115: nothing is picked by default */
+      const cats = d.cats;
       if (!srcOf(d.from)) {
         const nm = cats.map(autoName),
           dup = nm.find((x, i) => nm.indexOf(x) !== i);
