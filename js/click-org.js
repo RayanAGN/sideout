@@ -372,15 +372,22 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     }
     /* « Done » in the capacity window at the end of creation (18.118): the option on screen becomes the maximums. Still searching with
        nothing picked, or the maximums already match it: the window just closes (the search goes on and sets them by itself). */
+    case 'capOpen': {
+      ui.capPop = OEV().id;
+      capPop();
+      break;
+    } /* the last step of the preparation (18.119) */
     case 'capDone': {
       const c = ui.cap,
         o = c && (!c.run || c.picked) && capOpt(c),
         ro = o && o.ro && !refWide(evById(c.key));
       close();
-      if (o && !capThin(c, o) && (capCounts(o, c.cur.length).join() !== c.curKey || ro)) {
-        capApply(c, o);
-        render();
-      }
+      if (o && !capThin(c, o) && (capCounts(o, c.cur.length).join() !== c.curKey || ro)) capApply(c, o);
+      if (ui.op === 'rules') {
+        ui.op = 'schedule';
+        window.scrollTo(0, 0);
+      } /* 18.119: from the last preparation step, on to the step after the capacity */
+      render();
       break;
     }
     case 'neCreate': {
@@ -425,9 +432,10 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       toast(T('Tournament created'));
       go('organize');
       if (!srcOf(d.from)) {
-        ui.capPop = ev.id;
-        capPop();
-      } /* issue #6 (Rayan: « always »): the maximums fit the day from the start; 18.118: in a window where the organizer chooses */
+        capKick(ev.id);
+        if (ui.cap) ui.cap.bg = true;
+      } /* issue #6 (Rayan: « always »): the maximums fit the day from the start. The capacity window comes after the formats and the
+           rules (18.119: « Next: Capacity » on the rules page) */
       break;
     }
     case 'useTpl': {

@@ -488,9 +488,13 @@ function stepState(ev, k) {
   if (k === 'teams') return ev.divs.reduce((n, d) => n + d.teams.length, 0) >= 2 ? 'done' : '';
   return has ? (stale(ev) ? 'warn' : 'done') : '';
 }
+/* 18.119 (Rayan: « on modifie les catégories et après on montre la capacité »): the preparation goes in order, formats, rules, then
+   capacity. From the rules, the next step is the capacity window (capPop: the options, « Done »), not its page. */
 const stepNext = (ev, si) => {
   const n = PREP[si + 1];
-  return n ? `<button class="btn primary stepnext" data-act="opage" data-v="${n[0]}">${T('Next step: {0}', T(n[2]))} ›</button>` : '';
+  if (!n) return '';
+  const act = n[0] === 'cap' && capShown(ev) ? 'capOpen' : 'opage';
+  return `<button class="btn primary stepnext" data-act="${act}" data-v="${n[0]}">${T('Next step: {0}', T(n[2]))} ›</button>`;
 };
 /* The status bar (mockup B): on every page of the preparation, what the day holds now. With a schedule built and up to date, its real
    end; else the trial of the capacity card with the current maximums (capProbe), worked out after the page is drawn, once per change. */
@@ -637,9 +641,9 @@ const capPromise = ev =>
   `
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary>` + `<div class="stack" style="margin-top:8px">` + `${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}` +
   '';
-/* 18.118 (Rayan: « un pop up qui propose un nombre d'équipes… il fait click sur done »). Right after a tournament is created, its
-   capacity opens in a window: the options that fit (the same number everywhere, or more teams in one category the organizer
-   chooses), the guaranteed matches, then « Done » sets the maximums. Closed without « Done », the search still sets them by itself
+/* 18.118 (Rayan: « un pop up qui propose un nombre d'équipes… il fait click sur done »). 18.119: opened from the last step of the
+   preparation (« Next: Capacity » under the schedule rules), once the formats and the rules are set. The capacity in a window: the options that fit (the same number everywhere, or more teams in one category the organizer
+   chooses), the guaranteed matches, then « Done » sets the maximums. Without it, the search still sets them by itself
    (issue #6). Drawn again by render() after each + / − (see views.js). */
 function capPop() {
   const ev = evById(ui.capPop);
