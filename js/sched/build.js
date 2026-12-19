@@ -17,11 +17,12 @@
                4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, maxPlay, mkMatch, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss, makePools, poolFmt,
-             poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing, netAllow, slotsOf,
-             startSlot), ledger.js (backToBack), objective.js (objCmp, objective, objTerm, quickScore), referees.js (assignRefs),
-             place-pools.js (autoSplit, backStarts, packPools, packTape, polish, retimePools, STRICT_ORDER_UPTO, tapeBackward,
-             tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig, syncDays, markBuilt).
+   Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
+             makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing,
+             netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore),
+             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, retimePools,
+             STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig,
+             syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched when the organizer asks; the build itself tries later starts, read backward from the end of the day), or
              draw anything on a page.
@@ -231,6 +232,9 @@ const SEARCH = {
      their quarter-finals in 2 rounds), and with one other column layout in this many (every one of them made a build twice as
      long). Set on Chris's 51 teams of 18 Dec.: the layout he would have made is kept, and the build takes a fifth longer. */
   later: { full: 8, lite: 2, every: 6 },
+  /* 18.127: the best layouts ranked with the stray matches counted (blockFirst), polished and completed on top of the
+     others in each share. Set on Chris's 51 teams of 18 Dec. (his clean blocks reach the judge), not tuned further. */
+  blocks: { full: 4, lite: 2 },
   /* best layouts polished (fewer long breaks) */
   polished: { full: 10, lite: 4 },
   /* best layouts completed with their playoffs and judged for real */
@@ -301,28 +305,30 @@ function columnLayouts(ev, divs, slots, lite, want, qOf, cands) {
   /* 18.58 (Rayan: « favorise TOUT LE TEMPS de garder les catégories sur les mêmes terrains »). With no preferred courts, the layouts
      above never tried giving each category its own block of courts, so a schedule with categories mixed on the last courts was kept
      even when a clean one ends at the same time (as with preferred courts). The same layouts are also tried with an automatic
-     split; the judge then keeps the clean one unless mixing ends the day or a final sooner. */
-  const split = autoSplit(ev, divs, slots);
-  if (!split) return;
-  const had = divs.map(d => d.prefCourts);
-  divs.forEach((d, i) => {
-    d.prefCourts = split[i];
-  });
-  const pref = {};
-  divs.forEach((d, i) => {
-    pref[d.id] = split[i];
-  });
-  try {
-    tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
-      if (i % every) return;
-      cands.push(packTape(ev, divs, slots, Object.assign({}, o, { pref })));
-    });
-  } finally {
+     split; the judge then keeps the clean one unless mixing ends the day or a final sooner. 18.127: also with the smallest category
+     sharing the block of another (pairSplits, Chris's grids). */
+  const splits = [autoSplit(ev, divs, slots), ...pairSplits(ev, divs, slots).map(n => Object.assign(n, { shared: true }))];
+  splits.filter(Boolean).forEach(split => {
+    const had = divs.map(d => d.prefCourts);
     divs.forEach((d, i) => {
-      if (had[i] === undefined) delete d.prefCourts;
-      else d.prefCourts = had[i];
+      d.prefCourts = split[i];
     });
-  }
+    const pref = {};
+    divs.forEach((d, i) => {
+      pref[d.id] = split[i];
+    });
+    try {
+      tapeOptions(ev, divs, slots, pickOrders).forEach((o, i) => {
+        if (i % every) return;
+        cands.push(packTape(ev, divs, slots, Object.assign({}, o, { pref }, split.shared ? { shared: true } : {})));
+      });
+    } finally {
+      divs.forEach((d, i) => {
+        if (had[i] === undefined) delete d.prefCourts;
+        else d.prefCourts = had[i];
+      });
+    }
+  });
 }
 
 /* Chris's model for the pools (7 Dec. 2026): every pool match has a free team to referee it. The placers plan each round with
@@ -347,11 +353,12 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
   const byQ = (a, b) => objCmp(a.q, b.q);
   /* a layout that leaves a pool match out is never kept (Chris: no match forgotten) */
   for (let i = cands.length - 1; i >= 0; i--) if (cands[i].placed.length < want && cands.length > 1) cands.splice(i, 1);
-  /* 18.23: the layouts where a category ends early, and 18.126: where one starts later, are ranked apart (the quick ranking cannot
-     see their playoffs): the usual ones are built exactly as before */
+  /* 18.23: the layouts where a category ends early, 18.126: where one starts later, and 18.127: where two share a block, are ranked
+     apart (the quick ranking cannot see their playoffs): the usual ones are built exactly as before */
   let priC = [];
   for (let i = cands.length - 1; i >= 0; i--)
-    if (cands[i].tape && (cands[i].tape.pri || cands[i].tape.from) && cands.length > 1) priC.unshift(cands.splice(i, 1)[0]);
+    if (cands[i].tape && (cands[i].tape.pri || cands[i].tape.from || cands[i].tape.shared) && cands.length > 1)
+      priC.unshift(cands.splice(i, 1)[0]);
   cands.forEach(qOf);
   priC.forEach(qOf);
   const fits = refFit(ev);
@@ -374,7 +381,16 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
     /* 18.126: the layouts where a category starts later (tapeBackward, backStarts) have their own share: the quick vector cannot
        see their playoffs either, and the layouts of every build before them keep their places (a build only gains options) */
     const later = r => !!r.tape.from;
-    priC = [...priC.filter(r => !later(r)).slice(0, SEARCH.waves[mode]), ...priC.filter(later).slice(0, SEARCH.later[mode])];
+    /* 18.127: the blocks shared by two categories (pairSplits) have their own share too */
+    const shared = r => !!r.tape.shared;
+    const shares = [priC.filter(r => !later(r) && !shared(r)), priC.filter(r => later(r) && !shared(r)), priC.filter(shared)];
+    priC = [
+      ...shares[0].slice(0, SEARCH.waves[mode]),
+      ...shares[1].slice(0, SEARCH.later[mode]),
+      ...shares[2].slice(0, SEARCH.blocks[mode])
+    ];
+    /* 18.127: then the cleanest of each share (blockFirst), after the others so these are polished exactly as before */
+    shares.forEach(l => blockFirst(l, SEARCH.blocks[mode]).forEach(r => !priC.includes(r) && priC.push(r)));
   }
   cands.sort(byQ);
   /* polish the most promising layouts (fewer long breaks), then rank them again */
@@ -386,6 +402,16 @@ function rankLayouts(ev, divs, slots, base, lite, want, qOf, cands) {
     }
   });
   cands.sort(byQ);
+  /* 18.127: the cleanest layouts (blockFirst) polished too, with their own draws and after the ranking, so the layouts completed
+     first stay those of every earlier build */
+  {
+    const RB = rng(base * 13 + 5);
+    blockFirst(cands.slice(SEARCH.polished[mode]), SEARCH.blocks[mode]).forEach(r => {
+      if (!r.tape) return;
+      polish(ev, slots, r, RB, divs);
+      qOf(r);
+    });
+  }
   {
     const RQ = rng(base * 13 + 4);
     priC.forEach(r => {
@@ -442,6 +468,19 @@ function cleanestLayouts(cands, from, max) {
   return out;
 }
 
+/* 18.127: the quick vector ranks the layouts as before, without the stray matches (r.strayMin, worth STRAY of a slot each in
+   the judge, objective.js), so every layout an earlier build completed is still completed and the organizer can be
+   shown the one that ends soonest (« finishes earlier », otherOptions). These are the n best ranked with those minutes added:
+   completed on top (SEARCH.blocks), so a clean layout that ends a little later reaches the judge. */
+function blockFirst(list, n) {
+  const endK = OBJ_KEYS.indexOf('end');
+  const v = r => r.q.map((x, k) => (k === endK ? x + (r.strayMin || 0) : x));
+  return list
+    .slice()
+    .sort((a, b) => objCmp(v(a), v(b)))
+    .slice(0, n);
+}
+
 /* The owner's order (13 Dec. 2026) puts the hard rules first, and the quick vector that ranks the layouts cannot see the rules a
    schedule breaks once its playoffs and its real match lengths are placed. So while every schedule completed breaks a hard rule, the
    next layouts of the ranking are completed too, until one breaks none (at most max more). */
@@ -472,7 +511,13 @@ function otherOptions(ev, full, kept, rec, picked) {
   const closeT = lastClosing(ev);
   /* an organizer would not take an option that ends much later or after closing time */
   const sane = m => m.end <= me.end + OPTION_LATER * lenMs && (m.end <= closeT || m.end <= me.end);
-  const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m));
+  /* 18.127 (Rayan, 19 Dec. 2026: « si l'horaire ne fit pas avec les règles de l'organisateur, on le montre pas »): never an option
+     that keeps the organizer's settings less than the schedule kept. The hard rules and « Never change nets » are in the hard term;
+     the courts asked for a category (prefOver) and « Limit net changes » (netChg) are checked here; « Matchs sans arbitre permis »
+     is kept by every schedule completed (refFit), « Toutes les catégories commencent dès l'ouverture » by every layout tried
+     (allStart: no later start is tried), closing time by sane. */
+  const keeps = m => m.prefOver <= me.prefOver && (netMode(ev) !== 'few' || m.netChg <= me.netChg);
+  const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m) && keeps(x.m));
   ['end', 'teams3', 'changes', 'noRef', 'prefOver'].forEach(k => {
     const l = sound.filter(x => x.m[k] < me[k]).sort((a, b) => objCmp(a.v, b.v));
     if (l.length) alts.push({ kind: k, sig: l[0].sig, m: l[0].m, rec: l[0] === rec });
@@ -503,7 +548,15 @@ const poolMatchCount = divs =>
   );
 
 /* What the organizer is shown of a schedule (« Choices made »), from its measures (objective). */
-const shownMeasures = o => ({ end: o.endAt, late: o.lateMin, changes: o.catChg, teams3: o.teams3, noRef: o.noRef, prefOver: o.pref });
+const shownMeasures = o => ({
+  end: o.endAt,
+  late: o.lateMin,
+  changes: o.catChg,
+  teams3: o.teams3,
+  noRef: o.noRef,
+  prefOver: o.pref,
+  netChg: o.netChg
+});
 
 /* One pool layout (r) completed into a whole schedule (schedFrom), judged (objective) and added to full. Each entry of full:
    { r, v: its vector for the judge, m: what the organizer is shown of it, sig }. sig is what finds this very schedule again when
@@ -592,6 +645,9 @@ function buildEvent0(ev, seedNum, pick, lite) {
     const top = cands.slice(0, SEARCH.completed[mode]);
     top.forEach(tryFull);
     cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
+    blockFirst(cands, SEARCH.blocks[mode])
+      .filter(r => !top.includes(r))
+      .forEach(tryFull);
     priC.forEach(tryFull);
     sequenceLayouts(ev, divs, slots, base, want, qOf, top.concat(priC), tryFull);
     if (!lite) {

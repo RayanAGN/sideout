@@ -5,7 +5,8 @@
              columns (courts filled one after the other like columns of the same height).
    Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), tapeBackward (the column
              layouts read backward from the end of the day, 18.126), backStarts (the later starts tried with every layout, 18.126),
-             autoSplit (a block of courts per category), polish (fewer long breaks, same courts), retimePools (every pool match
+             autoSplit (a block of courts per category), pairSplits (the same with the smallest category sharing the block of
+             another, 18.127), polish (fewer long breaks, same courts), retimePools (every pool match
              gets its real time: a match shorter or longer than the slot, or a start between two slots, moves its pool's next
              matches; a match may take another court of its net that is free sooner); STRICT_ORDER_UPTO (up to how many teams
              Chris's orders are kept strictly in the columns).
@@ -14,7 +15,8 @@
              tapeOptions: tapeHeights, tapeOrders (with permutations), tapeLayouts, tapePriorities; poolPace and poolCap (matches a
              pool can play at once), poolCourts (the courts of one pool in packPools), poPriority (which categories end early to
              play their playoffs in waves), playedRounds and waitCost (what polish holds against a team's waits); polishCategory
-             and poolRulesBroken (the steps of polish); poTail and backShares (the steps of tapeBackward); retimeInOrder,
+             and poolRulesBroken (the steps of polish); poTail and backShares (the steps of tapeBackward);
+             poolLoad (the pool matches of each category: autoSplit, pairSplits); retimeInOrder,
              poolsEndCmp and refereeRoom (the steps of retimePools: a match waits while its group has fewer free teams than
              referees needed). The numbers that decide, each named with its reason: POOL_COURT_COST (packPools), PICK, CELL_RANK,
              BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE (tapeOptions), BACKWARD
@@ -798,7 +800,7 @@ function tapeFacts(divs, slots, placed, o) {
    Only when no category asked for courts and every category can have at least one. */
 function autoSplit(ev, divs, slots) {
   const nC = slotCourts(slots, true);
-  const load = divs.map(d => d.pools.reduce((a, p) => a + (isSwiss(d, p) || p.teams.length < 2 ? 0 : poolMatches(d, p).length), 0));
+  const load = poolLoad(divs);
   const tot = load.reduce((a, x) => a + x, 0);
   const NA = netAllow(ev);
   if (NA) {
@@ -852,6 +854,45 @@ function autoSplit(ev, divs, slots) {
     c += n[i];
   });
   return out;
+}
+
+/* The pool matches of each category the column layouts place (Swiss rounds are reserved apart). */
+const poolLoad = divs =>
+  divs.map(d => d.pools.reduce((a, p) => a + (isSwiss(d, p) || p.teams.length < 2 ? 0 : poolMatches(d, p).length), 0));
+
+/* 18.127 (Rayan, 19 Dec. 2026, on Chris's 51 teams: « blocs parfaits », even with a few more teams waiting 3 rounds). Chris's grids
+   put the smallest category on the block of a bigger one: they share its courts, one after the other (his 7 Women B on the Coed's
+   courts 7 and 8). The same blocks as autoSplit, with the category of fewest pool matches joining the block of another category
+   of the same net height (each tried); the shared block is sized by the matches of both, and the order of the column layouts
+   tried decides which of the two plays first. Never with « Toutes les catégories commencent dès l'ouverture » (one of the two
+   would start later) nor when the nets split the courts or a category asked for its courts. On his 51 teams: 4 courts for the men,
+   4 for the Coed and the Women B, 2 for the Women A, one category change in the whole pool phase. Splits as autoSplit returns. */
+function pairSplits(ev, divs, slots) {
+  const nC = slotCourts(slots, true);
+  const load = poolLoad(divs);
+  if (allStart(ev) || netAllow(ev) || divs.length < 3 || divs.length - 1 > nC || load.some(x => !x)) return [];
+  if (divs.some(d => (d.prefCourts || []).length)) return [];
+  const small = load.indexOf(Math.min(...load));
+  const order = divs.map((d, i) => i).sort((a, b) => netOf(divs[b]).localeCompare(netOf(divs[a])) || a - b);
+  const units = order.filter(i => i !== small);
+  return units
+    .filter(j => netOf(divs[j]) === netOf(divs[small]))
+    .map(j => {
+      const n = shareCourts(
+        units.map(i => load[i] + (i === j ? load[small] : 0)),
+        nC
+      );
+      if (!n) return null;
+      const out = [];
+      let c = 0;
+      units.forEach((i, k) => {
+        out[i] = Array.from({ length: n[k] }, (_, x) => c + x);
+        c += n[k];
+      });
+      out[small] = out[j];
+      return out;
+    })
+    .filter(Boolean);
 }
 
 /* How many of the categories that would play their first playoff round in waves are each tried alone ending their pools earlier
