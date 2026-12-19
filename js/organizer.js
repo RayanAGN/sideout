@@ -502,12 +502,11 @@ function stepState(ev, k) {
   return has ? (stale(ev) ? 'warn' : 'done') : '';
 }
 /* 18.119 (Rayan: « on modifie les catégories et après on montre la capacité »): the preparation goes in order, formats, rules, then
-   capacity. From the rules, the next step is the capacity window (capPop: the options, « Done »), not its page. */
+   capacity. 18.135 (Rayan: « je veux que capacité soit dans cet écran »): the next step is always a page, the capacity one included. */
 const stepNext = (ev, si) => {
   const n = PREP[si + 1];
   if (!n) return '';
-  const act = n[0] === 'cap' && capShown(ev) ? 'capOpen' : 'opage';
-  return `<button class="btn primary stepnext" data-act="${act}" data-v="${n[0]}">${T('Next step: {0}', T(n[2]))} ›</button>`;
+  return `<button class="btn primary stepnext" data-act="opage" data-v="${n[0]}">${T('Next step: {0}', T(n[2]))} ›</button>`;
 };
 /* The status bar (mockup B): on every page of the preparation, what the day holds now. With a schedule built and up to date, its real
    end; else the trial of the capacity card with the current maximums (capProbe), worked out after the page is drawn, once per change. */
@@ -589,13 +588,16 @@ function capSeen(ev) {
   ev.capSeen = true;
   save();
 }
-/* Before test teams or a schedule: a tournament whose capacity was never reached opens the capacity window first (its « Done » sets
-   maximums that fit the day), so the settings the app proposes give a schedule without a problem. True when it opened. */
+/* Before test teams or a schedule: a tournament whose capacity was never reached opens the Capacity page first (its option sets
+   maximums that fit the day), so the settings the app proposes give a schedule without a problem. True when it opened. 18.135: the
+   page, no longer a window (the click handler keeps the step for « back »). */
 function capFirst(ev) {
   if (!capShown(ev) || capReady(ev)) return false;
-  ui.capPop = ev.id;
   capSeen(ev);
-  capPop();
+  ui.op = 'cap';
+  ui.anim = 'page';
+  render();
+  window.scrollTo(0, 0);
   return true;
 }
 function capStrip(ev) {
@@ -674,23 +676,6 @@ const capPromise = ev =>
   `
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary>` + `<div class="stack" style="margin-top:8px">` + `${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}` +
   '';
-/* 18.118 (Rayan: « un pop up qui propose un nombre d'équipes… il fait click sur done »). 18.119: opened from the last step of the
-   preparation (« Next: Capacity » under the schedule rules), once the formats and the rules are set. The capacity in a window: the options that fit (the same number everywhere, or more teams in one category the organizer
-   chooses), then « Done » sets the maximums (the guaranteed matches: Schedule rules, 18.123). Without it, the search still sets them by itself
-   (issue #6). Drawn again by render() after each + / − (see views.js). */
-function capPop() {
-  const ev = evById(ui.capPop);
-  if (!ev || !capShown(ev)) return close();
-  capKick(ev.id);
-  if (ui.cap) ui.cap.bg = true; /* a new search after a + / − keeps setting the maximums by itself */
-  modal(
-    head(T('Capacity')) +
-      `<div id="cappop" class="stack">` +
-      `<p class="muted small">${T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')}</p>` +
-      `<div id="capBox" class="necap">${ui.cap && ui.cap.key === ev.id ? capHtml() : ''}</div>` +
-      `<button class="btn primary big" data-act="capDone">${T('Done')}</button></div>`
-  );
-}
 function pCap(ev) {
   if (!capShown(ev))
     return (
@@ -707,6 +692,7 @@ function pCap(ev) {
     : `<button class="btn" data-act="openReg">${T(ev.listed === false ? 'Publish and open registration' : 'Open registration')}</button>`;
   return (
     pageHead(T('Capacity'), T('How many teams fit in the day, with the courts, the times and the categories of this tournament.')) +
+    chgBanner(ev) /* 18.135: the change just applied, at the top */ +
     `<div id="capSec" class="stack">` +
     `
     <section class="card stack"><span class="sh">${T('Courts, times and pauses')}` +
@@ -1745,7 +1731,7 @@ function pSchedule(ev) {
     pageHead(T('Schedule'), T('Each setting that changes the schedule has its page in this section.')) +
     `<div class="row" style="gap:8px">${link('courts', T('Days and courts'))}${link('rules', T('Schedule rules'))}` +
     `${capShown(ev) ? link('cap', T('Capacity')) : ''}</div>`;
-  h += netWarnings(ev) + jBanner(ev);
+  h += netWarnings(ev) + jBanner(ev) + chgBanner(ev);
   h +=
     `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
     `${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
@@ -2609,7 +2595,6 @@ function capHtml(c = ui.cap) {
   const inf = c.info,
     o = capOpt(c),
     nC = c.cur.length,
-    pop = !!$('#cappop') /* 18.118: the window at the end of creation picks, its « Done » uses the option */,
     names = c.key === 'ne' ? null : ((evById(c.key) || {}).divs || []).map(d => d.name);
   const line = r => {
     const pl = r.pools.every(x => x.join() === r.pools[0].join()) ? r.pools[0] : null,
@@ -2685,10 +2670,8 @@ function capHtml(c = ui.cap) {
       );
     const roOff =
       o.ro && c.key !== 'ne' && !refWide(evById(c.key)); /* 18.67: the option needs referees from another pool: the button turns them on */
-    /* in the window at the end of creation, « Done » uses the option: no button of its own (18.118) */
-    h += pop
-      ? ''
-      : same && !roOff
+    h +=
+      same && !roOff
         ? `<div class="muted small">✓ ${T('The maximums match this option.')}</div>`
         : regd
           ? `<div class="muted small">${T('{0} teams are already registered in a category: this option is for fewer teams.', regd)}</div>`
@@ -2696,7 +2679,6 @@ function capHtml(c = ui.cap) {
             `${(roOff && same) || 'plus' in o ? T('Use this option') : nC === 1 ? T('Use {0} as the maximum', o.nPer) : T('Use {0} per category', o.nPer)}` +
             `</button>`;
   }
-  if (pop) return capFoot(h, o, title, names, pop);
   if (c.auto && c.cur.every(x => x === c.auto))
     h +=
       `<div class="banner">` +
@@ -2719,7 +2701,7 @@ function capHtml(c = ui.cap) {
   return capFoot(h, o, title, names);
 }
 /* The end of the card: what the option leaves empty, and the example of the day it gives */
-function capFoot(h, o, title, names, pop) {
+function capFoot(h, o, title, names) {
   if (o && o.idle)
     h +=
       `<div class="banner">` +
@@ -2728,13 +2710,7 @@ function capFoot(h, o, title, names, pop) {
   if (!o) return h;
   const lbl = `${T('Example of the day')} · ${title(o)}`,
     body = `${capGrid(o, names)}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
-  /* in the window at the end of creation, folded: the choice and « Done » stay in view (18.118) */
-  return (
-    h +
-    (pop
-      ? `<details><summary class="small">${lbl}</summary><div class="stack" style="margin-top:8px">${body}</div></details>`
-      : `<span class="label" style="margin-top:4px">${lbl}</span>${body}`)
-  );
+  return h + `<span class="label" style="margin-top:4px">${lbl}</span>${body}`;
 }
 /* 18.118 (Rayan: « quand c'est inégal, il peut choisir la catégorie qui aura plus d'équipes »): the option with more teams in one
    category, then, once it is picked, the categories it can go to (each one tried, see plusStep in capKick). */
@@ -2809,7 +2785,8 @@ function fitModal() {
     `<span class="muted small">${T('Ends at {0}', fTime(r.end))}</span></div><button class="btn sm ` +
     `${i ? '' : 'primary'}" data-act="fitApply" data-i="${i}">${T('Apply')}</button></div>`;
   const best = f.single.filter(r => base && r.end < base.end).sort((a, b) => a.end - b.end)[0];
-  const lateTo = base ? Math.ceil(base.end / (5 * MIN)) * 5 * MIN : 0;
+  const lateTo = base ? Math.ceil(base.end / (5 * MIN)) * 5 * MIN : 0,
+    lateOk = late && dIn(lateTo) === dIn(close); /* 18.135: never « close at 9:00 » the next morning, when the day runs past midnight */
   const h =
     `<div class="row between"><h2>${T('Make the day fit')}</h2><button class="btn ghost sm" data-act="close">` +
     `${T('Close')}</button></div><div id="fitbox" class="stack" style="gap:10px">
@@ -2822,7 +2799,7 @@ function fitModal() {
     `
     ${res.length ? `<div class="stack" style="gap:8px">${res.map(card).join('')}</div>` : !f.run ? `<div class="banner warn">` + `${T('Nothing tried makes the day fit. Add a court or hours, or remove a category.')}` + `</div>` : ''}` +
     `
-    ${!f.run && late ? `<div class="fitopt"><span class="grow">${T('Close at {0} instead of {1}', fTime(lateTo), fTime(close))}` + `</span><button class="btn sm" data-act="fitApply" data-i="close">${T('Apply')}</button></div>` : ''}` +
+    ${!f.run && lateOk ? `<div class="fitopt"><span class="grow">${T('Close at {0} instead of {1}', fTime(lateTo), fTime(close))}` + `</span><button class="btn sm" data-act="fitApply" data-i="close">${T('Apply')}</button></div>` : ''}` +
     `</div>`;
   f.drawn = JSON.stringify([f.run, base && base.end, res.map(r => r.set.join() + '@' + r.end)]);
   modal(h);

@@ -167,7 +167,7 @@ function startEv(ev) {
 /* ============ Events ============ */
 /* A match-format editor edits the pool format or the playoff format. On a category page both are on screen, so the slot comes from the box the control sits in. */
 /* 18.121 (Rayan's video: Rules › « Capacity » in the status bar, then « ‹ » opened the overview). A click that changes the page without
-   keeping the step itself (capFix, capDone, openCat…) is kept here, so « back » always returns to the screen before. */
+   keeping the step itself (capFix, openCat…) is kept here, so « back » always returns to the screen before. */
 document.addEventListener('click', e => {
   const before = (NAV.before = navSnap());
   NAV.done = false;
@@ -268,13 +268,67 @@ function capApply(c, o) {
   if (o.ro) ev.rules.refOther = true;
   promiseChanged(ev);
   if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
-  toast(
-    'plus' in o
-      ? T('Maximums updated: {0} teams per category, {1} in {2}.', o.nPer, counts[o.plus], ev.divs[o.plus].name) +
-          (o.ro ? ' ' + T('Referees from another pool are on.') : '')
-      : o.ro
-        ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', o.nPer)
-        : T('Maximums updated: {0} teams per category.', o.nPer)
+  return 'plus' in o
+    ? T('Maximums updated: {0} teams per category, {1} in {2}.', o.nPer, counts[o.plus], ev.divs[o.plus].name) +
+        (o.ro ? ' ' + T('Referees from another pool are on.') : '')
+    : o.ro
+      ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', o.nPer)
+      : T('Maximums updated: {0} teams per category.', o.nPer);
+}
+/* ============ A change the app suggested, and its undo ============ */
+/* 18.135 (Rayan: « mettre le texte qui décrit le changement en haut… de quel horaire à quel horaire… un bouton Undo change »). A change
+   the app suggested (« Use this option » on the Capacity page, « Apply » in « Make the day fit ») is kept with what was there before:
+   the page shows it at the top with the end of the day before and after, and « Undo change » puts the settings and the schedule back.
+   Like jBanner (js/justify.js), it goes once anything else changes, since the undo would then put back more than this change.
+   chgBefore: before the change. chgKeep: after it. chgBanner: the banner. chgUndo: the undo. */
+/* The end of the day now: the schedule's real end when it is built and up to date, else the capacity trial (capStatusNow when sure is
+   asked for, capStatus otherwise: worked out after the page is drawn, null meanwhile). */
+function dayEndNow(ev, sure) {
+  const ms = S.matches.filter(m => m.ev === ev.id);
+  if (ms.length && !stale(ev)) return Math.max(...ms.map(mEnd));
+  const s = sure ? capStatusNow(ev) : capStatus(ev);
+  return s && s.end && !s.wait ? s.end : null;
+}
+const chgBefore = ev => ({
+  restore: evSnap(ev),
+  old: structuredClone(S.matches.filter(m => m.ev === ev.id)),
+  from: dayEndNow(ev, true)
+});
+function chgKeep(ev, was, says) {
+  ui.chg = Object.assign(was, { key: ev.id, says: says.filter(Boolean), sig: jSig(ev) });
+}
+function chgUndo(ev) {
+  const u = ui.chg;
+  if (!u || u.key !== ev.id) return;
+  u.restore();
+  S.matches = S.matches.filter(m => m.ev !== ev.id).concat(u.old);
+  ui.chg = null;
+  CAPST.key = '';
+  save();
+  toast(T('Back to the previous settings and schedule.'));
+  render();
+}
+function chgBanner(ev) {
+  const u = ui.chg;
+  if (!u || u.key !== ev.id) return '';
+  if (u.sig !== jSig(ev)) {
+    ui.chg = null;
+    return '';
+  }
+  const to = dayEndNow(ev),
+    end =
+      u.from && to && u.from !== to
+        ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <s>${fTime(u.from)}</s> → <b>${fTime(to)}</b></span>`
+        : to
+          ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <b>${fTime(to)}</b></span>`
+          : u.from
+            ? loading(T('Working out what fits in the day…'))
+            : '';
+  return (
+    `<div class="banner good chgdone"><div class="grow stack" style="gap:4px"><b>${T('Change applied')}</b>` +
+    u.says.map(s => `<span class="small">${s}</span>`).join('') +
+    end +
+    `</div><button class="btn sm" data-act="chgUndo">${T('Undo change')}</button></div>`
   );
 }
 /* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */

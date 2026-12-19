@@ -381,32 +381,16 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       const c = ui.cap,
         o = c && capOpt(c);
       if (!o) break;
-      capApply(c, o);
+      /* 18.135: the change is kept with what was there before, shown at the top of the page with « Undo change » (chgBanner) */
+      const was = c.key !== 'ne' && chgBefore(evById(c.key));
+      const say = capApply(c, o);
+      if (was) chgKeep(evById(c.key), was, [say]);
+      else if (say) toast(say);
       if (c.key !== 'ne') {
         if ($('#modal').innerHTML) close();
         render();
+        window.scrollTo(0, 0); /* the banner in view */
       }
-      break;
-    }
-    /* « Done » in the capacity window at the end of creation (18.118): the option on screen becomes the maximums. Still searching with
-       nothing picked, or the maximums already match it: the window just closes (the search goes on and sets them by itself). */
-    case 'capOpen': {
-      ui.capPop = OEV().id;
-      capSeen(OEV());
-      capPop();
-      break;
-    } /* the last step of the preparation (18.119) */
-    case 'capDone': {
-      const c = ui.cap,
-        o = c && (!c.run || c.picked) && capOpt(c),
-        ro = o && o.ro && !refWide(evById(c.key));
-      close();
-      if (o && !capThin(c, o) && (capCounts(o, c.cur.length).join() !== c.curKey || ro)) capApply(c, o);
-      if (ui.op === 'rules') {
-        ui.op = 'schedule';
-        window.scrollTo(0, 0);
-      } /* 18.119: from the last preparation step, on to the step after the capacity */
-      render();
       break;
     }
     case 'neCreate': {
