@@ -1700,7 +1700,7 @@ function pSchedule(ev) {
     pageHead(T('Schedule'), T('Each setting that changes the schedule has its page in this section.')) +
     `<div class="row" style="gap:8px">${link('courts', T('Days and courts'))}${link('rules', T('Schedule rules'))}` +
     `${capShown(ev) ? link('cap', T('Capacity')) : ''}</div>`;
-  h += netWarnings(ev) + jBanner(ev) + chgBanner(ev);
+  h += netWarnings(ev) + chgBanner(ev);
   h +=
     `<button class="btn primary big" data-act="build" ${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
     `${S.matches.some(m => m.ev === ev.id) ? T('Rebuild schedule') : T('Generate schedule')}</button>`;
@@ -2093,8 +2093,10 @@ function neBuild(d) {
 }
 
 /* 18.30 (Rayan: "4 courts from 9 to 9, 2 categories: how many teams at most?"). How many teams fit in the day, worked out with the
-   real schedule generator on placeholder teams: a scratch tournament is built, measured, then removed (nothing is saved). */
-function capProbe(mk, counts, dry, mode) {
+   real schedule generator on placeholder teams: a scratch tournament is built, measured, then removed (nothing is saved).
+   out (18.141): an object that gets the scratch tournament, its matches and its teams, for « Pourquoi cet horaire » on the
+   Capacity page (jCapCard, js/justify.js). */
+function capProbe(mk, counts, dry, mode, out) {
   const ev = mk(),
     ids = [];
   ev.divs.forEach((d, i) => {
@@ -2141,7 +2143,7 @@ function capProbe(mk, counts, dry, mode) {
           const ms = S.matches.filter(m => m.ev === ev.id),
             closeT = days[days.length - 1].e,
             end = ms.length ? Math.max(...ms.map(mEnd)) : 0;
-          return {
+          const res = {
             counts,
             end,
             closeT,
@@ -2180,6 +2182,8 @@ function capProbe(mk, counts, dry, mode) {
             noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length,
             ro: refWide(ev)
           };
+          if (out) Object.assign(out, { ev, ms: structuredClone(ms), teams: Object.fromEntries(ids.map(id => [id, S.teams[id]])) });
+          return res;
         }
       } catch (e) {
         return null;
@@ -2460,11 +2464,17 @@ function capKick(key) {
           ev.divs.every(d => d.maxAuto && !d.teams.length) &&
           ev.divs.some(d => d.max !== best.nPer)
         ) {
+          /* 18.141: right after a change the app suggested, this follows from it: its banner stays and says it */
+          const chg = ui.chg && ui.chg.key === ev.id && ui.chg.sig === jSig(ev) ? ui.chg : null;
           ev.divs.forEach(d => {
             d.max = best.nPer;
             if (best.mode) d.minMode = best.mode;
           });
           if (best.ro) ev.rules.refOther = true;
+          if (chg) {
+            chg.says.push(T('Team maximum set to {0} per category: what fits in the day.', best.nPer));
+            chg.sig = jSig(ev);
+          }
           c.auto = best.nPer;
           if (c.bg && !$('#capBox')) {
             renderSoon();
@@ -2675,7 +2685,8 @@ function capHtml(c = ui.cap) {
       : `<div class="banner">${T('With the current maximums ({0}): final over at {1}.', curTxt, fTime(cr.end))}</div>`;
   return capFoot(h, o, title, names);
 }
-/* The end of the card: what the option leaves empty, and the example of the day it gives */
+/* The end of the card: what the option leaves empty, and the example of the day it gives: « Pourquoi cet horaire » on it once it
+   is built (18.141, jCapCard in js/justify.js), the plain grid meanwhile */
 function capFoot(h, o, title, names) {
   if (o && o.idle)
     h +=
@@ -2684,7 +2695,7 @@ function capFoot(h, o, title, names) {
       `</div>`;
   if (!o) return h;
   const lbl = `${T('Example of the day')} · ${title(o)}`,
-    body = `${capGrid(o, names)}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
+    body = `${jCapCard(ui.cap, o) || capGrid(o, names)}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
   return h + `<span class="label" style="margin-top:4px">${lbl}</span>${body}`;
 }
 /* 18.118 (Rayan: « quand c'est inégal, il peut choisir la catégorie qui aura plus d'équipes »): the option with more teams in one

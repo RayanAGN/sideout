@@ -298,7 +298,7 @@ function catNameSet(d, v) {
 /* 18.135 (Rayan: « mettre le texte qui décrit le changement en haut… de quel horaire à quel horaire… un bouton Undo change »). A change
    the app suggested (« Use this option » on the Capacity page, « Apply » in « Make the day fit ») is kept with what was there before:
    the page shows it at the top with the end of the day before and after, and « Undo change » puts the settings and the schedule back.
-   Like jBanner (js/justify.js), it goes once anything else changes, since the undo would then put back more than this change.
+   Also « Appliquer » in « Pourquoi cet horaire » (js/justify.js, 18.141). It goes once anything else changes, since the undo would then put back more than this change.
    chgBefore: before the change. chgKeep: after it. chgBanner: the banner. chgUndo: the undo. */
 /* The end of the day now: the schedule's real end when it is built and up to date, else the capacity trial (capStatusNow when sure is
    asked for, capStatus otherwise: worked out after the page is drawn, null meanwhile). */
