@@ -315,7 +315,7 @@ function manageHome(ev) {
       np = d.pools.length;
     return (
       `<button class="orow" data-act="ocat" data-d="${d.id}"><span class="ok ${np ? 'on' : ''}">${np ? CHECK : ''}` +
-      `</span><span class="grow"><span class="c1top"><b>${esc(d.name)}</b>${chip(T('{0}/{1} teams', d.teams.length, d.max), 'nb')}</span>` +
+      `</span><span class="grow"><span class="c1top"><b>${esc(d.name)}</b>${chipRow([[teamsOf(ev, d.teams.length, d.max), 'nb']])}</span>` +
       /* 18.124: C1, the count as a badge, the pools and the bracket as chips */
       chipRow([
         np ? (np === 1 ? T('1 pool') : T('{0} pools', np)) : T('Not drawn yet'),
@@ -424,7 +424,7 @@ function manageHome(ev) {
       'teams',
       T('Teams and waiting list'),
       chipRow([
-        [T('{0}/{1} teams', total, max), 'nb'],
+        [teamsOf(ev, total, max), 'nb'],
         wait ? T('{0} waiting', wait) : '',
         paidOf.length ? T('{0}/{1} paid', paidOf.filter(t => team(t).paid).length, paidOf.length) : ''
       ]),
@@ -582,6 +582,9 @@ const capShown = ev => !ev.started && ev.divs.length > 0;
    the capacity is worked out and shown (status bar, step mark, overview row) only once the organizer reached it, the last step of
    the settings (ev.capSeen, set by capSeen when its window or its page opens), or once the tournament has a schedule. */
 const capReady = ev => !!ev.capSeen || S.matches.some(m => m.ev === ev.id);
+/* 18.136 (Rayan: « on ne sait même pas combien d'équipes vont s'inscrire… ne le mets pas avant qu'on ait choisi »): the teams over
+   the maximum show once the maximums were chosen (the capacity reached, capReady); before, only the teams already there, if any. */
+const teamsOf = (ev, n, max) => (capReady(ev) ? T('{0}/{1} teams', n, max) : n ? T(n === 1 ? '1 team' : '{0} teams', n) : '');
 /* The organizer reached the capacity (its window or its page): from now on it is worked out and shown. */
 function capSeen(ev) {
   if (!ev || ev.capSeen) return;
@@ -805,7 +808,7 @@ function pDivs(ev) {
           `</div>
     ` +
           catNet(d) +
-          stp('div:' + d.id + ':max', d.max, T('Max teams')) +
+          (capReady(ev) ? stp('div:' + d.id + ':max', d.max, T('Max teams')) : '') /* 18.136: once the capacity chose it */ +
           catFee(d) +
           catReg(d);
         return `<section class="card stack">${body}</section>`;
@@ -1570,7 +1573,7 @@ function pCats(ev) {
     fold(
       'cat:' + d.id,
       `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b>` +
-        `<span class="chip nb">${T('{0}/{1} teams', d.teams.length, d.max) /* 18.133: registered/max, « 16 équipes » read as 16 registered (Rayan) */}</span>` +
+        chipRow([[teamsOf(ev, d.teams.length, d.max), 'nb']]) /* 18.133: registered/max; 18.136: once chosen */ +
         `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger rmcat" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
         `</span>`,
       `
@@ -1585,7 +1588,7 @@ function pCats(ev) {
         `${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>` +
         `${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` +
         `</div></div>
-    ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}` +
+    ${capReady(ev) ? stp('div:' + d.id + ':max', d.max, T('Max teams')) : '' /* 18.136 (Rayan): not before the Capacity chose it */}` +
         `
     ${catFee(d)}` +
         catGroups(ev, d),
