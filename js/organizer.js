@@ -1480,8 +1480,6 @@ const catGroups = (ev, d) =>
   pPools(ev, d.id) +
   catSched(ev, d) +
   accHead('adv:' + d.id, T('Advanced'), T('Net {0} cm', netCm(d))) +
-  `<div class="field"><label for="df-n-${d.id}">${T('Name')}</label>` +
-  `<input type="text" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}"></div>` +
   catNet(d) +
   catReg(d) +
   FOLD_END +
@@ -1572,7 +1570,13 @@ function pCats(ev) {
   const row = d =>
     fold(
       'cat:' + d.id,
-      `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b>` +
+      `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}` +
+        /* 18.138 (Rayan): the name changed by hand, with the pencil (catRename) */
+        (ev.started
+          ? ''
+          : ` <button class="btn ghost sm pen" data-act="catRename" data-d="${d.id}" ` +
+            `aria-label="${T('Rename')}" title="${T('Rename')}">${ic('pencil', 14)}</button>`) +
+        `</b>` +
         chipRow([[teamsOf(ev, d.teams.length, d.max), 'nb']]) /* 18.133: registered/max; 18.136: once chosen */ +
         `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger rmcat" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
         `</span>`,
@@ -1582,11 +1586,17 @@ function pCats(ev) {
         `</div>
     <div class="nerow"><div class="field"><label for="cl-lv-${d.id}">${T('Level')}</label>` +
         `<select id="cl-lv-${d.id}" data-catf="${d.id}:level">` +
+        /* 18.138: a name changed by hand shows « Custom »: no preset level, the tournament is not found by it */
+        `${d.nameCustom ? `<option value="" ${d.level ? '' : 'selected'}>${T('Custom')}</option>` : ''}` +
         `${LEVELS.map(l => `<option value="${l}" ${d.level === l ? 'selected' : ''}>${T(l)}</option>`).join('')}` +
         `</select></div>
       <div class="field"><label for="cl-ty-${d.id}">${T('Format')}</label><select id="cl-ty-` +
         `${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>` +
-        `${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` +
+        TYPES.map(x => {
+          const lbl = d.nameCustom && d.type === x ? T('Custom') + ' (' + x + ')' : x;
+          return `<option value="${x}" ${d.type === x ? 'selected' : ''}>${lbl}</option>`;
+        }).join('') +
+        `</select>` +
         `</div></div>
     ${capReady(ev) ? stp('div:' + d.id + ':max', d.max, T('Max teams')) : '' /* 18.136 (Rayan): not before the Capacity chose it */}` +
         `

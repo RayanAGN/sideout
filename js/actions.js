@@ -275,6 +275,25 @@ function capApply(c, o) {
       ? T('Maximums updated: {0} teams per category. Referees from another pool are on.', o.nPer)
       : T('Maximums updated: {0} teams per category.', o.nPer);
 }
+/* 18.138: a category's name set by hand (the pencil, or the name field of the Divisions page). Empty or the preset name: back to the
+   preset name and level. Another name: the level becomes « Custom » (none, kept in levelWas), so the tournament is no longer found
+   by the preset category, as the warning says. */
+function catNameSet(d, v) {
+  const preset = autoName(Object.assign({}, d, { level: d.levelWas || d.level }));
+  if (!v || v === preset) {
+    if (d.nameCustom && d.levelWas && !d.level) d.level = d.levelWas;
+    d.nameCustom = false;
+    delete d.levelWas;
+    d.name = autoName(d);
+    return;
+  }
+  if (!d.nameCustom) {
+    d.levelWas = d.level;
+    d.level = '';
+  }
+  d.nameCustom = true;
+  d.name = v;
+}
 /* ============ A change the app suggested, and its undo ============ */
 /* 18.135 (Rayan: « mettre le texte qui décrit le changement en haut… de quel horaire à quel horaire… un bouton Undo change »). A change
    the app suggested (« Use this option » on the Capacity page, « Apply » in « Make the day fit ») is kept with what was there before:
@@ -712,7 +731,7 @@ document.addEventListener('change', e => {
     d.fmt = d.type === '6x6' ? 'f2-25' : 'f2-21';
     defaultRfmt(d);
   }
-  d.name = autoName(d);
+  if (!d.nameCustom) d.name = autoName(d); /* 18.138: a name changed by hand stays */
   if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
   save();
   render();
@@ -1068,9 +1087,10 @@ function setField(t) {
             T('Later')
           );
       }
-    } else {
+    } else if (f === 'name') catNameSet(d, t.value.trim());
+    else {
       d[f] = t.value;
-      if (f === 'level') d.name = autoName(d);
+      if (f === 'level' && !d.nameCustom) d.name = autoName(d);
     }
     if (f === 'max') promoteNext(ev, d);
   }
