@@ -52,14 +52,15 @@ function navArm() {
     NAV.armed = true;
   } catch (e) {}
 }
-/* Call with the state from before a navigation: pressing an in-app "back" to the previous step pops instead of piling up. */
+/* Call with the state from before a navigation: it is kept on the stack (once), so « back » returns to it. */
 function navStep(before) {
   NAV.done = true; /* this click's step is kept: the click listener does not keep it again (18.121) */
   const now = navSnap(),
     top = NAV.stack[NAV.stack.length - 1];
   if (navSame(before, now)) return;
-  if (top && navSame(top, now)) NAV.stack.pop();
-  else {
+  /* 18.134 (Rayan's video: Rules › Schedule › Rules, then « ‹ » opened Category formats): a step forward to the page on top of the
+     stack used to pop it as if it were « back », which lost the page left. Only « back » (navPop) takes a step off. */
+  if (!top || !navSame(top, before)) {
     NAV.stack.push(before);
     if (NAV.stack.length > 40) NAV.stack.shift();
   }
