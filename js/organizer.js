@@ -1137,16 +1137,17 @@ const noRefOpts = () => [
 ];
 function ruleCards(ev) {
   const R = ev.rules,
+    /* 18.132 (Rayan: « Faut mettre ça par défaut et en premier »): « Each team takes 2 courts » first, and on in a new tournament */
     pair = [
-      [
-        0,
-        T('At most 2 matches, when teams run short'),
-        T('Each match gets its own referee team; a team covers 2 courts only when there are not enough free teams.')
-      ],
       [
         1,
         T('Each team takes 2 courts'),
         T('One referee team covers 2 neighbouring courts of its category at once, so the other teams get a break.')
+      ],
+      [
+        0,
+        T('At most 2 matches, when teams run short'),
+        T('Each match gets its own referee team; a team covers 2 courts only when there are not enough free teams.')
       ]
     ];
   return (
@@ -1173,7 +1174,7 @@ function ruleCards(ev) {
     <span class="lbl">${T('Matches without a referee allowed')}</span>${pick('noRefOk', noRefOpts(), R.noRefOk || '')}
     ` +
         `${tog('refPrefTog', R.refPreferBreak, T('Give referee duty to teams with 2 breaks in a row'))}`,
-      pair[refPair(ev) ? 1 : 0][1]
+      pair.find(o => o[0] === (refPair(ev) ? 1 : 0))[1]
     )
   );
 }
@@ -1551,10 +1552,11 @@ function copyCat(ev) {
       .flatMap(k => COPY_PARTS[k])
       .forEach(k => (from[k] === undefined ? delete d[k] : (d[k] = dup(from[k]))));
     if (c.parts.po) {
-      const nT = d.teams.length || d.max;
-      d.advAll = clamp(d.advAll, 2, Math.max(2, nT));
-      const rest = nT - mainSeats(d);
-      d.consAll = rest < 2 || d.consAll < 2 ? 0 : clamp(d.consAll, 2, rest);
+      /* read through mainSeats and consSeats (js/sched/contract.js), as the pages should */
+      const nT = d.teams.length || d.max,
+        main = clamp(mainSeats(d), 2, Math.max(2, nT)),
+        rest = nT - main;
+      Object.assign(d, { advAll: main, consAll: rest < 2 || consSeats(d) < 2 ? 0 : clamp(consSeats(d), 2, rest) });
     }
   });
   if (to.length && S.matches.some(m => m.ev === ev.id)) {
@@ -2076,7 +2078,7 @@ function neBuild(d) {
     slot: 45,
     online: true,
     poDay: 0,
-    rules: { ...DEF_RULES },
+    rules: { ...DEF_RULES, refPair: true } /* 18.132: « each team takes 2 courts » by default (Rayan) */,
     divs: cats.map(c => {
       const six = c.type === '6x6',
         b = six ? 'b3-25-15' : 'b3-21-15';
