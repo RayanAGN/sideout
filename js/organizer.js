@@ -707,8 +707,7 @@ function pCap(ev) {
     <section class="card stack"><span class="sh">${T('Courts, times and pauses')}` +
     `</span>
       <div class="row"><span class="grow small">${daysSum(ev)}</span>` +
-    `<button class="btn ghost sm" data-act="daysModal">${T('Change')}</button></div></section>
-    ${capCons(ev)}` +
+    `<button class="btn ghost sm" data-act="daysModal">${T('Change')}</button></div></section>` +
     `${fold(
       'cap:opts',
       `<span class="sh">${T('Options that fit')}</span>`,
@@ -1376,40 +1375,26 @@ const relayCard = (ev, d) =>
       `${explain(T('After a change to this category (pools, formats, lengths, a team that left). Its matches are placed again in the free court time; the other categories do not move. You see the result before accepting.'))}` +
       `<button class="btn" style="align-self:flex-start" data-act="relaySee" data-d="${d.id}">` +
       `${T('See the new schedule of {0}', esc(d.name))}</button></section>`;
-/* A category's place in the schedule (its start time and preferred courts), shown on its own page. */
+/* A category's place in the schedule: its start time, in its card's « More options ».
+   18.130 (Rayan: « Remove terrains prioritaire from the category option since it's right after »): its preferred courts are set
+   only in « Preferred courts » (courtTable), right below the categories, which also warns when two categories want the same courts. */
 function catSched(ev, d0) {
-  const nC = evCourts(ev),
-    clash = prefClash(ev).filter(x => x.a === d0 || x.b === d0);
   const r1 = (d =>
-      `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}` +
-      `:startAt" value="${startAtOf(d)}" aria-label="${esc(d.name)} · ${T('Start')}">` +
-      `${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}` +
-      `</div>`)(d0),
-    r2 = (d => {
-      const pc = d.prefCourts || [],
-        ok = pc.filter(c => c < nC),
-        bad = pc.filter(c => c >= nC);
-      return (
-        `<div class="divstart"><b>${T('Preferred courts')}</b><span class="muted small">` +
-        `${ok.length ? (ok.length === 1 ? T('Court {0}', ok[0] + 1) : T('Courts {0}', fmtCourts(ok))) : T('Automatic')}` +
-        `</span></div>${courtChips(nC, d)}${prefStale(ev)}${bad.length ? `<span class="hint bad-t">${T('Only {0} courts: {1} ignored.', nC, fmtCourts(bad))}</span>` : ''}`
-      );
-    })(d0);
+    `<div class="divstart"><b>${T('Starts at')}</b><input type="time" id="ds-${d.id}" data-divf="${d.id}` +
+    `:startAt" value="${startAtOf(d)}" aria-label="${esc(d.name)} · ${T('Start')}">` +
+    `${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}` +
+    `</div>`)(d0);
   return (
     foldHead('sc:' + d0.id, `<h2>${T('In the schedule')}</h2>`) +
-    `${r1}${explain(T('Optional, day 1. A small division can start later: its teams neither play nor referee before that time, and it uses the courts that open later first.'))}${r2}${explain(T('Optional. Tap the courts this category should use first, pools and playoffs. It goes to other courts only if the day would otherwise end later, and the schedule says so.'))}${clash.map(x => `<div class="banner warn"><span class="grow">` + `${T('{0} and {1} both want courts {2}. They will share them; give each its own courts to keep them apart.', esc(x.a.name), esc(x.b.name), fmtCourts(x.courts))}` + `</span></div>`).join('')}${FOLD_END}`
+    `${r1}${explain(T('Optional, day 1. A small division can start later: its teams neither play nor referee before that time, and it uses the courts that open later first.'))}${FOLD_END}`
   );
 }
 /* One page per category: everything that belongs to it, in the order an organizer sets it. */
 /* 18.31: step 2 of a new tournament. Simulated as an organizer: after naming the event, the next question is "which categories, and
    how many teams can I take?". Both are answered on one page: the list on the left, what fits in the day on the right. */
 /* 18.35 (Chris: "this button is broken, you should just click the courts"). The courts are shown and tapped; the same action serves
-   the category's own page (chips) and the table of every category (rows = categories, columns = courts). */
+   the table of every category (rows = categories, columns = courts); 18.130: only there, no more chips in the category card. */
 const courtsOf = ev => Math.max(1, ...ev.dayCfg.slice(0, ev.days).map(c => c.courts || 1));
-const courtChips = (nC, d) =>
-  `<div class="cchips">` +
-  `${Array.from({ length: nC }, (_, c) => `<button class="cchip" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + `${(d.prefCourts || []).includes(c)}" aria-label="${T('Court {0}', c + 1)}">${c + 1}</button>`).join('')}` +
-  `</div>`;
 const prefStale = ev =>
   !ev.started && ev.schedStale && S.matches.some(m => m.ev === ev.id)
     ? `<div class="banner warn"><span class="grow">${T('The schedule on screen was made before this change.')}` +
@@ -1473,7 +1458,14 @@ function courtTable(ev) {
       `
     <div class="cpref">` +
       `${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">` + `${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + (`${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}` + `</button>`)).join('')}` + `</div></div>`).join('')}` +
-      `</div>${netCard(ev)}${prefStale(ev)}`,
+      `</div>${netCard(ev)}${prefStale(ev)}${prefClash(ev)
+        .map(
+          x =>
+            `<div class="banner warn"><span class="grow">` +
+            `${T('{0} and {1} both want courts {2}. They will share them; give each its own courts to keep them apart.', esc(x.a.name), esc(x.b.name), fmtCourts(x.courts))}` +
+            `</span></div>`
+        )
+        .join('')}`,
     any ? '' : T('Automatic')
   );
 }
@@ -1526,6 +1518,7 @@ function pCats(ev) {
         `</div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}` +
         `
+    <div class="stack" style="gap:6px"><span class="sh">${T('Playoffs')}</span>${poSeats(ev, d)}</div>
     <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>` +
         catMore(ev, d),
       fmtChips(ev, d),
@@ -1754,6 +1747,36 @@ const bracketName = n => {
     s === 2 ? T('Final') : s === 4 ? T('Semifinals') : s === 8 ? T('Quarterfinals') : s === 16 ? T('Round of 16') : T('Round of {0}', s);
   return nm + (s > n ? ' · ' + T('{0} byes', s - n) : '');
 };
+/* How many teams go to the main bracket and to the consolation of a category: its − / + and its switch. 18.130 (Rayan, 19 Dec.
+   2026: « on devrait mettre le nombre d'équipes qui passent aux playoffs ici… et les settings pour les consolations »): on its card
+   on Category formats, under « Max teams »; the Brackets page shows them too. The Capacity page no longer has them. */
+function poSeats(ev, d) {
+  const ov = d.poMode === 'overall',
+    nT = d.teams.length || d.max,
+    mainN = Math.min(mainSeats(d), nT),
+    consN = Math.min(consSeats(d), Math.max(0, nT - mainN)),
+    qs = !ov && d.pools.length ? poQuotas(d) : null;
+  /* which teams of each pool go there: « Pool A: the 2 first », or « the next 2 » for the consolation */
+  const share = (q, next) =>
+    d.pools
+      .map((p, i) =>
+        q[i]
+          ? `${T('Pool {0}', p.id)} : ` +
+            `${next ? (q[i] === 1 ? T('the next one') : T('the next {0}', q[i])) : q[i] === 1 ? T('the 1st') : T('the {0} first', q[i])}`
+          : ''
+      )
+      .filter(Boolean)
+      .join(' · ');
+  return (
+    `${stp('div:' + d.id + ':advAll', mainN, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}` +
+    `<span class="hint">${T('Main bracket: {0} teams', mainN)} · ${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>` +
+    `${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`)}` +
+    (consN >= 2
+      ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) +
+        `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>`
+      : '')
+  );
+}
 function pPlayoffs(ev, only) {
   let h = only ? '' : pageHead(T('Brackets'));
   ev.divs
@@ -1762,19 +1785,7 @@ function pPlayoffs(ev, only) {
       const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'),
         ov = d.poMode === 'overall',
         nT = d.teams.length || d.max;
-      const mainN = Math.min(mainSeats(d), nT),
-        consN = Math.min(consSeats(d), Math.max(0, nT - mainN)),
-        qs = !ov && d.pools.length ? poQuotas(d) : null;
-      const share = (q, next) =>
-        d.pools
-          .map((p, i) =>
-            q[i]
-              ? `${T('Pool {0}', p.id)} : ` +
-                `${next ? (q[i] === 1 ? T('the next one') : T('the next {0}', q[i])) : q[i] === 1 ? T('the 1st') : T('the {0} first', q[i])}`
-              : ''
-          )
-          .filter(Boolean)
-          .join(' · ');
+      const mainN = Math.min(mainSeats(d), nT);
       h +=
         foldHead(
           'bk:' + d.id,
@@ -1793,12 +1804,7 @@ function pPlayoffs(ev, only) {
           `</button>
      </div>
      ` +
-          `${stp('div:' + d.id + ':advAll', mainN, T('Teams in the main bracket'), ov ? T('Ranking: match points per game, then set difference and point difference per game.') : T('Shared between the pools by their size.'))}` +
-          `
-     <span class="hint">${T('Main bracket: {0} teams', mainN)} · ` +
-          `${bracketName(mainN)}${qs ? '<br>' + share(qs.qm) : ''}</span>
-     ` +
-          `${tog('consTogAll', consN >= 2, T('Consolation bracket'), nT - mainN < 2 ? T('Off: every team is already in the main bracket.') : T('Off by default. Turn it on, then choose how many teams play in it.'), `data-d="${d.id}"`) + (consN >= 2 ? stp('div:' + d.id + ':consAll', d.consAll, T('Teams in consolation')) + `<span class="hint">${T('Consolation: {0} teams', consN)}${qs ? '<br>' + share(qs.qc, true) : ''}</span>` : '')}` +
+          `${only ? '' : poSeats(ev, d) /* 18.130: in a category's card they sit above « Match format » */}` +
           `
      ${tog('thirdTog', thirdPlace(d), T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}` +
           `
@@ -2500,41 +2506,6 @@ const capThin = (c, r) =>
     r.nPer < c.todo[0] &&
     r.cells.reduce((a, x) => a + x.e - x.s, 0) < 0.4 * r.days.reduce((a, d) => a + (d.e - d.s) * d.courts, 0)
   );
-/* 18.61 (Rayan: « mettre la consolation au début dans capacité, 1 bouton par catégorie »): the capacity is worked out with it, so the
-   number of teams shown already pays for it. The same switch as on the category page. */
-/* 18.66 (Rayan: « j'aimerais pouvoir cliquer ici et changer le nombre d'équipes dans la consolation »): the same − / + as on the
-   Brackets page, under the switch once it is on. */
-const capCons = ev => {
-  if (ev.started) return '';
-  const on = ev.divs.filter(d => consSeats(d) >= 2).length;
-  return fold(
-    'cap:cons',
-    `<span class="sh">${T('Consolation bracket')}</span>`,
-    ev.divs
-      .map(d => {
-        const all = d.teams.length || d.max,
-          rest = all - mainSeats(d),
-          n = Math.min(consSeats(d), Math.max(0, rest)); /* what the bracket really gets (review of 18.66) */
-        return (
-          tog(
-            'consTogAll',
-            n >= 2,
-            esc(d.name),
-            n >= 2
-              ? T('Consolation: {0} teams', n)
-              : rest < 2 && all >= 4
-                ? T('Not enough teams left for a consolation. Lower the main bracket below to make room.')
-                : T('Off'),
-            `data-d="${d.id}"`
-          ) +
-          (all >= 4 ? stp('div:' + d.id + ':advAll', Math.min(mainSeats(d), all), T('Teams in the main bracket')) : '') +
-          (n >= 2 ? stp('div:' + d.id + ':consAll', n, T('Teams in consolation')) : '')
-        );
-      })
-      .join(''),
-    on ? T('Consolation: {0}/{1} categories', on, ev.divs.length) : T('No consolation')
-  );
-}; /* issue #2 (Duo, 18.69 and 18.70): the switch refused, and this page had no way to lower the main bracket or raise it back */
 function capDraw() {
   const box = $('#capBox');
   if (!box || !ui.cap) return;
@@ -2598,7 +2569,7 @@ function capHtml(c = ui.cap) {
     return (
       h +
       (`<div class="banner bad" style="flex-direction:column;align-items:flex-start"><span>` +
-        `${consOn ? T('Not possible with the consolation brackets: the day only holds {0} teams per category. Turn the consolation off above (or make it smaller), lower the guaranteed matches, or add hours.', c.opts[0].nPer) : T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}` +
+        `${consOn ? T('Not possible with the consolation brackets: the day only holds {0} teams per category. Turn the consolation off in Category formats (or make it smaller), lower the guaranteed matches, or add hours.', c.opts[0].nPer) : T('Not possible with {0} guaranteed matches: the day only holds {1} teams per category and most of the courts stay empty, because each team would play or referee almost all day. Lower the guaranteed matches, add hours or shorten the matches.', c.min, c.opts[0].nPer)}` +
         `</span>${c.key !== 'ne' ? `<button class="btn sm" data-act="capFit" style="margin-top:6px">${T('Find how to make it fit')}</button>` : ''}` +
         `</div>`)
     ); /* Rayan, 11 Dec.: the « how to make the day fit » button belongs under « not possible » too */
