@@ -221,7 +221,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       const d = ODIV(),
         f = a.dataset.f;
       d[f] = a.dataset.v;
-      if (['gender', 'type', 'level'].includes(f)) d.name = autoName(d);
+      if (['gender', 'type', 'level'].includes(f) && !d.nameCustom) d.name = autoName(d);
       render();
       break;
     }
@@ -388,8 +388,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       else if (say) toast(say);
       if (c.key !== 'ne') {
         if ($('#modal').innerHTML) close();
-        render();
-        window.scrollTo(0, 0); /* the banner in view */
+        render(); /* 18.138 (Rayan): the page stays where it is */
       }
       break;
     }
@@ -1024,6 +1023,36 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       }
       if (ui.op !== 'divs' && ui.op !== 'cats') openCat(nd.id);
       else render();
+      break;
+    }
+    /* 18.138 (Rayan: « un crayon pour edit le nom des catégories… un warning… remettre par défaut »):
+       the name changed by hand (catNameSet). The level becomes « Custom »: players looking for the preset
+       category no longer find the tournament. « Back to default » gives the preset name and level back. */
+    case 'catRename': {
+      const d = OEV().divs.find(x => x.id === a.dataset.d);
+      if (!d) break;
+      const preset = esc(autoName(Object.assign({}, d, { level: d.levelWas || d.level })));
+      modal(
+        `${head(T('Category name'))}<div class="stack"><div class="field">` +
+          `<label for="cr-name">${T('Name')}</label>` +
+          `<input type="text" id="cr-name" maxlength="60" value="${esc(d.name)}"></div>` +
+          `<div class="banner warn">` +
+          T('With a name of your own, players looking for « {0} » will no longer find this tournament.', preset) +
+          `</div><button class="btn primary" data-act="catRenameGo" data-d="${d.id}">${T('Save')}</button>` +
+          (d.nameCustom ? `<button class="btn ghost" data-act="catRenameReset" data-d="${d.id}">${T('Back to default')}</button>` : '') +
+          `</div>`
+      );
+      break;
+    }
+    case 'catRenameGo':
+    case 'catRenameReset': {
+      const d = OEV().divs.find(x => x.id === a.dataset.d),
+        v = act === 'catRenameGo' ? ($('#cr-name').value || '').trim() : '';
+      if (!d) break;
+      catNameSet(d, v);
+      close();
+      save();
+      render();
       break;
     }
     case 'rmDiv': {
