@@ -266,11 +266,13 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       break;
     }
     case 'testFill' /* 18.120: test teams in every category, then the same build as the button (falls through) */:
+      if (capFirst(OEV())) break; /* 18.129: the capacity first */
       testFill(OEV());
     // falls through
     case 'build': {
       const ev = OEV(),
         scored = S.matches.some(x => x.ev === ev.id && played(x));
+      if (capFirst(ev)) break;
       if (poOnly(ev)) {
         doBuildPo(ev);
         break;

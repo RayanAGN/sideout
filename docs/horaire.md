@@ -83,7 +83,7 @@ au-dessus (`Uses`), ce qu'il ne fait pas (`Does not`). La vérification de struc
 | Ce que coûte « Limiter les changements de filet » contre la fin de la journée | Rayan, 13 et 15 déc. | `objective.js` : `NET_FEW` et `netMinutes` ; pour le placement des poules, `place-pools.js` : `POOL_COURT_COST.netFew` |
 | Pourquoi « Refaire les éliminatoires » ne refuse jamais | Décision de Claude, 15 déc. | `edits.js` : `rebuildPlayoffs` ne passe pas par le filet de sécurité `keepRules` (dette connue) ; il renomme lui-même un arbitre de poule qui ne peut plus arbitrer |
 | Pourquoi un outil a refusé (« rien n'a été changé ») | Rayan, 13 déc. | `edits.js` : `keepRules` (le filet de sécurité) ; le texte montré est `refusedNote` dans `js/actions.js`. « Refaire les éliminatoires » (`rebuildPlayoffs`) ne passe pas par ce filet |
-| Chaque catégorie sur son bloc de terrains, la plus petite partageant le bloc d'une autre ; l'horaire propre est recommandé, le plus rapide reste une option s'il respecte les réglages de l'organisateur | Rayan, 19 déc. (grilles de Chris) | `objective.js` : `STRAY`, `strayMatches` ; `place-pools.js` : `pairSplits` ; `build.js` : `blockFirst`, `otherOptions` |
+| Chaque catégorie sur son bloc de terrains, la plus petite partageant le bloc d'une autre ; l'horaire propre est recommandé, le plus rapide reste une option s'il respecte les réglages de l'organisateur | Rayan, 19 déc. (grilles de Chris) | `objective.js` : `STRAY`, `STRAY_MAX_MIN`, `strayMatches` ; `place-pools.js` : `pairSplits` ; `build.js` : `blockFirst`, `otherOptions` ; test : `tests/unit/chris.test.js` (ressemblance Chris) |
 | Utiliser tous les terrains dès le premier tour et en éliminatoires | Chris, 13 déc. | `place-pools.js` : `POOL_COURT_COST.idle` ; `objective.js` : le terme `idle` de `MINOR` ; `place-playoffs.js` : `courtWaits`, `moreCourts` |
 | Les éliminatoires d'une catégorie dès que ses poules sont finies, une vague qui commence ensemble | Chris | `place-playoffs.js` : `placePlayoffs` (les catégories servies dans l'ordre où leurs poules finissent), `startTogether` |
 | La finale de consolation alignée sur la grande finale | Chris | `brackets-model.js` : `playRounds` ; `place-playoffs.js` : `roundOver` |
@@ -109,7 +109,7 @@ Quand toutes les règles ne peuvent pas être respectées en même temps, le jug
 1. Les règles strictes (jamais 2 matchs sur un terrain, jamais une équipe à 2 endroits, heures, ordres, filets « Jamais »...).
 2. Finir dans les heures : le moins de minutes après la fermeture, puis le moins de matchs après la fermeture.
 3. Finir la journée le plus tôt possible (un changement de filet compte comme du temps quand « Limiter » est choisi, et un match
-   de poule joué hors du bloc de terrains de sa catégorie aussi : 1/8 de créneau, Rayan, 19 déc.).
+   de poule joué hors du bloc de terrains de sa catégorie aussi : 1/8 de créneau, 30 min au plus en tout, Rayan, 19 déc.).
 4. Les finales de chaque catégorie le plus tôt possible.
 5. Les terrains demandés par une catégorie.
 6. Un arbitre pour chaque match.

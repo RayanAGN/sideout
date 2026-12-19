@@ -555,7 +555,8 @@ const shownMeasures = o => ({
   teams3: o.teams3,
   noRef: o.noRef,
   prefOver: o.pref,
-  netChg: o.netChg
+  netChg: o.netChg,
+  strays: o.strays
 });
 
 /* One pool layout (r) completed into a whole schedule (schedFrom), judged (objective) and added to full. Each entry of full:

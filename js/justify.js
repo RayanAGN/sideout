@@ -21,7 +21,8 @@
                           card in place, without a full render), and the buttons
              4. APPLIQUER jApply, jUndo, jBanner
    Uses:     js/sched (simulate, buildEvent, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
-             NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, b3Shown), organizer.js (capDur, DIV_HUE via grid.js),
+             NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
+             applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, DIV_HUE via grid.js),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
    Does not: change anything before « Appliquer ». The trials run on the tournament itself inside simulate(), which puts back the
              matches and the settings after each one. */
@@ -46,8 +47,9 @@ const jDiv = (ev, id) => ev.divs.find(d => d.id === id);
    hatched strips between two playoff matches read as a bug). */
 const jMinGap = ev => Math.max(15 * MIN, (slotMin(ev) * MIN) / 2);
 
-/* The empty spaces of each day, court by court, from the day's start to its last match, between the court's own hours and outside
-   the pauses: [{ d, t0, t1, nC, gaps: [{ c, s, e, kind, div }] }] (null for a day without a match). */
+/* The empty spaces of each day, court by court, from the day's start to the court's last match, between the court's own hours and
+   outside the pauses: [{ d, t0, t1, nC, gaps: [{ c, s, e, kind, div }] }] (null for a day without a match). The space after a court's
+   last match is not one (18.129, Rayan, 19 Dec. 2026: « ça s'explique de lui-même »). */
 function jGaps(ev, ms) {
   return Array.from({ length: ev.days }, (_, d) => {
     const day = dayTs(ev, d);
@@ -60,9 +62,10 @@ function jGaps(ev, ms) {
     const gaps = [];
     for (let c = 0; c < nC; c++) {
       const w = courtWin(ev, d, c);
-      const close = Math.min(t1, at(day, w.end));
-      const busy = dm
-        .filter(m => courtNo(m.court) - 1 === c)
+      const onC = dm.filter(m => courtNo(m.court) - 1 === c);
+      const last = onC.length ? Math.max(...onC.map(mEnd)) : t1; /* a court with no match is empty all day */
+      const close = Math.min(last, at(day, w.end));
+      const busy = onC
         .map(m => [m.start, mEnd(m)])
         .concat(pz, [[close, close]])
         .sort((a, b) => a[0] - b[0]);
@@ -86,7 +89,9 @@ function jWhy(ev, dm, c, t) {
   const fits = later.filter(m => !net || netOf(jDiv(ev, m.div)) === net);
   if (!fits.length) return { kind: later.length ? 'net' : 'few' };
   const pool = fits.filter(m => m.stage === 'pool');
-  if (!pool.length) return { kind: 'wait', div: fits[0].div };
+  /* only playoff matches later: they wait for the pools while a pool match still plays, else for the round before, which has fewer
+     matches than courts (18.129, Rayan: « la justification 1 ne rentre pas dans la 2 ? ») */
+  if (!pool.length) return { kind: dm.some(m => m.stage === 'pool' && mEnd(m) > t) ? 'wait' : 'few', div: fits[0].div };
   const len = m => mEnd(m) - m.start;
   const plays = (tm, s, e) => dm.some(x => jTeams(x).includes(tm) && x.start < e && mEnd(x) > s);
   const refs = (tm, s, e) => dm.filter(x => x.ref === tm && x.start < e && mEnd(x) > s).length;
@@ -149,7 +154,10 @@ function jText(ev, kind, gaps, ms) {
     ],
     wait: [T('The playoffs wait for the end of the pools'), T('A playoff match starts once its teams are known.')],
     net: [T('Other net height: courts not shared'), T('« Never change the net »: each court keeps one net height all day.')],
-    few: [T('The last rounds have fewer matches than courts'), T('No match is left for this court.')],
+    few: [
+      T('The last rounds have fewer matches than courts'),
+      T('A playoff round has fewer matches than courts: the next one starts once its teams are known.')
+    ],
     order: [T('Another place ended the day sooner'), T('A match could go here, but the generator compared and this order ends earlier.')]
   };
   return say[kind];
@@ -217,28 +225,28 @@ const J_OPTS = [
       cost: r => T('{0} net changes', r.netCh),
       apply: e => void (e.netMode = 'few')
     },
+  /* 18.129 (Rayan): fewer sets, each at its usual length, not fewer minutes (tournament.js, Fewer sets) */
+  ev => {
+    const fp = fewerPoolSets(ev);
+    return (
+      fp && {
+        id: 'slot',
+        kinds: ['rest', 'ref', 'order'],
+        page: 'cats' /* the formats and their lengths sit on Category formats since 18.115 */,
+        say: fewerPoolSay(fp),
+        cost: () => T('Shorter matches'),
+        apply: e => applyFewerPoolSets(e, fp)
+      }
+    );
+  },
   ev =>
-    slotMin(ev) - 5 >= 20 && {
-      id: 'slot',
-      kinds: ['rest', 'ref', 'order'],
-      page: 'cats' /* the lengths sit with the formats since 18.115 */,
-      say: T('Pool matches of {0} min instead of {1}', slotMin(ev) - 5, slotMin(ev)),
-      cost: () => T('Shorter matches'),
-      apply: e => void (e.slot = slotMin(ev) - 5)
-    },
-  ev =>
-    b3Shown(ev) > 40 &&
-    ev.divs.some(d =>
-      Object.values(d.rfmt || {})
-        .concat(d.fmt || '')
-        .some(isB3)
-    ) && {
+    ev.divs.some(d => b3Rounds(d).length) && {
       id: 'b3',
       kinds: ['wait', 'few'],
-      page: 'cats' /* the lengths sit with the formats since 18.115 */,
-      say: T('Best-of-3 matches of {0} min instead of {1}', b3Shown(ev) - 10, b3Shown(ev)),
+      page: 'cats',
+      say: T('Playoffs in 2 sets instead of 2 out of 3'),
       cost: () => T('Shorter playoff matches'),
-      apply: e => void (e.b3Min = b3Shown(ev) - 10)
+      apply: applyPlayoffsTwoSets
     },
   ev => ev.divs.map((d, i) => jFewerCourts(ev, d, i))
 ];

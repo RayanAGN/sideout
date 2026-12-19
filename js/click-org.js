@@ -86,6 +86,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'opage': {
       const before = NAV.before || navSnap();
       ui.op = a.dataset.v;
+      if (ui.op === 'cap') capSeen(OEV());
       ui.anim = 'page';
       render();
       window.scrollTo(0, 0);
@@ -391,6 +392,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
        nothing picked, or the maximums already match it: the window just closes (the search goes on and sets them by itself). */
     case 'capOpen': {
       ui.capPop = OEV().id;
+      capSeen(OEV());
       capPop();
       break;
     } /* the last step of the preparation (18.119) */
@@ -448,11 +450,9 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       close();
       toast(T('Tournament created'));
       go('organize');
-      if (!srcOf(d.from)) {
-        capKick(ev.id);
-        if (ui.cap) ui.cap.bg = true;
-      } /* issue #6 (Rayan: « always »): the maximums fit the day from the start. The capacity window comes after the formats and the
-           rules (18.119: « Next: Capacity » on the rules page) */
+      /* 18.129 (Rayan, 19 Dec. 2026: « il ne faut pas faire ce calcul de capacité avant d'avoir confirmé tous les réglages »): no
+         capacity search at creation any more (issue #6 started one here); the capacity window, after the formats and the rules
+         (18.119: « Next: Capacity »), searches and its « Done » sets the maximums. */
       break;
     }
     case 'useTpl': {
