@@ -1,5 +1,5 @@
 {
- "version": "18.139",
+ "version": "18.140",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -32,7 +32,7 @@
   "org0/rules": "703bbb770ecf",
   "org0/cap": "1814e10b3880",
   "org0/teams": "b8984f1cbe08",
-  "org0/schedule": "d6d9455b4bf6",
+  "org0/schedule": "790e0e8cff2c",
   "org0/scores": "042406a8fe69",
   "org0/announce": "fb817a211379",
   "ev1/divisions": "6032417a9733",
@@ -47,9 +47,9 @@
   "org1/cats": "f5a4c74bb36f",
   "org1/cat": "f5a4c74bb36f",
   "org1/rules": "52affaa84770",
-  "org1/cap": "107a54601a45",
+  "org1/cap": "92464beef489",
   "org1/teams": "fa477467d49d",
-  "org1/schedule": "47104b226e50",
+  "org1/schedule": "8f1764e1c328",
   "org1/scores": "fa6a3a04791f",
   "org1/announce": "2141035c7ec6",
   "ev2/divisions": "00d116afe798",
@@ -66,7 +66,7 @@
   "org2/rules": "42a78125055a",
   "org2/cap": "41311e20b9ec",
   "org2/teams": "626cd3067563",
-  "org2/schedule": "6bdda862a5a4",
+  "org2/schedule": "e3a7bfb7d7b0",
   "org2/scores": "ee0b420cbfd1",
   "org2/announce": "2710b504d23c",
   "ev3/divisions": "6facafcdf810",
@@ -283,9 +283,9 @@
   "cats": "b66f2215bff9",
   "cat": "b66f2215bff9",
   "rules": "63eb197460f4",
-  "cap": "d6b58fbc6586",
+  "cap": "af55bd028b2b",
   "teams": "fca6a46d58b5",
-  "schedule": "2f9b9a9c7e61"
+  "schedule": "39012e4574ce"
  },
  "redoCategory": {
   "matches": 134,
