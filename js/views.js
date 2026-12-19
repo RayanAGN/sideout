@@ -204,8 +204,8 @@ function mRow(m, showEv, pov) {
   else if (role === 'ref') right = `<span class="chip warn">${pov ? T('Ref') : T('You ref')}</span>`;
   const tag = `<span class="ct">${showEv ? esc(ev.name) + ' · ' : ''}${stageLabel(m)} · ${T('Ref')}: ${refHtml(m)}</span>`;
   return (
-    `<button class="mrow" data-act="match" data-id="${m.id}"><div><div class="tm num">${fTime(m.start)}</div>` +
-    `<div class="ct">${esc(cName(m.court))}</div></div>
+    `<button class="mrow ${chgWas(m) ? 'chg' : chgDim(m) ? 'chgoff' : ''}" data-act="match" data-id="${m.id}"><div><div class="tm num">` +
+    `${fTime(m.start)}</div><div class="ct">${esc(cName(m.court))}</div>${chgWas(m) ? chgTag(chgWas(m)) : ''}</div>
    <div class="teams">` +
     `${side(m, 'home', cls(m.home))}${side(m, 'away', cls(m.away))}${tag}</div><div class="score">${right}</div>` +
     `</button>`

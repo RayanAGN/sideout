@@ -47,7 +47,7 @@
    (makePools, pools-model.js). */
 
 /* One way to try something without leaving a trace: the capacity trial (capProbe), a later start (probeStart), a fit lever (probeWith),
-   the preview of a rebuild (schedPreview), the referee advice (refMissing), a category redone (relayPlan), a pool in 3 sets (absent3Plan),
+   the referee advice (refMissing), a category redone (relayPlan), a pool in 3 sets (absent3Plan),
    the safety net of the tools (keepRules).
    run() may build and change anything; then S.matches and S.events come back as they were, and so does o.ev: the fields a build writes
    on it (BUILT), or all of it (o.deep, for a trial that changes the teams, pools or rules too). o.events: what the generator sees

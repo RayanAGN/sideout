@@ -691,6 +691,11 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       close();
       if (S.matches.some(m => m.ev === ev.id)) {
         ev.schedStale = true;
+        /* 18.137: the reason, said in the banner after the rebuild (chgSays) */
+        if (!ui.why || ui.why.key !== ev.id) ui.why = { key: ev.id, says: [] };
+        ui.why.says.push(
+          T0.notBefore ? T('{0} arrives at {1}', esc(T0.name), T0.notBefore.replace(':', ' h ')) : T('{0}: no time limit', esc(T0.name))
+        );
         toast(T('Saved. Regenerate the schedule to apply it.'));
       } else toast(T('Saved.'));
       render();

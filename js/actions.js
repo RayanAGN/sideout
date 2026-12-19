@@ -294,8 +294,50 @@ const chgBefore = ev => ({
   old: structuredClone(S.matches.filter(m => m.ev === ev.id)),
   from: dayEndNow(ev, true)
 });
-function chgKeep(ev, was, says) {
-  ui.chg = Object.assign(was, { key: ev.id, says: says.filter(Boolean), sig: jSig(ev) });
+/* 18.137: which match is which across a rebuild: its category, phase, pool or round, and its two teams (an occurrence number when the
+   same two teams meet twice). chgDiff keeps, for each match that changed time or court, where it was (chgWas reads it on the grid and
+   the list), and counts the referees that changed. */
+function chgKeys(ms) {
+  const n = {};
+  return ms.map(m => {
+    const k = [m.div, m.stage, m.pool ?? '', m.label || '', [m.home || '', m.away || ''].sort().join('/')].join('|');
+    n[k] = (n[k] || 0) + 1;
+    return k + '#' + n[k];
+  });
+}
+function chgDiff(ev, was) {
+  const old = new Map(chgKeys(was.old).map((k, i) => [k, was.old[i]])),
+    now = S.matches.filter(m => m.ev === ev.id),
+    moved = {};
+  let refs = 0;
+  chgKeys(now).forEach((k, i) => {
+    const m = now[i],
+      o = old.get(k);
+    if (!o || o.start !== m.start || o.court !== m.court) moved[m.id] = o ? { start: o.start, court: o.court } : {};
+    else if (o.ref !== m.ref) refs++;
+  });
+  return Object.assign(was, { moved, refs });
+}
+/* what the banner says after a rebuild: the reasons kept since the last one (« Arrives later », ui.why), then what moved */
+function chgSays(ev, was) {
+  const why = ui.why && ui.why.key === ev.id ? ui.why.says : [],
+    n = Object.keys(was.moved).length;
+  ui.why = null;
+  return [
+    ...why,
+    n ? (n === 1 ? T('1 match changed time or court') : T('{0} matches changed time or court', n)) : T('No match changed time or court'),
+    was.refs ? (was.refs === 1 ? T('1 referee changed') : T('{0} referees changed', was.refs)) : ''
+  ];
+}
+/* where a match was before the rebuild, or null: on the grid and the list, the match is marked « Changed » with its old place struck */
+const chgWas = m => {
+  const u = ui.chg;
+  return u && u.moved && u.key === m.ev ? u.moved[m.id] || null : null;
+};
+const chgDim = m => !!(ui.chg && ui.chg.only && ui.chg.moved && ui.chg.key === m.ev && !ui.chg.moved[m.id]);
+const chgTag = o => `<span class="chgtag">${T('Changed')}${o.start ? ` <s>${fTime(o.start)} · ${esc(cName(o.court))}</s>` : ''}</span>`;
+function chgKeep(ev, was, says, title) {
+  ui.chg = Object.assign(was, { key: ev.id, says: says.filter(Boolean), sig: jSig(ev), title });
 }
 function chgUndo(ev) {
   const u = ui.chg;
@@ -317,18 +359,24 @@ function chgBanner(ev) {
   }
   const to = dayEndNow(ev),
     end =
-      u.from && to && u.from !== to
-        ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <s>${fTime(u.from)}</s> → <b>${fTime(to)}</b></span>`
-        : to
-          ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <b>${fTime(to)}</b></span>`
-          : u.from
-            ? loading(T('Working out what fits in the day…'))
-            : '';
+      u.from && to && u.from === to
+        ? `<span class="chgend"><span class="muted">${T('End of the day unchanged')}</span> <b>${fTime(to)}</b></span>`
+        : u.from && to
+          ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <s>${fTime(u.from)}</s> → <b>${fTime(to)}</b></span>`
+          : to
+            ? `<span class="chgend"><span class="muted">${T('End of the day')}</span> <b>${fTime(to)}</b></span>`
+            : u.from
+              ? loading(T('Working out what fits in the day…'))
+              : '';
   return (
-    `<div class="banner good chgdone"><div class="grow stack" style="gap:4px"><b>${T('Change applied')}</b>` +
+    `<div class="banner good chgdone"><div class="grow stack" style="gap:4px"><b>${u.title || T('Change applied')}</b>` +
     u.says.map(s => `<span class="small">${s}</span>`).join('') +
     end +
-    `</div><button class="btn sm" data-act="chgUndo">${T('Undo change')}</button></div>`
+    `</div><div class="stack" style="gap:6px">` +
+    (u.moved && Object.keys(u.moved).length
+      ? `<button class="btn sm ghost" data-act="chgOnly">${u.only ? T('Show all matches') : T('Show only the changes')}</button>`
+      : '') +
+    `<button class="btn sm" data-act="chgUndo">${T('Undo change')}</button></div></div>`
   );
 }
 /* 18.81: once started, every match keeps the length it had until « Adjust the schedule » gives the ones to come their new length */

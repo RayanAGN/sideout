@@ -215,7 +215,8 @@ function gridHtml(ev, divId, ro) {
           over && over.ids.has(m.id) ? 'brk' : '',
           noRefM(m) ? 'noref' : '',
           played(m) ? 'done' : '',
-          hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''
+          hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : '',
+          ro ? '' : chgWas(m) ? 'chg' : chgDim(m) ? 'chgoff' : '' /* 18.137: what a rebuild changed (chgBanner) */
         ].join(' ');
         g +=
           `<div class="gcell" style="${pos}" data-cell="${key}"><div class="${cls}" data-mid="${m.id}" style="` +
@@ -223,7 +224,8 @@ function gridHtml(ev, divId, ro) {
           ` +
           `${played(m) || ro ? '' : `<button class="grip" data-grip="${m.id}" aria-label="${T('Move')}" title="${T('Move')}">⠿</button>`}` +
           `
-          <button class="gbody" data-act="match" data-id="${m.id}">${gTeam(m, 'home')}${gTeam(m, 'away')}` +
+          <button class="gbody" data-act="match" data-id="${m.id}">${!ro && chgWas(m) ? chgTag(chgWas(m)) : ''}` +
+          `${gTeam(m, 'home')}${gTeam(m, 'away')}` +
           `
           <span class="gmeta">` +
           `${esc(mTag(m, !divId))}${m.dur && m.stage !== 'pool' ? ' · ' + T('{0} min', m.dur) : ''}${played(m) ? ` · <b class="num">${r.hw}–${r.aw}</b>${m.forfeit ? ' · ' + T('Forfeit') : ''}` : m.live ? ` · <span class="live">${T('LIVE')}</span> <b class="num">${setsText(m.live)}</b>` : ''}` +

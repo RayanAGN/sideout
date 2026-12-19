@@ -216,9 +216,6 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'undoMove':
       undoMove();
       break;
-    case 'redoModal':
-      redoModal();
-      break;
     case 'planSet':
     case 'planSize':
     case 'planType':
@@ -282,12 +279,24 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         break;
       }
       takeWay(ev); /* issue #8: the schedule follows the way the status bar announced */
+      const has = S.matches.some(x => x.ev === ev.id),
+        seen = !!a.dataset.ok,
+        before = navSnap();
       const run = () => {
         toast(T('Building the schedule…'), null, true);
         setTimeout(run0, 40);
       }; /* let the message show before the work (a few seconds for a big tournament) */
       const run0 = () => {
+        /* 18.137: a rebuild keeps what was there before; the Schedule page then shows what changed, marked match by match, with
+           « Undo change » (chgBanner) */
+        const was = has && chgBefore(ev);
         buildEvent(ev);
+        if (was) {
+          chgKeep(ev, chgDiff(ev, was), chgSays(ev, was), T('Schedule rebuilt'));
+          ui.op = 'schedule';
+          navStep(before);
+          window.scrollTo(0, 0);
+        }
         refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length);
         ui.orgTab = 'schedule';
         offerCut(ev);
@@ -319,9 +328,8 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         toast(miss ? T('Schedule built · {0} matches need a referee', miss) : T('Schedule built · every match has a referee'));
         render();
       };
-      const has = S.matches.some(x => x.ev === ev.id),
-        seen = !!a.dataset.ok;
-      if (seen) close(); /* from the preview window (18.91): it was the confirmation */
+      if (seen) close();
+      /* 18.137: the floating button (data-ok) rebuilds at once, the undo is on the Schedule page; asked first when teams see it */
       scored
         ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), run, true)
         : has && !seen
@@ -331,9 +339,15 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
               run,
               true
             )
-          : run();
+          : seen && isPub(ev)
+            ? ask(T('The schedule is published: the teams will see the new times.'), T('Rebuild schedule'), run)
+            : run();
       break;
     }
+    case 'chgOnly':
+      if (ui.chg) ui.chg.only = !ui.chg.only;
+      render();
+      break;
     case 'findDelays': {
       /* 18.126: the search for a later start, only when the organizer asks for it (choicesCard) */
       const ev = OEV();
