@@ -12,7 +12,8 @@
                3. whole schedules    completeLayout (one layout with its playoffs and its referees: schedFrom, itself
                                      layoutMatches, numberRounds, reserveSwiss), cleanestLayouts (the layouts that keep the
                                      categories on their courts best, completed too), sequenceLayouts, retryBest (the best ones
-                                     again with other draws of the polish), completeUntilSound (more layouts while every
+                                     again with other draws of the polish), regroup (18.139: the best ones with their borrowed
+                                     matches grouped), completeUntilSound (more layouts while every
                                      schedule breaks a hard rule);
                4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules).
@@ -20,7 +21,7 @@
    Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing,
              netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore),
-             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, retimePools,
+             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup, retimePools,
              STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig,
              syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
@@ -235,6 +236,8 @@ const SEARCH = {
   /* 18.127: the best layouts ranked with the stray matches counted (blockFirst), polished and completed on top of the
      others in each share. Set on Chris's 51 teams of 18 Dec. (his clean blocks reach the judge), not tuned further. */
   blocks: { full: 4, lite: 2 },
+  /* 18.139: the best complete schedules whose borrowed matches are grouped again (regroup), each completed once more */
+  regroup: { full: 3, lite: 1 },
   /* best layouts polished (fewer long breaks) */
   polished: { full: 10, lite: 4 },
   /* best layouts completed with their playoffs and judged for real */
@@ -656,6 +659,20 @@ function buildEvent0(ev, seedNum, pick, lite) {
       cands.filter(r => pools.includes(r) && !top.includes(r)).forEach(tryFull);
       retryBest(ev, divs, slots, base, want, qOf, full, tryFull);
     }
+    /* 18.139: the best schedules so far, their borrowed matches grouped (regroup): one more candidate each, kept only if better.
+       A grouped schedule with more net changes than the one it comes from is dropped: grouping is for fewer net changes (Rayan), and
+       the judge ranks the categories on a court before the nets (the bench: one fewer category change had cost six more nets). */
+    full
+      .slice()
+      .sort((a, b) => objCmp(a.v, b.v))
+      .slice(0, SEARCH.regroup[mode])
+      .forEach(f => {
+        const g = regroup(ev, divs, slots, f.r);
+        if (!g) return;
+        const n = full.length;
+        tryFull(g);
+        if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
+      });
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
     const rec = bestOf(full);
