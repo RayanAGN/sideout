@@ -145,6 +145,8 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         render();
         break;
       }
+      const was = chgBefore(ev); /* 18.135: what was there before, for « Undo change » (chgBanner) */
+      let says;
       if (v === 'close') {
         const last = ev.days - 1,
           c = ev.dayCfg[last],
@@ -155,10 +157,11 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         (c.byCourt || []).forEach(x => {
           if (x.end === old) x.end = hmv;
         });
-        toast(T('Closing time is now {0}.', fTime(to)));
+        says = [T('Closing time is now {0}.', fTime(to))];
       } else {
         const r = fitResults(f)[+v];
         if (!r) break;
+        says = r.set.flatMap(k => f.L[k].say().split(' · '));
         const undo = evSnap(ev);
         try {
           r.set.forEach(k => f.L[k].apply(ev));
@@ -173,15 +176,16 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       if (S.matches.some(m => m.ev === ev.id)) {
         buildEvent(ev);
         const o = overHours(ev);
-        toast(
-          o
-            ? T('Applied, but {0} matches still end after closing time.', o.n)
-            : T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd))))
-        );
-      } else if (v !== 'close') toast(T('Applied. The capacity is worked out again.'));
+        if (o) toast(T('Applied, but {0} matches still end after closing time.', o.n));
+      }
+      chgKeep(ev, was, says); /* the banner at the top says what changed and the end of the day before and after */
       render();
+      window.scrollTo(0, 0); /* the banner in view */
       break;
     }
+    case 'chgUndo':
+      chgUndo(OEV());
+      break;
     /* « Pourquoi cet horaire » (js/justify.js) */
     case 'jToggle':
       jToggle(OEV());
