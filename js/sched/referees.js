@@ -9,7 +9,7 @@
    Inside:   refFacts (who plays, who referees and who may be playing, when), nameState and seatState (may this team, or this
              bracket seat, referee that match), mayBeIn, the ranking REF_RANK, serveWave (the matches that start together; choiceAgain:
              the team just taken, looked at again for the other matches of the wave), evenDuties (duties move from the teams that
-             referee the most to those that referee the least).
+             referee the most to those that referee the least; sideKept and handOverFits: each team keeps neighbouring courts).
    Uses:     contract.js (poOverall, refCap, refPair, refRest), pools-model.js (isSwiss, poQuotas), calendar.js (courtNo, mEnd, overlap,
              poolStartHM, tooEarly), ledger.js (backToBack, IN_ROW_GAP, seatTeams), utils.js (at), model.js (dayIndex, dayTs, noRefM,
              played, S, schedDay, syncBrackets).
@@ -324,6 +324,23 @@ function dutyUnits(F, t, ok) {
 const canTakeDuties = (F, t, u, drop) =>
   u.every(m => nameFree(F, t, m)) && (F.duties[t] || []).every(x => drop.includes(x) || !u.some(m => overlap(x, m)));
 
+/* Does team t still referee courts side by side at that time once it has taken the matches `add` and dropped `drop`? A pool is
+   levelled alone, so the matches it moves can be the two ends of a team's three courts (1 and 3, court 2 being another pool's):
+   the team that keeps them, or gets them, would cover courts that are not neighbours, which the rule forbids (refHolds then
+   took them away when the playoffs were rebuilt: 8 tournaments of the bench with « each team takes 2 courts », Dec. 2026). */
+function sideKept(F, t, add, drop) {
+  const m0 = add[0] || drop[0];
+  const l = (F.duties[t] || []).filter(x => !drop.includes(x) && overlap(x, m0)).concat(add);
+  return l.length < 2 || (l.length <= F.cap && l.every(x => x.start === l[0].start) && sideBySide(l));
+}
+/* May a hand-over e of evenDuties happen: team e.b takes the matches e.u, team e.a takes back e.ub, each still free then and still
+   on courts side by side? */
+const handOverFits = (F, e) =>
+  canTakeDuties(F, e.b, e.u, e.ub) &&
+  (!e.ub.length || canTakeDuties(F, e.a, e.ub, e.u)) &&
+  sideKept(F, e.b, e.u, e.ub) &&
+  sideKept(F, e.a, e.ub, e.u);
+
 /* Chris (7 Dec.: « avoid teams that referee 3 games while others referee 1 »). After the first choice, the pool duties move from the
    teams that referee the most to the teams that referee the least: inside each pool first, then inside the category. A hand-over:
    a team gives the matches it referees at one time (one, or the courts side by side it covers together) to a team free then, or
@@ -337,7 +354,7 @@ function evenDuties(F, todo) {
      moves (give) or another group is levelled */
   const unitsOf = new Map();
   const units = (t, ok) => unitsOf.get(t) || unitsOf.set(t, dutyUnits(F, t, ok)).get(t);
-  const fits = e => canTakeDuties(F, e.b, e.u, e.ub) && (!e.ub.length || canTakeDuties(F, e.a, e.ub, e.u));
+  const fits = e => handOverFits(F, e);
   /* the hand-overs of k matches from team a to a team not met yet; not: the time a itself was just handed matches at */
   const handOvers = (a, k, teams, ok, met, not) =>
     [...units(a, ok).values()]

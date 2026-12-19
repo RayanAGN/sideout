@@ -254,7 +254,10 @@ function genRandom(seed, i){
   ev.netMode = wpick(['', 'few', 'never'], [60, 20, 20]); if (ev.netMode) feat.push('net-' + ev.netMode);
   ev.rules.maxPlay = wpick([1, 2, 3], [10, 70, 20]); ev.rules.maxBreak = rnd(1, 4); ev.rules.refCourts = wpick([1, 2, 3], [25, 60, 15]);
   if (p(0.2)) ev.rules.refOther = true; if (p(0.1)){ ev.rules.refPair = true; ev.rules.refCourts = Math.max(2, ev.rules.refCourts); }
-  feat.push('mp' + ev.rules.maxPlay, 'rc' + ev.rules.refCourts); if (ev.rules.refOther) feat.push('refOther'); if (ev.rules.refPair) feat.push('refPair');
+  /* 18.132: a new tournament takes « each team takes 2 courts » (neBuild); a third of the scenarios keep the other choice, which an
+     organizer can still pick (not drawn from R: the rest of each scenario stays as it was) */
+  if (!ev.rules.refPair && hashS('refPair-off', seed, i) % 3 === 0) ev.rules.refPair = false;
+  feat.push('mp' + ev.rules.maxPlay, 'rc' + ev.rules.refCourts); if (ev.rules.refOther) feat.push('refOther'); if (ev.rules.refPair) feat.push('refPair'); if (ev.rules.refPair === false) feat.push('noPair');
   if (days > 1){ ev.poDay = wpick(Array.from({ length: days }, (_, k) => k), Array.from({ length: days }, (_, k) => k === 0 ? 3 : k === 1 ? 5 : 2)); feat.push('poDay' + ev.poDay); }
   for (let d = 0; d < days; d++){ const o = {}, nC = d && p(0.4) ? Math.max(1, Math.min(16, courts + rnd(-3, 2))) : courts; if (nC !== courts) o.courts = nC;
     let s = startM, e = endM; if (d && p(0.3)){ s = pick([480, 540, 600]); e = Math.min(23 * 60 + 30, s + 60 * rnd(6, 12)); o.start = hmS(s); o.end = hmS(e); }
