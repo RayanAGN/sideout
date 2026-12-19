@@ -102,3 +102,13 @@ test('long breaks follow the longest break the tournament allows (2 rounds unles
   const more = tournament(app, pool4({ rules: { maxBreak: 3 } }));
   assert.equal(app.objective(more, place(more, list)).breaks, 0);
 });
+
+test('18.127: a pool match away from its category\'s block of courts is a stray (Chris\'s grids: none)', () => {
+  /* a category of 8 matches over 2 rounds needs 4 courts: on courts 1 to 4, none is a stray; one on court 5 instead is one */
+  const cell = (c, s) => ({ div: 'M', c, s });
+  const clean = [1, 2, 3, 4].flatMap(c => [cell(c, 0), cell(c, 1)]);
+  const odd = clean.slice(0, 7).concat([cell(5, 1)]);
+  const n = l => app.strayMatches(l, x => x.div, x => x.c, x => x.s);
+  assert.equal(n(clean), 0);
+  assert.equal(n(odd), 1);
+});

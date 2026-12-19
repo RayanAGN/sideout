@@ -10,9 +10,10 @@
              its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
              (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
              breakRuns.
-   Inside:   OBJ_KEYS (the order), NET_FEW and netMinutes (what « Limit net changes » is worth in time), MINOR (the small weights
-             inside the last term), whenMeasures and whereMeasures (the times and the courts of a schedule), layoutMinor,
-             poEstimate, idleCourts, poolBreaks, refShort.
+   Inside:   OBJ_KEYS (the order), NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX,
+             strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
+             MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
+             schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort.
    Uses:     contract.js (consSeats, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin), brackets-model.js
              (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS, lastClosing, mEnd,
              netOf, slotCourts, startSlot), ledger.js (netOut, overHours, schedViolations), utils.js (MIN), model.js (dayIndex, S,
@@ -24,7 +25,8 @@
      lateMin  minutes the last day ends after its closing time;
      lateN    matches after hours: only looked at when the minutes are equal (never a reason to end later);
      end      when the day ends. With « Limit net changes », each net height change on a court counts as NET_FEW time slots more
-              (below): the one place where two measures share a term, because that setting was always worth an amount of time;
+              (below), and each pool match played away from its category's block of courts as STRAY of a slot (18.127): the one place
+              where measures share a term, because both were chosen as an amount of time;
      finMax   each category's final as early as possible: the latest of them,
      finSum   then all of them together;
      pref     matches off the courts their category asked for (Chris: « courts 1 to 5 for the men »): left only when the day or a
@@ -50,12 +52,47 @@ const NET_FEW = 1.5;
 /* The minutes the net changes of a schedule are worth (netChg: how many), with « Limit net changes »; 0 with any other setting. */
 const netMinutes = (ev, netChg) => (netMode(ev) === 'few' ? netChg * NET_FEW * slotMin(ev) : 0);
 
+/* 18.127 (Rayan, 19 Dec. 2026, on Chris's 51 teams: of a grid ending at 19:30 where 4 pool matches of the men are played away from
+   their block of courts, and one ending at 19:45 with each category on its own block, he chose the clean one, the earlier one
+   being shown as an option). A stray match (strayMatches) is worth this much of a time slot in the end of the day: he accepted 15
+   minutes for 4 of them on 45-minute slots, so the weight is at least 1/12; 1/8 was chosen to keep a margin, not measured
+   further. A clean schedule is never kept to end after closing time (lateMin comes first); the earlier one stays an option
+   (otherOptions, build.js). Playoffs are not counted: their placer keeps them on the category's courts (place-playoffs.js). */
+const STRAY = 1 / 8;
+
+/* A category's block: as many courts as it needs for its pool matches over the rounds its pools span (its matches divided by
+   those rounds, rounded up); its block is the courts where it plays most. Its pool matches anywhere else are strays (Chris's
+   grids: none; « C'est tout croche » on a grid with categories mixed). The strays of every category, added up. list: pool
+   matches or placed cells; divOf, courtOf, roundOf: read them. */
+function strayMatches(list, divOf, courtOf, roundOf) {
+  const by = {};
+  list.forEach(x => (by[divOf(x)] = by[divOf(x)] || []).push(x));
+  return Object.values(by).reduce((n, l) => {
+    const k = Math.ceil(l.length / new Set(l.map(roundOf)).size);
+    const per = {};
+    l.forEach(x => (per[courtOf(x)] = (per[courtOf(x)] || 0) + 1));
+    const block = Object.values(per)
+      .sort((a, b) => b - a)
+      .slice(0, k)
+      .reduce((a, x) => a + x, 0);
+    return n + l.length - block;
+  }, 0);
+}
+
+/* At most this many time slots for all the stray matches of a schedule: a clean schedule is never kept to end more than one round
+   after one with strays (Rayan's choice of 19 Dec. was a third of a round; the bench of 417 tournaments without this bound kept
+   clean schedules up to an hour later). The faster one stays an option. */
+const STRAY_MAX = 1;
+
+/* The minutes the stray matches are worth in the end of the day (n: strayMatches). */
+const strayMinutes = (ev, n) => Math.min(n * STRAY, STRAY_MAX) * slotMin(ev);
+
 /* How many terms are priorities: all but the tie-breakers. A later start is only suggested for a gain among these (report.js). */
 const OBJ_MAIN = OBJ_KEYS.length - 1;
 
 /* A vector from the measures a caller has, by name; a measure it does not have counts 0 on both sides of a comparison. netMin: the
    minutes its net changes are worth (netMinutes), which count with the end of the day. */
-const objVec = o => OBJ_KEYS.map(k => (o[k] || 0) + (k === 'end' ? o.netMin || 0 : 0));
+const objVec = o => OBJ_KEYS.map(k => (o[k] || 0) + (k === 'end' ? (o.netMin || 0) + (o.strayMin || 0) : 0));
 
 /* One term of a vector, by its name. */
 const objTerm = (v, key) => v[OBJ_KEYS.indexOf(key)];
@@ -288,6 +325,16 @@ function quickScore(ev, divs, slots, r) {
     return a + (pc.size ? r.placed.filter(x => x.div === d.id && !pc.has(x.c)).length : 0);
   }, 0);
   const ovS = slots.findIndex(x => x.over);
+  /* the stray matches: kept apart, not in r.q (build.js ranks the layouts both ways: blockFirst) */
+  r.strayMin = strayMinutes(
+    ev,
+    strayMatches(
+      r.placed,
+      x => x.div,
+      x => slots[x.s].day + ':' + x.c,
+      x => x.s
+    )
+  );
   r.q = objVec({
     hard: netOut(ev, r.placed, x => x.c),
     lateMin: ovS >= 0 ? Math.max(0, end - ovS) * len : 0,
@@ -330,8 +377,9 @@ function whenMeasures(ev, ms) {
   };
 }
 
-/* Where a schedule is played: matches off the courts their category asked for, category changes on a court, and the net height
-   changes among them: a tie-breaker, unless the organizer limits them (« Limit net changes »: netMin, the minutes they are worth;
+/* Where a schedule is played: matches off the courts their category asked for, the courts each category plays its pools on
+   (strays, worth strayMin minutes), category changes on a court, and the net height changes among them (netChg): a
+   tie-breaker, unless the organizer limits them (« Limit net changes »: netMin, the minutes they are worth;
    « Never change nets »: a term of their own, the matches off their net's courts being a hard rule). */
 function whereMeasures(ev, ms) {
   const nC = evCourts(ev);
@@ -344,7 +392,22 @@ function whereMeasures(ev, ms) {
   const ch = courtChanges(ev, ms);
   const netCh = ch.filter(c => c.net).length;
   const strict = !!netMode(ev);
-  return { pref, catChg: ch.length, net: strict ? netCh : 0, netMin: netMinutes(ev, netCh), minor: strict ? 0 : netCh * MINOR.net };
+  const strays = strayMatches(
+    ms.filter(m => m.stage === 'pool'),
+    m => m.div,
+    m => schedDay(ev, m.start) + ':' + m.court,
+    m => m.start
+  );
+  return {
+    pref,
+    catChg: ch.length,
+    net: strict ? netCh : 0,
+    netChg: netCh,
+    netMin: netMinutes(ev, netCh),
+    strays,
+    strayMin: strayMinutes(ev, strays),
+    minor: strict ? 0 : netCh * MINOR.net
+  };
 }
 
 /* The vector of a schedule whose referees are not named yet (the tries of the playoff placer, which chooses times and courts
