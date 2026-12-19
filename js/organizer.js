@@ -603,8 +603,13 @@ function capFirst(ev) {
   window.scrollTo(0, 0);
   return true;
 }
+/* 18.140 (Rayan: « ça ne devrait pas charger en même temps »): on the Capacity page, the strip waits, its room kept, until the
+   options below are all found; capDraw then shows it (.capin fades it in). */
+const capStripWaits = ev => ui.op === 'cap' && (!ui.cap || ui.cap.key !== ev.id || ui.cap.run);
 function capStrip(ev) {
   if (!capShown(ev) || !capReady(ev)) return '';
+  const hold = `<div id="capStrip" class="capstrip hold" aria-hidden="true">&nbsp;</div>`;
+  if (capStripWaits(ev)) return hold;
   const ms = S.matches.filter(m => m.ev === ev.id),
     built = ms.length && !stale(ev),
     close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
@@ -630,6 +635,7 @@ function capStrip(ev) {
     const s = capStatus(ev);
     if (!s || s.none) return '';
     if (s.wait) {
+      if (ui.op === 'cap') return hold; /* its own trial is still going: no second loading bar on the Capacity page (18.140) */
       cls = 'wait';
       txt = loading(T('Working out what fits in the day…'));
     } else if (s.far) {
@@ -2549,6 +2555,12 @@ function capDraw() {
   if (!box || !ui.cap) return;
   const h = capHtml();
   morph(box, h); /* in place: an unchanged option card stays, a picked one animates (18.105) */
+  const strip = $('#capStrip'),
+    ev = evById(ui.cap.key);
+  if (strip && ev && strip.classList.contains('hold') && !capStripWaits(ev)) {
+    strip.outerHTML = capStrip(ev); /* the options are all found: the strip comes in (18.140) */
+    $('#capStrip')?.classList.add('capin');
+  }
 }
 function capHtml(c = ui.cap) {
   const w =
