@@ -8,7 +8,7 @@
   "raw reads": 0
  },
  "actions.js": {
-  "long lines": 7,
+  "long lines": 8,
   "long functions": [
    "setField (147)",
    "stepField (187)"
@@ -39,7 +39,7 @@
  "click-sched.js": {
   "long lines": 8,
   "long functions": [
-   "clickSched (534)"
+   "clickSched (531)"
   ],
   "raw reads": 0
  },
@@ -64,7 +64,7 @@
   "raw reads": 0
  },
  "justify.js": {
-  "long lines": 0,
+  "long lines": 1,
   "long functions": [],
   "raw reads": 0
  },
@@ -80,8 +80,8 @@
   "long lines": 110,
   "long functions": [
    "capHtml (113)",
-   "capKick (239)",
-   "capProbe (95)",
+   "capKick (245)",
+   "capProbe (97)",
    "choicesCard (149)",
    "manageHome (212)",
    "newEvModal (95)",
