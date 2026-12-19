@@ -2477,10 +2477,9 @@ function capKick(key) {
       } else if (!c.curDone) {
         c.curDone = true;
         const same = c.opts.concat(c.plus || []).find(o => capCounts(o, nC).join() === c.curKey);
-        if (same && !c.picked) {
-          c.pick = 'plus' in same ? 'p' : c.opts.indexOf(same);
-          c.plusI = same.plus;
-        } /* the card opens on the option the maximums already follow (18.118) */
+        /* 18.118 opened the card on the option the maximums already follow; 18.134 (Rayan: « Il faut que ça sélectionne
+           automatiquement l'option recommandé, j'ai rien cliqué et ça a choisi pour moi la 2e option »): it stays on the
+           recommended one (capRec) until the organizer picks */
         if (!same) {
           const ev0 = key === 'ne' ? null : evById(key),
             st = ev0 ? capStatusNow(ev0) : null; /* one trial of the current maximums, shared with the status bar (review of 18.68) */
