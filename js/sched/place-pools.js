@@ -6,7 +6,8 @@
    Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), tapeBackward (the column
              layouts read backward from the end of the day, 18.126), backStarts (the later starts tried with every layout, 18.126),
              autoSplit (a block of courts per category), pairSplits (the same with the smallest category sharing the block of
-             another, 18.127), polish (fewer long breaks, same courts), retimePools (every pool match
+             another, 18.127), regroup (18.139: a category's borrowed matches grouped on fewer courts), polish (fewer long
+             breaks, same courts), retimePools (every pool match
              gets its real time: a match shorter or longer than the slot, or a start between two slots, moves its pool's next
              matches; a match may take another court of its net that is free sooner); STRICT_ORDER_UPTO (up to how many teams
              Chris's orders are kept strictly in the columns).
@@ -19,13 +20,14 @@
              poolLoad (the pool matches of each category: autoSplit, pairSplits); retimeInOrder,
              poolsEndCmp and refereeRoom (the steps of retimePools: a match waits while its group has fewer free teams than
              referees needed). The numbers that decide, each named with its reason: POOL_COURT_COST (packPools), PICK, CELL_RANK,
-             BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE (tapeOptions), BACKWARD
-             (tapeBackward), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
+             BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), REGROUP_TRIES (regroup), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE
+             (tapeOptions), BACKWARD (tapeBackward), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
    Uses:     contract.js (allStart, consSeats, mainSeats, maxBreak, maxPlay, netMode, prefOf, refCap, refRoom, refWide, slotMin,
              startAtOf, thirdPlace),
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
-             startSlot, tooEarly), ledger.js (backToBack, busyBook, earliestOn, IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
+             startSlot, tooEarly), objective.js (objCmp, quickScore: regroup only), ledger.js (backToBack, busyBook, earliestOn,
+             IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1399,6 +1401,103 @@ function polishCategory(slots, mp, L0, L, nT, R) {
       });
     } else sw(a, b);
   }
+}
+
+/* 18.139 (Rayan: « Pourquoi on ne peut pas grouper les 3 matchs en jaune qui font changer de filet? »). A category with fewer courts
+   than its pools need borrows cells left free by the others, and the placers take the earliest ones, spread over several courts:
+   each borrowed match changes the category, often the net, twice on its court. regroup moves those matches, one at a time, to a
+   free cell or into another match's cell (the two swap), wherever that lowers the category changes of the courts. A move is kept
+   only when the layout's quick vector gets better (objCmp: never a later day, final, pool or referee shortage to group) and no
+   team it touches waits longer or plays more in a row (waitCost). Pools whose order is fixed (Chris's orders, sequences, the big
+   matches at the end) are left alone. Inside: regroupEdges. Returns a new layout, or null when nothing was gained; build.js
+   completes it as one more candidate, so the judge keeps it only when the whole schedule is better (a build only gains options). */
+const REGROUP_TRIES = 4000; /* evaluations per layout: a guard far above what a day of 10 courts asks; set by hand */
+
+/* The matches next to a category change on their court (L: the layout's matches): the only ones regroup tries to move. */
+function regroupEdges(L, slots) {
+  const seq = {};
+  L.slice()
+    .sort((a, b) => a.s - b.s)
+    .forEach(x => (seq[slots[x.s].day + ':' + x.c] = seq[slots[x.s].day + ':' + x.c] || []).push(x));
+  const out = new Set();
+  Object.values(seq).forEach(l => {
+    for (let i = 1; i < l.length; i++)
+      if (l[i].div !== l[i - 1].div) {
+        out.add(l[i]);
+        out.add(l[i - 1]);
+      }
+  });
+  return [...out];
+}
+
+function regroup(ev, divs, slots, r) {
+  const mp = maxPlay(ev);
+  const locked = new Set(r.placed.filter(x => x.tl || x.sw).map(x => x.pk));
+  const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
+  const L = t.placed;
+  const movable = x => !locked.has(x.pk) && !(r.ordKeys && r.ordKeys.has(x.pk));
+  const byT = {};
+  for (const x of L) for (const tm of [x.h, x.a]) (byT[tm] = byT[tm] || []).push(x);
+  const tCost = tm => waitCost(playedRounds(byT[tm].slice().sort((a, b) => a.s - b.s)), slots, mp);
+  const early = (x, s) => tooEarly(x.h, slots[s].t) || tooEarly(x.a, slots[s].t);
+  quickScore(ev, divs, slots, t);
+  const q0 = r.q ? r.q.slice() : t.q.slice();
+  let cur = t.q;
+  let tries = 0;
+  let gained = false;
+  const edges = () => regroupEdges(L, slots).filter(movable);
+  /* one move: x to (s, c), and y (the match there, if any) to x's cell; kept when better, else undone */
+  const tryMove = (x, s, c, y) => {
+    if (++tries > REGROUP_TRIES) return false;
+    const xs = x.s,
+      xc = x.c;
+    if (early(x, s) || (y && early(y, xs))) return false;
+    const four = [...new Set(y ? [x.h, x.a, y.h, y.a] : [x.h, x.a])];
+    const before = four.map(tCost);
+    x.s = s;
+    x.c = c;
+    if (y) {
+      y.s = xs;
+      y.c = xc;
+    }
+    const worse = four.some((tm, i) => tCost(tm) > before[i]);
+    if (!worse) {
+      quickScore(ev, divs, slots, t);
+      if (objCmp(t.q, cur) < 0) {
+        cur = t.q;
+        return true;
+      }
+    }
+    x.s = xs;
+    x.c = xc;
+    if (y) {
+      y.s = s;
+      y.c = c;
+    }
+    t.q = cur;
+    return false;
+  };
+  const cellOf = () => new Map(L.map(x => [x.s + ':' + x.c, x]));
+  for (let pass = 0, moved = true; moved && tries < REGROUP_TRIES; pass++) {
+    moved = false;
+    for (const x of edges()) {
+      const cells = cellOf();
+      for (let s = 0; s < slots.length && !moved; s++)
+        for (const c of slots[s].avail) {
+          if (s === x.s && c === x.c) continue;
+          const y = cells.get(s + ':' + c);
+          if (y && (!movable(y) || y.div === x.div)) continue;
+          if (tryMove(x, s, c, y)) {
+            moved = gained = true;
+            break;
+          }
+        }
+      if (moved) break;
+    }
+  }
+  if (!gained || objCmp(cur, q0) >= 0) return null;
+  t.tape = r.tape ? Object.assign({}, r.tape, { regroup: true }) : r.tape;
+  return t;
 }
 
 /* Pool matches are packed on one grid (the tournament's length): the grid gives them their order and their court, not their time.
