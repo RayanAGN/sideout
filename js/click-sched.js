@@ -188,22 +188,19 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       break;
     /* « Pourquoi cet horaire » (js/justify.js) */
     case 'jToggle':
-      jToggle(OEV());
+      jOrCap(jToggle);
       break;
     case 'jTick':
-      jTick(OEV(), a.dataset.id, a.checked);
+      jOrCap(e => jTick(e, a.dataset.id, a.checked));
       break;
     case 'jTab':
-      jTab(OEV(), a.dataset.v);
+      jOrCap(e => jTab(e, a.dataset.v));
       break;
     case 'jApply':
       jApply(OEV());
       break;
     case 'jBest':
-      jBest(OEV());
-      break;
-    case 'jUndo':
-      jUndo(OEV());
+      jOrCap(jBest);
       break;
     case 'hlTeam':
       ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null;

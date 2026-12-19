@@ -6,10 +6,12 @@
              each with what it gains (the new end) and what it costs. As soon as one is ticked, a second grid « Avec vos choix »
              appears beside the first: the real generator, run on a copy, with the moved matches ringed in green. « Appliquer ce
              nouvel horaire » changes those settings exactly as the organizer would by hand, and the schedule becomes the one shown.
-             A banner then lists what changed, with a link to each setting and « Annuler » (the old settings and the old schedule).
-   Offers:   justifyCard (the card, under « Choix faits pour cet horaire »), jBanner (the banner after « Appliquer »), and for the
-             buttons (click-sched.js): jToggle (Masquer / show again), jTick (tick or untick an option, or untick all), jBest
-             (« Essayer tous les gains »), jTab (the phone tabs), jApply, jUndo.
+             The banner of every suggested change then lists what changed, with a link to each setting, the end before and after,
+             the moved matches marked, and « Annuler le changement » (chgKeep, actions.js; 18.141). The same card stands on the
+             Capacity page, on the example of the day of the option on screen (5. CAPACITÉ, 18.141).
+   Offers:   justifyCard (the card, under « Choix faits pour cet horaire »), jCapCard (the same on the Capacity example), and for the
+             buttons (click-sched.js): jOrCap (a button on either page), jToggle (Masquer / show again), jTick (tick or untick an
+             option, or untick all), jBest (« Essayer tous les gains »), jTab (the phone tabs), jApply.
    Inside:   1. RAISONS   J_KINDS (the reasons, in the order they are numbered), jGaps (the empty spaces of each day), jWhy (the
                           reason of one space), jText (what a reason says)
              2. ESSAIS    J_OPTS and jOptions (the options, one real setting each), jFewerCourts (one court less for a category),
@@ -19,10 +21,12 @@
              3. AFFICHAGE jGrid (a day to the scale of time, like the capacity preview), jOptRow, jTabs, jLeft (today's grid), jRight
                           (the new grid and what it changes), jReasons, jCapLink, jBar (the dark bar), justifyCard, jRedraw (the
                           card in place, without a full render), and the buttons
-             4. APPLIQUER jApply, jUndo, jBanner
-   Uses:     js/sched (simulate, buildEvent, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
+             4. APPLIQUER jSays, jApply
+             5. CAPACITÉ  jOnCap, jOrCap, jCapRun (the example's context), jCapCard, jCapApply
+   Uses:     js/sched (simulate, buildEvent, buildEvent0, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
              NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
-             applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, DIV_HUE via grid.js),
+             applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
+             DIV_HUE via grid.js), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
    Does not: change anything before « Appliquer ». The trials run on the tournament itself inside simulate(), which puts back the
              matches and the settings after each one. */
@@ -337,7 +341,9 @@ function jTry(ev, ids, opts) {
   };
   return simulate({ ev, mutate }, () => {
     try {
-      buildEvent(ev);
+      if (jOnCap(ev.id))
+        buildEvent0(ev, undefined, null, true); /* the Capacity example: the quick build of its options, so the ends compare */
+      else buildEvent(ev);
       return jSum(
         ev,
         S.matches.filter(m => m.ev === ev.id)
@@ -390,6 +396,10 @@ function jState(ev) {
 /* One trial per tick: the ticked options first (the right grid waits for them), then each option alone. Stops when the card is
    no longer on screen or the tournament changed. */
 function jStep() {
+  if (ui.jx && jOnCap(ui.jx.key)) return jCapRun(jStepIn); /* the Capacity page's example (5. CAPACITÉ) */
+  return jStepIn();
+}
+function jStepIn() {
   const x = ui.jx,
     ev = x && evById(x.key);
   if (!ev || !$('#jcard') || jSig(ev) !== x.sig) return;
@@ -400,7 +410,8 @@ function jStep() {
   x.t = setTimeout(jStep, 60);
 }
 const jKick = ev => {
-  const x = jState(ev);
+  const x = ui.jx; /* jState was called by the card or the button: not again here, outside the Capacity example's context */
+  if (!x || x.key !== ev.id) return;
   clearTimeout(x.t);
   x.t = setTimeout(jStep, 200);
 };
@@ -534,7 +545,8 @@ function jBar(ev, x, r) {
     `<div class="jbar"><span class="grow">${x.on.length === 1 ? T('1 choice') : T('{0} choices', x.on.length)}` +
     (r ? ' · ' + jChanged(ev, x.base, r) + (g ? ` (${g > 0 ? '−' : '+'}${capDur(Math.abs(g))})` : '') : '') +
     `</span><button class="btn sm" data-act="jTick">${T('Untick all')}</button>` +
-    `<button class="btn sm primary" data-act="jApply" ${r ? '' : 'disabled'}>${T('Apply this new schedule')}</button></div>`
+    `<button class="btn sm primary" data-act="jApply" ${r ? '' : 'disabled'}>` +
+    `${jOnCap(ev.id) ? T('Apply these settings') : T('Apply this new schedule')}</button></div>`
   );
 }
 
@@ -614,7 +626,7 @@ function justifyCard(ev) {
     `<div class="jcols${two ? ' two' : ''}" data-tab="${x.tab}">` +
     `${jLeft(ev, x, fr, num, two, useful.length > 1)}${two ? jRight(ev, x, fr, r) : ''}</div>` +
     jReasons(ev, x, kinds, num) +
-    (capShown(ev) ? jCapLink() : '') +
+    (capShown(ev) && !jOnCap(ev.id) ? jCapLink() : '') +
     `${two ? jBar(ev, x, r) : ''}</section>`
   );
 }
@@ -629,7 +641,7 @@ const jCapLink = () =>
 /* The card again, in place: the trials finish one by one without a full render (the page keeps its scroll and its focus). */
 function jRedraw(ev) {
   const el = $('#jcard');
-  if (el && evById(ui.orgEv) === ev) el.outerHTML = justifyCard(ev) || '<div id="jcard"></div>';
+  if (el && (evById(ui.orgEv) === ev || jOnCap(ev.id))) el.outerHTML = justifyCard(ev) || '<div id="jcard"></div>';
 }
 
 /* The buttons (click-sched.js). */
@@ -668,8 +680,12 @@ function jTab(ev, v) {
 
 /* ============ 4. APPLIQUER: the settings changed as by hand, then the very schedule shown; « Annuler » puts both back ============ */
 
+/* what « Appliquer » changed: each setting, with a link to it */
+const jSays = L =>
+  L.map(o => `${o.say} · <button class="btn sm ghost" data-act="opage" data-v="${o.page}">${T('See the setting')} ›</button>`);
 function jApply(ev) {
   const x = ui.jx;
+  if (x && jOnCap(x.key)) return jCapApply(x);
   if (!x || x.key !== ev.id || !x.on.length) return;
   if (jSig(ev) !== x.sig || !jCanTry(ev)) {
     toast(T('The tournament changed while the changes were being tried. Try again.'));
@@ -679,58 +695,91 @@ function jApply(ev) {
   }
   const go = () => {
     const L = x.opts.filter(o => x.on.includes(o.id));
-    const restore = evSnap(ev);
-    const old = JSON.parse(JSON.stringify(S.matches.filter(m => m.ev === ev.id)));
+    const was = chgBefore(ev);
     try {
       L.forEach(o => o.apply(ev));
       ev.divs.forEach(d => applyFormats(ev, d));
       buildEvent(ev);
     } catch (e) {
       console.warn('justify apply', e);
-      restore();
-      S.matches = S.matches.filter(m => m.ev !== ev.id).concat(old);
+      was.restore();
+      S.matches = S.matches.filter(m => m.ev !== ev.id).concat(was.old);
       toast(T('This change could not be applied. Nothing was changed.'));
       render();
       return;
     }
     ui.jx = null;
-    ui.jDone = { key: ev.id, restore, old, says: L.map(o => ({ say: o.say, page: o.page })), sig: jSig(ev) };
-    toast(T('Applied: the day now ends at {0}.', fTime(Math.max(...S.matches.filter(m => m.ev === ev.id).map(mEnd)))));
+    /* 18.141 (Rayan: « voir le avant et après, après le changement… pouvoir undo »): the same banner as every change the app
+       suggests (chgKeep, actions.js): the settings changed with a link to each, the end before and after, the moved matches marked */
+    const says = jSays(L);
+    chgKeep(ev, chgDiff(ev, was), [...says, ...chgSays(ev, was)], T('New schedule applied. Settings changed:'));
+    save();
     render();
+    window.scrollTo(0, 0);
   };
   if (isPub(ev)) ask(T('The schedule is published: the teams will see the new times.'), T('Apply'), go);
   else go();
 }
 
-function jUndo(ev) {
-  const u = ui.jDone;
-  if (!u || u.key !== ev.id) return;
-  u.restore();
-  S.matches = S.matches.filter(m => m.ev !== ev.id).concat(u.old);
-  ui.jDone = null;
-  ui.jx = null;
-  toast(T('Back to the previous settings and schedule.'));
-  render();
+/* ============ 5. CAPACITÉ: the same card on the example of the day of the Capacity page ============ */
+/* 18.141 (Rayan: « ce screen devrait être le même que celui dans capacité… le plus important, c'est lui dans capacité »). The example
+   of the option on screen is a scratch tournament: the real one's settings with placeholder teams (capProbe, out); its trials use
+   the same quick build as the capacity's options (buildEvent0, lite), so their ends compare with the option's. It never joins S.events: jCapRun puts it there, with its matches and teams, only while the card is
+   drawn or a trial runs, and simulate() takes them out after. ui.capJ: { key (the real tournament), sig, ev, ms, teams }.
+   « Appliquer » changes the real tournament's settings (jCapApply), with the banner and « Annuler » of every suggested change. */
+const jOnCap = id => !!(ui.capJ && ui.capJ.ev && ui.capJ.ev.id === id && ui.op === 'cap');
+/* a button of the card: on the Capacity page, on its example */
+const jOrCap = fn => (ui.op === 'cap' && ui.capJ && ui.capJ.ev ? jCapRun(fn) : fn(OEV0()));
+function jCapRun(fn) {
+  const j = ui.capJ;
+  return simulate({ events: S.events.concat(j.ev) }, () => {
+    Object.assign(S.teams, j.teams);
+    S.matches = S.matches.filter(m => m.ev !== j.ev.id).concat(structuredClone(j.ms));
+    try {
+      return fn(j.ev);
+    } finally {
+      Object.keys(j.teams).forEach(id => delete S.teams[id]);
+    }
+  });
 }
-
-/* The banner after « Appliquer »: what changed, a link to each setting, « Annuler ». It goes once anything else changes (the undo
-   would then put back more than this). */
-function jBanner(ev) {
-  const u = ui.jDone;
-  if (!u || u.key !== ev.id) return '';
-  if (u.sig !== jSig(ev)) {
-    ui.jDone = null;
-    return '';
-  }
-  return (
-    `<div class="banner good jdone"><div class="grow stack" style="gap:4px"><b>${T('New schedule applied. Settings changed:')}</b>` +
-    u.says
-      .map(
-        s =>
-          `<span class="small">${s.say} · <button class="btn sm ghost" data-act="opage" data-v="${s.page}">` +
-          `${T('See the setting')} ›</button></span>`
-      )
-      .join('') +
-    `</div><button class="btn sm" data-act="jUndo">${T('Undo')}</button></div>`
-  );
+/* the card for option o of the capacity c, or '' while its example is being built (then capDraw draws it) */
+function jCapCard(c, o) {
+  const src = c.key !== 'ne' && evById(c.key) && capSrc(c.key);
+  if (!src || c.run || !o || o.over) return '';
+  const sig = [c.key, src.sig, (o.counts || []).join() || o.nPer, o.mode, o.ro].join('|');
+  if (ui.capJ && ui.capJ.sig === sig) return ui.capJ.ev ? jCapRun(justifyCard) : '';
+  ui.capJ = { key: c.key, sig };
+  setTimeout(() => {
+    const j = ui.capJ;
+    if (!j || j.sig !== sig) return;
+    const out = {},
+      mk = o.ro /* 18.67: the option needs referees from another pool */
+        ? () => {
+            const e = src.mk();
+            e.rules = Object.assign({}, e.rules, { refOther: true });
+            return e;
+          }
+        : src.mk;
+    capProbe(mk, capCounts(o, c.cur.length), false, o.mode, out);
+    if (!out.ev) return;
+    Object.assign(j, out);
+    capDraw();
+  }, 0);
+  return '';
+}
+/* « Appliquer » on the Capacity page: the ticked settings on the real tournament, then its capacity again */
+function jCapApply(x) {
+  const ev = evById(ui.capJ.key);
+  if (!ev) return;
+  const L = x.opts.filter(o => x.on.includes(o.id)),
+    was = chgBefore(ev);
+  L.forEach(o => o.apply(ev));
+  ev.divs.forEach(d => applyFormats(ev, d));
+  ui.jx = ui.capJ = null;
+  CAPST.key = '';
+  const says = jSays(L);
+  chgKeep(ev, was, says, T('New settings applied:'));
+  save();
+  render();
+  window.scrollTo(0, 0);
 }
