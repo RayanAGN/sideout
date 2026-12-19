@@ -9,8 +9,8 @@
              of the playoff placer), objVec (from the measures a caller has: one bracket being placed), quickScore (a pool layout,
              its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
              (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
-             breakRuns.
-   Inside:   OBJ_KEYS (the order), NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX,
+             breakRuns; OBJ_KEYS (the order of the terms: build.js finds the end term in it).
+   Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX,
              strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
              schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort.
