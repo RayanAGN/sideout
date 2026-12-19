@@ -1608,8 +1608,9 @@ function pCats(ev) {
 /* Rayan, 10 Dec.: a button that makes the schedule work again after a change on this page. Before the start the schedule is built
    again; once started, as little as possible moves (adjustPlan). */
 /* adjustPlan answers a settings change; a team list changed once started still goes through the rebuild, as before */
-/* Rayan (18.91): the « rebuild » call is a floating button on every organizer page, wherever the change was made; it first shows the new
-   schedule in a window, drawn like the capacity example. Once the tournament started, the adjustment keeps its own preview. */
+/* Rayan (18.91): the « rebuild » call is a floating button on every organizer page, wherever the change was made. 18.137 (Rayan: « il
+   faudrait que ça me montre le nouvel ACTUAL horaire »): it rebuilds at once and opens the real schedule, the change marked on it
+   (chgBanner, chgWas). Once the tournament started, the adjustment keeps its own preview. */
 /* Rayan (18.100, a playoff setting changed and the button was gone): a change that only touches the playoffs shows the same button;
    it rebuilds the playoffs alone, every pool match stays where it is */
 const redoBar = ev => {
@@ -1618,37 +1619,11 @@ const redoBar = ev => {
   if (!stale(ev)) return '';
   const adj = ev.started && sig(ev) === ev.schedSig;
   return (
-    `<button class="redofab" data-act="${adj ? 'adjustSee' : 'redoModal'}">` +
+    `<button class="redofab" ${adj ? 'data-act="adjustSee"' : 'data-act="build" data-ok="1"'}>` +
     `${ic('cal', 18)}${adj ? T('Adjust the schedule') : T('Rebuild schedule')}</button>`
   );
 };
-function redoModal() {
-  const ev = evById(ui.orgEv);
-  if (!ev) return;
-  modal(
-    `${head(T('New schedule'))}<div id="redom" class="stack"><span class="hint">` +
-      `${T('Teams or settings changed since the schedule was generated.')}</span>` +
-      `${loading(T('Working out the new schedule…'), Date.now() - 500)}</div>`
-  );
-  setTimeout(() => {
-    const box = $('#redom');
-    if (!box) return;
-    const r = schedPreview(ev),
-      was = S.matches.filter(m => m.ev === ev.id),
-      endOf = ms => (ms.length ? Math.max(...ms.map(mEnd)) : 0);
-    box.innerHTML =
-      `<span class="hint">${T('Teams or settings changed since the schedule was generated.')}</span>
-      ` +
-      `${r ? `<div class="banner"><span class="grow">` + `${T('Last match ends at {0} instead of {1}', fTime(endOf(r.ms)), fTime(endOf(was)))}${r.noRef ? ' · ' + T('{0} matches without a referee', r.noRef) : ''}` + `</span></div>${capGrid(r)}` : `<div class="banner bad">${T('The new schedule could not be worked out.')}</div>`}` +
-      `
-      <span class="hint">${T('Matches you moved and referees you picked by hand will be replaced.')}` +
-      `</span>
-      <div class="row" style="gap:8px;flex-wrap:wrap">` +
-      `<button class="btn primary" data-act="build" data-ok="1" ${r ? '' : 'disabled'}>${T('Rebuild schedule')}` +
-      `</button><button class="btn ghost" data-act="close">${T('Cancel')}</button></div>`;
-  }, 60);
-}
-/* The matches as the cells of a preview grid (category, court, start, end, pool, label), for the two previews below. */
+/* The matches as the cells of a preview grid (category, court, start, end, pool, label), for the capacity example. */
 const gridCells = (divs, ms) =>
   ms.map(m => ({
     di: divs.findIndex(d => d.id === m.div),
@@ -1658,31 +1633,6 @@ const gridCells = (divs, ms) =>
     pool: m.stage === 'pool' ? m.pool : '',
     label: m.label || ''
   }));
-/* the schedule a rebuild would give, worked out on a copy of the tournament and then dropped: the same settings give the same schedule (seeded by sig) */
-function schedPreview(ev) {
-  const c = JSON.parse(JSON.stringify(ev));
-  return simulate({ events: S.events.map(x => (x === ev ? c : x)) }, () => {
-    try {
-      buildEvent(c);
-      const ms = S.matches.filter(m => m.ev === ev.id),
-        days = Array.from({ length: c.days }, (_, i) => ({
-          s: at(dayTs(c, i), dayCfg(c, i).start),
-          e: at(dayTs(c, i), dayCfg(c, i).end),
-          courts: dayCfg(c, i).courts || 1
-        }));
-      return {
-        ms,
-        days,
-        names: c.divs.map(d => d.name),
-        noRef: ms.filter(noRefM).length,
-        cells: gridCells(c.divs, ms)
-      };
-    } catch (e) {
-      console.warn('schedule preview', e);
-      return null;
-    }
-  });
-}
 function pCourts(ev) {
   return (
     pageHead(T('Days and courts'), T('When and where matches are played: hours, courts and pauses (lunch, a ceremony).')) +
