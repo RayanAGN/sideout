@@ -25,7 +25,7 @@
  "click-org.js": {
   "long lines": 9,
   "long functions": [
-   "clickOrg (1101)"
+   "clickOrg (1106)"
   ],
   "raw reads": 1
  },
@@ -39,7 +39,7 @@
  "click-sched.js": {
   "long lines": 8,
   "long functions": [
-   "clickSched (520)"
+   "clickSched (534)"
   ],
   "raw reads": 0
  },
@@ -58,7 +58,7 @@
  "grid.js": {
   "long lines": 8,
   "long functions": [
-   "gridHtml (143)",
+   "gridHtml (145)",
    "placeErrors (112)"
   ],
   "raw reads": 0
@@ -77,7 +77,7 @@
   "raw reads": 9
  },
  "organizer.js": {
-  "long lines": 112,
+  "long lines": 110,
   "long functions": [
    "capHtml (113)",
    "capKick (239)",
