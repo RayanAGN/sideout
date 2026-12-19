@@ -96,8 +96,9 @@ function teamLegend(ev, divId, hlT, list) {
   );
 }
 function gridHtml(ev, divId, ro) {
-  const brk = ro ? new Set() : new Set(breakRuns(ev).flatMap(r => r.mids)),
-    over = ro ? null : overHours(ev);
+  /* circled in red: the matches past closing time. 18.129 (Rayan, 19 Dec. 2026: « 3 pauses de suite n'est pas un problème »): the
+     teams with 3 breaks in a row are no longer circled; « Choices made » still counts them, with the option that has fewer. */
+  const over = ro ? null : overHours(ev);
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)),
     slots = slotsOf(ev);
@@ -211,7 +212,7 @@ function gridHtml(ev, divId, ro) {
           refs = hlT && m.ref === hlT;
         const cls = [
           'gc',
-          brk.has(m.id) || (over && over.ids.has(m.id)) ? 'brk' : '',
+          over && over.ids.has(m.id) ? 'brk' : '',
           noRefM(m) ? 'noref' : '',
           played(m) ? 'done' : '',
           hlT ? (plays ? 'hl' : refs ? 'hlref' : 'dim') : ''

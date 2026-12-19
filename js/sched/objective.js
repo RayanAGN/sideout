@@ -10,7 +10,7 @@
              its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
              (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
              breakRuns; OBJ_KEYS (the order of the terms: build.js finds the end term in it).
-   Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX,
+   Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX_MIN,
              strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
              schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort.
@@ -79,13 +79,13 @@ function strayMatches(list, divOf, courtOf, roundOf) {
   }, 0);
 }
 
-/* At most this many time slots for all the stray matches of a schedule: a clean schedule is never kept to end more than one round
-   after one with strays (Rayan's choice of 19 Dec. was a third of a round; the bench of 417 tournaments without this bound kept
-   clean schedules up to an hour later). The faster one stays an option. */
-const STRAY_MAX = 1;
+/* At most this many minutes for all the stray matches of a schedule: a clean schedule is never kept to end more than 30 minutes
+   after one with strays (Rayan, 19 Dec. 2026: « Garde 30 min »; the bench of 417 tournaments without a bound kept clean
+   schedules up to an hour later). The faster one stays an option. */
+const STRAY_MAX_MIN = 30;
 
 /* The minutes the stray matches are worth in the end of the day (n: strayMatches). */
-const strayMinutes = (ev, n) => Math.min(n * STRAY, STRAY_MAX) * slotMin(ev);
+const strayMinutes = (ev, n) => Math.min(n * STRAY * slotMin(ev), STRAY_MAX_MIN);
 
 /* How many terms are priorities: all but the tie-breakers. A later start is only suggested for a gain among these (report.js). */
 const OBJ_MAIN = OBJ_KEYS.length - 1;

@@ -185,6 +185,49 @@ function probeWith(ev, mutate, lite) {
     }
   });
 }
+/* ============ Fewer sets (18.129) ============ */
+/* Rayan, 19 Dec. 2026 (« pas de trucs custom avec des points custom, mais juste vraiment le nombre de sets qui correspond à un
+   temps »): to end earlier, a format moves one step down in sets and takes the usual length of its new format, instead of keeping
+   its format cut by a few minutes. The levers of « Make the day fit » (fitLevers) and of « Why this schedule » (js/justify.js) both
+   use these. Lengths: 2 sets to 21 in 45 minutes (Chris's grids, Rayan: « 2 sets, 45 mins ish »), 1 set to 25 in 25 minutes
+   (Chris: « 25 points = 25 min »). */
+const SETS_MIN = { 'f2-21': 45, 'f1-25': 25 };
+/* one step down in sets: 2 out of 3 → 2 sets to 21, 2 sets to 21 → 1 set to 25; null when there is none */
+const fewerSets = fk => (isB3(fk) ? 'f2-21' : fk === 'f2-21' ? 'f1-25' : null);
+/* the playoff rounds of a category played in 2 out of 3 */
+const B3_KEYS = ['early', 'qf', 'sf', 'f', 'cons'];
+const b3Rounds = d => B3_KEYS.filter(k => isB3(rFmt(d, k)));
+/* The pools of every category one step down in sets: { from, fmt, min }, or null when the categories do not share one pool format,
+   when there is no step down or when it is not shorter than the pool matches today. */
+function fewerPoolSets(ev) {
+  const from = (ev.divs[0] || {}).fmt,
+    fmt = from && ev.divs.every(d => d.fmt === from) && fewerSets(from);
+  return fmt && SETS_MIN[fmt] < slotMin(ev) ? { from, fmt, min: SETS_MIN[fmt] } : null;
+}
+const fewerPoolSay = o => (isB3(o.from) ? T('Pools in 2 sets instead of 2 out of 3') : T('Pools in 1 set instead of 2'));
+/* On a copy of the tournament: the pools in o.fmt, every pool match o.min long. The playoff rounds keep the format they have today
+   (a round without its own format follows the pools'). */
+function applyFewerPoolSets(e, o) {
+  e.divs.forEach(d => {
+    d.rfmt = Object.fromEntries(B3_KEYS.map(k => [k, rFmt(d, k)]));
+    d.rfmtAuto = false;
+    d.fmt = o.fmt;
+  });
+  e.slot = o.min;
+}
+/* On a copy of the tournament: every playoff round played in 2 out of 3 is played in 2 sets to 21, at the length of 2 sets. */
+function applyPlayoffsTwoSets(e) {
+  e.divs.forEach(d => {
+    const ks = b3Rounds(d);
+    if (!ks.length) return;
+    d.rfmt = Object.assign({}, d.rfmt);
+    d.rfmtAuto = false;
+    ks.forEach(k => {
+      d.rfmt[k] = 'f2-21';
+      d.rdur = Object.assign({}, d.rdur, { [k]: SETS_MIN['f2-21'] });
+    });
+  });
+}
 /* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
 const b3Shown = ev =>
   b3Of(ev) ||
@@ -328,28 +371,11 @@ function fitLevers(ev) {
         e.rules.refSet = true;
       }
     });
-  const b3 = b3Shown(ev);
-  if (b3 > 40 && ev.divs.some(d => ['early', 'qf', 'sf', 'f', 'cons'].some(k => isB3((d.rfmt || {})[k] || (d.rfmt || {}).f || ''))))
-    L.push({
-      g: 'b3',
-      cost: 5,
-      say: () => T('Best-of-3 matches of {0} min instead of {1}', b3 - 10, b3),
-      apply: e => {
-        e.b3Min = b3 - 10;
-      }
-    });
-  const slot = slotMin(ev);
-  [5, 10].forEach((less, k) => {
-    if (slot - less >= 20)
-      L.push({
-        g: 'slot',
-        cost: 6 + k * 2,
-        say: () => T('Pool matches of {0} min instead of {1}', slot - less, slot),
-        apply: e => {
-          e.slot = slot - less;
-        }
-      });
-  });
+  /* 18.129: fewer sets, not fewer minutes (see Fewer sets) */
+  if (ev.divs.some(d => b3Rounds(d).length))
+    L.push({ g: 'b3', cost: 5, say: () => T('Playoffs in 2 sets instead of 2 out of 3'), apply: applyPlayoffsTwoSets });
+  const fp = fewerPoolSets(ev);
+  if (fp) L.push({ g: 'slot', cost: 6, say: () => fewerPoolSay(fp), apply: e => applyFewerPoolSets(e, fp) });
   const mg = minOf(ev);
   if (mg > 3)
     L.push({

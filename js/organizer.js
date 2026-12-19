@@ -367,7 +367,7 @@ function manageHome(ev) {
     ev.listed !== false && !!ev.venue
   );
   /* 18.116: section 2 holds every page that changes the schedule, in the order of the side menu, then the schedule itself */
-  const cst = capStatus(ev),
+  const cst = capReady(ev) && capStatus(ev),
     capRow = !capShown(ev)
       ? ''
       : orow(
@@ -489,7 +489,7 @@ function stepState(ev, k) {
   if (k === 'courts' || k === 'rules') return 'done';
   if (k === 'cats') return ev.divs.length ? 'done' : '';
   if (k === 'cap') {
-    if (!ev.divs.length) return '';
+    if (!ev.divs.length || !capReady(ev)) return '';
     const s = capStatus(ev);
     return s && s.wait ? '' : s && (s.far || s.over) ? 'warn' : 'done';
   }
@@ -574,8 +574,27 @@ function capStatus(ev) {
 /* Rayan (18.86): the capacity card, its status bar and its row on the overview show in the same states, and the Courts page
    holds the fair-schedule and referee cards in the others */
 const capShown = ev => !ev.started && ev.divs.length > 0;
+/* 18.129 (Rayan, 19 Dec. 2026: « il ne faut pas faire ce calcul de capacité avant d'avoir confirmé tous les réglages du tournoi »):
+   the capacity is worked out and shown (status bar, step mark, overview row) only once the organizer reached it, the last step of
+   the settings (ev.capSeen, set by capSeen when its window or its page opens), or once the tournament has a schedule. */
+const capReady = ev => !!ev.capSeen || S.matches.some(m => m.ev === ev.id);
+/* The organizer reached the capacity (its window or its page): from now on it is worked out and shown. */
+function capSeen(ev) {
+  if (!ev || ev.capSeen) return;
+  ev.capSeen = true;
+  save();
+}
+/* Before test teams or a schedule: a tournament whose capacity was never reached opens the capacity window first (its « Done » sets
+   maximums that fit the day), so the settings the app proposes give a schedule without a problem. True when it opened. */
+function capFirst(ev) {
+  if (!capShown(ev) || capReady(ev)) return false;
+  ui.capPop = ev.id;
+  capSeen(ev);
+  capPop();
+  return true;
+}
 function capStrip(ev) {
-  if (!capShown(ev)) return '';
+  if (!capShown(ev) || !capReady(ev)) return '';
   const ms = S.matches.filter(m => m.ev === ev.id),
     built = ms.length && !stale(ev),
     close = at(dayTs(ev, ev.days - 1), dayCfg(ev, ev.days - 1).end);
@@ -1184,6 +1203,9 @@ function choicesCard(ev) {
     if (m.teams3 !== me.teams3) p.push(T('{0} teams with 3 breaks in a row instead of {1}', m.teams3, me.teams3));
     if (m.noRef !== me.noRef) p.push(T('{0} matches without a referee instead of {1}', m.noRef, me.noRef));
     if (m.prefOver !== me.prefOver) p.push(T('{0} matches outside the preferred courts instead of {1}', m.prefOver, me.prefOver));
+    /* 18.129: a report made before 18.129 has no strays */
+    if ((m.strays || 0) !== (me.strays || 0))
+      p.push(T("{0} pool matches away from their category's courts instead of {1}", m.strays || 0, me.strays || 0));
     return p.join(' · ');
   };
   const alt = k => {
@@ -1205,11 +1227,19 @@ function choicesCard(ev) {
         `</div>`
     );
   }
+  /* 18.129 (Rayan, 19 Dec. 2026: « option 1 recommandé (notre horaire) et option 2 de finir plus tôt, mais moins clean »): the clean
+     schedule is recommended; a faster one that keeps the organizer's settings (otherOptions) is offered first. */
+  if (!r.picked && alts.some(a => a.kind === 'end'))
+    items.push(
+      `<div class="stack" style="gap:4px"><b>${T('Finish earlier')}</b>` +
+        `<span class="small">${T('Recommended: the cleanest schedule. Another one ends earlier but is less clean.')}</span>` +
+        `${alt('end')}</div>`
+    );
   if (me.teams3)
     items.push(
       `<div class="stack" style="gap:4px"><b>` +
         `${me.teams3 === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', me.teams3)}</b>` +
-        `<span class="small">${T('Kept so the day ends earlier and each category stays on its courts. The teams are listed below.')}` +
+        `<span class="small">${T('Kept so the day ends earlier and each category stays on its courts.')}` +
         `</span>${alt('teams3')}</div>`
     );
   if (me.changes) {
@@ -1691,27 +1721,6 @@ function pSchedule(ev) {
          : '';
      })()}` +
       `
-     ${(() => {
-       const br = breakRuns(ev),
-         nT = new Set(br.map(r => r.t)).size;
-       return br.length
-         ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` +
-             `${nT === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', nT)}</b>` +
-             `<span class="small">${T('Refereeing counts as a break. Circled in red in the grid: move a match to fix it.')}` +
-             `</span><div class="brklist">` +
-             `${br
-               .slice(0, 8)
-               .map(
-                 r =>
-                   `<span class="issue">${tl(r.t)} · ` +
-                   `${T('{0} slots without playing, {1} to {2}', r.run, fTime(r.from), fTime(r.to))}${r.refs ? ' · ' + (r.refs === 1 ? T('1 refereeing') : T('{0} refereeing', r.refs)) : ''}` +
-                   `</span>`
-               )
-               .join('')}` +
-             `</div></div>`
-         : '';
-     })()}` +
-      `
      <section class="card stack"><div class="sec-h"><h2>${T('Full schedule')}</h2>` +
       `<div class="seg" style="flex:none"><button data-act="schedView" data-v="grid" aria-pressed="` +
       `${(ui.schedView || 'grid') === 'grid'}">${T('Grid')}</button>` +
@@ -2161,11 +2170,19 @@ const capSrc = key =>
 /* 18.118: an option is the same number of teams in every category, or a few more in one of them (plus: that category's index).
    The team counts tried are kept with each option (capProbe). */
 const capCounts = (o, nC) => o.counts || Array(nC).fill(o.nPer);
-/* the option on screen: one of the equal sizes, or « more in one category » with the category the organizer chose */
-const capOpt = c =>
-  c.pick === 'p' && c.plus && c.plus.length
+/* The recommended option: the most teams that fit, so « more in one category » when one fits (18.129, Rayan, 19 Dec. 2026: « Ça
+   optimise le profit de l'organisateur… met le recommandé en premier »), else the largest equal size. 'p' or an index of c.opts. */
+const capRec = c => (c.plus && c.plus.length ? 'p' : 0);
+/* the option on screen: the one the organizer picked (c.pick), else the recommended one; « more in one category » with the category
+   the organizer chose */
+const capOpt = c => {
+  const k = c.pick == null ? capRec(c) : c.pick;
+  return k === 'p' && c.plus && c.plus.length
     ? c.plus.find(x => x.plus === c.plusI) || c.plus[0]
-    : c.opts[Math.min(+c.pick || 0, c.opts.length - 1)];
+    : c.opts[Math.min(+k || 0, c.opts.length - 1)];
+};
+/* the « Recommended » chip of an option card */
+const capRecChip = (c, k) => (capRec(c) === k ? `<span class="chip rec">${T('Recommended')}</span>` : '');
 /* of two schedules for the same teams: the one with no empty court, then the one that ends sooner */
 const capBetter = (x, y) => (x.holes > 0) - (y.holes > 0) || x.end - y.end;
 /* Started after each change: the options are searched in the background, one schedule per tick, so typing stays fluid.
@@ -2209,7 +2226,7 @@ function capKick(key) {
       part: {},
       curR: null,
       run: true,
-      pick: 0,
+      pick: null /* nothing picked: the recommended option (capRec) */,
       todo: null,
       built: 0,
       was,
@@ -2594,8 +2611,8 @@ function capHtml(c = ui.cap) {
   else {
     h +=
       `<div class="stack" style="gap:6px">` +
-      `${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span>` + `<span class="grow"><b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}` +
-      capPlusCard(c, o, title, line, catOf) +
+      capPlusCard(c, o, title, line, catOf) /* the recommended one first (18.129) */ +
+      `${c.opts.map((r, i) => `<button class="rcard ${o === r ? 'on' : ''}" data-act="capPick" data-i="${i}"><span class="rdot"></span>` + `<span class="grow">${capRecChip(c, i)}<b>${per(r.nPer)}</b><span class="tm2">${line(r)}</span></span></button>`).join('')}` +
       `</div>`;
     if (c.run) h += loading(T('Looking for other options…'), c.t0);
     /* 18.50 (Muse, audit 18.49: "Use 6" on a category with 10 teams said "Maximums updated" and changed nothing). Registered teams are
@@ -2667,7 +2684,7 @@ function capPlusCard(c, o, title, line, catOf) {
   const r = o && 'plus' in o ? o : P[0];
   return (
     `<button class="rcard ${r === o ? 'on' : ''}" data-act="capPick" data-i="p"><span class="rdot"></span>` +
-    `<span class="grow"><b>${title(r)}</b><span class="tm2">${line(r)}</span></span></button>` +
+    `<span class="grow">${capRecChip(c, 'p')}<b>${title(r)}</b><span class="tm2">${line(r)}</span></span></button>` +
     (r === o && P.length > 1
       ? `<span class="lbl">${T('Which category gets more teams?')}</span>` +
         pick(
