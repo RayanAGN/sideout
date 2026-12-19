@@ -1454,7 +1454,7 @@ const FR = {
   "Recommended: the cleanest schedule. Another one ends earlier but is less clean.": "Recommandé : l’horaire le plus propre. Un autre finit plus tôt, mais il est moins propre.",
   "{0} pool matches away from their category's courts instead of {1}": "{0} matchs de poule hors des terrains de leur catégorie au lieu de {1}",
   "Recommended": "Recommandé",
-  "Take this option": "Prendre cette option",
+  "Take this option": "Prendre l'autre option",
   "Back to the recommended schedule": "Revenir à l’horaire recommandé",
   "You picked another option than the recommended one.": "Vous avez pris une autre option que l’horaire recommandé.",
   "No other option tried does better without ending much later.": "Aucune autre option essayée ne fait mieux sans finir beaucoup plus tard.",

@@ -1427,7 +1427,7 @@ const ES = {
   "{0} pool matches away from their category's courts instead of {1}": "{0} partidos de grupo fuera de las canchas de su categoría en lugar de {1}",
   "Kept so the day ends earlier and each category stays on its courts.": "Se mantuvo para que el día termine antes y cada categoría siga en sus canchas.",
   "Recommended": "Recomendado",
-  "Take this option": "Tomar esta opción",
+  "Take this option": "Tomar la otra opción",
   "Back to the recommended schedule": "Volver al horario recomendado",
   "You picked another option than the recommended one.": "Eligió una opción distinta a la recomendada.",
   "No other option tried does better without ending much later.": "Ninguna otra opción probada lo hace mejor sin terminar mucho más tarde.",
