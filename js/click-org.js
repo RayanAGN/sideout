@@ -541,6 +541,30 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    /* 18.131: « Copy these settings to the other categories » (copyPop, copyCat in organizer.js) */
+    case 'copyCat': {
+      const ev = OEV();
+      ui.copy = {
+        from: a.dataset.d,
+        parts: { fee: true, po: true, fmt: true, pools: true, reg: true },
+        to: Object.fromEntries(ev.divs.map(d => [d.id, true]))
+      };
+      copyPop();
+      break;
+    }
+    case 'copyPart':
+    case 'copyTo':
+      ui.copy[act === 'copyPart' ? 'parts' : 'to'][a.dataset.v] = a.checked;
+      copyPop();
+      break;
+    case 'copyGo': {
+      const n = copyCat(OEV());
+      close();
+      save();
+      render();
+      toast(T('Settings copied to {0} categories.', n));
+      break;
+    }
     case 'consTogAll': {
       const ev = OEV(),
         d = ODIV(),

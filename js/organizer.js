@@ -29,6 +29,11 @@ const foldHead = (key, title, sub = '', cls = '') =>
     `${title}${sub ? `<span class="fsub">${sub}</span>` : ''}</summary><div class="stack">`,
   FOLD_END = '</div></details>'; /* foldHead … FOLD_END: a card built in several steps */
 const fold = (key, title, body, sub = '', cls = '') => foldHead(key, title, sub, cls) + body + FOLD_END;
+/* 18.131 (Rayan chose option B, « Je préfère B »): inside a category card every group of settings is the same accordion, closed at
+   first, its main choice on the right. Opened, the toggle listener (views.js) sets ui.shut[key] to false, so it stays open. Ends with FOLD_END. */
+const accHead = (key, title, sub = '') =>
+  `<details class="fold acc" data-fold="${key}" ${ui.shut[key] === false ? 'open' : ''}><summary><b>${title}</b>` +
+  `${sub ? `<span class="fsub">${sub}</span>` : ''}</summary><div class="stack">`;
 /* Rayan (18.88): a choice whose labels are too long for a segmented row is a list of radio cards, like the capacity options */
 const pick = (act, opts, cur) =>
   `<div class="stack" style="gap:6px">` +
@@ -776,7 +781,7 @@ function pInfo(ev) {
    <button class="btn danger ghost" data-act="rmEv" data-v="${ev.id}">${ic('trash', 15)}${T('Delete the tournament')}</button>`
   );
 }
-/* the net height and the registration rules of a category (pDivs, and « More options » of its card on Category formats) */
+/* the net height and the registration rules of a category (pDivs, and « Advanced » of its card on Category formats) */
 const catNet = d =>
   stp('div:' + d.id + ':net', netCm(d), T('Net height (for the schedule)'), T('Used only to place matches on courts.'), 'cm');
 const catReg = d =>
@@ -786,8 +791,9 @@ const catReg = d =>
     ? T('On: a team needs at least {0} players to register.', d.min)
     : T('Off: a team can register with a single player and add the others later.')) +
   `</span></span><input type="checkbox" data-act="divMinReq" data-d="${d.id}" ${d.minReq ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>` +
-  (d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : '') +
-  stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$');
+  (d.minReq ? stp('div:' + d.id + ':min', d.min, T('Minimum players per team')) : '');
+/* 18.131: the fee is apart, always in sight under Max teams in a category card (the money comes before the details) */
+const catFee = d => stp('div:' + d.id + ':price', d.price, T('Fee per team'), T('0 = free'), '$');
 function pDivs(ev) {
   return (
     pageHead(T('Divisions'), T('A division is a category with its own teams, pools and playoffs.')) +
@@ -814,6 +820,7 @@ function pDivs(ev) {
     ` +
           catNet(d) +
           stp('div:' + d.id + ':max', d.max, T('Max teams')) +
+          catFee(d) +
           catReg(d);
         return `<section class="card stack">${body}</section>`;
       })
@@ -860,11 +867,14 @@ function pPools(ev, only) {
         plan = d.plan && d.plan.length ? d.plan : d.pools.map(p => ({ size: p.teams.length, cross: false, games: d.gamesPer || 0 }));
       const tot = plan.reduce((a, x) => a + (+x.size || 0), 0),
         cur = plan.map(x => x.size).join(',');
-      h += foldHead(
-        'pl:' + d.id,
-        `<div class="sec-h"><h2>${only ? T('Pools') : esc(d.name)}</h2>${chip(T('{0} teams', n), 'nb')}</div>`,
-        chipRow([esc(shortFmt(d.fmt)), d.pools.length ? T('Pools of {0}', d.pools.map(p => p.teams.length).join('-')) : ''])
-      );
+      const sizes = d.pools.length ? T('Pools of {0}', d.pools.map(p => p.teams.length).join('-')) : '';
+      h += only
+        ? accHead('pl:' + d.id, T('Pools'), sizes || T('After registration')) /* 18.131: an accordion of its category card */
+        : foldHead(
+            'pl:' + d.id,
+            `<div class="sec-h"><h2>${esc(d.name)}</h2>${chip(T('{0} teams', n), 'nb')}</div>`,
+            chipRow([esc(shortFmt(d.fmt)), sizes])
+          );
       /* 18.55 (Rayan: « I want pool play to be games of 21 points, I can't change it »). The format of the pool matches was hidden until a
        category had 2 teams, so it could not be set before registration: it now comes first, teams or not. */
       if (!only)
@@ -1385,7 +1395,7 @@ function catSched(ev, d0) {
     `${d.startAt ? `<button class="btn ghost sm" data-act="divStartClear" data-d="${d.id}">${T('Clear')}</button>` : `<span class="muted small">${T('With the day')}</span>`}` +
     `</div>`)(d0);
   return (
-    foldHead('sc:' + d0.id, `<h2>${T('In the schedule')}</h2>`) +
+    accHead('sc:' + d0.id, T('In the schedule'), d0.startAt ? `${T('Starts at')} ${d0.startAt}` : T('With the day')) +
     `${r1}${explain(T('Optional, day 1. A small division can start later: its teams neither play nor referee before that time, and it uses the courts that open later first.'))}${FOLD_END}`
   );
 }
@@ -1470,20 +1480,91 @@ function courtTable(ev) {
   );
 }
 /* 18.117 (Rayan: « je préfère que les réglages sont tous au même endroit… on touche à la catégorie au même endroit »): what was the
-   page of a category (name, net, registration rules, pools, playoffs, its place in the schedule, relay) folds under its card */
-const catMore = (ev, d) =>
-  `<details class="catmore" data-fold="more:${d.id}"><summary>${T('More options')}</summary><div class="stack">` +
+   page of a category folds under its card. 18.131 (option B): one accordion per group, in order of importance (playoffs, match format,
+   pools, its place in the schedule, then the rest under « Advanced »), « Redo the schedule of … » and the copy button after them. */
+const catGroups = (ev, d) =>
+  pPlayoffs(ev, d.id) +
+  accHead('fm:' + d.id, T('Match format'), T('{0} min', catLen(ev, d))) +
+  fmtRows(ev, d) +
+  FOLD_END +
+  pPools(ev, d.id) +
+  catSched(ev, d) +
+  accHead('adv:' + d.id, T('Advanced'), T('Net {0} cm', netCm(d))) +
   `<div class="field"><label for="df-n-${d.id}">${T('Name')}</label>` +
   `<input type="text" id="df-n-${d.id}" data-divf="${d.id}:name" value="${esc(d.name)}"></div>` +
   catNet(d) +
   catReg(d) +
-  pPools(ev, d.id) +
-  pPlayoffs(ev, d.id) +
-  catSched(ev, d) +
+  FOLD_END +
   relayCard(ev, d) +
-  `</div></details>`;
-/* 18.117: a category opens as its card on Category formats (overview, a new category), unfolded and brought to the top; more: with
-   its « More options » open too (« Redo the schedule of … » on the overview, whose button is there) */
+  (ev.started || ev.divs.length < 2
+    ? ''
+    : `<button class="btn ghost copycat" data-act="copyCat" data-d="${d.id}">${T('Copy these settings to the other categories')}</button>`);
+/* 18.131 (Rayan: « add a button … to copy settings to all other categories »): the settings of one category, by group, onto others.
+   ui.copy = { from: div id, parts: { group: on }, to: { div id: on } }. Never copied: gender, level, format, name, Max teams, net, start,
+   courts and the pools themselves (they depend on each category's teams). The registration minimum goes only to the same format. */
+const COPY_PARTS = {
+  fee: ['price'],
+  po: ['poMode', 'advAll', 'consAll', 'third'],
+  fmt: ['fmt', 'rfmt', 'srules', 'mlen', 'rdur'],
+  pools: ['gamesPer', 'drawMode', 'tb', 'split'],
+  reg: ['minReq', 'min']
+};
+const COPY_LABEL = { fee: 'Fee per team', po: 'Playoffs', fmt: 'Match format', pools: 'Pools', reg: 'Minimum players per team' };
+function copyPop() {
+  const ev = OEV0(),
+    c = ui.copy,
+    from = c && ev.divs.find(d => d.id === c.from);
+  if (!from) return;
+  const any = Object.values(c.parts).some(Boolean) && ev.divs.some(d => d !== from && c.to[d.id]);
+  modal(
+    `${head(T('Copy the settings of {0}', esc(from.name)))}<div class="stack">` +
+      `<span class="sh">${T('What to copy')}</span>` +
+      Object.keys(COPY_PARTS)
+        .map(k =>
+          tog(
+            'copyPart',
+            !!c.parts[k],
+            T(COPY_LABEL[k]),
+            k === 'reg' ? T('Only to the categories of the same format.') : '',
+            `data-v="${k}"`
+          )
+        )
+        .join('') +
+      `<span class="sh">${T('To')}</span>` +
+      ev.divs
+        .filter(d => d !== from)
+        .map(d => tog('copyTo', !!c.to[d.id], esc(d.name), '', `data-v="${d.id}"`))
+        .join('') +
+      `<div class="row"><button class="btn primary" data-act="copyGo" ${any ? '' : 'disabled'}>${T('Copy')}</button>` +
+      `<button class="btn" data-act="close">${T('Cancel')}</button></div></div>`
+  );
+}
+/* applies ui.copy; returns how many categories changed. The bracket sizes are fitted to each category's own team count. */
+function copyCat(ev) {
+  const c = ui.copy,
+    from = ev.divs.find(d => d.id === c.from),
+    dup = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const to = ev.divs.filter(d => d !== from && c.to[d.id]);
+  to.forEach(d => {
+    Object.keys(COPY_PARTS)
+      .filter(k => c.parts[k] && (k !== 'reg' || d.type === from.type))
+      .flatMap(k => COPY_PARTS[k])
+      .forEach(k => (from[k] === undefined ? delete d[k] : (d[k] = dup(from[k]))));
+    if (c.parts.po) {
+      const nT = d.teams.length || d.max;
+      d.advAll = clamp(d.advAll, 2, Math.max(2, nT));
+      const rest = nT - mainSeats(d);
+      d.consAll = rest < 2 || d.consAll < 2 ? 0 : clamp(d.consAll, 2, rest);
+    }
+  });
+  if (to.length && S.matches.some(m => m.ev === ev.id)) {
+    if (c.parts.fmt || c.parts.pools) ev.schedStale = true;
+    if (c.parts.po) poChanged(ev);
+  }
+  return to.length;
+}
+/* 18.117: a category opens as its card on Category formats (overview, a new category), unfolded and brought to the top; more: brought
+   to its « Redo the schedule of … » button instead (from the overview) */
 function openCat(id, more) {
   ui.op = 'cats';
   ui.odiv = id;
@@ -1491,9 +1572,9 @@ function openCat(id, more) {
   delete ui.shut['cat:' + id];
   render();
   const e = document.querySelector(`details[data-fold="cat:${id}"]`),
-    m = more && document.querySelector(`details[data-fold="more:${id}"]`);
-  if (m) m.open = true;
-  if (e) e.scrollIntoView({ block: 'start' });
+    m = more && document.querySelector(`[data-act="relaySee"][data-d="${id}"]`);
+  if (m) m.scrollIntoView({ block: 'center' });
+  else if (e) e.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, 0);
 }
 function pCats(ev) {
@@ -1518,14 +1599,14 @@ function pCats(ev) {
         `</div></div>
     ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}` +
         `
-    <div class="stack" style="gap:6px"><span class="sh">${T('Playoffs')}</span>${poSeats(ev, d)}</div>
-    <div class="stack" style="gap:2px"><span class="sh">${T('Match format')}</span>${fmtRows(ev, d)}</div>` +
-        catMore(ev, d),
+    ${catFee(d)}` +
+        catGroups(ev, d),
       fmtChips(ev, d),
       'catrow'
     ); /* 18.65 (Rayan: « ces 2 boutons font la même chose non? »): the scoring is changed right here.
      18.115: one row per phase (pools, then each playoff round), each opening its format window (formats.js).
-     18.117: the rest of the category under « More options » (catMore), its page is gone */
+     18.117: the rest of the category under « More options », its page is gone. 18.131: always in sight the identity, Max teams and
+     the fee, then the accordions (catGroups) */
   return (
     pageHead(T('Category formats'), T('Every category of the tournament, its match format by phase and its courts.')) +
     (`<div class="stack">${ev.divs.map(row).join('')}${ev.started ? '' : `<button class="btn" data-act="addDiv">+ ${T('Add a category')}</button>`}` +
@@ -1785,13 +1866,20 @@ function pPlayoffs(ev, only) {
       const has = S.matches.some(m => m.ev === ev.id && m.div === d.id && m.stage !== 'pool'),
         ov = d.poMode === 'overall',
         nT = d.teams.length || d.max;
-      const mainN = Math.min(mainSeats(d), nT);
+      const mainN = Math.min(mainSeats(d), nT),
+        consN = Math.min(consSeats(d), Math.max(0, nT - mainN));
       h +=
-        foldHead(
-          'bk:' + d.id,
-          `<h2>${only ? T('Playoffs') : esc(d.name)}</h2>`,
-          (ov ? T('Overall ranking') : T('Best of each pool')) + ' · ' + T('Main bracket: {0} teams', mainN)
-        ) +
+        (only
+          ? accHead(
+              'bk:' + d.id,
+              T('Playoffs'),
+              T('{0} teams', mainN) + ' · ' + (consN >= 2 ? T('Consolation: {0} teams', consN) : T('No consolation'))
+            ) + poSeats(ev, d) /* 18.131: an accordion of its category card, the bracket sizes first (the most asked) */
+          : foldHead(
+              'bk:' + d.id,
+              `<h2>${esc(d.name)}</h2>`,
+              (ov ? T('Overall ranking') : T('Best of each pool')) + ' · ' + T('Main bracket: {0} teams', mainN)
+            )) +
         (`
      <div class="stack" style="gap:8px">
       <button class="rcard ${!ov ? 'on' : ''}` +
@@ -1804,7 +1892,7 @@ function pPlayoffs(ev, only) {
           `</button>
      </div>
      ` +
-          `${only ? '' : poSeats(ev, d) /* 18.130: in a category's card they sit above « Match format » */}` +
+          `${only ? '' : poSeats(ev, d) /* in a category's card: first, above */}` +
           `
      ${tog('thirdTog', thirdPlace(d), T('Match for 3rd place'), T('Between the two semifinal losers.'), `data-d="${d.id}"`)}` +
           `
