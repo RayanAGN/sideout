@@ -1584,7 +1584,7 @@ function pCats(ev) {
     fold(
       'cat:' + d.id,
       `<span class="row between" style="gap:8px"><b class="grow">${esc(d.name)}</b>` +
-        `<span class="chip nb">${T('{0} teams', d.max)}</span>` +
+        `<span class="chip nb">${T('{0}/{1} teams', d.teams.length, d.max) /* 18.133: registered/max, « 16 équipes » read as 16 registered (Rayan) */}</span>` +
         `${d.teams.length || d.wait.length || ev.divs.length < 2 ? '' : `<button class="btn ghost sm danger rmcat" data-act="rmDiv" data-d="${d.id}">${T('Remove')}</button>`}` +
         `</span>`,
       `
@@ -1599,7 +1599,7 @@ function pCats(ev) {
         `${d.id}" data-catf="${d.id}:type" ${d.teams.length || ev.started ? 'disabled' : ''}>` +
         `${TYPES.map(x => `<option value="${x}" ${d.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` +
         `</div></div>
-    ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}${d.teams.length ? `<span class="hint">${T('{0}/{1} teams', d.teams.length, d.max)}</span>` : ''}` +
+    ${stp('div:' + d.id + ':max', d.max, T('Max teams'))}` +
         `
     ${catFee(d)}` +
         catGroups(ev, d),
