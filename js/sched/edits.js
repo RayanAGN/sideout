@@ -4,16 +4,18 @@
    For:      the organizer's tools on an existing schedule: redo one category, adjust the day once it has started, a team that is
              absent, a pool in 3 sets, the playoffs alone, the next Swiss round, new formats.
    Offers:   relayPlan / relayApply (redo a category), adjustPlan / adjustApply (adjust the schedule once started), absentTeam,
+             lateRepair (a team that arrives later: the fewest matches moved),
              absent3Plan, rebuildPlayoffs, syncSwiss (takes the function that tells the teams of a round just paired), applyFormats.
-   Inside:   placeFree, the one placer of these tools: each match takes the earliest time when a court can take it by the hard rules
-             (earliestOn of ledger.js: the court's hours, the start times, who is busy, matches in a row) after the matches it waits
-             for (waitsUntil). keepRules, the safety net every tool that moves a match goes through.
+   Inside:   lateTrade and lateReplace (the two steps of lateRepair). placeFree, the one placer of these tools: each match takes
+             the earliest time when a court can take it by the hard rules (earliestOn of ledger.js: the court's hours, the start
+             times, who is busy, matches in a row) after the matches it waits for (waitsUntil).
+             keepRules, the safety net every tool that moves a match goes through.
    Uses:     contract.js (maxPlay, poDayOf, prefOf, slotMin), pools-model.js (ensurePlan, poolFmt, poolLen, scaleLen, swissPair,
              syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit, courtName, courtNo,
              dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn,
              netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js
-             (placePlayoffs), build.js (buildEvent0, simulate), utils.js (midnight, MIN), lang.js (cName, fTime), model.js (F, fkey, LET,
-             markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
+             (placePlayoffs), build.js (buildEvent0, simulate), utils.js (hm, midnight, MIN), lang.js (cName, fTime),
+             model.js (F, fkey, LET, markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -459,6 +461,114 @@ function redrawBrackets(ev, div) {
   );
   S.matches.push(...q);
   return 'redrawn';
+}
+
+/* 18.147, a team that arrives later (team.notBefore, set on the Teams page) once the schedule exists: as few matches as possible
+   move, instead of a whole new schedule (Rayan, « si le tournoi a déjà commencé, il faut modifier le moins possible »).
+   A duty it can no longer referee goes to another team (fillMissingRefs). Each match it plays too early trades its time and court
+   with a later match of the same length and the same phase, its own category and court first; a trade is kept only when the
+   schedule then breaks fewer hard rules; a match still too early takes the first free court time after the team's arrival
+   (placeFree). Returns { moved, refs } when the team has nothing left before its time and the day does not end later past
+   closing time, else null and
+   nothing changes: the page then asks for a new schedule, as before. Played matches, matches under way and past ones stay. */
+function lateRepair(ev, t) {
+  const T0 = (S.teams || {})[t];
+  if (!T0 || !T0.notBefore) return null;
+  const L = {
+    ev,
+    t,
+    nb: T0.notBefore,
+    moved: new Set(),
+    mine: () => S.matches.filter(m => m.ev === ev.id),
+    free: m => !played(m) && !m.live && m.start >= Date.now()
+  };
+  L.early = (m, ref) => L.free(m) && hm(m.start) < L.nb && (ref ? m.ref === t : m.home === t || m.away === t);
+  const endOf = () => Math.max(...L.mine().map(mEnd));
+  const end0 = endOf();
+  const out = keepRules(ev, () => {
+    let refs = 0;
+    if (T0.lateRefs)
+      L.mine()
+        .filter(m => L.early(m, true))
+        .forEach(m => {
+          m.ref = m.refSpec = null;
+          refs++;
+        });
+    if (refs) fillMissingRefs(ev);
+    L.mine()
+      .filter(m => L.early(m))
+      .sort((a, b) => b.start - a.start)
+      .forEach(m => lateTrade(L, m));
+    lateReplace(L);
+    /* a duty that no longer holds after the moves (its team now plays then) goes to another team */
+    fillMissingRefs(ev);
+    if (L.mine().some(m => L.early(m) || (T0.lateRefs && L.early(m, true)))) return null;
+    /* never a day that ends later past closing time because of it (Rayan: « Jamais après fermeture »): a new schedule instead */
+    if (endOf() > Math.max(end0, lastClosing(ev))) return null;
+    return { moved: L.moved.size, refs };
+  });
+  return out && !out.refused ? out : null;
+}
+
+/* lateRepair, step 1: match m of the late team trades its time and court with a later match, its own category and court first, when
+   the schedule then breaks fewer hard rules. Their referees stay with the time: the two matches get theirs again (fillMissingRefs). */
+function lateTrade(L, m) {
+  const broken = () => schedViolations(L.ev, L.mine()).length;
+  const near = x => (x.div === m.div ? 0 : 2) + (x.court === m.court ? 0 : 1);
+  const swaps = L.mine()
+    .filter(x => L.free(x) && x !== m && x.start > m.start && x.stage === m.stage && mLen(x) === mLen(m))
+    .filter(x => ![x.home, x.away].includes(L.t) && hm(x.start) >= L.nb)
+    .sort((a, b) => near(a) - near(b) || a.start - b.start);
+  for (const x of swaps) {
+    const was = broken();
+    const refs0 = L.mine().map(y => [y, y.ref, y.refSpec]);
+    [m.start, x.start, m.court, x.court] = [x.start, m.start, x.court, m.court];
+    [m, x].forEach(y => (y.ref = y.refSpec = null));
+    fillMissingRefs(L.ev);
+    if (broken() < was) {
+      L.moved.add(m.id).add(x.id);
+      return;
+    }
+    [m.start, x.start, m.court, x.court] = [x.start, m.start, x.court, m.court];
+    refs0.forEach(([y, r, rs]) => Object.assign(y, { ref: r, refSpec: rs }));
+  }
+}
+
+/* lateRepair, step 2: a match no trade could fix takes the first free court time after the team's arrival (placeFree), the others
+   staying; then its category's playoff matches that now start before its pools end, and those they feed, follow. */
+function lateReplace(L) {
+  const left = L.mine().filter(m => L.early(m));
+  L.ev.divs.forEach(d => {
+    const l = left.filter(m => m.div === d.id);
+    if (!l.length) return;
+    placeFree(
+      L.ev,
+      d,
+      l,
+      L.mine().filter(m => !left.includes(m))
+    );
+    l.forEach(m => L.moved.add(m.id));
+    const poolEnd = Math.max(
+      ...L.mine()
+        .filter(m => m.div === d.id && m.stage === 'pool')
+        .map(mEnd)
+    );
+    const po = [];
+    L.mine()
+      .filter(m => m.div === d.id && m.stage !== 'pool' && L.free(m))
+      .sort((a, b) => a.start - b.start)
+      .forEach(m => {
+        if (m.start < poolEnd || feeders(m).some(id => po.some(x => x.id === id))) po.push(m);
+      });
+    if (!po.length) return;
+    placeFree(
+      L.ev,
+      d,
+      po,
+      L.mine().filter(m => !po.includes(m))
+    );
+    po.forEach(m => L.moved.add(m.id));
+  });
 }
 
 /* A team does not show up: remove it and fix the schedule with as few changes as possible (dropTeam), under the safety net of the

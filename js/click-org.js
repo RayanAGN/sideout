@@ -677,7 +677,9 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'lateClear': {
       const t = a.dataset.t,
         T0 = team(t),
-        ev = evById(T0.ev);
+        ev = evById(T0.ev),
+        was = chgBefore(ev),
+        had = [T0.notBefore, T0.lateRefs];
       if (act === 'lateClear') {
         T0.notBefore = '';
         T0.lateRefs = false;
@@ -688,6 +690,22 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         T0.lateRefs = $('#late-r').checked;
       }
       close();
+      const said = T0.notBefore ? T('{0} arrives at {1}', esc(T0.name), T0.notBefore.replace(':', ' h ')) : '';
+      /* 18.147: the fewest matches moved (lateRepair), shown before/after with « Undo » (chgKeep); else a new schedule, as before */
+      const fix = S.matches.some(m => m.ev === ev.id) && !stale(ev) && T0.notBefore ? lateRepair(ev, t) : null;
+      if (fix) {
+        const back = was.restore;
+        was.restore = () => {
+          back();
+          [T0.notBefore, T0.lateRefs] = had;
+        };
+        chgKeep(ev, chgDiff(ev, was), [said, ...chgSays(ev, was)], T('Change applied'));
+        ui.op = 'schedule'; /* the schedule, its moved matches marked (chgWas) */
+        save();
+        render();
+        scrollTo(0, 0);
+        break;
+      }
       if (S.matches.some(m => m.ev === ev.id)) {
         ev.schedStale = true;
         /* 18.137: the reason, said in the banner after the rebuild (chgSays) */

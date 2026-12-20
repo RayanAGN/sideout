@@ -230,3 +230,24 @@ test('the playoffs rebuilt: a team that may play a playoff match is not left ref
   app.rebuildPlayoffs(ev);
   same(app.schedViolations(ev, mine(ev)).map(v => v.rule).filter(r => r === 'TEAM_MAYBE'), []);
 });
+
+test('a team that arrives later: only a few matches move, nothing before its time, no hard rule broken (lateRepair, 18.147)', () => {
+  const ev = tournament(app, { courts: 4, slot: 45, set: { minGames: 3 }, cats: [spec.cats[0], { gender: 'Women', type: '2x2', n: 6 }] });
+  app.buildEvent(ev);
+  const t = ev.divs[0].teams[0];
+  const before = new Map(mine(ev).map(m => [m.id, m.start + '|' + m.court]));
+  const first = Math.min(
+    ...mine(ev)
+      .filter(m => [m.home, m.away].includes(t))
+      .map(m => m.start)
+  );
+  app.run(`S.teams['${t}'].notBefore = '${app.hm(first + 60 * 60000)}'; S.teams['${t}'].lateRefs = true;`);
+  const r = app.lateRepair(ev, t);
+  assert.ok(r, 'repaired');
+  same(
+    app.schedViolations(ev, mine(ev)).map(v => v.rule),
+    []
+  );
+  const moved = mine(ev).filter(m => before.get(m.id) !== m.start + '|' + m.court).length;
+  assert.ok(moved > 0 && moved <= mine(ev).length / 3, moved + ' matches moved');
+});
