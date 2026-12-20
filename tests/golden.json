@@ -1,5 +1,5 @@
 {
- "version": "18.148",
+ "version": "18.149",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -44,8 +44,8 @@
   "org1/home": "39ba96f66326",
   "org1/info": "6f78961e731c",
   "org1/courts": "b9860cb73739",
-  "org1/cats": "bad036382eea",
-  "org1/cat": "bad036382eea",
+  "org1/cats": "300dec5e4888",
+  "org1/cat": "300dec5e4888",
   "org1/rules": "2acaa37b9078",
   "org1/cap": "dec1fc6d58b1",
   "org1/teams": "ee97bda77f21",
@@ -280,8 +280,8 @@
   "home": "ba27941a7545",
   "info": "2ee2c36428a3",
   "courts": "ad2911c6125d",
-  "cats": "d2683f030cf5",
-  "cat": "d2683f030cf5",
+  "cats": "f54857bf4d25",
+  "cat": "f54857bf4d25",
   "rules": "544c93673482",
   "cap": "a248da28cc4a",
   "teams": "50d9d75e23e2",
