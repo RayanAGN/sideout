@@ -1442,6 +1442,17 @@ function netWarnings(ev) {
       `</div>`;
   return h;
 }
+/* 18.149, Rayan (« pause avant un changement de filet, si choix »): netPause, contract.js; pauseBeforeNets, build.js */
+const pauseTog = ev =>
+  tog(
+    'netPause',
+    netPause(ev),
+    T('Pause before a net change'),
+    T(
+      'Time to change the net: the free moment of a court is moved right before its net change; ' +
+        'otherwise what follows starts 10 min later. Never after closing time.'
+    )
+  );
 function netCard(ev) {
   const H = {};
   ev.divs.forEach(d => {
@@ -1456,6 +1467,8 @@ function netCard(ev) {
     ${tog('netMode', m === 'few', T('Limit net changes'), T('A court changes net height as rarely as possible, even if the day ends a little later.'), 'data-v="few"')}` +
     `
     ${tog('netMode', m === 'never', T('Never change the net'), T('Each court keeps one net height all day: the courts are split between the net heights (over several days, by the day with the fewest courts).'), 'data-v="never"')}` +
+    `
+    ${m === 'never' ? '' : pauseTog(ev)}` +
     `
     ${netWarnings(ev)}`
   );

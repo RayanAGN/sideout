@@ -939,7 +939,7 @@ const sig = ev => ev.divs.map(d => d.id + ':' + d.teams.join(',')).join('|');
    those settings, split in two: what places the pools (a change rebuilds the schedule) and what only shapes the playoffs (a change
    rebuilds the playoffs alone). The settings as they were at the last build are kept on the tournament (markBuilt); a page never
    has to remember to flag its own change. Names, prices, tie-breaks and other settings the schedule does not read are left out. */
-const SCHED_EV_KEYS = ['days', 'dayCfg', 'slot', 'b3Min', 'minGames', 'minWay', 'netMode', 'poDay'];
+const SCHED_EV_KEYS = ['days', 'dayCfg', 'slot', 'b3Min', 'minGames', 'minWay', 'netMode', 'netPause', 'poDay'];
 const SCHED_POOL_KEYS = [
   'prefCourts',
   'net',

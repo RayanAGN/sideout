@@ -280,6 +280,15 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    /* 18.149: « Pause before a net change » (netPause, contract.js) */
+    case 'netPause': {
+      const ev = OEV();
+      if (ev.started) break;
+      ev.netPause = a.checked;
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      render();
+      break;
+    }
     case 'pstartOn':
       (ui.pstart = ui.pstart || {})[a.dataset.d + ':' + a.dataset.i] = true;
       render();

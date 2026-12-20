@@ -4,8 +4,8 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode, prefOf,
-             poDayOf, poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
+             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode, netPause,
+             prefOf, poDayOf, poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
              refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
              match length MATCH_LEN and matchLen.
    Uses:     utils.js (clamp, uid), model.js (DEF_RULES, S).
@@ -21,7 +21,7 @@
         called by syncDays (model.js) whenever the days or the courts change, never while the scripts load.
      R  slot (minutes: the step of the pool grid and the default length of a pool match; read through slotMin only), b3Min (length
         of a best-of-3 playoff round), poDay (the playoffs start no earlier than that day), minGames and minWay (matches promised
-        to every team), netMode ('' | 'few' | 'never'), started, finished.
+        to every team), netMode ('' | 'few' | 'never'), netPause (bool), started, finished.
      R  rules = { maxPlay (pool matches in a row), maxBreak, refCourts (courts one referee team covers at once), refPair (two
         neighbouring courts share a referee team), refOther (referees from another pool), refPreferBreak (teams with 2 breaks
         in a row referee first) }. The default of a rule is written once, in DEF_RULES (model.js), which the app puts on every
@@ -178,6 +178,11 @@ const refRest = ev => !!((ev.rules || {}).refPreferBreak ?? DEF_RULES.refPreferB
 /* ev.netMode (18.59, Rayan's two choices): 'few' = a court changes net height as rarely as possible; 'never' = each court keeps one
    net height all day (netAllow, calendar.js, gives each height its own block of courts). '' = no wish. */
 const netMode = ev => (ev.netMode === 'few' || ev.netMode === 'never' ? ev.netMode : '');
+
+/* ev.netPause (18.149, Rayan: « une pause avant un changement de filet, si choix »): a court that has a free moment in its day gets
+   it right before its net changes height, so the net can be changed without holding the next match (pauseBeforeNets, build.js).
+   Off by default. */
+const netPause = ev => !!ev.netPause;
 
 /* How the teams enter the playoffs: by their place in their pool (the default), or by one ranking of the whole category
    (d.poMode 'overall'). */
