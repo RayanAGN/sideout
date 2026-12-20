@@ -35,7 +35,9 @@ test('a later start tried gives the measures and the vector the judge compares w
   const kept = JSON.stringify(app.run('S.matches').map(m => [m.id, m.start, m.court, m.ref]));
   const x = app.probeStart(ev, ev.divs[1], '10:00', true);
   assert.equal(x.v.length, app.OBJ_KEYS.length);
-  assert.ok(x.me.end >= ev.report.me.end - 0, 'starting a category later does not end this day sooner');
+  /* 18.142: the schedule kept may group the categories and end later than the earliest one (« Finir plus tôt », an alt) */
+  const early = Math.min(ev.report.me.end, ...ev.report.alts.filter(a => a.kind === 'end').map(a => a.m.end));
+  assert.ok(x.me.end >= early, 'starting a category later does not end this day sooner than the earliest schedule');
   assert.equal(JSON.stringify(app.run('S.matches').map(m => [m.id, m.start, m.court, m.ref])), kept, 'the trial leaves no trace');
   assert.equal(ev.divs[1].startAt, undefined);
 });

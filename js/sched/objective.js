@@ -9,7 +9,8 @@
              of the playoff placer), objVec (from the measures a caller has: one bracket being placed), quickScore (a pool layout,
              its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
              (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
-             breakRuns; OBJ_KEYS (the order of the terms: build.js finds the end term in it).
+             breakRuns; OBJ_KEYS (the order of the terms: build.js finds the end term in it); STRAY_MAX_MIN (build.js: the most a
+             grouped schedule may cost before closing time).
    Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX_MIN,
              strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
@@ -114,7 +115,8 @@ const objCmp = (a, b, n = a.length) => {
      bigEarly  a big match of a pool played before the rest of the pool is over (the same). */
 const MINOR = { net: 10, outRef: 3, uneven: 2, idle: 5, wait: 10, seqInv: 0.5, bigEarly: 10 };
 
-/* where a court goes from one category to another during a day (pools and playoffs), and whether the net height changes with it;
+/* where a court goes from one category to another during a day (pools and playoffs), whether the net height changes with it, and
+   whether it goes into a playoff match (po);
    list: a candidate schedule not yet in S.matches. The one definition, read by the report and by the judge. */
 function courtChanges(ev, list) {
   const seq = {};
@@ -134,7 +136,14 @@ function courtChanges(ev, list) {
   Object.values(seq).forEach(l => {
     for (let i = 1; i < l.length; i++)
       if (l[i].div !== l[i - 1].div)
-        out.push({ court: l[i].court, from: l[i - 1].div, to: l[i].div, at: l[i].start, net: net[l[i].div] !== net[l[i - 1].div] });
+        out.push({
+          court: l[i].court,
+          from: l[i - 1].div,
+          to: l[i].div,
+          at: l[i].start,
+          net: net[l[i].div] !== net[l[i - 1].div],
+          po: l[i].stage !== 'pool' /* 18.142: into a playoff match (the courts are set again for the playoffs) */
+        });
   });
   return out.sort((a, b) => a.at - b.at || a.court.localeCompare(b.court, undefined, { numeric: true }));
 }
@@ -378,7 +387,8 @@ function whenMeasures(ev, ms) {
 }
 
 /* Where a schedule is played: matches off the courts their category asked for, the courts each category plays its pools on
-   (strays, worth strayMin minutes), category changes on a court, and the net height changes among them (netChg): a
+   (strays, worth strayMin minutes; apart, the courts left out inside its block), category changes on a court, and the net height
+   changes among them (netChg): a
    tie-breaker, unless the organizer limits them (« Limit net changes »: netMin, the minutes they are worth;
    « Never change nets »: a term of their own, the matches off their net's courts being a hard rule). */
 function whereMeasures(ev, ms) {
@@ -398,9 +408,19 @@ function whereMeasures(ev, ms) {
     m => schedDay(ev, m.start) + ':' + m.court,
     m => m.start
   );
+  /* 18.142: courts left out inside a category's block of pool courts on a day (Chris's grids: side by side; groupedOf) */
+  const apart = ev.divs.reduce((a, d) => {
+    const by = {};
+    ms.forEach(m => {
+      if (m.div === d.id && m.stage === 'pool') (by[schedDay(ev, m.start)] = by[schedDay(ev, m.start)] || new Set()).add(courtNo(m.court));
+    });
+    return a + Object.values(by).reduce((b, c) => b + Math.max(...c) - Math.min(...c) + 1 - c.size, 0);
+  }, 0);
   return {
     pref,
+    apart,
     catChg: ch.length,
+    poolChg: ch.filter(c => !c.po).length /* 18.142: into a pool match only (groupedOf, build.js) */,
     net: strict ? netCh : 0,
     netChg: netCh,
     netMin: netMinutes(ev, netCh),

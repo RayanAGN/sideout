@@ -682,7 +682,7 @@ function jTab(ev, v) {
 
 /* what « Appliquer » changed: each setting, with a link to it */
 const jSays = L =>
-  L.map(o => `${o.say} · <button class="btn sm ghost" data-act="opage" data-v="${o.page}">${T('See the setting')} ›</button>`);
+  L.map(o => `${o.say} · <button class="btn sm ghost" data-act="opage" data-v="${o.page}">` + `${T('See the setting')} ›</button>`);
 function jApply(ev) {
   const x = ui.jx;
   if (x && jOnCap(x.key)) return jCapApply(x);
@@ -724,7 +724,8 @@ function jApply(ev) {
 /* ============ 5. CAPACITÉ: the same card on the example of the day of the Capacity page ============ */
 /* 18.141 (Rayan: « ce screen devrait être le même que celui dans capacité… le plus important, c'est lui dans capacité »). The example
    of the option on screen is a scratch tournament: the real one's settings with placeholder teams (capProbe, out); its trials use
-   the same quick build as the capacity's options (buildEvent0, lite), so their ends compare with the option's. It never joins S.events: jCapRun puts it there, with its matches and teams, only while the card is
+   the same quick build as the capacity's options (buildEvent0, lite), so their ends compare with the option's. It never joins
+   S.events: jCapRun puts it there, with its matches and teams, only while the card is
    drawn or a trial runs, and simulate() takes them out after. ui.capJ: { key (the real tournament), sig, ev, ms, teams }.
    « Appliquer » changes the real tournament's settings (jCapApply), with the banner and « Annuler » of every suggested change. */
 const jOnCap = id => !!(ui.capJ && ui.capJ.ev && ui.capJ.ev.id === id && ui.op === 'cap');
