@@ -1515,6 +1515,8 @@ const ES = {
   "Take": "Tomar",
   "Where the categories change court": "Dónde cambian de cancha las categorías",
   "Each column is a possible schedule. In green: better than the one kept. In orange: worse.": "Cada columna es un horario posible. En verde: mejor que el elegido. En naranja: peor.",
+  "Pause before a net change": "Pausa antes de un cambio de red",
+  "Time to change the net: the free moment of a court is moved right before its net change; otherwise what follows starts 10 min later. Never after closing time.": "Tiempo para cambiar la red: el momento libre de una cancha se pone justo antes de su cambio de red; si no, lo que sigue empieza 10 min más tarde. Nunca después del cierre.",
   "Change applied": "Cambio aplicado",
   "End of the day": "Fin del día",
   "Undo change": "Deshacer el cambio",

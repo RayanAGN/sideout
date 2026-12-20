@@ -251,3 +251,20 @@ test('a team that arrives later: only a few matches move, nothing before its tim
   const moved = mine(ev).filter(m => before.get(m.id) !== m.start + '|' + m.court).length;
   assert.ok(moved > 0 && moved <= mine(ev).length / 3, moved + ' matches moved');
 });
+
+test('« Pause before a net change »: no court changes net with no time to change it, no hard rule broken, never after closing (18.149)', () => {
+  const ev = tournament(app, { courts: 4, end: '21:00', slot: 45, set: { minGames: 3 }, cats: [{ gender: 'Men', type: '6x6', n: 8 }, { gender: 'Women', type: '6x6', n: 6 }, { gender: 'Coed', type: '4x4', n: 6 }] });
+  ev.netPause = true;
+  app.buildEvent(ev);
+  const ms = mine(ev);
+  const net = Object.fromEntries(ev.divs.map(d => [d.id, app.netOf(d)]));
+  const by = {};
+  ms.forEach(m => (by[m.court] = by[m.court] || []).push(m));
+  Object.values(by).forEach(l => {
+    l.sort((a, b) => a.start - b.start);
+    for (let i = 1; i < l.length; i++) if (net[l[i].div] !== net[l[i - 1].div]) assert.ok(l[i].start > app.mEnd(l[i - 1]), l[i].court);
+  });
+  same(app.schedViolations(ev, ms).map(v => v.rule), []);
+  assert.ok(Math.max(...ms.map(app.mEnd)) <= app.lastClosing(ev));
+  assert.equal(ev.report.me.end, Math.max(...ms.map(app.mEnd)));
+});

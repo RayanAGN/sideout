@@ -20,12 +20,13 @@
                                      then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules), its pool
                                      courts renumbered in the order of the categories (inCourtOrder, courtUnits: 18.146, the
-                                     men from court 1 as on Chris's grids, when the judge finds it as good).
+                                     men from court 1 as on Chris's grids, when the judge finds it as good), and with
+                                     « Pause before a net change » the free moments moved before them (pauseBeforeNets).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
+   Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
-             netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore,
-             STRAY_MAX_MIN),
+             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (backToBack, schedViolations), objective.js (OBJ_KEYS, objCmp,
+             objective, objTerm, quickScore, STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup, retimePools,
              STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
              model.js (S, schedDay, sig, syncDays, markBuilt).
@@ -658,6 +659,63 @@ function inCourtOrder(ev, divs, slots, r, ms) {
   return worse ? ms : ms2;
 }
 
+/* 18.149, « Pause before a net change » (netPause, contract.js). How long the pause is when the rest of the day moves for it. */
+const NET_PAUSE_MIN = 10;
+
+/* On each court, a net change with no time between the two matches gets a pause (pauseAt), the first way that works:
+   1. the court's last free moment before it, since its previous net change: the matches between that moment and the change are
+      played that much earlier;
+   2. else every match from the change on, on every court, is played NET_PAUSE_MIN later (a pause for the whole gym: the nets of
+      the other courts that change then get it too), only when the day still ends before closing time.
+   A move is kept only when no hard rule is broken more often than before (a team busy then, a pause of the day…); otherwise
+   those matches stay. Returns true when a match moved. */
+function pauseBeforeNets(ev, ms) {
+  const net = Object.fromEntries(ev.divs.map(d => [d.id, netOf(d)]));
+  const byCourt = {};
+  ms.forEach(m => (byCourt[schedDay(ev, m.start) + '|' + m.court] = byCourt[schedDay(ev, m.start) + '|' + m.court] || []).push(m));
+  const P = { ev, ms, was: schedViolations(ev, ms).length, last: Math.max(...ms.map(mEnd)), close: lastClosing(ev) };
+  Object.values(byCourt).forEach(l => {
+    l.sort((a, b) => a.start - b.start);
+    let from = 0; /* the first match since the last net change */
+    for (let i = 1; i < l.length; i++) {
+      if (net[l[i].div] === net[l[i - 1].div]) continue;
+      if (l[i].start - mEnd(l[i - 1]) < MIN) P.moved = pauseAt(P, l, from, i) || P.moved;
+      from = i;
+    }
+  });
+  return !!P.moved;
+}
+
+/* pauseBeforeNets: one net change, between l[i - 1] and l[i] on one court (from: the first match of this net height there). */
+function pauseAt(P, l, from, i) {
+  const tryMove = (block, by) => {
+    block.forEach(m => (m.start += by));
+    const now = schedViolations(P.ev, P.ms).length;
+    if (now > P.was) {
+      block.forEach(m => (m.start -= by));
+      return false;
+    }
+    P.was = now;
+    return true;
+  };
+  let g = i - 1; /* the last match of this net, since the change before, that follows a free moment */
+  while (g > from && l[g].start - mEnd(l[g - 1]) < MIN) g--;
+  const gap = g > from ? l[g].start - mEnd(l[g - 1]) : 0;
+  if (gap >= MIN && tryMove(l.slice(g, i), -gap)) return true;
+  const d = NET_PAUSE_MIN * MIN;
+  const at = l[i].start;
+  if (
+    P.last + d > P.close ||
+    !tryMove(
+      P.ms.filter(m => m.start >= at),
+      d
+    )
+  )
+    return false;
+  P.last += d;
+  return true;
+}
+
 /* inCourtOrder: the blocks of one day's courts that move together. A segment: courts side by side owned by one category (the most
    pool matches). Two segments side by side are one block when a category plays pool matches on both. Each block is turned around
    when that puts its categories more in their order; first: the rank of its first category, at: where it was. */
@@ -701,7 +759,10 @@ function courtUnits(day, courts, rank) {
 function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;
   const alts = otherOptions(ev, full, kept, rec, picked);
-  S.matches.push(...inCourtOrder(ev, divs, slots, kept.r, schedFrom(ev, divs, slots, kept.r)));
+  const ms = inCourtOrder(ev, divs, slots, kept.r, schedFrom(ev, divs, slots, kept.r));
+  /* the pauses move matches after the schedule was judged: what the organizer is shown is measured again */
+  const o = netPause(ev) && pauseBeforeNets(ev, ms) ? objective(ev, ms) : null;
+  S.matches.push(...ms);
   const tape = kept.r.tape;
   ev.schedSig = sig(ev);
   ev.schedStale = false;
@@ -711,8 +772,8 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   ev.report = {
     base,
     picked,
-    me: kept.m,
-    v: kept.v,
+    me: o ? shownMeasures(o) : kept.m,
+    v: o ? o.v : kept.v,
     alts,
     slot: slotMin(ev),
     layout: tape ? 'tape' : 'pools',

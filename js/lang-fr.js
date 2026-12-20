@@ -1542,6 +1542,8 @@ const FR = {
   "Back": "Revenir",
   "Where the categories change court": "Où les catégories changent de terrain",
   "Each column is a possible schedule. In green: better than the one kept. In orange: worse.": "Chaque colonne est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien.",
+  "Pause before a net change": "Pause avant un changement de filet",
+  "Time to change the net: the free moment of a court is moved right before its net change; otherwise what follows starts 10 min later. Never after closing time.": "Du temps pour changer le filet : le moment libre d’un terrain est placé juste avant son changement de filet ; sinon, la suite commence 10 min plus tard. Jamais après la fermeture.",
   "Change applied": "Changement appliqué",
   "End of the day": "Fin de la journée",
   "Undo change": "Annuler le changement",
