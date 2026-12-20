@@ -1970,11 +1970,15 @@ function render() {
   document.documentElement.lang = LANG;
   if (S.theme === 'light' || S.theme === 'dark') document.documentElement.dataset.theme = S.theme;
   else delete document.documentElement.dataset.theme;
+  /* index.html, color-scheme: the browser must not darken a page that has its own themes */
+  const cs = document.querySelector('meta[name="color-scheme"]');
+  if (cs) cs.content = S.theme === 'light' || S.theme === 'dark' ? S.theme : 'light dark';
   migrateAuth();
   /* a schedule made before 18.101 kept no copy of the settings it read: take it as up to date, so the Rebuild button can follow
      the next change (model.js stale, poOnly) */
   S.events.forEach(ev => {
     if (ev.schedSet == null && S.matches.some(m => m.ev === ev.id)) markBuilt(ev);
+    regExpire(ev);
   });
   syncSwiss(notifyTeams);
   S.events.forEach(ev =>

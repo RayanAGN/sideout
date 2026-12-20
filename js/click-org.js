@@ -785,6 +785,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
     case 'toggleReg': {
       const ev = OEV();
       ev.regOpen = !ev.regOpen;
+      delete ev.regShut;
       if (!ev.regOpen) ev.regEnd = Math.min(ev.regEnd, Date.now());
       else {
         ev.regEnd = Math.max(ev.regEnd, Date.now() + 7 * DAY);

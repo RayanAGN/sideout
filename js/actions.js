@@ -992,6 +992,12 @@ function setField(t) {
     if (f === 'regEnd' && v) {
       const [y, mo, d] = v.split('-').map(Number);
       ev.regEnd = new Date(y, mo - 1, d, 23, 59).getTime();
+      /* closed only because the old deadline passed (regExpire): a later deadline reopens it */
+      if (ev.regShut && ev.regEnd > Date.now() && !ev.started) {
+        ev.regOpen = true;
+        delete ev.regShut;
+        ev.divs.forEach(dv => promoteNext(ev, dv));
+      }
     }
     if (f === 'pay') {
       ev.online = v === 'paypal';
