@@ -18,15 +18,17 @@
                4. the one kept       bestOf, then groupedOf (18.142: the categories grouped on their courts, when it ends
                                      at most 30 min later and before closing; the best one is then « Finir plus tôt »),
                                      then keepSchedule (into S.matches, with the report and otherOptions: the best
-                                     schedule without each compromise, never one that breaks more hard rules).
+                                     schedule without each compromise, never one that breaks more hard rules), its pool
+                                     courts renumbered in the order of the categories (inCourtOrder, courtUnits: 18.146, the
+                                     men from court 1 as on Chris's grids, when the judge finds it as good).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
-             makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing,
+             makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore,
              STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup, retimePools,
-             STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig,
-             syncDays, markBuilt).
+             STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
+             model.js (S, schedDay, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched when the organizer asks; the build itself tries later starts, read backward from the end of the day), or
              draw anything on a page.
@@ -200,12 +202,14 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
 
 /* Matches of one candidate layout: its pool matches, the Swiss rounds, the playoffs (on the division's courts, right after its
    pools: the playoff placer reads what the pools leave from the pool matches themselves), then the referees of them all. */
-function schedFrom(ev, divs, slots, best) {
+function schedFrom(ev, divs, slots, best, renumber) {
   const ms = [];
   const occ = layoutMatches(ev, divs, slots, best, ms);
   numberRounds(ms);
   reserveSwiss(ev, divs, slots, occ, ms);
   retimePools(ev, divs, ms);
+  /* 18.146: the pool courts renumbered in the order of the categories (inCourtOrder), before the playoffs are placed on them */
+  if (renumber) ms.forEach(m => (m.court = renumber(m)));
   const po = placePlayoffs(ev, divs, ms);
   const pools = ms.slice();
   ms.push(...po);
@@ -624,13 +628,80 @@ function sequenceLayouts(ev, divs, slots, base, want, qOf, layouts, tryFull) {
     });
 }
 
+/* 18.146, Chris's grids: the men from court 1, then each category in its order (the order of ev.divs). The pool courts are only
+   renumbered, day by day (every pool match keeps its time, its teams and its neighbours on its court), then the playoffs are placed
+   again on them: « rebuild the playoffs » starts from the same pool courts, so it finds the same playoffs. Each court goes with the
+   category that plays the most pool matches on it. The courts move by blocks (courtUnits): a block of one category, or blocks held
+   together by a category that plays on both, stay side by side and may only be turned around. Kept only when the judge finds the
+   new schedule as good on every count (a court with its own hours, a preferred court or a block of courts per net height can make
+   it worse: then the schedule stays as it was). */
+function inCourtOrder(ev, divs, slots, r, ms) {
+  const rank = Object.fromEntries(ev.divs.map((d, i) => [d.id, i]));
+  const byDay = {};
+  ms.forEach(m => (byDay[schedDay(ev, m.start)] = byDay[schedDay(ev, m.start)] || []).push(m));
+  const to = {};
+  let moved = false;
+  Object.entries(byDay).forEach(([d, day]) => {
+    const courts = [...new Set(day.map(m => courtNo(m.court) - 1))].sort((x, y) => x - y);
+    const order = courtUnits(day, courts, rank)
+      .sort((x, y) => x.first - y.first || x.at - y.at)
+      .flatMap(u => u.courts);
+    to[d] = Object.fromEntries(order.map((c, k) => [c, courts[k]]));
+    moved = moved || order.some((c, k) => c !== courts[k]);
+  });
+  if (!moved) return ms;
+  const at = m => (to[schedDay(ev, m.start)] || {})[courtNo(m.court) - 1];
+  const ms2 = schedFrom(ev, divs, slots, r, m => (at(m) === undefined ? m.court : courtName(at(m))));
+  const was = objective(ev, ms);
+  const now = objective(ev, ms2);
+  const worse = objCmp(now.v, was.v) > 0 || now.apart > was.apart || now.strays > was.strays || now.pref > was.pref;
+  return worse ? ms : ms2;
+}
+
+/* inCourtOrder: the blocks of one day's courts that move together. A segment: courts side by side owned by one category (the most
+   pool matches). Two segments side by side are one block when a category plays pool matches on both. Each block is turned around
+   when that puts its categories more in their order; first: the rank of its first category, at: where it was. */
+function courtUnits(day, courts, rank) {
+  const use = {};
+  day.forEach(m => {
+    const c = (use[courtNo(m.court) - 1] = use[courtNo(m.court) - 1] || {});
+    c[m.div] = (c[m.div] || 0) + (m.stage === 'pool' ? 1000 : 1);
+  });
+  const owner = c => Object.keys(use[c]).sort((a, b) => use[c][b] - use[c][a] || rank[a] - rank[b])[0];
+  const pools = cs => new Set(cs.flatMap(c => Object.keys(use[c]).filter(d => use[c][d] >= 1000)));
+  const segs = [];
+  courts.forEach((c, i) => {
+    const s = segs[segs.length - 1];
+    if (s && courts[i - 1] === c - 1 && s.o === owner(c)) s.courts.push(c);
+    else segs.push({ o: owner(c), courts: [c] });
+  });
+  const units = [];
+  segs.forEach(s => {
+    const u = units[units.length - 1];
+    const prev = u && u.courts[u.courts.length - 1];
+    const shared = u && prev === s.courts[0] - 1 && [...pools(u.courts)].some(d => pools(s.courts).has(d));
+    if (shared) u.courts.push(...s.courts);
+    else units.push({ courts: s.courts.slice(), at: units.length });
+  });
+  const inv = cs => {
+    const r = cs.map(c => rank[owner(c)]);
+    return r.reduce((n, x, i) => n + r.slice(i + 1).filter(y => y < x).length, 0);
+  };
+  units.forEach(u => {
+    const back = u.courts.slice().reverse();
+    if (inv(back) < inv(u.courts)) u.courts = back;
+    u.first = Math.min(...u.courts.map(c => rank[owner(c)]));
+  });
+  return units;
+}
+
 /* The schedule kept goes into S.matches and the tournament gets its report. It is built once more from its layout: a candidate keeps
    only its measures, not its matches.
    rec: the schedule the generator recommends; kept: the same, or the option the organizer picked. */
 function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;
   const alts = otherOptions(ev, full, kept, rec, picked);
-  S.matches.push(...schedFrom(ev, divs, slots, kept.r));
+  S.matches.push(...inCourtOrder(ev, divs, slots, kept.r, schedFrom(ev, divs, slots, kept.r)));
   const tape = kept.r.tape;
   ev.schedSig = sig(ev);
   ev.schedStale = false;
