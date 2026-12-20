@@ -15,12 +15,15 @@
                                      again with other draws of the polish), regroup (18.139: the best ones with their borrowed
                                      matches grouped), completeUntilSound (more layouts while every
                                      schedule breaks a hard rule);
-               4. the one kept       bestOf, then keepSchedule (into S.matches, with the report and otherOptions: the best
+               4. the one kept       bestOf, then groupedOf (18.142: the categories grouped on their courts, when it ends
+                                     at most 30 min later and before closing; the best one is then « Finir plus tôt »),
+                                     then keepSchedule (into S.matches, with the report and otherOptions: the best
                                      schedule without each compromise, never one that breaks more hard rules).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, lastClosing,
-             netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore),
+             netAllow, slotsOf, startSlot), ledger.js (backToBack), objective.js (OBJ_KEYS, objCmp, objective, objTerm, quickScore,
+             STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup, retimePools,
              STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng), model.js (S, sig,
              syncDays, markBuilt).
@@ -521,7 +524,7 @@ function otherOptions(ev, full, kept, rec, picked) {
      (allStart: no later start is tried), closing time by sane. */
   const keeps = m => m.prefOver <= me.prefOver && (netMode(ev) !== 'few' || m.netChg <= me.netChg);
   const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m) && keeps(x.m));
-  ['end', 'teams3', 'changes', 'noRef', 'prefOver'].forEach(k => {
+  ['end', 'teams3', 'changes', 'strays', 'noRef', 'prefOver'].forEach(k => {
     const l = sound.filter(x => x.m[k] < me[k]).sort((a, b) => objCmp(a.v, b.v));
     if (l.length) alts.push({ kind: k, sig: l[0].sig, m: l[0].m, rec: l[0] === rec });
   });
@@ -559,7 +562,9 @@ const shownMeasures = o => ({
   noRef: o.noRef,
   prefOver: o.pref,
   netChg: o.netChg,
-  strays: o.strays
+  strays: o.strays,
+  poolChg: o.poolChg,
+  apart: o.apart
 });
 
 /* One pool layout (r) completed into a whole schedule (schedFrom), judged (objective) and added to full. Each entry of full:
@@ -576,6 +581,32 @@ function completeLayout(ev, divs, slots, full, r) {
 
 /* The complete schedule the judge ranks first; among equals, the one completed first. */
 const bestOf = full => full.reduce((best, f) => (!best || objCmp(f.v, best.v) < 0 ? f : best), null);
+
+/* 18.142 (Rayan, 19-20 Dec. 2026: « Tant que ça ne change pas le tournoi de plus de 15 minutes plus tard, je préfère grouper… donne
+   des points en plus si ce n'est pas sandwich… si c'est des playoffs après, c'est encore mieux »; « on propose l'horaire groupé, et
+   après, on peut proposer une alternative pour finir plus tôt »). The grouped schedule: among the complete schedules no worse than
+   the best one on anything else (hard rules, closing time, referees, preferred courts, net changes, side-by-side courts, strays) and
+   that end at most STRAY_MAX_MIN minutes after it (« Garde 30 min », the most a clean schedule may cost: Chris's grids), the one
+   with the fewest category changes into a pool match on a court (poolChg: a group
+   borrowed between two pool matches of another category counts 2, one at the end of a court or before the playoffs 1), then the
+   fewest courts left out inside a category's block (apart), then the fewest strays. Recommended only when it is better so; the
+   best one then shows as « Finir plus tôt » (otherOptions, end). */
+function groupedOf(ev, full, best) {
+  if (!best) return best;
+  const b = best.m;
+  const ok = f =>
+    objTerm(f.v, 'hard') <= objTerm(best.v, 'hard') &&
+    f.m.noRef <= b.noRef &&
+    f.m.prefOver <= b.prefOver &&
+    f.m.netChg <= b.netChg /* never more net changes: grouping is to save them */ &&
+    f.m.apart <= b.apart /* nor a category less side by side */ &&
+    f.m.strays <= b.strays /* nor more matches away from their category's courts */ &&
+    f.m.late <= b.late /* never after closing time because of it (Rayan to decide: 15 min more) */ &&
+    objTerm(f.v, 'lateN') <= objTerm(best.v, 'lateN') /* nor more matches after hours */ &&
+    f.m.end <= b.end + STRAY_MAX_MIN * MIN;
+  const better = (f, g) => f.m.poolChg - g.m.poolChg || f.m.apart - g.m.apart || f.m.strays - g.m.strays || objCmp(f.v, g.v);
+  return full.reduce((g, f) => (ok(f) && better(f, g) < 0 ? f : g), best);
+}
 
 /* 18.24: the layouts completed so far, once more with the pools following Chris's sequences (o.soft of packTape), when a pool of
    more than 4 teams has one */
@@ -675,7 +706,7 @@ function buildEvent0(ev, seedNum, pick, lite) {
       });
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
-    const rec = bestOf(full);
+    const rec = groupedOf(ev, full, bestOf(full));
     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
   } finally {
     BUILD = outer;

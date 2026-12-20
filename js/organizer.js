@@ -1259,6 +1259,17 @@ function choicesCard(ev) {
         `</span>${alt('changes')}</div>`
     );
   }
+  /* 18.142 (Rayan: « Trouve une façon de bien proposer »): the pool matches away from their category's courts, and the schedule
+     that groups them when it costs too much time to be the one recommended (more than 30 minutes) */
+  if (me.strays)
+    items.push(
+      `<div class="stack" style="gap:4px"><b>` +
+        (me.strays === 1
+          ? T("1 pool match away from its category's courts")
+          : T("{0} pool matches away from their category's courts", me.strays)) +
+        `</b>` +
+        `<span class="small">${T('Kept so the day ends earlier.')}</span>${alt('strays')}</div>`
+    );
   if (me.noRef)
     items.push(
       `<div class="stack" style="gap:4px"><b>` +
@@ -2143,11 +2154,16 @@ function capProbe(mk, counts, dry, mode, out) {
           const ms = S.matches.filter(m => m.ev === ev.id),
             closeT = days[days.length - 1].e,
             end = ms.length ? Math.max(...ms.map(mEnd)) : 0;
+          /* 18.142: the schedule kept groups the categories; the one that ends earlier (« Finir plus tôt ») is said too, and
+             decides whether the option fits in the day */
+          const fast = ((ev.report && ev.report.alts) || []).find(a => a.kind === 'end'),
+            early = fast && fast.m.end < end ? fast.m.end : 0;
           const res = {
             counts,
             end,
             closeT,
-            over: Math.max(0, end - closeT),
+            early,
+            over: Math.max(0, (early || end) - closeT),
             n: ms.length,
             days,
             mode: Array.isArray(mode) ? '' : mode || '',
@@ -2606,7 +2622,8 @@ function capHtml(c = ui.cap) {
           ? T('{0} pool matches per team', mn)
           : T('{0} to {1} pool matches per team', mn, mx),
       r.ro && !refWide(evById(c.key)) ? T('referees from another pool') : '',
-      T('final over at {0}', fTime(r.end))
+      T('final over at {0}', fTime(r.end)),
+      r.early ? T('or {0} to finish earlier, the categories less grouped', fTime(r.early)) : ''
     ]
       .filter(Boolean)
       .join(' · ');
