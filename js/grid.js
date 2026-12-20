@@ -154,11 +154,14 @@ function gridHtml(ev, divId, ro) {
       nRows = Math.max(1, line(tEnd) - 2),
       next = t => times.find(x => x > t) ?? t + extra,
       busy = (c, t) => dm.some(m => courtNo(m.court) === c && m.start < t && mEnd(m) > t);
-    /* a start time gets a label unless it is too close to the one above (11 h 00, then 11 h 05: only 11 h 00) */
-    const labels = [];
-    times.forEach(t => {
-      if (!labels.length || t - labels[labels.length - 1] >= 15 * MIN) labels.push(t);
-    });
+    /* 18.148 (Rayan: an even time scale, « les heures sautées gardent leur place »): the hours down the side at a regular step on
+       the clock (every 30 min, every hour when the rows are small), whatever the matches' start times; the time of each match is
+       on its card's place in the scale. Before: a label at each start time, unevenly spaced. */
+    const step = rowPx * 6 >= 24 ? 30 * MIN : 60 * MIN,
+      dayAt = midnight(t0),
+      labels = [];
+    for (let t = dayAt + Math.ceil((t0 - dayAt) / step) * step; t < tEnd; t += step) labels.push(t);
+    if (!labels.length || labels[0] - t0 >= 15 * MIN) labels.unshift(t0); /* the first start, when the clock's step comes late */
     let g =
       `<div class="gbar"><div class="dayh" style="flex:1">` +
       `${ev.days > 1 ? T('Day {0}', d + 1) + ' · ' : ''}${fDate(day)}</div>` +

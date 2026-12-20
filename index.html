@@ -462,7 +462,8 @@ input.need{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .negrid{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}
 .gtime{font-size:13px;font-weight:700;padding:8px 4px;white-space:nowrap;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:center}
 .gcell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:0;transition:background .1s}
-.gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
+/* 18.148 (Rayan: the hatching of a free place did not show): stronger stripes on a soft background, in both themes */
+.gcell.empty{background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--muted) 20%,transparent) 7px 8.5px),color-mix(in srgb,var(--soft) 70%,transparent)}
 .gcell.over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-3px}
 .gc{position:relative;height:100%;display:flex;transition:opacity .15s}
 .sgrid .gcell{min-height:0;overflow:hidden}.sgrid .gbody{overflow:hidden} /* 18.110: rows to the time, a card never grows its row */
