@@ -84,8 +84,12 @@ built.forEach(b => {
       );
     });
 
-  /* Known gap: Chris puts the men from court 1 up; the generator does not order its blocks by category yet. */
-  test(`${t.id}: the men play their pools from court 1, as on his grids`, { todo: 'the blocks are not ordered by category yet' }, () => {
+  /* Chris puts the men from court 1 up: the blocks follow the order of the categories (inCourtOrder, build.js, 18.146). Known gap in
+     vrs-1218a: there every block shares a court with the next one (the men's pools borrow a court of the mixed and of the women),
+     so the blocks can only be turned around, and turned around the women come first. The layout itself would have to be made in
+     the order of the categories. */
+  const gap = t.id === 'vrs-1218a' ? { todo: 'the blocks share courts: only the layout can put the men first' } : {};
+  test(`${t.id}: the men play their pools from court 1, as on his grids`, gap, () => {
     const men = ev.divs.find(d => d.gender === 'Men');
     assert.equal(poolCourts(b, men)[0], 1);
   });
