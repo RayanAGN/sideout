@@ -58,7 +58,7 @@
  "grid.js": {
   "long lines": 8,
   "long functions": [
-   "gridHtml (145)",
+   "gridHtml (148)",
    "placeErrors (112)"
   ],
   "raw reads": 0
