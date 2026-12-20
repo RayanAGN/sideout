@@ -39,7 +39,7 @@
  "click-sched.js": {
   "long lines": 8,
   "long functions": [
-   "clickSched (531)"
+   "clickSched (533)"
   ],
   "raw reads": 0
  },
@@ -82,7 +82,7 @@
    "capHtml (114)",
    "capKick (245)",
    "capProbe (102)",
-   "choicesCard (160)",
+   "choicesCard (104)",
    "manageHome (212)",
    "newEvModal (95)",
    "pPools (219)",
