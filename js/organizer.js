@@ -1186,7 +1186,8 @@ const delayRefresh = ev => () => {
 };
 /* « Choix faits pour cet horaire » as a table (18.143, model A): a column per schedule (the one kept, then each other option of the
    report, otherOptions in build.js, once even when it is the best for several measures), a row per measure that is not 0
-   everywhere. A number better than the schedule kept is green, a worse one orange. Each other option has its button (pickSched). */
+   everywhere. A number better than the schedule kept is green, a worse one orange. Each other option has its button (pickSched),
+   except read only (ro: the Capacity page's example, 18.144, where the organizer chooses once the schedule is generated). */
 const CHOICE_COLS = {
   end: 'Finish earlier',
   teams3: 'Fewer breaks in a row',
@@ -1205,7 +1206,7 @@ const CHOICE_ROWS = [
   ['noRef', 'Matches without a referee'],
   ['prefOver', 'Matches outside the preferred courts']
 ];
-function choicesTable(ev, r) {
+function choicesTable(ev, r, ro) {
   const me = r.me,
     seen = new Set(),
     cols = [{ m: me, head: r.picked ? T('Your choice') : T('Recommended'), i: -1 }];
@@ -1229,15 +1230,15 @@ function choicesTable(ev, r) {
     cols.map(c => `<th class="${c.i < 0 ? 'ckept' : ''}">${c.head}</th>`).join('') +
     `</tr>` +
     rows.map(([k, l]) => `<tr><td>${T(l)}</td>${cols.map(c => cell(k, c)).join('')}</tr>`).join('') +
-    `<tr><td></td>` +
-    cols
+    (ro ? '' : `<tr><td></td>`) +
+    (ro ? [] : cols)
       .map(c =>
         c.i < 0
           ? `<td class="ckept"><b class="cgood">✓ ${T('Current')}</b></td>`
           : `<td><button class="btn sm" data-act="pickSched" data-v="${c.i}">${c.rec ? T('Back') : T('Take')}</button></td>`
       )
       .join('') +
-    `</tr></table></div>` +
+    `${ro ? '' : '</tr>'}</table></div>` +
     (cols.length < 2 ? `<span class="small muted">${T('No other option tried does better without ending much later.')}</span>` : '')
   );
 }
@@ -2197,7 +2198,9 @@ function capProbe(mk, counts, dry, mode, out) {
               return a + (pl.length >= x.courts ? Math.max(0, x.courts - new Set(pl.map(m => m.court)).size) : 0);
             }, 0) /* a day with fewer pool matches than courts (a few left over from the day before) is a playoff day (review of 18.67) */,
             noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length,
-            ro: refWide(ev)
+            ro: refWide(ev),
+            /* 18.144: what « Choix faits pour cet horaire » would show (choicesTable, read only on the Capacity page) */
+            rep: ev.report && { me: ev.report.me, alts: ev.report.alts || [], picked: false }
           };
           if (out) Object.assign(out, { ev, ms: structuredClone(ms), teams: Object.fromEntries(ids.map(id => [id, S.teams[id]])) });
           return res;
@@ -2714,7 +2717,13 @@ function capFoot(h, o, title, names) {
   if (!o) return h;
   const lbl = `${T('Example of the day')} · ${title(o)}`,
     body = `${jCapCard(ui.cap, o) || capGrid(o, names)}${explain(T('Estimated with the real schedule generator and your playoff settings (brackets, consolation, formats). The real schedule depends on the teams registered.'))}`;
-  return h + `<span class="label" style="margin-top:4px">${lbl}</span>${body}`;
+  /* 18.144 (Rayan: the comparison table « dans Capacité » too): the choices this example made, read only */
+  const tab = o.rep ? choicesTable(null, o.rep, true) : '';
+  return (
+    h +
+    `<span class="label" style="margin-top:4px">${lbl}</span>${body}` +
+    (tab ? `<span class="label" style="margin-top:8px">${T('Choices made for this schedule')}</span>${tab}` : '')
+  );
 }
 /* 18.118 (Rayan: « quand c'est inégal, il peut choisir la catégorie qui aura plus d'équipes »): the option with more teams in one
    category, then, once it is picked, the categories it can go to (each one tried, see plusStep in capKick). */
