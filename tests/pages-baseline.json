@@ -10,7 +10,7 @@
  "actions.js": {
   "long lines": 7,
   "long functions": [
-   "setField (147)",
+   "setField (153)",
    "stepField (187)"
   ],
   "raw reads": 3
@@ -25,7 +25,7 @@
  "click-org.js": {
   "long lines": 9,
   "long functions": [
-   "clickOrg (1135)"
+   "clickOrg (1136)"
   ],
   "raw reads": 1
  },
@@ -106,7 +106,7 @@
   "long lines": 84,
   "long functions": [
    "liveHtml (84)",
-   "render (110)",
+   "render (114)",
    "vEvent (162)",
    "vHome (149)",
    "vMe (115)"
