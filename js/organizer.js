@@ -1184,6 +1184,63 @@ const delayRefresh = ev => () => {
   }
   save();
 };
+/* « Choix faits pour cet horaire » as a table (18.143, model A): a column per schedule (the one kept, then each other option of the
+   report, otherOptions in build.js, once even when it is the best for several measures), a row per measure that is not 0
+   everywhere. A number better than the schedule kept is green, a worse one orange. Each other option has its button (pickSched). */
+const CHOICE_COLS = {
+  end: 'Finish earlier',
+  teams3: 'Fewer breaks in a row',
+  changes: 'Fewer category changes',
+  strays: 'Categories grouped',
+  noRef: 'More referees',
+  prefOver: 'Preferred courts',
+  rec: 'Recommended'
+};
+const CHOICE_ROWS = [
+  ['end', 'End of the day'],
+  ['netChg', 'Net changes'],
+  ['changes', 'Category changes on courts'],
+  ['strays', 'Pool matches away from their courts'],
+  ['teams3', 'Teams with 3 breaks in a row'],
+  ['noRef', 'Matches without a referee'],
+  ['prefOver', 'Matches outside the preferred courts']
+];
+function choicesTable(ev, r) {
+  const me = r.me,
+    seen = new Set(),
+    cols = [{ m: me, head: r.picked ? T('Your choice') : T('Recommended'), i: -1 }];
+  (r.alts || []).forEach((a, i) => {
+    if (seen.has(a.sig)) return;
+    seen.add(a.sig);
+    cols.push({ m: a.m, head: T(a.rec ? 'Recommended' : CHOICE_COLS[a.kind]), i, rec: a.rec });
+  });
+  const rows = CHOICE_ROWS.filter(([k]) => k === 'end' || cols.some(c => c.m[k]));
+  if (cols.length < 2 && rows.length < 2) return '';
+  const multi = cols.some(c => midnight(c.m.end - 1) !== midnight(me.end - 1)),
+    val = (k, v) => (k !== 'end' ? v || 0 : multi ? T('{0} at {1}', fDate(v - 1), fTime(v)) : fTime(v));
+  const cell = (k, c) => {
+    const d = (c.m[k] || 0) - (me[k] || 0),
+      cls = c.i < 0 || !d ? '' : d < 0 ? 'cgood' : 'cworse';
+    return `<td class="${c.i < 0 ? 'ckept' : ''}"><span class="${cls}">${val(k, c.m[k])}</span></td>`;
+  };
+  return (
+    `<p class="small muted" style="margin:0">${T('Each column is a possible schedule. In green: better than the one kept. In orange: worse.')}</p>` +
+    `<div class="ctabw"><table class="ctab"><tr><th></th>` +
+    cols.map(c => `<th class="${c.i < 0 ? 'ckept' : ''}">${c.head}</th>`).join('') +
+    `</tr>` +
+    rows.map(([k, l]) => `<tr><td>${T(l)}</td>${cols.map(c => cell(k, c)).join('')}</tr>`).join('') +
+    `<tr><td></td>` +
+    cols
+      .map(c =>
+        c.i < 0
+          ? `<td class="ckept"><b class="cgood">✓ ${T('Current')}</b></td>`
+          : `<td><button class="btn sm" data-act="pickSched" data-v="${c.i}">${c.rec ? T('Back') : T('Take')}</button></td>`
+      )
+      .join('') +
+    `</tr></table></div>` +
+    (cols.length < 2 ? `<span class="small muted">${T('No other option tried does better without ending much later.')}</span>` : '')
+  );
+}
 function choicesCard(ev) {
   const r = ev.report;
   if (!r || !r.me) return '';
@@ -1213,75 +1270,19 @@ function choicesCard(ev) {
       p.push(T("{0} pool matches away from their category's courts instead of {1}", m.strays || 0, me.strays || 0));
     return p.join(' · ');
   };
-  const alt = k => {
-    if (r.picked) return ''; /* 18.4 (Muse): after taking an option, only the way back to the recommended schedule (its own numbers) */
-    const i = alts.findIndex(a => a.kind === k);
-    if (i < 0) return `<span class="small muted">${T('No other option tried does better without ending much later.')}</span>`;
-    return (
-      `<div class="stack" style="gap:6px;align-items:flex-start"><span class="small">${T('Other option')} : ` +
-      `${diff(alts[i].m)}</span><button class="btn sm" data-act="pickSched" data-v="${i}">` +
-      `${alts[i].rec ? T('Back to the recommended schedule') : T('Take this option')}</button></div>`
-    );
-  };
   const items = [];
-  if (r.picked) {
-    const i = alts.findIndex(a => a.rec);
-    items.push(
-      `<div class="stack" style="gap:4px"><b>${T('You picked another option than the recommended one.')}</b>` +
-        `${i < 0 ? '' : `<div class="stack" style="gap:6px;align-items:flex-start"><span class="small">${T('Recommended')} : ` + `${diff(alts[i].m)}</span><button class="btn sm" data-act="pickSched" data-v="${i}">` + `${T('Back to the recommended schedule')}</button></div>`}` +
-        `</div>`
-    );
-  }
-  /* 18.129 (Rayan, 19 Dec. 2026: « option 1 recommandé (notre horaire) et option 2 de finir plus tôt, mais moins clean »): the clean
-     schedule is recommended; a faster one that keeps the organizer's settings (otherOptions) is offered first. */
-  if (!r.picked && alts.some(a => a.kind === 'end'))
-    items.push(
-      `<div class="stack" style="gap:4px"><b>${T('Finish earlier')}</b>` +
-        `<span class="small">${T('Recommended: the cleanest schedule. Another one ends earlier but is less clean.')}</span>` +
-        `${alt('end')}</div>`
-    );
-  if (me.teams3)
-    items.push(
-      `<div class="stack" style="gap:4px"><b>` +
-        `${me.teams3 === 1 ? T('1 team has 3 breaks in a row') : T('{0} teams have 3 breaks in a row', me.teams3)}</b>` +
-        `<span class="small">${T('Kept so the day ends earlier and each category stays on its courts.')}` +
-        `</span>${alt('teams3')}</div>`
-    );
+  /* 18.143 (Rayan, 20 Dec. 2026: model A of the mockups, « d'un coup d'oeil »): the schedule kept and the other options side by
+     side, one row per measure (choicesTable); where the categories change court, folded under it */
+  const tab = choicesTable(ev, r);
+  if (tab) items.push(tab);
   if (me.changes) {
     const ch = courtChanges(ev);
     items.push(
-      `<div class="stack" style="gap:4px"><b>` +
-        `${me.changes === 1 ? T('1 category change on a court') : T('{0} category changes on courts', me.changes)}</b>` +
-        `<span class="small">${ch
-          .slice(0, 6)
-          .map(c => T('{0}: {1} then {2} at {3}', cName(c.court), div(c.from), div(c.to), fTime(c.at)))
-          .join('<br>')}${ch.length > 6 ? ' …' : ''}` +
-        `</span>${alt('changes')}</div>`
+      `<details class="small"><summary>${T('Where the categories change court')}</summary>` +
+        ch.map(c => T('{0}: {1} then {2} at {3}', cName(c.court), div(c.from), div(c.to), fTime(c.at))).join('<br>') +
+        `</details>`
     );
   }
-  /* 18.142 (Rayan: « Trouve une façon de bien proposer »): the pool matches away from their category's courts, and the schedule
-     that groups them when it costs too much time to be the one recommended (more than 30 minutes) */
-  if (me.strays)
-    items.push(
-      `<div class="stack" style="gap:4px"><b>` +
-        (me.strays === 1
-          ? T("1 pool match away from its category's courts")
-          : T("{0} pool matches away from their category's courts", me.strays)) +
-        `</b>` +
-        `<span class="small">${T('Kept so the day ends earlier.')}</span>${alt('strays')}</div>`
-    );
-  if (me.noRef)
-    items.push(
-      `<div class="stack" style="gap:4px"><b>` +
-        `${me.noRef === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', me.noRef)}</b>` +
-        `${alt('noRef')}</div>`
-    );
-  if (me.prefOver)
-    items.push(
-      `<div class="stack" style="gap:4px"><b>` +
-        `${me.prefOver === 1 ? T('1 match outside the preferred courts') : T('{0} matches outside the preferred courts', me.prefOver)}` +
-        `</b>${alt('prefOver')}</div>`
-    );
   /* 18.23 (Chris, 7 Dec.): a category whose first playoff round has more matches than it has courts ends its pools earlier */
   (r.pri || [])
     .filter(id => ev.divs.some(d => d.id === id))

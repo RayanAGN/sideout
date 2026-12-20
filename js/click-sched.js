@@ -377,7 +377,9 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       if (!al) break;
       const scored = S.matches.some(x => x.ev === ev.id && played(x));
       const go = () => {
+        const was = chgBefore(ev); /* 18.143: the banner « avant / après » with « Annuler le changement » (chgKeep) */
         buildEvent(ev, ev.report.base, al.sig);
+        chgKeep(ev, chgDiff(ev, was), chgSays(ev, was), ev.report.picked ? T('Option applied') : T('Recommended schedule restored'));
         if (ev.started)
           notifyTeams(
             ev.divs.flatMap(d => d.teams),
@@ -386,7 +388,7 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
             '#ev-' + ev.id
           );
         render();
-        toast(ev.report.picked ? T('Option applied') : T('Recommended schedule restored'));
+        window.scrollTo(0, 0);
       };
       scored
         ? ask(T('Rebuilding deletes the scores already entered for this tournament.'), T('Rebuild schedule'), go, true)

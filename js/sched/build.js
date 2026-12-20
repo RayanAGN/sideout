@@ -601,7 +601,7 @@ function groupedOf(ev, full, best) {
     f.m.netChg <= b.netChg /* never more net changes: grouping is to save them */ &&
     f.m.apart <= b.apart /* nor a category less side by side */ &&
     f.m.strays <= b.strays /* nor more matches away from their category's courts */ &&
-    f.m.late <= b.late /* never after closing time because of it (Rayan to decide: 15 min more) */ &&
+    f.m.late <= b.late /* never after closing time because of it (Rayan, 20 Dec. 2026: « Jamais après fermeture ») */ &&
     objTerm(f.v, 'lateN') <= objTerm(best.v, 'lateN') /* nor more matches after hours */ &&
     f.m.end <= b.end + STRAY_MAX_MIN * MIN;
   const better = (f, g) => f.m.poolChg - g.m.poolChg || f.m.apart - g.m.apart || f.m.strays - g.m.strays || objCmp(f.v, g.v);
