@@ -15,6 +15,10 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14315c">
+<!-- Muse, 18.32: in light mode, titles and names showed light gray on near-white. A browser that darkens pages by itself
+     (Samsung Internet, Chrome's automatic dark mode) did it, half-way, because the page never said it has its own light and
+     dark themes. render() narrows this to the theme chosen in the app. -->
+<meta name="color-scheme" content="light dark">
 <meta name="sideout-version" content="18.144">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
@@ -31,7 +35,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
 /* Layout: one calm 760px column, a sticky top bar, fixed bottom tabs. Every screen starts from the player's own matches. */
 /* Layout: one calm 760px column, a sticky top bar, fixed bottom tabs. Every screen starts from the player's own matches. */
 :root{
-  --bg:#f3f5f8; --surface:#ffffff; --soft:#edf1f6; --line:#dfe5ed; --ink:#0f1b2d; --muted:#5b6779; --brand-ink:#ffffff;
+  color-scheme:light; --bg:#f3f5f8; --surface:#ffffff; --soft:#edf1f6; --line:#dfe5ed; --ink:#0f1b2d; --muted:#5b6779; --brand-ink:#ffffff;
   --accent-soft:color-mix(in srgb, var(--accent) 12%, var(--surface)); --good-soft:color-mix(in srgb, var(--good) 13%, var(--surface));
   --warn:#b25d07; --warn-soft:color-mix(in srgb, var(--warn) 14%, var(--surface)); --bad-soft:color-mix(in srgb, var(--bad) 12%, var(--surface));
   --league:#2f6fde; --tourney:#c2410c;

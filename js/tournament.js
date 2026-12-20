@@ -1,6 +1,15 @@
 /* Sideout · js/tournament.js
-   Waiting list, copies and templates of a tournament, and the saved state (load, save).
+   Registration deadline, waiting list, copies and templates of a tournament, and the saved state (load, save).
    Plain scripts loaded in order by index.html: everything declared at the top level is shared by all the files. */
+/* ============ Registration deadline ============ */
+/* Muse, 18.32: « inscriptions jusqu'au mar 15 déc », yet a team registered on the 17th. regOpen alone said open; the date
+   was only shown. Once the deadline (23:59 of the chosen day) is past, registration closes by itself. regShut remembers it
+   closed by date, not by the organizer: a later deadline chosen in the tournament's settings reopens it (actions.js). */
+function regExpire(ev) {
+  if (!ev.regOpen || ev.started || !ev.regEnd || Date.now() <= ev.regEnd) return;
+  ev.regOpen = false;
+  ev.regShut = true;
+}
 /* ============ Waiting list ============ */
 /* Rayan, 10 Dec.: "automatically accept the next team on the waiting list ... send an email. No one needs to text anyone."
    A spot that opens (a team withdraws or is removed, the organizer adds spots, registration reopens) goes at once to the first
