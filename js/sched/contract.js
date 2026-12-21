@@ -27,7 +27,7 @@
         in a row referee first) }. The default of a rule is written once, in DEF_RULES (model.js), which the app puts on every
         tournament it makes or loads.
      W  schedSig, schedSet, poSet, schedStale, poStale, builtAt, and report = { base (the draw: the same number rebuilds the same schedule),
-        picked, me { end, late, changes, teams3, noRef, prefOver }, v (the schedule as the judge sees it: objective.js),
+        picked, me { end, late, changes, noRef, prefOver }, v (the schedule as the judge sees it: objective.js),
         alts[] { kind, sig, m, rec }, slot, layout, pri, opt, then delays and delayState written by the delay search }.
 
    Category (d in ev.divs; only a category of 2 teams or more is scheduled)
