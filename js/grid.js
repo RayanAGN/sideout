@@ -97,7 +97,7 @@ function teamLegend(ev, divId, hlT, list) {
 }
 function gridHtml(ev, divId, ro) {
   /* circled in red: the matches past closing time. 18.129 (Rayan, 19 Dec. 2026: « 3 pauses de suite n'est pas un problème »): the
-     teams with 3 breaks in a row are no longer circled; « Choices made » still counts them, with the option that has fewer. */
+     teams with 3 breaks in a row are no longer circled (18.150: nor counted anywhere). */
   const over = ro ? null : overHours(ev);
   if (divId && !ev.divs.some(d => d.id === divId)) divId = '';
   const all = S.matches.filter(m => m.ev === ev.id && (!divId || m.div === divId)),
@@ -386,7 +386,7 @@ function orderBanner(ev) {
     `<span class="small">${T('Move them by hand, or generate the schedule again.')}</span></div>`
   );
 }
-/* Rule breaks (matches in a row, breaks in a row, referee load) that a move would ADD, checked before anything is saved. */
+/* Rule breaks (matches in a row, referee load) that a move would ADD, checked before anything is saved. */
 function issueText(ev, x) {
   const R = ev.rules,
     m = x.m && S.matches.find(y => y.id === x.m),
@@ -399,11 +399,9 @@ function issueText(ev, x) {
     ' · ' +
     (x.kind === 'play'
       ? T('{0} matches in a row (max {1})', x.n, R.maxPlay)
-      : x.kind === 'break'
-        ? T('{0} breaks in a row (refereeing counts)', x.n)
-        : x.kind === 'refplay'
-          ? T('referees while playing at {0}', fTime(x.at))
-          : T('referees {0} courts at {1} (max {2})', x.n, fTime(x.at), refCap(ev)))
+      : x.kind === 'refplay'
+        ? T('referees while playing at {0}', fTime(x.at))
+        : T('referees {0} courts at {1} (max {2})', x.n, fTime(x.at), refCap(ev)))
   );
 }
 function newIssues(ev, moves) {

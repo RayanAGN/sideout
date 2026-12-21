@@ -529,7 +529,8 @@ function otherOptions(ev, full, kept, rec, picked) {
      (allStart: no later start is tried), closing time by sane. */
   const keeps = m => m.prefOver <= me.prefOver && (netMode(ev) !== 'few' || m.netChg <= me.netChg);
   const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m) && keeps(x.m));
-  ['end', 'teams3', 'changes', 'strays', 'noRef', 'prefOver'].forEach(k => {
+  /* 18.150 (Rayan, 21 Dec. 2026: « 3 pauses n'est pas un dilemne »): no option for fewer breaks in a row */
+  ['end', 'changes', 'strays', 'noRef', 'prefOver'].forEach(k => {
     const l = sound.filter(x => x.m[k] < me[k]).sort((a, b) => objCmp(a.v, b.v));
     if (l.length) alts.push({ kind: k, sig: l[0].sig, m: l[0].m, rec: l[0] === rec });
   });
@@ -563,7 +564,6 @@ const shownMeasures = o => ({
   end: o.endAt,
   late: o.lateMin,
   changes: o.catChg,
-  teams3: o.teams3,
   noRef: o.noRef,
   prefOver: o.pref,
   netChg: o.netChg,

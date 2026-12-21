@@ -9,7 +9,7 @@
              findDelays (the search, in the background of the page, only when the organizer asks for it since 18.126), delayTries
              (the starts it will try), probeStart (one try, which leaves no trace), delayRun (the search running now).
    Uses:     contract.js (allStart, maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches), calendar.js
-             (courtNo, evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (breakRuns, courtChanges,
+             (courtNo, evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (courtChanges,
              OBJ_MAIN, objCmp), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById, played, S).
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
@@ -47,9 +47,7 @@ function fairness(ev) {
       });
     })
   );
-  /* one definition of a break everywhere (Chris): refereeing counts as a break; more breaks in a row than the tournament allows
-     (maxBreak: 2 unless it holds another number, so 3 in a row) is flagged */
-  breakRuns(ev).forEach(r => out.push({ t: r.t, kind: 'break', n: r.run, at: r.from }));
+  /* 18.150 (Rayan, 21 Dec. 2026: « 3 pauses de suite n'est pas un problème »): breaks in a row are not flagged any more */
   /* the referee waits for the winner of the match it referees */
   all.filter(m => m.refCoi && !played(m)).forEach(m => out.push({ t: m.ref || null, kind: 'refcoi', m: m.id, at: m.start }));
   return out;
@@ -135,15 +133,11 @@ function delayTries(ev) {
   if (!r || !r.me || r.picked || allStart(ev) || ev.started || ev.finished || S.matches.some(m => m.ev === ev.id && played(m))) return [];
   const me = r.me;
   /* nothing to gain: the schedule kept has no compromise (18.25: ending after closing time is one) */
-  if (!me.teams3 && !me.changes && !me.noRef && !me.prefOver && !me.late) return [];
+  if (!me.changes && !me.noRef && !me.prefOver && !me.late) return [];
   const open = hmMin(dayCfg(ev, 0).start);
   const len = slotMin(ev);
   const inv = new Set();
   const lim = open < DELAY_NOON ? DELAY_NOON : open + DELAY_MAX;
-  breakRuns(ev).forEach(b => {
-    const d = ev.divs.find(x => x.teams.includes(b.t));
-    if (d) inv.add(d.id);
-  });
   courtChanges(ev).forEach(c => {
     inv.add(c.from);
     inv.add(c.to);

@@ -1184,13 +1184,14 @@ const delayRefresh = ev => () => {
   }
   save();
 };
-/* « Choix faits pour cet horaire » as a table (18.143, model A): a column per schedule (the one kept, then each other option of the
-   report, otherOptions in build.js, once even when it is the best for several measures), a row per measure that is not 0
-   everywhere. A number better than the schedule kept is green, a worse one orange. Each other option has its button (pickSched),
-   except read only (ro: the Capacity page's example, 18.144, where the organizer chooses once the schedule is generated). */
+/* « Choix faits pour cet horaire » as cards side by side (18.150, model A2 of the mockups, Rayan: « A2 est le mieux »): a card per
+   schedule (the one kept first, then each other option of the report, otherOptions in build.js, once even when it is the best
+   for several measures), a line per measure that is not 0 everywhere. A number better than the schedule kept is green, a worse one
+   orange, an end after closing time red with ⚠. On a phone the cards scroll sideways. Each other option has its button
+   (pickSched), except read only (ro: the Capacity page's example, 18.144, where the organizer chooses once the schedule is
+   generated). 18.150: no card nor line for breaks in a row (Rayan: « 3 pauses n'est pas un problème »). */
 const CHOICE_COLS = {
   end: 'Finish earlier',
-  teams3: 'Fewer breaks in a row',
   changes: 'Fewer category changes',
   strays: 'Categories grouped',
   noRef: 'More referees',
@@ -1198,47 +1199,55 @@ const CHOICE_COLS = {
   rec: 'Recommended'
 };
 const CHOICE_ROWS = [
-  ['end', 'End of the day'],
+  ['end', 'End'],
   ['netChg', 'Net changes'],
-  ['changes', 'Category changes on courts'],
-  ['strays', 'Pool matches away from their courts'],
-  ['teams3', 'Teams with 3 breaks in a row'],
-  ['noRef', 'Matches without a referee'],
-  ['prefOver', 'Matches outside the preferred courts']
+  ['changes', 'Category changes'],
+  ['strays', 'Off their courts'],
+  ['noRef', 'Without referee'],
+  ['prefOver', 'Off preferred courts']
 ];
-function choicesTable(ev, r, ro) {
-  const me = r.me,
-    seen = new Set(),
-    cols = [{ m: me, head: r.picked ? T('Your choice') : T('Recommended'), i: -1 }];
+/* The cards to show: the schedule kept (i -1), then each option once */
+function choiceCols(r) {
+  const seen = new Set(),
+    cols = [{ m: r.me, head: r.picked ? T('Your choice') : T('Recommended'), i: -1 }];
   (r.alts || []).forEach((a, i) => {
     if (seen.has(a.sig)) return;
     seen.add(a.sig);
     cols.push({ m: a.m, head: T(a.rec ? 'Recommended' : CHOICE_COLS[a.kind]), i, rec: a.rec });
   });
+  return cols;
+}
+/* r: the report ({ me, alts, picked }, and close on the Capacity page, where there is no tournament built: ev is null) */
+function choicesTable(ev, r, ro) {
+  const me = r.me,
+    cols = choiceCols(r),
+    close = ev ? lastClosing(ev) : r.close;
   const rows = CHOICE_ROWS.filter(([k]) => k === 'end' || cols.some(c => c.m[k]));
   if (cols.length < 2 && rows.length < 2) return '';
   const multi = cols.some(c => midnight(c.m.end - 1) !== midnight(me.end - 1)),
+    late = c => close && c.m.end > close,
     val = (k, v) => (k !== 'end' ? v || 0 : multi ? T('{0} at {1}', fDate(v - 1), fTime(v)) : fTime(v));
-  const cell = (k, c) => {
+  const line = (k, l, c) => {
     const d = (c.m[k] || 0) - (me[k] || 0),
-      cls = c.i < 0 || !d ? '' : d < 0 ? 'cgood' : 'cworse';
-    return `<td class="${c.i < 0 ? 'ckept' : ''}"><span class="${cls}">${val(k, c.m[k])}</span></td>`;
+      cls = k === 'end' && late(c) ? 'cbad' : c.i < 0 || !d ? '' : d < 0 ? 'cgood' : 'cworse';
+    return `<div class="cv"><span>${T(l)}</span><b class="${cls}">${val(k, c.m[k])}${cls === 'cbad' ? ' ⚠' : ''}</b></div>`;
   };
+  const foot = c =>
+    ro
+      ? ''
+      : c.i < 0
+        ? `<b class="ccur">✓ ${T('Current')}</b>`
+        : `<button class="btn sm" data-act="pickSched" data-v="${c.i}">${c.rec ? T('Back') : T('Take')}</button>`;
+  const card = c =>
+    `<div class="copt${c.i < 0 ? ' kept' : ''}"><h3>${c.head}${c.i < 0 && !r.picked ? ' ✓' : ''}</h3>` +
+    rows.map(([k, l]) => line(k, l, c)).join('') +
+    foot(c) +
+    `</div>`;
   return (
-    `<p class="small muted" style="margin:0">${T('Each column is a possible schedule. In green: better than the one kept. In orange: worse.')}</p>` +
-    `<div class="ctabw"><table class="ctab"><tr><th></th>` +
-    cols.map(c => `<th class="${c.i < 0 ? 'ckept' : ''}">${c.head}</th>`).join('') +
-    `</tr>` +
-    rows.map(([k, l]) => `<tr><td>${T(l)}</td>${cols.map(c => cell(k, c)).join('')}</tr>`).join('') +
-    (ro ? '' : `<tr><td></td>`) +
-    (ro ? [] : cols)
-      .map(c =>
-        c.i < 0
-          ? `<td class="ckept"><b class="cgood">✓ ${T('Current')}</b></td>`
-          : `<td><button class="btn sm" data-act="pickSched" data-v="${c.i}">${c.rec ? T('Back') : T('Take')}</button></td>`
-      )
-      .join('') +
-    `${ro ? '' : '</tr>'}</table></div>` +
+    `<p class="small muted" style="margin:0">${T('Each card is a possible schedule. In green: better than the one kept. In orange: worse.')}` +
+    `${cols.length > 2 ? ' ' + T('Swipe to see the others.') : ''}</p>` +
+    `<div class="copts">${cols.map(card).join('')}</div>` +
+    (cols.some(late) ? `<span class="small muted">${T('⚠ in red: ends after closing time ({0}).', fTime(close))}</span>` : '') +
     (cols.length < 2 ? `<span class="small muted">${T('No other option tried does better without ending much later.')}</span>` : '')
   );
 }
@@ -1263,7 +1272,6 @@ function choicesCard(ev) {
             ? T('1 fewer category change on a court')
             : T('{0} fewer category changes on courts', me.changes - m.changes)
       );
-    if (m.teams3 !== me.teams3) p.push(T('{0} teams with 3 breaks in a row instead of {1}', m.teams3, me.teams3));
     if (m.noRef !== me.noRef) p.push(T('{0} matches without a referee instead of {1}', m.noRef, me.noRef));
     if (m.prefOver !== me.prefOver) p.push(T('{0} matches outside the preferred courts instead of {1}', m.prefOver, me.prefOver));
     /* 18.129: a report made before 18.129 has no strays */
@@ -1342,7 +1350,7 @@ function choicesCard(ev) {
   if (!items.length) return '';
   return (
     `<section class="card stack" id="choices"><h2>${T('Choices made for this schedule')}</h2>` +
-    `${explain(T("When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end of the day, each category's final as early as possible, the courts a category asked for, a referee for every match, each team then each category on the same courts, no 3 breaks in a row. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back."))}${items.join('<div style="border-top:1px solid var(--line)"></div>')}` +
+    `${explain(T("When the rules cannot all hold at once, Sideout keeps, in this order: the end before closing time, the earliest end of the day, each category's final as early as possible, the courts a category asked for, a referee for every match, each team then each category on the same courts. 3 breaks in a row are not a problem. In pools, never 3 matches in a row; start times and court hours always hold. In the playoffs, a team can play its quarterfinal, semifinal and final back to back."))}${items.join('<div style="border-top:1px solid var(--line)"></div>')}` +
     `</section>`
   );
 }
@@ -1749,8 +1757,8 @@ function pSchedule(ev) {
       `${missing ? (missing === 1 ? T('1 match has no referee.') : T('{0} matches have no referee.', missing)) : T('Every match has a referee.')}` +
       `</div>
      ${(() => {
-       const other = issues.filter(x => x.kind !== 'break'),
-         green = !issues.length && !overHours(ev); /* green only when every limit really holds (breaks have their own red banner below) */
+       const other = issues,
+         green = !issues.length && !overHours(ev); /* green only when every limit really holds (closing time has its own banner below) */
        return other.length
          ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` +
              `${T('{0} rule breaks', other.length)}</b>` +
@@ -1760,9 +1768,7 @@ function pSchedule(ev) {
                .join('')}` +
              `</div>`
          : green
-           ? `<div class="banner good">` +
-             `${T('All teams within limits: max {0} matches in a row, never 3 breaks in a row (refereeing counts as a break).', R.maxPlay)}` +
-             `</div>`
+           ? `<div class="banner good">` + `${T('All teams within limits: max {0} matches in a row.', R.maxPlay)}` + `</div>`
            : '';
      })()}` +
       `
@@ -2213,7 +2219,7 @@ function capProbe(mk, counts, dry, mode, out) {
             noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length,
             ro: refWide(ev),
             /* 18.144: what « Choix faits pour cet horaire » would show (choicesTable, read only on the Capacity page) */
-            rep: ev.report && { me: ev.report.me, alts: ev.report.alts || [], picked: false }
+            rep: ev.report && { me: ev.report.me, alts: ev.report.alts || [], picked: false, close: lastClosing(ev) }
           };
           if (out) Object.assign(out, { ev, ms: structuredClone(ms), teams: Object.fromEntries(ids.map(id => [id, S.teams[id]])) });
           return res;
@@ -2950,7 +2956,6 @@ function seqWarn(d, p, ms, ev) {
         if (++run > maxP) bad = T('{0} matches in a row (max {1})', run, maxP);
       } else {
         run = 1;
-        if (l[i] - l[i - 1] - 1 >= 3 && !bad) bad = T('3 breaks in a row');
       }
     }
     if (bad) out.push(`${esc(tName(t))} · ${bad}`);

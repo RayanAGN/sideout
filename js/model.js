@@ -97,7 +97,7 @@ function markForfeit(mm, lose) {
 const setsText = s => (s || []).map(([a, b]) => a + '–' + b).join(', ');
 
 /* ============ Defaults ============ */
-/* The default of every rule of the organizer, read by js/sched/contract.js. maxBreak 2: 3 breaks in a row (refereeing included) is flagged. */
+/* The default of every rule of the organizer, read by js/sched/contract.js. maxBreak 2: only the scheduler's own soft preference since 18.150 (3 breaks in a row are not a problem, Rayan). */
 const DEF_RULES = { maxPlay: 2, maxBreak: 2, refCourts: 2, refPreferBreak: true };
 const DEF_TB = ['pts', 'setDiff', 'pointDiff', 'h2h'];
 const NEW_TB = ['setPct', 'h2hSets', 'h2hPts', 'pointRatio'];
