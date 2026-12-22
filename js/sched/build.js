@@ -13,7 +13,8 @@
                                      layoutMatches, numberRounds, reserveSwiss), cleanestLayouts (the layouts that keep the
                                      categories on their courts best, completed too), sequenceLayouts, retryBest (the best ones
                                      again with other draws of the polish), regroup (18.139: the best ones with their borrowed
-                                     matches grouped), completeUntilSound (more layouts while every
+                                     matches grouped), tighten (18.151: their pools in the fewest rounds),
+                                     completeUntilSound (more layouts while every
                                      schedule breaks a hard rule);
                4. the one kept       bestOf, then groupedOf (18.142: the categories grouped on their courts, when it ends
                                      at most 30 min later and before closing; the best one is then « Finir plus tôt »),
@@ -27,8 +28,8 @@
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (backToBack, schedViolations), objective.js (OBJ_KEYS, objCmp,
              objective, objTerm, quickScore, STRAY_MAX_MIN),
-             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup, retimePools,
-             STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
+             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
+             retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
              model.js (S, schedDay, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
              searched when the organizer asks; the build itself tries later starts, read backward from the end of the day), or
@@ -246,6 +247,8 @@ const SEARCH = {
   blocks: { full: 4, lite: 2 },
   /* 18.139: the best complete schedules whose borrowed matches are grouped again (regroup), each completed once more */
   regroup: { full: 3, lite: 1 },
+  /* 18.151: the best complete schedules whose pools are placed again in the fewest rounds (tighten), each completed once more */
+  tighten: { full: 3, lite: 1 },
   /* best layouts polished (fewer long breaks) */
   polished: { full: 10, lite: 4 },
   /* best layouts completed with their playoffs and judged for real */
@@ -759,9 +762,12 @@ function courtUnits(day, courts, rank) {
 function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;
   const alts = otherOptions(ev, full, kept, rec, picked);
-  const ms = inCourtOrder(ev, divs, slots, kept.r, schedFrom(ev, divs, slots, kept.r));
-  /* the pauses move matches after the schedule was judged: what the organizer is shown is measured again */
-  const o = netPause(ev) && pauseBeforeNets(ev, ms) ? objective(ev, ms) : null;
+  const ms0 = schedFrom(ev, divs, slots, kept.r);
+  const ms = inCourtOrder(ev, divs, slots, kept.r, ms0);
+  /* the courts renumbered (18.151: they can change a team's courts, so the vector) and the pauses move matches after the schedule
+     was judged: what the organizer is shown is measured again, with the layout's own tie-breakers as completeLayout did */
+  const moved = netPause(ev) && pauseBeforeNets(ev, ms);
+  const o = ms !== ms0 || moved ? objective(ev, ms, objTerm(kept.r.q, 'minor')) : null;
   S.matches.push(...ms);
   const tape = kept.r.tape;
   ev.schedSig = sig(ev);
@@ -835,6 +841,16 @@ function buildEvent0(ev, seedNum, pick, lite) {
         const n = full.length;
         tryFull(g);
         if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
+      });
+    /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best schedules so far, each pool in the fewest rounds it
+       can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits) */
+    full
+      .slice()
+      .sort((a, b) => objCmp(a.v, b.v))
+      .slice(0, SEARCH.tighten[mode])
+      .forEach(f => {
+        const g = tighten(ev, divs, slots, f.r);
+        if (g) tryFull(g);
       });
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */

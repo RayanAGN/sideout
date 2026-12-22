@@ -66,3 +66,27 @@ test('pool matches longer than the slot: a match goes to the court that takes it
   assert.equal(app.hm(ms[1].start), '09:00');
   assert.equal(ms[1].court, 'Court 2');
 });
+
+test('18.151 tighten: a pool of 8 placed in 8 rounds is placed again in the 6 it needs, within the rules', () => {
+  /* 16 matches, each team 4 (the pairs of the men of 10 courts, 8/6/6 teams), 60-minute slots, 4 courts, 2 courts per referee team */
+  const ev = tournament(app, { courts: 4, slot: 60, cats: [{ type: '6x6', n: 8, pools: [[1, 2, 3, 4, 5, 6, 7, 8]] }] });
+  const d = ev.divs[0];
+  const T = d.teams;
+  const pairs = [[0, 6], [3, 5], [7, 1], [4, 2], [0, 5], [7, 2], [3, 6], [4, 1], [7, 5], [0, 2], [4, 6], [3, 1], [4, 5], [7, 6], [3, 2], [0, 1]];
+  const r = { placed: pairs.map(([h, a], i) => ({ pk: 'k' + i, div: d.id, pool: 'A', h: T[h], a: T[a], s: Math.floor(i / 2), c: i % 2 })) };
+  const slots = app.slotsOf(ev);
+  const t = app.tighten(ev, ev.divs, slots, r);
+  assert.ok(t, 'the pool got shorter');
+  assert.equal(Math.max(...t.placed.map(x => x.s)), 5, '6 rounds');
+  assert.equal(Math.max(...r.placed.map(x => x.s)), 7, 'the layout given is left as it was');
+  const at = {};
+  t.placed.forEach(x => [x.h, x.a].forEach(tm => (at[tm] = at[tm] || new Set()).add(x.s)));
+  Object.values(at).forEach(A => {
+    assert.equal(A.size, 4, 'never twice in a round');
+    A.forEach(s => assert.ok(app.inRowSlots(A, s, slots) <= 2, 'never 3 in a row'));
+  });
+  const perRound = {};
+  t.placed.forEach(x => (perRound[x.s] = (perRound[x.s] || 0) + 1));
+  assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
+  assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 16, 'one match per cell');
+});
