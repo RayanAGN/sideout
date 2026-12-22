@@ -6,7 +6,8 @@
    Offers:   packPools (a court per pool), packTape (columns), tapeOptions (the column layouts worth trying), tapeBackward (the column
              layouts read backward from the end of the day, 18.126), backStarts (the later starts tried with every layout, 18.126),
              autoSplit (a block of courts per category), pairSplits (the same with the smallest category sharing the block of
-             another, 18.127), regroup (18.139: a category's borrowed matches grouped on fewer courts), polish (fewer long
+             another, 18.127), regroup (18.139: a category's borrowed matches grouped on fewer courts),
+             tighten (18.151: each pool in the fewest rounds it can), polish (fewer long
              breaks, same courts), retimePools (every pool match
              gets its real time: a match shorter or longer than the slot, or a start between two slots, moves its pool's next
              matches; a match may take another court of its net that is free sooner); STRICT_ORDER_UPTO (up to how many teams
@@ -17,17 +18,17 @@
              pool can play at once), poolCourts (the courts of one pool in packPools), poPriority (which categories end early to
              play their playoffs in waves), playedRounds and waitCost (what polish holds against a team's waits); polishCategory
              and poolRulesBroken (the steps of polish); poTail and backShares (the steps of tapeBackward);
-             poolLoad (the pool matches of each category: autoSplit, pairSplits); retimeInOrder,
+             poolLoad (the pool matches of each category: autoSplit, pairSplits); tightPool (one pool of tighten); retimeInOrder,
              poolsEndCmp and refereeRoom (the steps of retimePools: a match waits while its group has fewer free teams than
              referees needed). The numbers that decide, each named with its reason: POOL_COURT_COST (packPools), PICK, CELL_RANK,
              BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), REGROUP_TRIES (regroup), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE
              (tapeOptions), BACKWARD (tapeBackward), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
-   Uses:     contract.js (allStart, consSeats, mainSeats, maxBreak, maxPlay, netMode, prefOf, refCap, refRoom, refWide, slotMin,
-             startAtOf, thirdPlace),
+   Uses:     contract.js (allStart, consSeats, mainSeats, maxBreak, maxPlay, netMode, noRefMax, prefOf, refCap, refRoom, refWide,
+             slotMin, startAtOf, thirdPlace),
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
-             startSlot, tooEarly), objective.js (objCmp, quickScore: regroup only), ledger.js (backToBack, busyBook, earliestOn,
-             IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
+             startSlot, tooEarly), objective.js (objCmp, quickScore: regroup and tighten only), ledger.js (backToBack, busyBook,
+             earliestOn, IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1500,6 +1501,117 @@ function regroup(ev, divs, slots, r) {
   return t;
 }
 
+/* 18.151 (Rayan, 21 Dec. 2026: « il faut VRAIMENT que l'algorithme marche »). The placers fill the grid match by match, and a big
+   pool can come out a round longer than it must: on 10 courts, 8/6/6 teams, the men's pool of 8 took 7 rounds of 3 matches where
+   6 hold its 16 matches (each team 4, never 3 in a row, two free teams to referee), and the day ended at 18:05 for a closing at
+   18:00. tighten places each pool again, the latest first, in the fewest rounds it can from its first round: on the cells the
+   other matches leave free (its own courts first), its matches in their order, never a team twice in a round, never one match
+   too many in a row (inRowSlots), never before a team's start time (tooEarly), and no more matches at once than its category can
+   referee (refRoom, as the placers: the whole tournament with « referees from another pool », any number with « Matchs sans
+   arbitre permis »). The lengths are tried by halves (the shortest the pool could be, up to one round less than now), each a
+   search of TIGHT_NODES steps at most, and a whole call stops after TIGHT_BUDGET steps (the bench: a tournament of 52 teams on
+   16 courts took 8 times longer to build without it); a pool on two days or with a fixed order (Chris's orders,
+   sequences, the big matches at the end, Swiss rounds) is left alone. Returns a new layout, or null when no pool got shorter;
+   build.js completes it as one more candidate, so the judge keeps it only when the whole schedule is better. Inside: tightPool. */
+const TIGHT_NODES = 20000; /* a guard: a pool of 8 found its 6 rounds in about 600 steps; set by hand */
+const TIGHT_BUDGET = 60000; /* the steps of one whole call of tighten, every pool together; set by hand on the bench */
+
+function tighten(ev, divs, slots, r) {
+  const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
+  const fixed = x => x.tl || x.sw || (r.ordKeys && r.ordKeys.has(x.pk));
+  const byPool = {};
+  t.placed.forEach(x => (byPool[x.div + '|' + x.pool] = byPool[x.div + '|' + x.pool] || []).push(x));
+  const last = P => Math.max(...P.map(x => x.s));
+  const pools = Object.values(byPool)
+    .filter(P => P.length > 1 && !P.some(fixed) && new Set(P.map(x => slots[x.s].day)).size === 1)
+    .sort((a, b) => last(b) - last(a));
+  let gained = false;
+  const budget = { left: TIGHT_BUDGET };
+  pools.forEach(P => {
+    if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget)) gained = true;
+  });
+  if (!gained) return null;
+  quickScore(ev, divs, slots, t);
+  t.tape = r.tape ? Object.assign({}, r.tape, { tight: true }) : r.tape;
+  return t;
+}
+
+/* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left): the fewest rounds from its first
+   one, or nothing changed. True when shorter. */
+function tightPool(ev, divs, slots, L, P, budget) {
+  const mp = maxPlay(ev);
+  const wide = refWide(ev);
+  const rc = noRefMax(ev) === Infinity ? Infinity : refCap(ev);
+  const group = x => (wide ? '' : x.div);
+  const teamsOf = g => divs.filter(d => wide || d.id === g).reduce((a, d) => a + d.teams.length, 0);
+  const room = refRoom(teamsOf(group(P[0])), rc);
+  const NA = (netAllow(ev) || {})[P[0].div];
+  const mine = new Set(P);
+  const used = new Set();
+  const atOnce = {};
+  L.forEach(x => {
+    if (mine.has(x)) return;
+    used.add(x.s + ':' + x.c);
+    if (group(x) === group(P[0])) atOnce[x.s] = (atOnce[x.s] || 0) + 1;
+  });
+  const order = P.slice().sort((a, b) => a.s - b.s || a.c - b.c);
+  const s0 = order[0].s;
+  const sEnd = Math.max(...P.map(x => x.s));
+  const own = [...new Set(P.map(x => x.c))];
+  let plays = {};
+  let cnt = {};
+  let cell = new Set();
+  const put = [];
+  let nodes = 0;
+  const fits = (x, s) => {
+    if ((atOnce[s] || 0) + (cnt[s] || 0) >= room) return false;
+    if (tooEarly(x.h, slots[s].t) || tooEarly(x.a, slots[s].t)) return false;
+    return [x.h, x.a].every(tm => !(plays[tm] && plays[tm].has(s)));
+  };
+  const courtsAt = s => {
+    const free = c => !used.has(s + ':' + c) && !cell.has(s + ':' + c) && (!NA || NA.has(c));
+    const av = slots[s].avail.filter(free);
+    return own.filter(c => av.includes(c)).concat(av.filter(c => !own.includes(c)));
+  };
+  const go = (i, end) => {
+    if (i === order.length) return true;
+    if (++nodes > TIGHT_NODES || --budget.left < 0) return false;
+    const x = order[i];
+    for (let s = s0; s <= end; s++) {
+      if (slots[s].day !== slots[s0].day || !fits(x, s)) continue;
+      const c = courtsAt(s)[0];
+      if (c === undefined) continue;
+      [x.h, x.a].forEach(tm => (plays[tm] = plays[tm] || new Set()).add(s));
+      const ok = [x.h, x.a].every(tm => inRowSlots(plays[tm], s, slots) <= mp);
+      if (ok) {
+        cnt[s] = (cnt[s] || 0) + 1;
+        cell.add(s + ':' + c);
+        put[i] = [s, c];
+        if (go(i + 1, end)) return true;
+        cnt[s]--;
+        cell.delete(s + ':' + c);
+      }
+      [x.h, x.a].forEach(tm => plays[tm].delete(s));
+    }
+    return false;
+  };
+  /* the lengths by halves: the shortest the pool's matches allow at room per round, up to one round less than now */
+  let lo = Math.min(sEnd, s0 + Math.ceil(order.length / room) - 1);
+  let hi = sEnd - 1;
+  let best = null;
+  while (lo <= hi && budget.left > 0) {
+    const end = (lo + hi) >> 1;
+    /* a search that succeeds leaves its matches in: each length starts empty */
+    [plays, cnt, cell, nodes] = [{}, {}, new Set(), 0];
+    if (go(0, end)) {
+      best = put.slice();
+      hi = end - 1;
+    } else lo = end + 1;
+  }
+  if (!best) return false;
+  order.forEach((x, i) => ([x.s, x.c] = best[i]));
+  return true;
+}
 /* Pool matches are packed on one grid (the tournament's length): the grid gives them their order and their court, not their time.
    Each match then starts at the earliest time the hard rules allow (earliestOn, ledger.js, on the one table of who is busy,
    busyBook), in the order of the grid, never before the match its pool played before it nor on an earlier day: its court open for
