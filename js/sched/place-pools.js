@@ -28,7 +28,7 @@
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
              startSlot, tooEarly), objective.js (objCmp, quickScore: regroup and tighten only), ledger.js (backToBack, busyBook,
-             earliestOn, IN_ROW_GAP, inRowSlots), utils.js (midnight, rng).
+             earliestOn, inRowSlots, restGap), utils.js (midnight, rng).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1740,7 +1740,7 @@ function retimeInOrder(ev, pools, roam) {
        pair came out had a team 2 in a row, 1 at most) */
     const who = m.swiss && !m.home ? poolTeams(m) : undefined;
     const run0 = m.swiss > 1 ? swRun[prev] || 1 : 0;
-    if (who && run0 >= maxPlay(ev)) lo = Math.max(lo, (swEnd[prev] || 0) + IN_ROW_GAP);
+    if (who && run0 >= maxPlay(ev)) lo = Math.max(lo, (swEnd[prev] || 0) + restGap(mLen(m)));
     const on = (c, limit) => (roam && !m.swiss ? room.earliest(m, c, lo, limit) : earliestOn(ev, m, c, lo, book, who, limit));
     let t = on(m.court, Infinity);
     /* another court is only worth asking when this one makes the match wait */
@@ -1764,7 +1764,7 @@ function retimeInOrder(ev, pools, roam) {
     if (m.swiss) {
       const k = m.div + m.pool + m.swiss;
       swEnd[k] = Math.max(swEnd[k] || 0, mEnd(m));
-      const run = who && m.swiss > 1 && backToBack(swEnd[prev] || 0, m.start) ? run0 + 1 : 1;
+      const run = who && m.swiss > 1 && backToBack(swEnd[prev] || 0, m.start, mLen(m)) ? run0 + 1 : 1;
       swRun[k] = Math.max(swRun[k] || 1, run);
     }
   });

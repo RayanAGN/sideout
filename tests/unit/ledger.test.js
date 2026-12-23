@@ -44,15 +44,24 @@ test('a referee team covers at most the courts set at once, and never referees w
 const runOf = (ev, ms) => app.poolRuns(ms).map(r => r.ms.length);
 const inRowRule = (ev, ms) => app.schedViolations(ev, ms).filter(v => v.rule === 'MAX_IN_ROW').length;
 
-test('in a row: the next match starts less than 5 minutes after the previous one ends; a 5-minute gap is a rest', () => {
+/* 18.152 (Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos »): a rest is 15 minutes (IN_ROW_GAP); until 18.151 it was 5 */
+test('in a row: the next match starts less than 15 minutes after the previous one ends; a 15-minute gap is a rest', () => {
   const ev = tournament(app, spec({ slot: 45, rules: { maxPlay: 2 } }));
-  const close = place(ev, [[1, 2, '09:00', 1], [1, 3, '09:45', 1], [1, 4, '10:32', 1]]);
+  const close = place(ev, [[1, 2, '09:00', 1], [1, 3, '09:45', 1], [1, 4, '10:40', 1]]);
   same(runOf(ev, close), [3]);
   assert.equal(inRowRule(ev, close), 1);
   const apart = tournament(app, spec({ slot: 45, rules: { maxPlay: 2 } }));
-  const rest = place(apart, [[1, 2, '09:00', 1], [1, 3, '09:45', 1], [1, 4, '10:35', 1]]);
+  const rest = place(apart, [[1, 2, '09:00', 1], [1, 3, '09:45', 1], [1, 4, '10:45', 1]]);
   same(runOf(apart, rest), [2]);
   assert.equal(inRowRule(apart, rest), 0);
+});
+
+test('in a row with 10-minute matches: an empty 10-minute slot is a rest, 5 minutes is not (restGap)', () => {
+  const ev = tournament(app, spec({ slot: 10, rules: { maxPlay: 2 } }));
+  const close = place(ev, [[1, 2, '09:00', 1], [1, 3, '09:10', 1], [1, 4, '09:25', 1]]);
+  assert.equal(inRowRule(ev, close), 1);
+  const apart = tournament(app, spec({ slot: 10, rules: { maxPlay: 2 } }));
+  assert.equal(inRowRule(apart, place(apart, [[1, 2, '09:00', 1], [1, 3, '09:10', 1], [1, 4, '09:30', 1]])), 0);
 });
 
 test('in a row around a lunch pause: the matches before and after the pause are not in a row, on real times and on the slot grid', () => {
@@ -87,9 +96,9 @@ test('who is busy when: a team that plays or referees is busy, a court is taken,
   assert.equal(book.busyUntil('Court 3', [], t('09:00'), t('09:45')), 0);
   assert.equal(book.teamFree(d.teams[4], t('09:15'), t('10:00')), false, 'the referee of the first match');
   assert.equal(book.playsDuring(d.teams[4], t('09:15'), t('10:00')), false, 'refereeing is not playing');
-  /* a third match of team 1 at 10:30 would be 3 in a row: the next time to try is 5 minutes after its last match ends */
-  assert.equal(book.rowAfter(d.teams[0], t('10:30'), t('11:15'), 2), t('10:35'));
-  assert.equal(book.rowAfter(d.teams[0], t('10:35'), t('11:20'), 2), 0);
+  /* a third match of team 1 at 10:30 would be 3 in a row: the next time to try is 15 minutes after its last match ends */
+  assert.equal(book.rowAfter(d.teams[0], t('10:30'), t('11:15'), 2), t('10:45'));
+  assert.equal(book.rowAfter(d.teams[0], t('10:45'), t('11:30'), 2), 0);
 });
 
 test('the earliest time a court can take a match: its own hours, then who is busy, then the start time of the team', () => {
