@@ -158,7 +158,7 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
         let placed = 0;
         const used = [];
         /* a pause between the rounds (lunch, the night) ends the run */
-        if (after >= 0 && s < slots.length && !backToBack(slots[after].e, slots[s].t)) inRow = 0;
+        if (after >= 0 && s < slots.length && !backToBack(slots[after].e, slots[s].t, slots[after].e - slots[after].t)) inRow = 0;
         if (inRow >= maxPlay(ev)) {
           s++;
           inRow = 0;

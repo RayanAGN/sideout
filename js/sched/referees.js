@@ -10,8 +10,8 @@
              bracket seat, referee that match), mayBeIn, the ranking REF_RANK, serveWave (the matches that start together; choiceAgain:
              the team just taken, looked at again for the other matches of the wave), evenDuties (duties move from the teams that
              referee the most to those that referee the least; sideKept and handOverFits: each team keeps neighbouring courts).
-   Uses:     contract.js (poOverall, refCap, refPair, refRest), pools-model.js (isSwiss, poQuotas), calendar.js (courtNo, mEnd, overlap,
-             poolStartHM, tooEarly), ledger.js (backToBack, IN_ROW_GAP, seatTeams), utils.js (at), model.js (dayIndex, dayTs, noRefM,
+   Uses:     contract.js (poOverall, refCap, refPair, refRest), pools-model.js (isSwiss, poQuotas), calendar.js (courtNo, mEnd, mLen,
+             overlap, poolStartHM, tooEarly), ledger.js (backToBack, restGap, seatTeams), utils.js (at), model.js (dayIndex, dayTs, noRefM,
              played, S, schedDay, syncBrackets).
    Does not: choose a time or a court. A match never waits for a referee: the placers set the times, the referees follow.
 
@@ -176,9 +176,9 @@ function aroundNow(F, t, m) {
     if (x.start >= end && (!after || x.start < after.start)) after = x;
   }
   return {
-    prev: before && backToBack(mEnd(before), m.start) ? before : null,
-    next: after && backToBack(end, after.start) ? after : null,
-    rest: !!before && !!after && after.start - mEnd(before) >= 2 * (end - m.start) - IN_ROW_GAP,
+    prev: before && backToBack(mEnd(before), m.start, mLen(before)) ? before : null,
+    next: after && backToBack(end, after.start, end - m.start) ? after : null,
+    rest: !!before && !!after && after.start - mEnd(before) >= 2 * (end - m.start) - restGap(end - m.start),
     outside: any && (!before || !after)
   };
 }
@@ -187,7 +187,7 @@ function aroundNow(F, t, m) {
 function namePoints(F, t, m) {
   const a = around(F, t, m);
   const beside = x => (x ? (x.court === m.court ? REF_RANK.stay : -REF_RANK.run) : 0);
-  const again = (F.duties[t] || []).some(x => Math.abs(mEnd(x) - m.start) < IN_ROW_GAP);
+  const again = (F.duties[t] || []).some(x => Math.abs(mEnd(x) - m.start) < restGap(mLen(x)));
   return (
     -dutyCount(F, t) * REF_RANK.duty +
     (F.rest && a.rest ? REF_RANK.rest : 0) +
