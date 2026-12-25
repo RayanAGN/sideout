@@ -1,0 +1,33 @@
+SETTINGS courts=10 hours=08:30-21:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=11644ms
+FORECAST (status bar before Generate): end 19:00
+CAT A Men 2x2 A n=13 fmt=f2-21 minMode=pool pools=[5,8] poolMatches=26 playoffMatches=7 main=8 cons=0 first=08:30 poolsEnd=14:30 firstPlayoff=14:30 end=18:30 guarantee={"low":4,"everyoneInPlayoffs":false} courts=4,5,6,7
+CAT B Women 2x2 A n=8 fmt=f2-21 minMode=pool pools=[8] poolMatches=16 playoffMatches=5 main=6 cons=0 first=10:00 poolsEnd=16:00 firstPlayoff=16:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=7,8
+CAT C Coed 2x2 A n=16 fmt=f2-21 minMode=pool pools=[8,8] poolMatches=32 playoffMatches=7 main=8 cons=0 first=08:30 poolsEnd=16:00 firstPlayoff=16:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+CAT D Women 2x2 B n=10 fmt=f2-21 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=5 main=6 cons=0 first=08:30 poolsEnd=15:15 firstPlayoff=15:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=8,9,10
+END 19:00 closing 21:00
+GRID (rows = start times, columns = courts 1..10; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    08:30 C:PB       |C:PA       |C:PA       |A:PA       |A:PA       |A:PB       |A:PB       |D:PA       |D:PA       |D:PB       
+    09:15 C:PB       |C:PB       |C:PA       |A:PA       |A:PA       |A:PB       |A:PB       |D:PA       |D:PA       |D:PB       
+    10:00 C:PA       |C:PA       |C:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    10:45 C:PB       |C:PB       |C:PB       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    11:30 C:PB       |C:PA       |C:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    12:15 C:PA       |C:PA       |C:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    13:00 C:PB       |C:PB       |C:PB       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    13:45 C:PB       |C:PB       |C:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |D:PA       |D:PB       
+    14:30 C:PA       |C:PA       |C:PB       |C:PA       |A:QF1(60)  |A:QF2(60)  |B:PA       |B:PA       |D:PB       |D:PB       
+    15:15 C:PB       |C:PB       |C:PA       |C:PB       |..         |..         |B:PA       |B:PA       |D:QF1(60)  |D:QF2(60)  
+    15:30 ..         |..         |..         |..         |A:QF3(60)  |A:QF4(60)  |..         |..         |..         |..         
+    16:00 C:QF1(60)  |C:QF2(60)  |C:QF3(60)  |C:QF4(60)  |..         |..         |B:QF1(60)  |B:QF2(60)  |..         |..         
+    16:15 ..         |..         |..         |..         |..         |..         |..         |..         |D:SF1(60)  |D:SF2(60)  
+    16:30 ..         |..         |..         |..         |A:SF1(60)  |A:SF2(60)  |..         |..         |..         |..         
+    17:00 C:SF1(60)  |C:SF2(60)  |           |           |..         |..         |B:SF1(60)  |B:SF2(60)  |..         |..         
+    17:15 ..         |..         |           |           |..         |..         |..         |..         |D:F(60)    |           
+    17:30 ..         |..         |           |           |A:F(60)    |           |..         |..         |..         |           
+    18:00 C:F(60)    |           |           |           |..         |           |B:F(60)    |           |..         |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 118 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,630,630,2445,0,0,3,143,0,0,197.5] me={"end":1799539200000,"late":0,"changes":3,"noRef":0,"prefOver":0,"netChg":2,"strays":0,"poolChg":3,"apart":0} late=[] alts=1 [{}]
+DEBUG STRIP:  Horaire : finale terminée à 19 h 00 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 47 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Choix faits pour cet horaire | [fold] Plus d’infos | Quand toutes les règles ne peuvent pas être respectées en même temps, Sideout garde, dans cet ordre : la fin avant la fermeture, la fin de journée la plus tôt, la finale de chaque catégorie le plus tôt possible, les terrains demandés par une catégorie, un arbitre pour chaque match, chaque équipe puis chaque catégorie sur les mêmes terrains. 3 pauses de suite ne sont pas un problème. En poules, jamais 3 matchs de suite ; les heures de début et d’ouverture sont toujours respectées. En éliminatoires, une équipe peut enchaîner quart de finale, demi-finale et finale. | Chaque carte est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien. | Recommandé ✓ | Fin | 19 h 00 | Changements de filet | 2 | Changements de catégorie | 3 | ✓ Actuel | Moins de changements de catégorie | Fin | 19 h 45 | Changements de filet | 0 | Changements de catégorie | 1 | Prendre | [fold] Où les catégories changent de terrain | Terrain 7 : Men 2x2 A, puis Women 2x2 A à 10 h 00 Terrain 8 : Women 2x2 B, puis Women 2x2 A à 10 h 00 Terrain 4 : Men 2x2 A, puis Coed 2x2 A à 14 h 30 | Men 2x2 A finit ses poules plus tôt, à 14 h 30 | Son premier tour éliminatoire compte plus de matchs qu'elle n'a de terrains. Il se joue en vagues sur ses propres terrains, et ses poules finissent plus tôt pour que la journée ne finisse pas plus tard. | Commencer une catégorie plus tard donnerait-il un meilleur horaire? | Sideout essaie quelques départs plus tardifs. La page peut ralentir un moment. | Vérifier | Chaque match a un arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

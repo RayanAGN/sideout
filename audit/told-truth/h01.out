@@ -1,0 +1,32 @@
+SETTINGS courts=2 hours=09:00-18:00 slot=40 days=1 poDay=0 minGames=4 minWay="" netMode="never" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=531ms
+FORECAST (status bar before Generate): end 19:40
+CAT A Men 6x6 Intermediate n=4 fmt=f2-25 minMode=pool pools=[4] poolMatches=6 playoffMatches=3 main=4 cons=0 first=12:20 poolsEnd=16:20 firstPlayoff=16:20 end=19:20 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1
+CAT B Women 6x6 Intermediate n=4 fmt=f2-25 minMode=pool pools=[4] poolMatches=6 playoffMatches=3 main=4 cons=0 first=09:00 poolsEnd=13:40 firstPlayoff=13:40 end=16:40 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+CAT C Coed 6x6 Intermediate n=4 fmt=f2-25 minMode=pool pools=[4] poolMatches=6 playoffMatches=3 main=4 cons=0 first=09:00 poolsEnd=13:00 firstPlayoff=16:40 end=19:40 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2
+END 19:40 closing 18:00  ** AFTER CLOSING by 100 min **
+GRID (rows = start times, columns = courts 1..2; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 B:PA       |C:PA       
+    09:40 B:PA       |C:PA       
+    10:20 B:PA       |C:PA       
+    11:00 B:PA       |C:PA       
+    11:40 B:PA       |C:PA       
+    12:20 A:PA       |C:PA       
+    13:00 A:PA       |B:PA       
+    13:40 A:PA       |B:SF1(60)  
+    14:20 A:PA       |..         
+    14:40 ..         |B:SF2(60)  
+    15:00 A:PA       |..         
+    15:40 A:PA       |B:F(60)    
+    16:20 A:SF1(60)  |..         
+    16:40 ..         |C:SF1(60)  
+    17:20 A:SF2(60)  |..         
+    17:40 ..         |C:SF2(60)  
+    18:20 A:F(60)    |..         
+    18:40 ..         |C:F(60)    
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 27 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,100,4,645,640,1720,0,0,3,3,3,0,46] me={"end":1799541600000,"late":100,"changes":3,"noRef":0,"prefOver":0,"netChg":3,"strays":1,"poolChg":2,"apart":0} late=[] alts=0
+DEBUG STRIP:  L’horaire finit à 19 h 40, après l’heure de fermeture (18 h 00). | Régler › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Pas assez de terrains : 3 hauteurs de filet pour 2 terrains, donc certains terrains changent de filet. | Régénérer l’horaire | Horaire avec 12 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Choix faits pour cet horaire | [fold] Plus d’infos | Quand toutes les règles ne peuvent pas être respectées en même temps, Sideout garde, dans cet ordre : la fin avant la fermeture, la fin de journée la plus tôt, la finale de chaque catégorie le plus tôt possible, les terrains demandés par une catégorie, un arbitre pour chaque match, chaque équipe puis chaque catégorie sur les mêmes terrains. 3 pauses de suite ne sont pas un problème. En poules, jamais 3 matchs de suite ; les heures de début et d’ouverture sont toujours respectées. En éliminatoires, une équipe peut enchaîner quart de finale, demi-finale et finale. | Chaque carte est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien. | Recommandé ✓ | Fin | 19 h 40 ⚠ | Changements de filet | 3 | Changements de catégorie | 3 | Hors de leurs terrains | 1 | ✓ Actuel | ⚠ en rouge : finit après la fermeture (18 h 00). | Aucune autre option essayée ne fait mieux sans finir beaucoup plus tard. | [fold] Où les catégories changent de terrain | Terrain 1 : Women 6x6 Intermediate, puis Men 6x6 Intermediate à 12 h 20 Terrain 2 : Coed 6x6 Intermediate, puis Women 6x6 Intermediate à 13 h 00 Terrain 2 : Women 6x6 Intermediate, puis Coed 6x6 Intermediate à 16 h 40 | Commencer une catégorie plus tard donnerait-il un meilleur horaire? | Sideout essaie quelques départs plus tardifs. La page peut ralentir un moment. | Vérifier | Chaque match a un arbitre. | 4 matchs dépassent l’heure de fermeture | Le gymnase ferme à 18 h 00, mais le dernier match finit à 19 h 40. Ajoutez des terrains, raccourcissez les matchs, commencez plus tôt ou envoyez moins d’équipes aux éliminatoires. | Trouver comment faire tenir la journée | Horaire complet | <button 

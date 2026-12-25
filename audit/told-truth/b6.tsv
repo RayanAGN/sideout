@@ -1,0 +1,5 @@
+h01	{"courts":2,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":4},{"gender":"Women","type":"6x6","n":4},{"gender":"Coed","type":"6x6","n":4}],"ev":{"netMode":"never","slot":40}}
+h02	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":10}],"ev":{"dayCfg":[{"pauses":[{"start":"12:00","end":"13:00"}]}]}}
+h03	{"courts":5,"start":"09:00","end":"17:00","days":2,"cats":[{"gender":"Men","type":"6x6","n":12},{"gender":"Women","type":"6x6","n":10}],"ev":{"poDay":1}}
+h04	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8,"set":{"startAt":"11:00"}},{"gender":"Women","type":"6x6","n":8},{"gender":"Coed","type":"6x6","n":6}],"ev":{"slot":45}}
+h05	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8,"set":{"prefCourts":[0,1,2]}},{"gender":"Women","type":"6x6","n":12}],"ev":{"slot":45,"netMode":"few"}}
