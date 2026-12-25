@@ -90,3 +90,29 @@ test('18.151 tighten: a pool of 8 placed in 8 rounds is placed again in the 6 it
   assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
   assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 16, 'one match per cell');
 });
+
+test("18.153 tighten: a pool of 4 in Chris's order gets shorter too, and is still played in that order", () => {
+  /* two pools of 4 of one category, each on its court for 6 rounds, 2 courts free beside them; 8 teams and 2 courts per referee
+     team: 3 matches at once. The order of a pool of 4 has its first two matches share a team, so 5 rounds is the fewest */
+  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true }, cats: [{ type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]] }] });
+  const d = ev.divs[0];
+  const pk = p => d.id + '/' + p.id;
+  const placed = d.pools.flatMap((p, c) => app.poolMatches(d, p).map(([h, a], si) => ({ pk: pk(p), div: d.id, pool: p.id, h, a, s: si, c, si })));
+  const r = { placed, ordKeys: new Set(d.pools.map(pk)) };
+  const slots = app.slotsOf(ev);
+  const t = app.tighten(ev, ev.divs, slots, r);
+  assert.ok(t, 'a pool got shorter');
+  const rounds = p => t.placed.filter(x => x.pk === pk(p)).sort((x, y) => x.si - y.si).map(x => x.s);
+  assert.equal(Math.min(...d.pools.map(p => Math.max(...rounds(p)))), 4, 'the shorter pool ends in round 5');
+  d.pools.forEach(p => rounds(p).forEach((s, i, l) => i && assert.ok(s >= l[i - 1], 'pool ' + p.id + ' plays its matches in rounds ' + l)));
+  const at = {};
+  t.placed.forEach(x => [x.h, x.a].forEach(tm => (at[tm] = at[tm] || new Set()).add(x.s)));
+  Object.values(at).forEach(A => {
+    assert.equal(A.size, 3, 'never twice in a round');
+    A.forEach(s => assert.ok(app.inRowSlots(A, s, slots) <= 2, 'never 3 in a row'));
+  });
+  const perRound = {};
+  t.placed.forEach(x => (perRound[x.s] = (perRound[x.s] || 0) + 1));
+  assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
+  assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 12, 'one match per cell');
+});

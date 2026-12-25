@@ -133,6 +133,7 @@ function packPools(ev, divs, slots, early, cap) {
   const size = {};
   divs.forEach(d => (size[group(d)] = (size[group(d)] || 0) + d.teams.length));
   const K = { ev, slots, placed: [], busyAt: slots.map(() => new Set()), atOnce: slots.map(() => ({})), group, size, cap };
+  const ordKeys = new Set();
   jobs.forEach(({ d, p, M, st }) => {
     let ok = NA && NA[d.id];
     /* 18.59: a court that never opens a whole slot is not in this layout: no block then (netOut counts it) */
@@ -142,6 +143,7 @@ function packPools(ev, divs, slots, early, cap) {
     const k0 = Math.min(room, refRoom(p.teams.length, cap));
     const gp = poolMatches(d, p);
     const ord = poolOrd(d, p, gp);
+    if (ord) ordKeys.add(d.id + '/' + p.id);
     const best = poolCourts(ev, { nC, free, lastNet, lastDiv, divCourts, NETW, target }, { d, p, M, st, ok, k0, ord });
     const W = best.W;
     const J = { d, p, ord, ok, W, s0: best.s0, pend: gp.map(([h, a], si) => ({ h, a, si })), at: {} };
@@ -170,7 +172,7 @@ function packPools(ev, divs, slots, early, cap) {
       return l.length ? Math.min(...l) - startSlot(slots, d) : 0;
     })
   );
-  return { placed, wait };
+  return { placed, wait, ordKeys };
 }
 
 /* packPools, its pools in the order they pick their courts, and the target length of the pool phase (all the court time needed
@@ -243,7 +245,7 @@ function poolFill(K, J, spill) {
         (at[t] = at[t] || new Set()).add(s);
         busyAt[s].add(t);
       });
-      placed.push({ h: x.h, a: x.a, pool: p.id, div: d.id, pk: d.id + '/' + p.id, s, c: open[i] });
+      placed.push({ h: x.h, a: x.a, pool: p.id, div: d.id, pk: d.id + '/' + p.id, s, c: open[i], si: x.si });
     });
     atOnce[s][group(d)] = (atOnce[s][group(d)] || 0) + got.length;
     s++;
@@ -1518,17 +1520,18 @@ const TIGHT_BUDGET = 60000; /* the steps of one whole call of tighten, every poo
 
 function tighten(ev, divs, slots, r) {
   const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
-  const fixed = x => x.tl || x.sw || (r.ordKeys && r.ordKeys.has(x.pk));
+  const strict = P => !!r.ordKeys && r.ordKeys.has(P[0].pk);
+  const fixed = P => !strict(P) && P.some(x => x.tl || x.sw);
   const byPool = {};
   t.placed.forEach(x => (byPool[x.div + '|' + x.pool] = byPool[x.div + '|' + x.pool] || []).push(x));
   const last = P => Math.max(...P.map(x => x.s));
   const pools = Object.values(byPool)
-    .filter(P => P.length > 1 && !P.some(fixed) && new Set(P.map(x => slots[x.s].day)).size === 1)
+    .filter(P => P.length > 1 && !fixed(P) && new Set(P.map(x => slots[x.s].day)).size === 1)
     .sort((a, b) => last(b) - last(a));
   let gained = false;
   const budget = { left: TIGHT_BUDGET };
   pools.forEach(P => {
-    if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget)) gained = true;
+    if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget, strict(P))) gained = true;
   });
   if (!gained) return null;
   quickScore(ev, divs, slots, t);
@@ -1538,7 +1541,7 @@ function tighten(ev, divs, slots, r) {
 
 /* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left): the fewest rounds from its first
    one, or nothing changed. True when shorter. */
-function tightPool(ev, divs, slots, L, P, budget) {
+function tightPool(ev, divs, slots, L, P, budget, strict) {
   const mp = maxPlay(ev);
   const wide = refWide(ev);
   const rc = noRefMax(ev) === Infinity ? Infinity : refCap(ev);
@@ -1554,7 +1557,7 @@ function tightPool(ev, divs, slots, L, P, budget) {
     used.add(x.s + ':' + x.c);
     if (group(x) === group(P[0])) atOnce[x.s] = (atOnce[x.s] || 0) + 1;
   });
-  const order = P.slice().sort((a, b) => a.s - b.s || a.c - b.c);
+  const order = P.slice().sort((a, b) => (strict ? a.si - b.si : 0) || a.s - b.s || a.c - b.c);
   const s0 = order[0].s;
   const sEnd = Math.max(...P.map(x => x.s));
   const own = [...new Set(P.map(x => x.c))];
@@ -1577,7 +1580,8 @@ function tightPool(ev, divs, slots, L, P, budget) {
     if (i === order.length) return true;
     if (++nodes > TIGHT_NODES || --budget.left < 0) return false;
     const x = order[i];
-    for (let s = s0; s <= end; s++) {
+    /* a strict order: never in a round before the match that comes before it (the same round is in order, as the placers) */
+    for (let s = strict && i ? put[i - 1][0] : s0; s <= end; s++) {
       if (slots[s].day !== slots[s0].day || !fits(x, s)) continue;
       const c = courtsAt(s)[0];
       if (c === undefined) continue;

@@ -223,6 +223,21 @@ test('the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end
   same(broken(ev, ms), []);
 });
 
+test('8 courts, 8 + 8 + 6 teams of 6x6 from 9:00 to 18:00: the day ends by closing time and every match starts on the hour', () => {
+  /* 18.153 (the audit of Rayan's vacation; « Jamais après fermeture »): this day ended at 18:15, with pool matches at 11:15 and
+     12:15 beside matches at 11:00 and 12:00. With every pool on the hour it ended at 19:00: the category of 6 ended its pools
+     first and played its semi-finals beside the quarter-finals of the two others, so two of those waited an hour. Its semi-finals
+     now go after them, in the hour its courts were left idle (courtStart, place-playoffs.js) */
+  const B25 = { early: 'b3-25-15', qf: 'b3-25-15', sf: 'b3-25-15', f: 'b3-25-15', cons: 'b3-25-15' };
+  /* as the creation window makes them: a main bracket of 8, and with 4 matches promised every team in it (pools of 4, 4 and 6) */
+  const cat = (gender, n) => ({ gender, type: '6x6', n, set: { fmt: 'f2-25', minMode: 'po', advAll: 8, rfmt: B25 } });
+  const spec = { courts: 8, slot: 60, rules: { refPair: true }, set: { minGames: 4, b3Min: 60 }, cats: [cat('Men', 8), cat('Women', 8), cat('Coed', 6)] };
+  const { ev, ms } = build(spec);
+  assert.ok(end(ms) <= '18:00', 'the day ends at ' + end(ms));
+  same(starts(ms).filter(t => !t.endsWith(':00')), [], 'starts off the hour');
+  same(broken(ev, ms), []);
+});
+
 test('pool matches shorter than the slot use the time they free: a pool of 4 in 30-minute matches on a grid of 1 hour', () => {
   const { ev, ms, pool } = build({ courts: 1, slot: 60, set: { minGames: 3 }, cats: [{ type: '2x2', n: 4, set: { mlen: 30 } }] });
   assert.ok(end(pool) <= '12:30', 'the pool ends at ' + end(pool));
