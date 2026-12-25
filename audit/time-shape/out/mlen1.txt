@@ -1,0 +1,50 @@
+SETTINGS courts=6 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1000ms
+FORECAST (status bar before Generate): end 16:45 way=["po","po"]
+CAT A Men 6x6 Intermediate n=12 fmt=f2-25 minMode=po pools=[4,4,4] poolMatches=18 playoffMatches=10 main=8 cons=4 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=16:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,6
+CAT B Women 6x6 Intermediate n=10 fmt=f2-25 minMode=po pools=[5,5] poolMatches=20 playoffMatches=8 main=8 cons=2 first=09:00 poolsEnd=12:45 firstPlayoff=12:45 end=16:45 guarantee={"low":5,"everyoneInPlayoffs":true} courts=4,5,6
+END 16:45 closing 18:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PC       |A:PB       |A:PA       |B:PB(30)   |B:PB(30)   |B:PA(30)   
+    09:30 ..         |..         |..         |B:PB(30)   |B:PB(30)   |B:PA(30)   
+    09:45 A:PC       |A:PB       |A:PA       |..         |..         |..         
+    10:00 ..         |..         |..         |B:PB(30)   |B:PA(30)   |B:PA(30)   
+    10:30 A:PC       |A:PB       |A:PA       |B:PB(30)   |B:PB(30)   |B:PA(30)   
+    11:00 ..         |..         |..         |B:PB(30)   |B:PA(30)   |B:PA(30)   
+    11:15 A:PC       |A:PB       |A:PA       |..         |..         |..         
+    11:30 ..         |..         |..         |B:PB(30)   |B:PA(30)   |A:PA       
+    12:00 A:PC       |A:PB       |           |B:PB(30)   |B:PA(30)   |..         
+    12:15 ..         |..         |A:PA       |..         |..         |B:PA(30)   
+    12:45 A:PC       |A:PB       |..         |B:QF1(60)  |B:QF2(60)  |           
+    13:30 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |..         |..         |A:QF4(60)  
+    13:45 ..         |..         |..         |B:QF3(60)  |B:QF4(60)  |..         
+    14:30 A:SF1(60)  |A:SF2(60)  |A:cSF1(60) |..         |..         |A:cSF2(60) 
+    14:45 ..         |..         |..         |B:SF1(60)  |B:SF2(60)  |..         
+    15:30 A:F(60)    |A:cF(60)   |           |..         |..         |           
+    15:45 ..         |..         |           |B:F(60)    |B:cF(60)   |           
+TEAM A Men 01 · Hiboux: 09:00Pc3 09:45Pc3 11:15Pc3 12:15Rc3
+TEAM A Men 02 · Castors: 09:00Pc2 09:45Pc2 10:30Rc2 11:15Pc2
+TEAM A Men 03 · Orignaux: 09:00Pc1 09:45Pc1 11:15Pc1 12:45Rc1 12:45Rc2
+TEAM A Men 04 · Huards: 10:30Pc1 11:15Pc1 12:00Rc1 12:00Rc2 12:45Pc1
+TEAM A Men 05 · Renards: 09:45Rc2 10:30Pc2 11:15Pc2 12:45Pc2
+TEAM A Men 06 · Ratons: 09:00Rc3 10:30Pc3 11:15Pc3 12:15Pc3
+TEAM A Men 07 · Bernaches: 09:45Pc3 10:30Rc3 11:30Pc6 12:15Pc3
+TEAM A Men 08 · Carcajous: 09:45Pc2 10:30Rc1 11:15Rc3 12:00Pc2 12:45Pc2
+TEAM A Men 09 · Lynx: 09:00Rc1 09:00Rc2 09:45Pc1 12:00Pc1 12:45Pc1
+TEAM A Men 10 · Marmottes: 09:00Pc1 10:30Pc1 11:15Rc1 11:15Rc2 12:00Pc1
+TEAM A Men 11 · Faucons: 09:00Pc2 09:45Rc1 10:30Pc2 12:00Pc2
+TEAM A Men 12 · Bélugas: 09:00Pc3 09:45Rc3 10:30Pc3 11:30Pc6
+TEAM B Women 01 · Wapitis: 09:00Rc6 09:30Pc6 10:00Rc6 10:30Pc6 11:00Pc5 12:00Pc5
+TEAM B Women 02 · Grizzlis: 09:00Pc4 09:30Rc6 10:00Pc4 10:30Pc4 11:00Rc4 11:30Pc4
+TEAM B Women 03 · Pics: 09:00Pc5 09:30Pc4 10:00Rc4 10:00Rc5 10:30Pc4 11:00Pc4
+TEAM B Women 04 · Loups: 09:00Pc6 10:00Pc5 11:00Pc5 11:30Pc5 12:15Rc6
+TEAM B Women 05 · Hérons: 10:00Pc6 10:30Pc6 11:00Rc6 11:30Pc5 12:15Pc6
+TEAM B Women 06 · Bisons: 09:00Rc4 09:00Rc5 09:30Pc5 10:00Pc4 10:30Rc6 11:00Pc4 12:00Pc4
+TEAM B Women 07 · Moufettes: 09:00Pc4 09:30Pc4 10:30Pc5 11:00Rc5 11:30Rc4 11:30Rc5 12:00Pc4
+TEAM B Women 08 · Cerfs: 09:30Pc6 10:00Pc5 10:30Rc4 10:30Rc5 11:00Pc6 11:30Rc6 12:15Pc6
+TEAM B Women 09 · Aigles: 09:00Pc6 09:30Rc4 09:30Rc5 10:00Pc6 11:00Pc6 12:00Pc5
+TEAM B Women 10 · Phoques: 09:00Pc5 09:30Pc5 10:30Pc5 11:30Pc4 12:00Rc4 12:00Rc5
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 56 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,470.625,465,915,0,0,3,41,0,15,113] me={"end":1799531100000,"late":0,"changes":3,"noRef":0,"prefOver":0,"netChg":3,"strays":1,"poolChg":2,"apart":2} late=[] alts=1 [{}]

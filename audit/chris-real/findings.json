@@ -1,0 +1,3 @@
+{"done": false, "covered": "so far: vrs-1218a, vrs-1218b (bench + gen.js), vrs-test1, vrs-testx, vrs-facile1, fx-big-10-courts, fx-sequences-45-min (bench grids read)", "findings": [
+ {"id":"CR-1","title":"vrs-1218b Women A: pool of 5 and pool of 6 scrambled over courts 9-10, Chris's order lost (1-2 played 5th of 10), a hand-made schedule the judge itself ranks better exists","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node chris-real/gen2.js @chris-real/b.json --post chris-real/post-b.js","severity":"major","kind":"defect"}
+]}

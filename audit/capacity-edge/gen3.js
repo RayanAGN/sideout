@@ -52,9 +52,13 @@ function pageRun(spec){
     /* mv('C','QF1',court,'14:00'): move one playoff match by hand; its referee is dropped and named again below */
     const mv = (cat, label, court, hmS, stage) => { const d = ev.divs[L0.indexOf(cat)]; const m = all.find(x => x.div === d.id && x.stage !== 'pool' && (x.label || '') === label && (!stage || x.stage === stage));
       if (!m) throw new Error('no match ' + cat + ':' + label); const len = mEnd(m) - m.start; m.start = at(day0, hmS); if (m.end) m.end = m.start + len; m.court = courtName(court - 1); m.ref = null; m.refSpec = null; m.moved = 1; };
-    new Function('ev', 'S', 'all', 'mv', 'at', spec.post)(ev, S, all, mv, at);
-    const po = all.filter(m => m.stage !== 'pool'); po.forEach(m => { m.ref = null; m.refSpec = null; });
-    try { assignRefs(ev, all, po); } catch (e) { P('assignRefs threw ' + e.message); }
+    /* pm('A',0,4,9,1,'08:30'): the pool match between seeds 4 and 9 of pool 0 of category A, by hand */
+    const pm = (cat, pi, a, b, court, hmS) => { const d = ev.divs[L0.indexOf(cat)], p = d.pools[pi], ta = p.teams[a - 1], tb = p.teams[b - 1];
+      const m = all.find(x => x.div === d.id && x.stage === 'pool' && ((x.home === ta && x.away === tb) || (x.home === tb && x.away === ta)));
+      if (!m) throw new Error('no pool match ' + cat + pi + ':' + a + '-' + b); m.start = at(day0, hmS); m.court = courtName(court - 1); m.moved = 1; };
+    new Function('ev', 'S', 'all', 'mv', 'at', 'pm', spec.post)(ev, S, all, mv, at, pm);
+    const po = all.filter(m => m.stage !== 'pool'); all.forEach(m => { m.ref = null; m.refSpec = null; });
+    try { assignRefs(ev, all, all.filter(m => m.stage === 'pool'), true); assignRefs(ev, all, po); } catch (e) { P('assignRefs threw ' + e.message); }
     try { P('HAND OBJECTIVE ' + JSON.stringify(objective(ev, all).v || objective(ev, all))); } catch (e) { P('objective threw ' + e.message); } }
   const ms = S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
   const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

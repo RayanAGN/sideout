@@ -1,0 +1,34 @@
+SETTINGS courts=12 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1667ms
+FORECAST (status bar before Generate): end 18:15 way=["po","po","po","po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=4,9,10,11,12
+CAT C Coed 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=15:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5,8,11,12
+CAT D Men 4x4 Intermediate n=6 fmt=f2-21 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=12:45 firstPlayoff=12:45 end=15:45 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4,6,7,8
+CAT E Women 2x2 Intermediate n=6 fmt=f2-21 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=13:15 firstPlayoff=13:15 end=16:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5,6,7,8
+END 18:15 closing 18:00  ** AFTER CLOSING by 15 min **
+GRID (rows = start times, columns = courts 1..12; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |D:PA(45)   |D:PA(45)   |E:PA(45)   |E:PA(45)   |           |           |B:PA       |B:PB       |C:PA       |C:PB       
+    09:45 ..         |..         |           |           |           |D:PA(45)   |D:PA(45)   |E:PA(45)   |..         |..         |..         |..         
+    10:00 A:PA       |A:PB       |A:PA       |B:PA       |C:PA       |..         |..         |..         |B:PA       |B:PB       |C:PA       |C:PB       
+    10:30 ..         |..         |..         |..         |..         |E:PA(45)   |D:PA(45)   |E:PA(45)   |..         |..         |..         |..         
+    11:00            |A:PB       |D:PA(45)   |           |           |..         |..         |..         |           |B:PB       |           |C:PB       
+    11:15 A:PA       |..         |..         |D:PA(45)   |E:PA(45)   |E:PA(45)   |           |           |B:PA       |..         |C:PA       |..         
+    11:45 ..         |..         |           |..         |..         |..         |D:PA(45)   |           |..         |..         |..         |..         
+    12:00 ..         |A:PB       |A:PA       |B:PA!      |C:PA!      |D:PA(45)   |..         |E:PA(45)   |..         |B:PB!      |..         |C:PB!      
+    12:15 A:PB       |..         |..         |..         |..         |..         |..         |..         |B:PB       |..         |C:PB       |..         
+    12:30 ..         |..         |..         |..         |..         |..         |E:PA!(45)  |..         |..         |..         |..         |..         
+    12:45 ..         |..         |..         |..         |..         |D:QF1      |..         |D:QF2      |..         |..         |..         |..         
+    13:00 ..         |A:PA       |           |           |           |..         |..         |..         |..         |B:PA       |..         |C:PA       
+    13:15 A:PB       |..         |           |           |E:QF1      |..         |E:QF2      |..         |B:PB       |..         |C:PB       |..         
+    13:45 ..         |..         |           |           |..         |D:SF1      |..         |D:SF2      |..         |..         |..         |..         
+    14:15 A:QF1      |A:QF2      |A:QF3      |A:QF4      |E:SF1      |..         |E:SF2      |..         |B:QF1      |B:QF2      |B:QF3      |B:QF4      
+    14:45 ..         |..         |..         |..         |..         |D:F        |..         |           |..         |..         |..         |..         
+    15:15 A:SF1      |A:SF2      |           |           |C:QF1!     |..         |E:F        |C:QF2!     |B:SF1      |B:SF2      |C:QF3!     |C:QF4!     
+    16:15 A:F        |           |           |           |C:SF1      |           |           |           |B:F        |           |C:SF2      |           
+    17:15            |           |           |           |C:F        |           |           |           |           |           |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 9 of 85 matches (pool 5)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,15,1,585,555,2385,0,9,22,86,0,32,340] me={"end":1799536500000,"late":15,"changes":22,"noRef":9,"prefOver":0,"netChg":19,"strays":13,"poolChg":13,"apart":10} late=["tkqs32w6djq5ni12","tkqs32w6dbqq0e9e"] alts=2 [{},{}]
+DEBUG alts=[{"k":"changes","end":"18:15","late":15,"strays":12,"ch":21,"noRef":14,"poolChg":13},{"k":"strays","end":"18:15","late":15,"strays":12,"ch":21,"noRef":14,"poolChg":13}] pureMirror cmp=0 hard=0

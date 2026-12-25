@@ -1,8 +1,8 @@
-{"done": false, "covered": "t01-t15, d6-d24 defaults: single category brackets 4/6/8/12/16, cons, third; 2-3 categories; b3 lengths; cons shorter/longer.", "findings": [
-{"id":"P1-draft","title":"bracket 8 + cons 4 on 3 courts: SF1 alone at 14:30 beside an idle court, cons waits 2 h, SFs not together","command":"t08.spec"},
-{"id":"P2-draft","title":"t10 cat B: consolation semis take the held courts at 14:15 while main SF2 waits 1 h on its own court; swap SF2/cSF2 is better","command":"t10.spec"},
-{"id":"P3-draft","title":"cons in 1 set: main SFs wait 20 min for cons QFs; day could end 16:30 not 16:50","command":"t13.spec"},
-{"id":"P4-draft","title":"main 4 + cons 8: final at 14:00, day ends 17:00; 16:00 possible with cQF first, finals lined","command":"t14.spec"},
-{"id":"P5-draft","title":"default 10 teams: QF4 no referee while 2 free teams could cover 2 courts each (greedy pairs 1 | 2-3)","command":"d10.spec"},
-{"id":"P6-draft","title":"single category on the last courts; borrowed playoff court is court 1 far from block (d7)","command":"d7.spec"},
-{"id":"P7-draft","title":"forecast mismatch d13/d14 16:30 vs 17:15, t14 16:45 vs 17:00 (capacity lens)","command":"d13.spec"}]}
+{"done": false, "covered": "t01-t23, d6-d24 defaults (35 builds) + bench vrs-1218a: brackets 3/4/6/8/12/16, cons shorter/equal/longer, third, b3 lengths, 1-4 categories, 2 days.", "findings": [
+{"id":"P1","title":"consolation waits for the END of the main round before it even beside an idle court: 10 teams main 6 + cons 4 on 3 courts ends 18:15, 17:15 possible with finals lined up","command":"t22.spec (also t08, t10 A, t15, t19 A)"},
+{"id":"P4","title":"main 4 + cons 8: final at 14:00, day ends 17:00; 16:00 possible with cQF first, finals lined (question: S10 vs priority 3)","command":"t14.spec"},
+{"id":"P2","title":"t10 cat B / t17 B: consolation semis take the held courts while main SF2 waits 1 h on its own court; swap SF2/cSF2 is better","command":"t10.spec"},
+{"id":"P3","title":"cons in 1 set: main SFs wait 20 min for cons QFs; day could end 16:30 not 16:50","command":"t13.spec"},
+{"id":"P5","title":"default 10 teams: QF4 no referee while 2 free teams could cover 2 courts each (greedy pairs 1 | 2-3)","command":"d10.spec"},
+{"id":"P7","title":"forecast mismatch d13/d14 16:30 vs 17:15, t14 16:45 vs 17:00 (capacity lens)","command":"d13.spec"},
+{"id":"P6","title":"borrowed playoff court is court 1 far from block (d7); single category right-aligned; final on court 2 beside third place on court 1","command":"d7.spec"}]}

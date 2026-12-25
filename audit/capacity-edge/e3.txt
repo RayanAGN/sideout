@@ -1,0 +1,31 @@
+SETTINGS courts=4/4 hours=09:00-17:00 , 09:00-17:00 slot=60 days=2 poDay=1 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=829ms
+FORECAST (status bar before Generate): end d2 18:00 way=["po","po"]
+FORECAST+ early=- over=60min pools=[[4,4,4,4],[4,4,4]] gu=[[4,1,1],[4,1,1]] noRef=0 holes=0 n=66 altsF=[["changes","d2 18:00"],["strays","d2 18:00"]]
+ALTS []
+STRIP  The schedule ends at 18:00, after closing time (17:00). Fix › 
+CAT A Men 6x6 Intermediate n=16 fmt=f2-25 minMode=po pools=[4,4,4,4] poolMatches=24 playoffMatches=14 main=8 cons=8 first=09:00 poolsEnd=d2 13:00 firstPlayoff=d2 13:00 end=d2 18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+CAT B Women 6x6 Intermediate n=12 fmt=f2-25 minMode=po pools=[4,4,4] poolMatches=18 playoffMatches=10 main=8 cons=4 first=09:00 poolsEnd=15:00 firstPlayoff=d2 09:00 end=d2 18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2,3,4
+END d2 18:00 closing d2 17:00  ** AFTER CLOSING by 60 min **
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |B:PC       |B:PB       |B:PA       
+    10:00 A:PA       |B:PC       |B:PB       |B:PA       
+    11:00 A:PA       |B:PC       |B:PB       |B:PA       
+    12:00 A:PA       |B:PC       |B:PB       |B:PA       
+    13:00 A:PA       |B:PC       |B:PB       |B:PA       
+    14:00 A:PA       |B:PC       |B:PB       |B:PA       
+    15:00 A:PB       |A:PC       |A:PD       |           
+    16:00 A:PB       |A:PC       |A:PD       |           
+ d2 09:00 A:PD       |A:PC       |A:PB       |B:QF1      
+ d2 10:00 A:PD       |A:PC       |A:PB       |B:QF2      
+ d2 11:00 A:PD       |A:PC       |A:PB       |B:QF3      
+ d2 12:00 A:PD       |A:PC       |A:PB       |B:QF4      
+ d2 13:00 A:QF1      |A:QF2      |A:QF3      |B:SF1      
+ d2 14:00 A:QF4      |A:cQF1     |A:cQF2     |B:SF2      
+ d2 15:00 A:cQF3     |A:cQF4     |A:SF1      |B:cSF1     
+ d2 16:00 A:cSF1     |A:cSF2     |A:SF2      |B:cSF2     
+ d2 17:00 A:F        |A:cF       |B:cF       |B:F        
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 66 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,60,4,2010,1980,3960,0,0,3,18,0,0,76] me={"end":1799622000000,"late":60,"changes":3,"noRef":0,"prefOver":0,"netChg":3,"strays":12,"poolChg":2,"apart":0} late=[] alts=0

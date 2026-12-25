@@ -1,0 +1,1 @@
+{"courts":12,"cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":8},{"gender":"Coed","type":"6x6","n":8},{"gender":"Men","type":"4x4","n":6},{"gender":"Women","type":"2x2","n":6}]}

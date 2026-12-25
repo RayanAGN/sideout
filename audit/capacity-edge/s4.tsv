@@ -1,0 +1,4 @@
+f1	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":6}]}
+f2	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":6},{"gender":"Women","type":"6x6","n":8}]}
+f3	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":7}]}
+f4	{"courts":5,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":8},{"gender":"Coed","type":"6x6","n":6}]}

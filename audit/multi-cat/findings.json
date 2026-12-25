@@ -1,8 +1,42 @@
-{"done": false,
- "covered": "t01-t08 so far (2-3 categories 6x6/4x4, 4-8 courts). Clean: t03, t04, t07, t08.",
+{
+ "done": false,
+ "covered": "t01-t21,t23 so far; clean: t03(blocks) t04 t07 t08 t11 t12(blocks) t13 t16 t18 t19 t23",
  "findings": [
-  {"id":"MC-1","title":"15-minute late starts to count as a rest shift whole courts to x:15 and end the day 15 min after closing (Men 8 + Women 8, 6 courts)",
-   "command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":6,\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":8},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":8}]}'",
-   "observed":"preliminary: pool matches at 11:15, 12:15, 13:15, playoffs at 14:15..17:15, end 18:15 (closing 18:00); also t02 (3x8 on 8 courts)",
-   "expected":"T13, priority 2","severity":"major","kind":"defect"}
- ]}
+  {
+   "id": "MC-1",
+   "title": "Chris's default order of a pool of 4 costs up to 1 h: 6 default tournaments end 15 min after closing, 17:15-18:00 with the order 1-2,3-4,1-3,2-4,1-4,2-3",
+   "kind": "question-for-rayan",
+   "severity": "major",
+   "command": "see t01.spec / seq2.js",
+   "observed": "t01 18:15 vs 17:15; t02 18:15 vs 18:00; t10 18:15 vs 17:15; t15 18:15 vs 18:00",
+   "expected": "priority 2 vs H12/T17"
+  },
+  {
+   "id": "MC-2",
+   "title": "Blocks in reverse order (men on courts 9-10) though the mirror image is exactly as good: inCourtOrder re-places the playoffs and refuses",
+   "kind": "defect",
+   "severity": "major",
+   "command": "t10.spec + mirror.js / mirror2.js",
+   "observed": "t10",
+   "expected": "T2"
+  },
+  {
+   "id": "MC-3",
+   "title": "A 4x4 category in the tournament gives pools of 6 a staggered layout with an unrefereed match; on-grid layout better by the judge",
+   "kind": "defect",
+   "severity": "major",
+   "command": "t14.spec + hand14.js",
+   "observed": "t14 12:15 c2 no referee; hand schedule cmp -1",
+   "expected": "priority 6, T13"
+  },
+  {
+   "id": "MC-4",
+   "title": "Men's QF4 waits 35 min beside idle court 6; final 35 min later",
+   "kind": "defect",
+   "severity": "minor",
+   "command": "t20.spec + hand20.js",
+   "observed": "t20",
+   "expected": "T26"
+  }
+ ]
+}

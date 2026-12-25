@@ -1,4 +1,21 @@
-{"done": false, "covered": "so far 14 tournaments (M8+W8 on 6 and 8 courts in the three net modes, M12+W8+C8 on 8 courts in three modes, 3 categories on 9 courts, three preferred-court cases)", "findings": [
- {"id":"CN-1","title":"draft: 'few' keeps 4 pool matches without referee where 'never' finds the same blocks, same end, 0 without referee","command":"gen.js M8+W8 6 courts 09-19 netMode few vs never"},
- {"id":"CN-2","title":"draft: two categories play on each other's asked courts at the same time (13:00 c2/c3) for no gain","command":"gen.js t12 pref both"}
-]}
+{
+ "done": false,
+ "covered": "20 tournaments so far: M8+W8 (6 and 8 courts, three net modes, closing 18:00 and 19:00), M12+W8+C8 on 8 courts (three modes), 3 categories on 9 courts, six preferred-court cases, two per-court-hours cases",
+ "findings": [
+  {
+   "id": "CN-1",
+   "title": "draft: 'few' and '' miss the block schedule that 'never' finds (same end, 0 matches without referee, 0 court change)",
+   "command": "gen.js {courts:6,09:00-19:00,Men 8,Women 8} netMode few vs never vs ''"
+  },
+  {
+   "id": "CN-2",
+   "title": "draft: a pool match roams to another category's asked court / the far end of the gym while its own court or a free court can take it at the same time",
+   "command": "gen.js t17 (Women 8 pref 1-2, Coed 6 pref 3-4, 6 courts); t20 (courts 1-2 close 13:00, few)"
+  },
+  {
+   "id": "CN-3",
+   "title": "draft: men not from court 1 in 'few' (mirror refused for 2 team court changes that a true mirror would not have)",
+   "command": "gen.js {courts:6,09-18,Men 8,Women 8,few}"
+  }
+ ]
+}

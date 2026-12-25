@@ -1,0 +1,48 @@
+### {"courts":8,"start":"08:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":24}]} --teams
+SETTINGS courts=8 hours=08:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=558ms
+FORECAST (status bar before Generate): end 18:00
+CAT A Coed 6x6 Intermediate n=24 fmt=f2-25 minMode=pool pools=[8,8,8] poolMatches=48 playoffMatches=7 main=8 cons=0 first=08:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4,5,6,7,8
+END 17:15 closing 18:00
+GRID (rows = start times, columns = courts 1..8; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    08:00 A:PA       |A:PA       |A:PA       |A:PB       |A:PB       |A:PB       |A:PC       |A:PC       
+    09:00 A:PA       |A:PA       |A:PA       |A:PB       |A:PB       |A:PB       |A:PC       |A:PC       
+    10:00 A:PA       |A:PA       |A:PB       |A:PB       |A:PC       |A:PC       |A:PC       |A:PC       
+    11:00 A:PA       |A:PA       |A:PB       |A:PB       |           |           |           |           
+    11:15 ..         |..         |..         |..         |A:PA       |A:PA       |A:PB       |A:PB       
+    12:00 A:PC       |A:PC       |A:PC       |           |..         |..         |..         |..         
+    12:15 ..         |..         |..         |A:PA       |A:PA       |A:PB       |A:PB       |A:PC       
+    13:00 A:PC!      |A:PB!      |A:PA!      |..         |..         |..         |..         |..         
+    13:15 ..         |..         |..         |A:PA       |A:PB       |A:PC       |A:PC       |A:PC       
+    14:15 A:QF1      |A:QF2      |A:QF3      |A:QF4      |           |           |           |           
+    15:15 A:SF1      |A:SF2      |           |           |           |           |           |           
+    16:15 A:F        |           |           |           |           |           |           |           
+TEAM A Coed 01 · Hiboux: 08:00Pc1 09:00Pc2 11:15Pc5 12:15Rc8 13:15Pc4
+TEAM A Coed 02 · Castors: 08:00Pc5 09:00Pc5 10:00Rc5 10:00Rc6 11:15Pc7 13:15Pc5
+TEAM A Coed 03 · Orignaux: 08:00Pc7 09:00Rc7 09:00Rc8 10:00Pc7 12:00Pc2 13:15Pc6
+TEAM A Coed 04 · Huards: 09:00Pc7 10:00Pc6 11:15Rc7 11:15Rc8 12:15Pc8 13:15Pc6
+TEAM A Coed 05 · Renards: 08:00Pc4 10:00Pc3 11:00Pc4 12:15Rc6 12:15Rc7 13:15Pc5
+TEAM A Coed 06 · Ratons: 08:00Pc3 10:00Pc2 11:00Pc2 12:15Rc4 12:15Rc5 13:15Pc4
+TEAM A Coed 07 · Bernaches: 08:00Rc1 08:00Rc2 09:00Pc1 10:00Pc1 11:15Pc5 13:00Pc3
+TEAM A Coed 08 · Carcajous: 08:00Rc5 08:00Rc6 09:00Pc4 10:00Pc4 11:15Pc7 13:00Pc2
+TEAM A Coed 09 · Lynx: 08:00Rc3 08:00Rc4 09:00Pc8 10:00Pc5 12:00Pc2 13:15Pc8
+TEAM A Coed 10 · Marmottes: 08:00Pc8 10:00Pc8 11:15Rc5 11:15Rc6 12:15Pc8 13:15Pc8
+TEAM A Coed 11 · Faucons: 08:00Pc6 09:00Pc6 11:00Pc4 12:00Rc1 12:00Rc2 13:00Pc2
+TEAM A Coed 12 · Bélugas: 08:00Pc2 09:00Pc3 11:00Pc2 12:00Rc3 13:00Pc3
+TEAM A Coed 13 · Wapitis: 09:00Pc1 10:00Pc2 11:15Pc6 12:15Pc4 13:15Rc4 13:15Rc5
+TEAM A Coed 14 · Grizzlis: 09:00Pc4 10:00Pc3 11:15Pc8 12:15Pc6 13:15Rc6 13:15Rc7
+TEAM A Coed 15 · Pics: 09:00Pc8 10:00Pc6 11:00Rc3 11:00Rc4 12:00Pc3 13:15Pc7
+TEAM A Coed 16 · Loups: 08:00Pc8 10:00Pc7 11:00Rc1 11:00Rc2 12:00Pc1 13:15Pc7
+TEAM A Coed 17 · Hérons: 08:00Pc6 09:00Pc5 10:00Rc3 10:00Rc4 11:00Pc3 12:15Pc6
+TEAM A Coed 18 · Bisons: 08:00Pc2 09:00Pc2 10:00Rc1 10:00Rc2 11:00Pc1 12:15Pc4
+TEAM A Coed 19 · Moufettes: 08:00Pc1 09:00Pc3 10:00Rc7 10:00Rc8 11:15Pc6 12:15Pc5
+TEAM A Coed 20 · Cerfs: 08:00Pc5 09:00Pc6 11:15Pc8 12:15Pc7 13:15Rc8
+TEAM A Coed 21 · Aigles: 08:00Pc7 09:00Rc3 09:00Rc4 10:00Pc8 12:00Pc3 13:00Pc1
+TEAM A Coed 22 · Phoques: 08:00Rc7 08:00Rc8 09:00Pc7 10:00Pc5 12:00Pc1 13:00Pc1
+TEAM A Coed 23 · Écureuils: 08:00Pc4 09:00Rc5 09:00Rc6 10:00Pc4 11:00Pc3 12:15Pc7
+TEAM A Coed 24 · Truites: 08:00Pc3 09:00Rc1 09:00Rc2 10:00Pc1 11:00Pc1 12:15Pc5
+HARD RULES BROKEN: none
+NO REFEREE: 3 of 55 matches (pool 3)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,585,555,555,0,3,0,100,0,8,77.5] me={"end":1799532900000,"late":0,"changes":0,"noRef":3,"prefOver":0,"netChg":0,"strays":12,"poolChg":0,"apart":0} late=[] alts=2 [{},{}]
+DEBUG [{"kind":"strays","end":"18:00","noRef":0,"changes":0,"strays":3},{"kind":"noRef","end":"18:00","noRef":0,"changes":0,"strays":3}]

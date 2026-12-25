@@ -1,0 +1,35 @@
+SETTINGS courts=3 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="pool" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=170ms
+FORECAST (status bar before Generate): end 19:15
+FORECAST+ early=- over=75min pools=[[9]] gu=[[4,0,0]] noRef=2 holes=0 n=25 altsF=[]
+ALTS []
+STRIP  The schedule ends at 19:15, after closing time (18:00). Fix › 
+CAT A Men 6x6 Intermediate n=9 fmt=f2-25 minMode=pool pools=[9] poolMatches=18 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:15 firstPlayoff=15:15 end=19:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3
+END 19:15 closing 18:00  ** AFTER CLOSING by 75 min **
+GRID (rows = start times, columns = courts 1..3; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |A:PA       
+    10:00 A:PA       |A:PA       |A:PA       
+    11:00 A:PA       |A:PA       |A:PA       
+    12:00 A:PA       |A:PA       |           
+    12:15 ..         |..         |A:PA       
+    13:00            |A:PA       |..         
+    13:15 A:PA       |..         |A:PA!      
+    14:00 ..         |A:PA!      |..         
+    14:15 A:PA       |..         |A:PA       
+    15:15 A:QF1      |A:QF2      |A:QF3      
+    16:15 A:QF4      |           |           
+    17:15 A:SF1      |A:SF2      |           
+    18:15 A:F        |           |           
+TEAM A Men 01 · Hiboux: 09:00Pc1 10:00Pc2 12:00Pc2 13:15Pc3 14:15Rc1
+TEAM A Men 02 · Castors: 09:00Pc3 10:00Rc3 11:00Pc3 12:00Pc1 13:00Rc2 14:00Pc2
+TEAM A Men 03 · Orignaux: 09:00Rc1 09:00Rc2 10:00Pc1 11:00Pc1 13:00Pc2 14:15Pc1
+TEAM A Men 04 · Huards: 09:00Pc3 11:00Pc2 12:00Rc1 12:00Rc2 13:00Pc2 14:15Pc3
+TEAM A Men 05 · Renards: 09:00Pc1 10:00Pc3 11:00Rc1 11:00Rc2 12:15Pc3 14:00Pc2
+TEAM A Men 06 · Ratons: 09:00Pc2 10:00Rc1 10:00Rc2 11:00Pc1 12:00Pc2 13:15Pc1
+TEAM A Men 07 · Bernaches: 09:00Rc3 10:00Pc2 11:00Pc3 12:15Rc3 13:15Pc1 14:15Pc3
+TEAM A Men 08 · Carcajous: 09:00Pc2 10:00Pc3 11:00Rc3 12:00Pc1 13:15Rc1 14:15Pc1
+TEAM A Men 09 · Lynx: 10:00Pc1 11:00Pc2 12:15Pc3 13:15Pc3 14:15Rc3
+HARD RULES BROKEN: none
+NO REFEREE: 2 of 25 matches (pool 2)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,75,3,645,615,615,0,2,0,31,0,3,36] me={"end":1799540100000,"late":75,"changes":0,"noRef":2,"prefOver":0,"netChg":0,"strays":6,"poolChg":0,"apart":0} late=[] alts=0
