@@ -1,21 +1,30 @@
 {
  "done": false,
- "covered": "20 tournaments so far: M8+W8 (6 and 8 courts, three net modes, closing 18:00 and 19:00), M12+W8+C8 on 8 courts (three modes), 3 categories on 9 courts, six preferred-court cases, two per-court-hours cases",
+ "covered": "31 tournaments so far (see out/): M8+W8 6/8 courts x 3 net modes x closing 18/19, M12+W8+C8 8 courts x 3 modes, 3 cats 9 courts, 8 preferred-court cases, 4 per-court-hours cases, beach 2x2 x4, single category x2, tiny category x2, 4 bench scenarios",
  "findings": [
   {
+   "id": "CN-A",
+   "title": "draft: never + asked courts: Women asked 1-3, block given 4-6, pref 19 of 19 (t30)"
+  },
+  {
+   "id": "CN-B",
+   "title": "draft: never + courts 1-3 close 13:00: men's block is 1-3, 9 matches off net (t31)"
+  },
+  {
    "id": "CN-1",
-   "title": "draft: 'few' and '' miss the block schedule that 'never' finds (same end, 0 matches without referee, 0 court change)",
-   "command": "gen.js {courts:6,09:00-19:00,Men 8,Women 8} netMode few vs never vs ''"
+   "title": "draft: 'few' and '' miss the block schedule that 'never' finds (same end, 0 without referee, 0 court change) (t13/t14)"
   },
   {
    "id": "CN-2",
-   "title": "draft: a pool match roams to another category's asked court / the far end of the gym while its own court or a free court can take it at the same time",
-   "command": "gen.js t17 (Women 8 pref 1-2, Coed 6 pref 3-4, 6 courts); t20 (courts 1-2 close 13:00, few)"
+   "title": "draft: a pool match roams to another category's asked court while a free court can take it at the same time (t17; also t12, t16, t20)"
   },
   {
    "id": "CN-3",
-   "title": "draft: men not from court 1 in 'few' (mirror refused for 2 team court changes that a true mirror would not have)",
-   "command": "gen.js {courts:6,09-18,Men 8,Women 8,few}"
+   "title": "draft: men not from court 1 in 'few' (mirror refused for 2 team court changes) (t02b)"
+  },
+  {
+   "id": "CN-4",
+   "title": "draft: crossed pool of 8 cut in two by the other pool (t24)"
   }
  ]
 }

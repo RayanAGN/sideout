@@ -1,0 +1,34 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+vrs-1218a                 47 10 1    9.8         19:00   63   63    27   60   825            0     0      0    0   66    3   2   1
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+1 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 63 min, median 63, p90 63 | finals gap 825, consolation final apart from the main final 0 min | after closing: 0 scenarios, 0 min | no referee: pool 0 (0 while a team of the category was free), playoffs 0 | uneven referee duties 2
+idle court-min with a match ready: pool 0, playoffs 0; playoff waits >= 15 min 0 (0 in a later wave of their round, 0 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 66, categories 3, nets 2 | long breaks 1 | off preferred courts 0
+build: total 10 s, p90 9.8 s, max 9.8 s | wall 15 s | /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape/bench/bench-v1.json
+
+--- grid vrs-1218a
+   08:30 PA2    |PB2    |PB2    |PA0    |PA0    |PB0    |PB0    |PA3    |PA3    |PB3    
+   09:15 PA2    |PB2    |PB2    |PA0    |PA0    |PB0    |PB0    |PA3    |PA3    |PB3    
+   10:00 PA2    |PB2    |PB2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   10:45 PA2    |PB2    |PB2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   11:30 PA2    |PA2    |PA2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   12:15 PA2    |PB2    |PB2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   13:00 PB2    |PA2    |PB2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   13:45 PA2    |PA2    |PA2    |PA0    |PB0    |PB0    |PA1    |PA1    |PA3    |PB3    
+   14:30 PB2    |PB2    |PB2    |PB2    |QF10   |QF20   |PA1    |PA1    |PB3    |PB3    
+   15:15 PA2    |PA2    |PA2    |PA2    |..     |..     |PA1    |PA1    |QF13   |QF23   
+   15:30 ..     |..     |..     |..     |QF30   |QF40   |..     |..     |..     |..     
+   16:00 QF12   |QF22   |QF32   |QF42   |..     |..     |QF11   |QF21   |..     |..     
+   16:15 ..     |..     |..     |..     |..     |..     |..     |..     |SF13   |SF23   
+   16:30 ..     |..     |..     |..     |SF10   |SF20   |..     |..     |..     |..     
+   17:00 SF12   |SF22   |       |       |..     |..     |SF11   |SF21   |..     |..     
+   17:15 ..     |..     |       |       |..     |..     |..     |..     |F3     |       
+   17:30 ..     |..     |       |       |F0     |       |..     |..     |..     |       
+   18:00 F2     |       |       |       |..     |       |F1     |       |..     |       
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: identical to the baseline in all 1 scenarios, after the build and after every operation
+BENCH OK

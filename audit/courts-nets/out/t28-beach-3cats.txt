@@ -1,0 +1,33 @@
+SETTINGS courts=8 hours=09:00-19:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=2823ms
+FORECAST (status bar before Generate): end 19:00 way=["po","po","po"]
+CAT A Men 2x2 Intermediate n=16 fmt=f2-21 minMode=po pools=[4,4,4,4] poolMatches=24 playoffMatches=14 main=8 cons=8 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,6
+CAT B Coed 2x2 Intermediate n=12 fmt=f2-21 minMode=po pools=[4,4,4] poolMatches=18 playoffMatches=10 main=8 cons=4 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=18:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=4,5,6
+CAT C Women 2x2 Intermediate n=7 fmt=f2-21 minMode=po pools=[7] poolMatches=14 playoffMatches=6 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":5,"everyoneInPlayoffs":true} courts=7,8
+END 19:00 closing 19:00
+GRID (rows = start times, columns = courts 1..8; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |A:PC       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    09:45 A:PD       |A:PB       |A:PC       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    10:30 A:PA       |A:PD       |A:PC       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    11:15 A:PA       |A:PB       |A:PD       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    12:00 A:PA       |A:PB       |A:PC       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    12:45 A:PD       |A:PB       |A:PC       |B:PA       |B:PB       |B:PC       |C:PA       |C:PA       
+    13:30 A:PA       |A:PD       |A:PC       |B:QF1(60)  |B:QF2(60)  |A:PB       |C:PA       |C:PA       
+    14:15 A:PA       |A:PD       |           |..         |..         |           |C:QF1(60)  |C:QF2(60)  
+    14:30 ..         |..         |           |B:QF3(60)  |B:QF4(60)  |           |..         |..         
+    15:00 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |..         |..         |A:QF4(60)  |..         |..         
+    15:15 ..         |..         |..         |..         |..         |..         |C:QF3(60)  |           
+    15:30 ..         |..         |..         |B:SF1(60)  |B:SF2(60)  |..         |..         |           
+    16:00 A:cQF1(60) |A:cQF2(60) |A:cQF3(60) |..         |..         |A:cQF4(60) |..         |           
+    16:15 ..         |..         |..         |..         |..         |..         |C:SF1(60)  |C:SF2(60)  
+    16:30 ..         |..         |..         |B:cSF1(60) |B:cSF2(60) |..         |..         |..         
+    17:00 A:SF1(60)  |A:SF2(60)  |A:cSF1(60) |..         |..         |A:cSF2(60) |..         |..         
+    17:15 ..         |..         |..         |..         |..         |..         |C:F(60)    |           
+    17:30 ..         |..         |..         |B:F(60)    |B:cF(60)   |..         |..         |           
+    18:00 A:F(60)    |A:cF(60)   |           |..         |..         |           |..         |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 86 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,605.625,600,1725,0,0,1,57,0,4,89] me={"end":1799539200000,"late":0,"changes":1,"noRef":0,"prefOver":0,"netChg":1,"strays":1,"poolChg":1,"apart":2} late=[] alts=0
+inCourtOrder calls=3 tried=3 moved=2
+  REFUSED was={"v":[0,30,1,660,630,1770,0,0,14,116,0,3,200],"apart":2,"strays":8,"pref":0} now={"v":[0,30,1,660,630,1770,0,0,14,126,0,3,178],"apart":2,"strays":8,"pref":0}

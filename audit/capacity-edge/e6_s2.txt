@@ -1,0 +1,25 @@
+SETTINGS courts=5 hours=09:00-17:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=377ms
+FORECAST (status bar before Generate): end 16:45
+FORECAST+ early=- over=0min pools=[[5,5,5]] gu=[[4,0,0]] noRef=1 holes=0 n=37 altsF=[]
+ALTS []
+STRIP  Schedule: final over at 16:45 Capacity › 
+CAT A Coed 6x6 Intermediate n=15 fmt=f2-25 minMode=pool pools=[5,5,5] poolMatches=30 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:45 firstPlayoff=13:45 end=16:45 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4,5
+END 16:45 closing 17:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |A:PC       |A:PC       |A:PB       
+    09:45 A:PA       |A:PA       |A:PB       |A:PC       |A:PB       
+    10:30 A:PA       |A:PB       |A:PB       |A:PC       |A:PC       
+    11:15 A:PA       |           |           |A:PC       |           
+    11:30 ..         |A:PA       |A:PB       |..         |A:PB       
+    12:00 A:PC       |..         |..         |A:PC       |..         
+    12:15 ..         |A:PA       |A:PB       |..         |A:PB       
+    12:45 A:PC       |..         |..         |A:PC!      |..         
+    13:00 ..         |A:PA       |A:PB       |..         |A:PA       
+    13:45 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  |           
+    14:45 A:SF1(60)  |A:SF2(60)  |           |           |           
+    15:45 A:F(60)    |           |           |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 37 matches (pool 1)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,495,465,465,0,1,0,51,0,7,49] me={"end":1799531100000,"late":0,"changes":0,"noRef":1,"prefOver":0,"netChg":0,"strays":6,"poolChg":0,"apart":0} late=[] alts=0

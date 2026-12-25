@@ -1,5 +1,5 @@
-### {"courts":5,"start":"08:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":14}]} --teams
-SETTINGS courts=5 hours=08:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=571ms
+### {"courts":5,"start":"08:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":14}]} --refs --teams
+SETTINGS courts=5 hours=08:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=615ms
 FORECAST (status bar before Generate): end 17:15
 CAT A Coed 6x6 Intermediate n=14 fmt=f2-25 minMode=pool pools=[7,7] poolMatches=28 playoffMatches=7 main=8 cons=0 first=08:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4,5
 END 17:15 closing 18:00
@@ -16,6 +16,41 @@ GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! =
     14:15 A:QF1      |A:QF2      |A:QF3      |A:QF4      |           
     15:15 A:SF1      |A:SF2      |           |           |           
     16:15 A:F        |           |           |           |           
+REF 08:00 c1 A:PA Coed 04 · Huards v Coed 13 · Wapitis ref=Coed 01 · Hiboux
+REF 08:00 c2 A:PA Coed 05 · Renards v Coed 09 · Lynx ref=Coed 01 · Hiboux
+REF 08:00 c3 A:PB Coed 10 · Marmottes v Coed 11 · Faucons ref=Coed 14 · Grizzlis
+REF 08:00 c4 A:PB Coed 06 · Ratons v Coed 07 · Bernaches ref=Coed 14 · Grizzlis
+REF 08:00 c5 A:PB Coed 02 · Castors v Coed 03 · Orignaux ref=Coed 12 · Bélugas
+REF 09:00 c1 A:PA Coed 04 · Huards v Coed 09 · Lynx ref=Coed 05 · Renards
+REF 09:00 c2 A:PA Coed 08 · Carcajous v Coed 13 · Wapitis ref=Coed 05 · Renards
+REF 09:00 c3 A:PA Coed 01 · Hiboux v Coed 12 · Bélugas ref=Coed 03 · Orignaux
+REF 09:00 c4 A:PB Coed 02 · Castors v Coed 06 · Ratons ref=Coed 03 · Orignaux
+REF 09:00 c5 A:PB Coed 07 · Bernaches v Coed 11 · Faucons ref=Coed 10 · Marmottes
+REF 10:00 c1 A:PA Coed 01 · Hiboux v Coed 05 · Renards ref=Coed 07 · Bernaches
+REF 10:00 c4 A:PA Coed 08 · Carcajous v Coed 12 · Bélugas ref=Coed 04 · Huards
+REF 10:00 c5 A:PB Coed 10 · Marmottes v Coed 14 · Grizzlis ref=Coed 04 · Huards
+REF 10:15 c2 A:PA Coed 09 · Lynx v Coed 13 · Wapitis ref=Coed 02 · Castors
+REF 10:15 c3 A:PB Coed 06 · Ratons v Coed 11 · Faucons ref=Coed 02 · Castors
+REF 11:00 c5 A:PB Coed 03 · Orignaux v Coed 14 · Grizzlis ref=Coed 07 · Bernaches
+REF 11:15 c1 A:PA Coed 01 · Hiboux v Coed 04 · Huards ref=Coed 13 · Wapitis
+REF 11:15 c2 A:PB Coed 02 · Castors v Coed 11 · Faucons ref=Coed 13 · Wapitis
+REF 11:15 c3 A:PA Coed 09 · Lynx v Coed 12 · Bélugas ref=Coed 08 · Carcajous
+REF 11:15 c4 A:PB Coed 06 · Ratons v Coed 10 · Marmottes ref=Coed 08 · Carcajous
+REF 12:00 c5 A:PB! Coed 03 · Orignaux v Coed 07 · Bernaches ref=NONE
+REF 12:15 c1 A:PA Coed 05 · Renards v Coed 12 · Bélugas ref=Coed 09 · Lynx
+REF 12:15 c2 A:PA Coed 04 · Huards v Coed 08 · Carcajous ref=Coed 09 · Lynx
+REF 12:15 c3 A:PA Coed 01 · Hiboux v Coed 13 · Wapitis ref=Coed 06 · Ratons
+REF 12:15 c4 A:PB Coed 02 · Castors v Coed 14 · Grizzlis ref=Coed 06 · Ratons
+REF 13:15 c2 A:PA Coed 05 · Renards v Coed 08 · Carcajous ref=Coed 12 · Bélugas
+REF 13:15 c4 A:PB Coed 07 · Bernaches v Coed 14 · Grizzlis ref=Coed 11 · Faucons
+REF 13:15 c5 A:PB Coed 03 · Orignaux v Coed 10 · Marmottes ref=Coed 11 · Faucons
+REF 14:15 c1 A:QF1 @m2.1 v @m3.2 ref=A5
+REF 14:15 c2 A:QF2 @m1.2 v @m4.1 ref=A6
+REF 14:15 c3 A:QF3 @m2.2 v @m3.1 ref=A7
+REF 14:15 c4 A:QF4 @m1.1 v @m4.2 ref=B5
+REF 15:15 c1 A:SF1 W:m169sms8 v W:m4bbn2bf ref=B6
+REF 15:15 c2 A:SF2 W:mbx5vtqt v W:mk3jfg9f ref=B7
+REF 16:15 c1 A:F W:mtxptbzs v W:m40skx6g ref=L:m4bbn2bf
 TEAM A Coed 01 · Hiboux: 08:00Rc1 08:00Rc2 09:00Pc3 10:00Pc1 11:15Pc1 12:15Pc3
 TEAM A Coed 02 · Castors: 08:00Pc5 09:00Pc4 10:15Rc2 10:15Rc3 11:15Pc2 12:15Pc4
 TEAM A Coed 03 · Orignaux: 08:00Pc5 09:00Rc3 09:00Rc4 11:00Pc5 12:00Pc5 13:15Pc5
@@ -35,3 +70,4 @@ NO REFEREE: 1 of 35 matches (pool 1)
 FAIRNESS (warnings the organizer reads): []
 PREF/NET: prefOut=[] netOff=0
 REPORT layout=tape picked=false v=[0,0,0,585,555,555,0,1,0,54,0,7,122.5] me={"end":1799532900000,"late":0,"changes":0,"noRef":1,"prefOver":0,"netChg":0,"strays":5,"poolChg":0,"apart":0} late=[] alts=2 [{},{}]
+DEBUG [{"kind":"strays","end":"18:00","noRef":0,"changes":0,"strays":3},{"kind":"noRef","end":"18:00","noRef":0,"changes":0,"strays":3}]

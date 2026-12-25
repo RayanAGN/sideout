@@ -1,0 +1,22 @@
+SETTINGS courts=6 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=528ms
+FORECAST (status bar before Generate): end 17:30 way=["po","po"]
+CAT A Coed 2x2 Intermediate n=16 fmt=f2-21 minMode=po pools=[4,4,4,4] poolMatches=24 playoffMatches=14 main=8 cons=8 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Men 2x2 Intermediate n=8 fmt=f2-21 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5,6
+END 17:30 closing 18:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    09:45 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    10:30 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    11:15 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    12:00 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    12:45 A:PD       |A:PC       |A:PB       |A:PA       |B:PB       |B:PA       
+    13:30 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  |B:QF1(60)  |B:QF2(60)  
+    14:30 A:cQF1(60) |A:cQF2(60) |A:cQF3(60) |A:cQF4(60) |B:QF3(60)  |B:QF4(60)  
+    15:30 A:SF1(60)  |A:SF2(60)  |A:cSF1(60) |A:cSF2(60) |B:SF1(60)  |B:SF2(60)  
+    16:30 A:F(60)    |A:cF(60)   |           |           |B:F(60)    |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 57 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,510,510,1020,0,0,0,35,0,0,61] me={"end":1799533800000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG alts=[] pureMirror cmp=0 hard=0

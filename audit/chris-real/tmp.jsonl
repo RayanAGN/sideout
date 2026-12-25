@@ -1,0 +1,32 @@
+SETTINGS courts=2 hours=08:30-21:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=472ms
+FORECAST (status bar before Generate): end 18:00
+CAT A Women 2x2 Intermediate n=10 fmt=f2-21 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=3 main=4 cons=0 first=08:30 poolsEnd=16:00 firstPlayoff=16:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2
+END 18:00 closing 21:00
+{"t":"08:30","e":"09:15","c":1,"cat":"A","stage":"pool","pool":"A","round":1,"home":"Women 04 · Huards","away":"Women 09 · Lynx","ref":"Women 01 · Hiboux"}
+{"t":"08:30","e":"09:15","c":2,"cat":"A","stage":"pool","pool":"B","round":1,"home":"Women 03 · Orignaux","away":"Women 10 · Marmottes","ref":"Women 01 · Hiboux"}
+{"t":"09:15","e":"10:00","c":1,"cat":"A","stage":"pool","pool":"A","round":2,"home":"Women 01 · Hiboux","away":"Women 08 · Carcajous","ref":"Women 06 · Ratons"}
+{"t":"09:15","e":"10:00","c":2,"cat":"A","stage":"pool","pool":"B","round":2,"home":"Women 02 · Castors","away":"Women 07 · Bernaches","ref":"Women 10 · Marmottes"}
+{"t":"10:00","e":"10:45","c":1,"cat":"A","stage":"pool","pool":"A","round":3,"home":"Women 05 · Renards","away":"Women 09 · Lynx","ref":"Women 02 · Castors"}
+{"t":"10:00","e":"10:45","c":2,"cat":"A","stage":"pool","pool":"B","round":3,"home":"Women 06 · Ratons","away":"Women 10 · Marmottes","ref":"Women 02 · Castors"}
+{"t":"10:45","e":"11:30","c":1,"cat":"A","stage":"pool","pool":"A","round":4,"home":"Women 04 · Huards","away":"Women 08 · Carcajous","ref":"Women 09 · Lynx"}
+{"t":"10:45","e":"11:30","c":2,"cat":"A","stage":"pool","pool":"B","round":4,"home":"Women 03 · Orignaux","away":"Women 07 · Bernaches","ref":"Women 09 · Lynx"}
+{"t":"11:30","e":"12:15","c":1,"cat":"A","stage":"pool","pool":"A","round":5,"home":"Women 01 · Hiboux","away":"Women 05 · Renards","ref":"Women 10 · Marmottes"}
+{"t":"11:30","e":"12:15","c":2,"cat":"A","stage":"pool","pool":"B","round":5,"home":"Women 02 · Castors","away":"Women 06 · Ratons","ref":"Women 03 · Orignaux"}
+{"t":"12:15","e":"13:00","c":1,"cat":"A","stage":"pool","pool":"A","round":6,"home":"Women 08 · Carcajous","away":"Women 09 · Lynx","ref":"Women 03 · Orignaux"}
+{"t":"12:15","e":"13:00","c":2,"cat":"A","stage":"pool","pool":"B","round":6,"home":"Women 07 · Bernaches","away":"Women 10 · Marmottes","ref":"Women 03 · Orignaux"}
+{"t":"13:00","e":"13:45","c":1,"cat":"A","stage":"pool","pool":"A","round":7,"home":"Women 04 · Huards","away":"Women 05 · Renards","ref":"Women 07 · Bernaches"}
+{"t":"13:00","e":"13:45","c":2,"cat":"A","stage":"pool","pool":"B","round":7,"home":"Women 03 · Orignaux","away":"Women 06 · Ratons","ref":"Women 07 · Bernaches"}
+{"t":"13:45","e":"14:30","c":1,"cat":"A","stage":"pool","pool":"A","round":8,"home":"Women 01 · Hiboux","away":"Women 09 · Lynx","ref":"Women 08 · Carcajous"}
+{"t":"13:45","e":"14:30","c":2,"cat":"A","stage":"pool","pool":"B","round":8,"home":"Women 02 · Castors","away":"Women 10 · Marmottes","ref":"Women 08 · Carcajous"}
+{"t":"14:30","e":"15:15","c":1,"cat":"A","stage":"pool","pool":"A","round":9,"home":"Women 05 · Renards","away":"Women 08 · Carcajous","ref":"Women 04 · Huards"}
+{"t":"14:30","e":"15:15","c":2,"cat":"A","stage":"pool","pool":"B","round":9,"home":"Women 06 · Ratons","away":"Women 07 · Bernaches","ref":"Women 04 · Huards"}
+{"t":"15:15","e":"16:00","c":1,"cat":"A","stage":"pool","pool":"A","round":10,"home":"Women 01 · Hiboux","away":"Women 04 · Huards","ref":"Women 05 · Renards"}
+{"t":"15:15","e":"16:00","c":2,"cat":"A","stage":"pool","pool":"B","round":10,"home":"Women 02 · Castors","away":"Women 03 · Orignaux","ref":"Women 05 · Renards"}
+{"t":"16:00","e":"17:00","c":1,"cat":"A","stage":"main","label":"SF1","round":1,"home":"@m1.2","away":"@m2.1","ref":"A3"}
+{"t":"16:00","e":"17:00","c":2,"cat":"A","stage":"main","label":"SF2","round":1,"home":"@m1.1","away":"@m2.2","ref":"A4"}
+{"t":"17:00","e":"18:00","c":1,"cat":"A","stage":"main","label":"F","round":2,"home":"W:m85ipx9b","away":"W:mzyd905o","ref":"A5"}
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 23 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,570,570,570,0,0,0,18,0,0,34] me={"end":1799535600000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
