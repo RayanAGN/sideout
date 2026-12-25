@@ -1,6 +1,29 @@
-{"done": false, "covered": "so far 17 builds: 1 cat on 4 courts (12-16 teams), 2 cats on 6 courts, 3 cats on 8 courts (slot 60 and 45), 3 courts 8/9 teams, 2 courts 6 teams, 5 courts 9+7; forecast = real end in all of them",
+{
+ "done": false,
+ "covered": "about 40 builds so far (see final)",
  "findings": [
-  {"id":"CE-1","title":"3 categories on 8 courts, slot 45: ends 17:30 (30 min after closing) while a 17:00 schedule exists (C's quarter-finals wait for 4 courts together; A's semis keep the courts)","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":8,\"start\":\"09:00\",\"end\":\"17:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":10},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":8},{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":8}],\"ev\":{\"slot\":45}}'","note":"hand schedule verified with capacity-edge/gen3.js @capacity-edge/c2hand.json: HARD RULES BROKEN none, END 17:00, judge vector [0,0,0,480,...] vs kept [0,30,1,510,...]"},
-  {"id":"CE-2","title":"question: 15-minute late start used as a rest shifts a court and the playoffs to :15 (c4: 8 teams 3 courts ends 18:15; c5; c2)","command":"gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"17:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":8}]}'"},
-  {"id":"CE-3","title":"b1: 10+10 on 6 courts: pools of a category on courts 1 and 4 / 2 and 3, the other category on 1,2,5,6: a column swap gives two contiguous blocks","command":"gen.js '{\"courts\":6,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":10},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":10}]}'"}
- ]}
+  {
+   "id": "CE-1",
+   "title": "playoff placer: early category keeps courts for its semis, later category's QFs in 2 waves -> after closing while a schedule within hours exists",
+   "smallest": "f1: 4 courts 9-18 Men 8 + Women 6 -> 18:15; hand 18:00 verified (f1hand.json, gen4.js: HARD none, vector [0,0,0,540..] vs [0,15,1,570..]); also c2 (8 courts slot45 10/8/8: 17:30 vs hand 17:00, c2hand.json), f2 mirrored"
+  },
+  {
+   "id": "CE-2",
+   "title": "pool of 9 on 3 courts: 15-min offsets, 6.25 rounds instead of 6 clean rounds (feas2.py), ends 15 min later",
+   "smallest": "d1 (3 courts 9 teams pool way 19:15 vs 19:00, d1hand.json); all-default d3: 5 courts 8:30-18:30 Men 9 + Women 7 ends 18:45 after closing, hand 18:30 (c5hand.json with end 17:30 -> same)"
+  },
+  {
+   "id": "CE-3",
+   "title": "forecast != real and end depends on seed",
+   "smallest": "f4: 5 courts 9-18 8/8/6: forecast 20:00 real 20:15; f5 (closing 20:00): 20:15 after closing while the 20:00 schedule of f4's forecast exists; f5 salts 3,5: forecast 21:00 real 20:15; seeds full 20:15/21:00, lite 20:00/20:15"
+  },
+  {
+   "id": "CE-4",
+   "title": "question: 15-minute late start as rest shifts a court and the playoffs to :15 (c4 8 teams 3 courts 18:15 vs clean 19:00; 2 pool matches lose their referee)"
+  },
+  {
+   "id": "CE-5",
+   "title": "pools/categories not side by side while a column swap fixes it (b1 10+10 on 6 courts; e4 12 teams 4 courts with a pause: PA on c1+c4 then c1+c2)"
+  }
+ ]
+}

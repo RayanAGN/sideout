@@ -1,0 +1,28 @@
+SETTINGS courts=2/2 hours=09:00-17:00 , 09:00-17:00 slot=60 days=2 poDay=1 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=613ms
+FORECAST (status bar before Generate): end d2 13:00
+CAT A Women 6x6 Intermediate n=8 fmt=f2-25 minMode=pool pools=[8] poolMatches=16 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=17:00 firstPlayoff=d2 09:00 end=d2 13:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,2
+END d2 13:00 closing d2 17:00
+GRID (rows = start times, columns = courts 1..2; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       
+    10:00 A:PA       |A:PA       
+    11:00 A:PA       |A:PA       
+    12:00 A:PA       |A:PA       
+    13:00 A:PA       |A:PA       
+    14:00 A:PA       |A:PA       
+    15:00 A:PA       |A:PA       
+    16:00 A:PA       |A:PA       
+ d2 09:00 A:QF1      |A:QF2      
+ d2 10:00 A:QF3      |A:QF4      
+ d2 11:00 A:SF1      |A:SF2      
+ d2 12:00 A:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 23 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,1680,1680,1680,0,0,0,27,0,0,0.5] me={"end":1799604000000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+CANDIDATES completed=5 (calls 3)
+     [0,0,0,1680,1680,1680,0,0,0,28,0,0,0] poolChg=0 apart=0 strays=0 noRef=0 netChg=0 changes=0 pref=0 pools|0.0.0.720.720.720.0.0.0.0.0.0.0|0
+KEPT [0,0,0,1680,1680,1680,0,0,0,27,0,0,0.5] poolChg=0 apart=0 strays=0 noRef=0 netChg=0 changes=0 pref=0 {"order":"0","T":0,"dir":1,"big":false,"fill":"all","w":1}|0.0.0.720.720.720.0.0.0.0.0.0.0
+     [0,0,0,1755,1740,1740,0,0,0,25,0,0,10.5] poolChg=0 apart=0 strays=2 noRef=0 netChg=0 changes=0 pref=0 {"order":"0","T":11,"dir":1,"big":false,"fill":"div","w":1,"pair":true,"oi":0,"dT":3}|0.0.
+     [0,0,0,1680,1680,1680,0,0,0,27,0,0,0.5] poolChg=0 apart=0 strays=0 noRef=0 netChg=0 changes=0 pref=0 {"order":"0","T":0,"dir":1,"big":false,"fill":"all","w":1,"soft":true}|0.0.0.720.720.720.0
+     [0,0,0,1755,1740,1740,0,0,0,25,0,0,10.5] poolChg=0 apart=0 strays=2 noRef=0 netChg=0 changes=0 pref=0 {"order":"0","T":11,"dir":1,"big":false,"fill":"div","w":1,"pair":true,"oi":0,"dT":3,"soft

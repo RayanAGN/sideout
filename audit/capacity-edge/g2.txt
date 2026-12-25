@@ -1,0 +1,29 @@
+SETTINGS courts=2 hours=09:00-13:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1031ms
+FORECAST (status bar before Generate): far from fitting
+FORECAST+ far pool=24 room=8
+ALTS []
+STRIP  The schedule ends at Sun Jan 10 at 1:00, after closing time (13:00). Fix › 
+CAT A Coed 6x6 Intermediate n=12 fmt=f2-25 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=21:00 firstPlayoff=21:00 end=d2 01:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2
+END d2 01:00 closing 13:00  ** AFTER CLOSING by 720 min **
+GRID (rows = start times, columns = courts 1..2; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PB       |A:PA       
+    10:00 A:PB       |A:PA       
+    11:00 A:PA       |A:PB       
+    12:00 A:PA       |A:PB       
+    13:00 A:PA       |A:PB       
+    14:00 A:PA       |A:PA       
+    15:00 A:PB       |A:PB       
+    16:00 A:PA       |A:PB       
+    17:00 A:PA       |A:PB       
+    18:00 A:PA       |A:PB       
+    19:00 A:PA       |A:PB       
+    20:00 A:PB       |A:PA       
+    21:00 A:QF1      |A:QF2      
+    22:00 A:QF3      |A:QF4      
+    23:00 A:SF1      |A:SF2      
+ d2 00:00 A:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 31 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,720,23,960,960,960,0,0,0,26,0,4,105.5] me={"end":1799560800000,"late":720,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

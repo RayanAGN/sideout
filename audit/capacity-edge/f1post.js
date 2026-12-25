@@ -1,0 +1,12 @@
+const O=[[1,4],[1,3],[2,4],[1,2],[3,4],[2,3]], T=['09:00','10:00','11:00','12:00','13:00','14:00'];
+O.forEach((p,i)=>{pm('A',0,p[0],p[1],1,T[i]);pm('A',1,p[0],p[1],2,T[i]);});
+const d=ev.divs[1], bm=all.filter(m=>m.div===d.id&&m.stage==='pool'), loads=[2,2,1,2,2], played={}, res=[];
+const ok=(t,r)=>{let n=1,k=r-1;while((played[t]||[]).includes(k)){n++;k--;}return n<=2;};
+const rec=(r,left)=>{if(!left.length)return true;if(r===loads.length)return false;const cand=left.filter(m=>ok(m.home,r)&&ok(m.away,r));
+ const combos=loads[r]===1?cand.map(m=>[m]):cand.flatMap((m,i)=>cand.slice(i+1).filter(x=>x.home!==m.home&&x.home!==m.away&&x.away!==m.home&&x.away!==m.away).map(x=>[m,x]));
+ for(const c of combos){c.forEach(m=>{(played[m.home]=played[m.home]||[]).push(r);(played[m.away]=played[m.away]||[]).push(r);});res.push(c);
+  if(rec(r+1,left.filter(m=>!c.includes(m))))return true;res.pop();c.forEach(m=>{played[m.home].pop();played[m.away].pop();});}return false;};
+if(!rec(0,bm))throw new Error('no pool layout for B');
+res.forEach((c,r)=>c.forEach((m,i)=>{m.start=at(dayTs(ev,0),T[r]);m.court=courtName(2+i);}));
+mv('B','QF1',3,'14:00');mv('B','QF2',4,'14:00');mv('A','QF1',1,'15:00');mv('A','QF2',2,'15:00');mv('A','QF3',3,'15:00');mv('A','QF4',4,'15:00');
+mv('A','SF1',1,'16:00');mv('A','SF2',2,'16:00');mv('B','SF1',3,'16:00');mv('B','SF2',4,'16:00');mv('A','F',1,'17:00');mv('B','F',3,'17:00');

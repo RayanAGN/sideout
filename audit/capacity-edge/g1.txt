@@ -1,0 +1,9 @@
+THREW: page.evaluate: TypeError: c.byCourt.map is not a function
+    at fitDayToCourts (file:///home/user/sideout/js/sched/calendar.js?v=18.152:106:23)
+    at Array.forEach (<anonymous>)
+    at syncDays (file:///home/user/sideout/js/model.js?v=18.152:222:13)
+    at pageRun (eval at evaluate (:311:30), <anonymous>:13:3)
+    at eval (eval at evaluate (:311:30), <anonymous>:87:3)
+    at eval (<anonymous>)
+    at UtilityScript.evaluate (<anonymous>:311:30)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

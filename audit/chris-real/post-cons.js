@@ -1,0 +1,20 @@
+/* 1218a + consolations: the men's consolation semi-finals moved by hand onto court 8 while it is idle, so the consolation final lines up with the final */
+const A = ev.divs[0], D = ev.divs[3];
+const show = tag => { const o = objective(ev, ms); P(tag + ' v=' + JSON.stringify(o.v) + ' [' + OBJ_KEYS.join(',') + '] hardRules=' + JSON.stringify(schedViolations(ev, ms).map(x => x.rule + ':' + (x.detail || x.id || ''))) + ' noRef=' + o.noRef + ' END=' + tm(Math.max(...ms.map(mEnd)))); };
+const cons = d => ms.filter(m => m.div === d.id && m.stage === 'cons');
+const dump = (tag, l) => l.forEach(m => P('  ' + tag + ' ' + m.label + ' ' + tm(m.start) + '-' + tm(mEnd(m)) + ' ' + m.court + ' ' + (m.home || m.hs) + ' v ' + (m.away || m.as) + ' ref=' + (m.refSpec || m.ref)));
+dump('was A', cons(A)); dump('was D', cons(D));
+show('BEFORE');
+const day = new Date(ms[0].start); const at2 = s => { const x = new Date(day); x.setHours(+s.slice(0, 2), +s.slice(3), 0, 0); return x.getTime(); };
+const a = cons(A), sfDep = a.find(m => /^SF/.test(m.label) && /^W:/.test(m.as + m.hs + '') || /^SF/.test(m.label) && (String(m.hs).startsWith('W:') || String(m.as).startsWith('W:'))), sfFree = a.find(m => /^SF/.test(m.label) && m !== sfDep), f = a.find(m => m.label === 'F');
+const dsf = cons(D).filter(m => /^SF/.test(m.label)).sort((x, y) => x.start - y.start)[0];
+sfFree.start = at2('14:30'); sfFree.court = 'Court 8';
+sfDep.start = at2('15:30'); sfDep.court = 'Court 8';
+dsf.start = at2('16:30'); dsf.court = 'Court 8';
+f.start = at2('17:30'); f.court = 'Court 9';
+const redo = ms.filter(m => m.stage !== 'pool' && (m.div === A.id || m.div === D.id));
+redo.forEach(m => { m.ref = null; m.refSpec = null; delete m.refDouble; delete m.refCoi; });
+assignRefs(ev, ms, redo, false);
+dump('now A', cons(A)); dump('now D', cons(D));
+show('AFTER ');
+const fm = ms.find(m => m.div === A.id && m.stage === 'main' && m.label === 'F'); P('  men F ' + tm(fm.start) + ' ' + fm.court + ' / men cF ' + tm(f.start) + ' ' + f.court);

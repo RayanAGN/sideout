@@ -1,0 +1,6 @@
+g1	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":10},{"gender":"Women","type":"6x6","n":8}],"ev":{"dayCfg":[{"byCourt":{"5":{"end":"14:00"},"6":{"end":"14:00"}}}]}}
+g2	{"courts":2,"start":"09:00","end":"13:00","cats":[{"gender":"Coed","type":"6x6","n":12}]}
+g3	{"courts":6,"start":"09:00","end":"17:00","cats":[{"gender":"Men","type":"6x6","n":6},{"gender":"Women","type":"6x6","n":6},{"gender":"Coed","type":"6x6","n":6}]}
+g4	{"courts":4,"start":"09:00","end":"16:00","preset":"beach2","cats":[{"gender":"Men","type":"2x2","n":16},{"gender":"Women","type":"2x2","n":12}]}
+g5	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":11}]}
+g6	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":10}]}

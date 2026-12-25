@@ -59,6 +59,10 @@ function pageRun(spec){
     } catch (e) { P('fgrid threw ' + e.message); } }
   if (!spec.opt.bench) { try { takeWay(ev); } catch (e) { P('takeWay threw: ' + e.message); } }
   const t0 = performance.now(); buildEvent(ev); const ms0 = Math.round(performance.now() - t0);
+  if (spec.seeds) { const endOf = () => { const x = S.matches.filter(m => m.ev === ev.id); return x.length ? tm(Math.max(...x.map(mEnd))) : '-'; };
+    P('SEED ENDS full: ' + spec.seeds.map(sd => sd + '=' + simulate({ ev }, () => { buildEvent0(ev, sd, null, false); return endOf(); })).join(' ') +
+      ' | lite: ' + spec.seeds.map(sd => sd + '=' + simulate({ ev }, () => { buildEvent0(ev, sd, null, true); return endOf(); })).join(' ') +
+      ' | own seed lite: ' + simulate({ ev }, () => { buildEvent0(ev, undefined, null, true); return endOf(); })); }
   if (spec.post) { const all = S.matches.filter(m => m.ev === ev.id), L0 = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
     const day0 = dayTs(ev, 0);
     /* mv('C','QF1',court,'14:00'): move one playoff match by hand; its referee is dropped and named again below */

@@ -1,0 +1,127 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":4,"cats":[{"gender":"Men","n":7},{"gender":"Women","n":8}],"tool":{"name":"absent","cat":0,"pool":0,"seat":2}}' --refs
+SETTINGS courts=4 hours=09:00-18:00 slot=60 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (39 matches; * played, ~ live, ! no referee)
+    09:00 A:PA        |A:PA        |B:PB        |B:PA        
+    10:00 A:PA        |A:PA        |B:PB        |B:PA        
+    11:00 A:PA        |A:PA        |B:PB        |B:PA        
+    12:00 A:PA        |A:PA        |B:PB        |B:PA        
+    13:00 A:PA        |A:PA        |B:PB        |B:PA        
+    14:00 A:PA        |A:PA        |B:PB        |B:PA        
+    15:00 A:PA        |A:PA        |B:QF1       |B:QF2       
+    16:00 A:QF1       |A:QF2       |B:QF3       |B:QF4       
+    17:00 A:QF3       |            |B:SF1       |B:SF2       
+    18:00 A:SF1       |A:SF2       |B:F         |            
+    19:00 A:F         |            |            |            
+  END 20:00 closing 18:00  ** AFTER CLOSING by 120 min ** | NO REFEREE 0 (pool 0) | refDouble 13 | HARD RULES none
+  CAT A Men 6x6 Intermediate n=7 pools=[7] pool=14 po=6 poolsEnd=16:00 firstPO=16:00 end=20:00 courts=1,2
+  CAT B Women 6x6 Intermediate n=8 pools=[4,4] pool=12 po=7 poolsEnd=15:00 firstPO=15:00 end=19:00 courts=3,4
+  REF 09:00 c1 A:PA M01 v M07 ref=M02
+  REF 09:00 c2 A:PA M03 v M05 ref=M02
+  REF 09:00 c3 B:PB W02 v W07 ref=W06
+  REF 09:00 c4 B:PA W01 v W08 ref=W06
+  REF 10:00 c1 A:PA M04 v M06 ref=M01
+  REF 10:00 c2 A:PA M02 v M05 ref=M01
+  REF 10:00 c3 B:PB W02 v W06 ref=W08
+  REF 10:00 c4 B:PA W01 v W05 ref=W04
+  REF 11:00 c1 A:PA M01 v M03 ref=M06
+  REF 11:00 c2 A:PA M04 v M07 ref=M06
+  REF 11:00 c3 B:PB W03 v W07 ref=W05
+  REF 11:00 c4 B:PA W04 v W08 ref=W01
+  REF 12:00 c1 A:PA M05 v M06 ref=M04
+  REF 12:00 c2 A:PA M02 v M07 ref=M04
+  REF 12:00 c3 B:PB W02 v W03 ref=W07
+  REF 12:00 c4 B:PA W01 v W04 ref=W07
+  REF 13:00 c1 A:PA M03 v M04 ref=M05
+  REF 13:00 c2 A:PA M01 v M06 ref=M05
+  REF 13:00 c3 B:PB W06 v W07 ref=W03
+  REF 13:00 c4 B:PA W05 v W08 ref=W03
+  REF 14:00 c1 A:PA M05 v M07 ref=M03
+  REF 14:00 c2 A:PA M02 v M04 ref=M03
+  REF 14:00 c3 B:PB W03 v W06 ref=W02
+  REF 14:00 c4 B:PA W04 v W05 ref=W02
+  REF 15:00 c1 A:PA M03 v M06 ref=M07
+  REF 15:00 c2 A:PA M01 v M02 ref=M07
+  REF 15:00 c3 B:QF1 @m2.1 v @m3.2 ref=@m2.2
+  REF 15:00 c4 B:QF2 @m1.2 v @m4.1 ref=@m3.1
+  REF 16:00 c1 A:QF1 @m3.1 v @m6.1 ref=@m1.1
+  REF 16:00 c2 A:QF2 @m2.1 v @m7.1 ref=@m4.1
+  REF 16:00 c3 B:QF3 @m2.2 v @m3.1 ref=L:mp9lxvxr
+  REF 16:00 c4 B:QF4 @m1.1 v @m4.2 ref=L:mgrmi48d
+  REF 17:00 c1 A:QF3 @m4.1 v @m5.1 ref=L:mmrrqrg7
+  REF 17:00 c3 B:SF1 W:mgrmi48d v W:mp9lxvxr ref=L:mkg347ky
+  REF 17:00 c4 B:SF2 W:m4r60q33 v W:mkg347ky ref=L:m4r60q33
+  REF 18:00 c1 A:SF1 W:m7wph1q7 v W:mmrrqrg7 ref=L:m7wph1q7
+  REF 18:00 c2 A:SF2 @m1.1 v W:mbgxlwyz ref=L:mbgxlwyz
+  REF 18:00 c3 B:F W:moo9tyb7 v W:mrljz92n ref=L:mrljz92n
+  REF 19:00 c1 A:F W:mfea16wc v W:mtzo6r2y ref=L:mtzo6r2y
+TOOL absent: absent team M03 (cat A pool A) changes=CANCEL A:PA@09:00 lost=M05; CANCEL A:PA@11:00 lost=M01; CANCEL A:PA@13:00 lost=M04; STANDIN(morning M07) A:PA@15:00 bracket=redrawn refsMoved=2 noRef=0 doubled=12
+RESULT {"changes":[{"m":"A:PA 09:00","cancel":true,"lost":"tm1vhae0"},{"m":"A:PA 11:00","cancel":true,"lost":"tbqq0e9e"},{"m":"A:PA 13:00","cancel":true,"lost":"teuvwibt"},{"m":"A:PA 15:00","P":"tq0h11vy","how":"morning"}],"bracket":"redrawn","refsMoved":2,"noRef":[],"doubled":[{"id":"macjzo2r","sets":[],"status":"scheduled","log":[],"live":null,"ref":"tcpk1gz9","refSpec":null,"ev":"tkqs32w6","div":"tkqs32w6duvyqjvy","pool":"A","stage":"pool","home":"tszf4fdo","away":"ta6c02dc","court":"Court 4","start":1799503200000,"fmt":"f2-25","round":1,"refDouble":true,"refCoi":false,"refManual":false},{"id":"mv5uskri","sets":[],"status":"scheduled","log":[],"live":null,"ref":"t5peudj0","refSpec":null,"ev":"tk
+AFTER  (35 matches; * played, ~ live, ! no referee)
+    09:00 A:PA        |            |B:PB        |B:PA        
+    10:00 A:PA        |A:PA        |B:PB        |B:PA        
+    11:00             |A:PA        |B:PB        |B:PA        
+    12:00 A:PA        |A:PA        |B:PB        |B:PA        
+    13:00             |A:PA        |B:PB        |B:PA        
+    14:00 A:PA        |A:PA        |B:PB        |B:PA        
+    15:00 A:PA        |A:PA        |B:QF1       |B:QF2       
+    16:00 A:QF2       |A:QF1       |B:QF3       |B:QF4       
+    17:00 A:SF2       |A:SF1       |B:SF1       |B:SF2       
+    18:00             |A:F         |B:F         |            
+  END 19:00 closing 18:00  ** AFTER CLOSING by 60 min ** | NO REFEREE 0 (pool 0) | refDouble 12 | HARD RULES [{"rule":"POOL_EXTRA","ids":["mv5uskri"]},{"rule":"POOL_EXTRA","ids":["mkeiwkl8"]},{"rule":"POOL_EXTRA","ids":["mtyupz0j"]},{"rule":"POOL_MISSING","ids":[],"div":"tkqs32w6d8q0e6k9"},{"rule":"POOL_MISSING","ids":[],"div":"tkqs32w6d8q0e6k9"},{"rule":"POOL_MISSING","ids":[],"div":"tkqs32w6d8q0e6k9"},{"rule":"POOL_MISSING","ids":[],"div":"tkqs32w6d8q0e6k9"}]
+  CAT A Men 6x6 Intermediate n=6 pools=[6] pool=11 po=5 poolsEnd=16:00 firstPO=16:00 end=19:00 courts=1,2
+  CAT B Women 6x6 Intermediate n=8 pools=[4,4] pool=12 po=7 poolsEnd=15:00 firstPO=15:00 end=19:00 courts=3,4
+  REF 09:00 c1 A:PA M01 v M07 ref=M02
+  REF 09:00 c3 B:PB W02 v W07 ref=W06
+  REF 09:00 c4 B:PA W01 v W08 ref=W06
+  REF 10:00 c1 A:PA M04 v M06 ref=M01
+  REF 10:00 c2 A:PA M02 v M05 ref=M01
+  REF 10:00 c3 B:PB W02 v W06 ref=W08
+  REF 10:00 c4 B:PA W01 v W05 ref=W04
+  REF 11:00 c2 A:PA M04 v M07 ref=M06
+  REF 11:00 c3 B:PB W03 v W07 ref=W05
+  REF 11:00 c4 B:PA W04 v W08 ref=W01
+  REF 12:00 c1 A:PA M05 v M06 ref=M04
+  REF 12:00 c2 A:PA M02 v M07 ref=M04
+  REF 12:00 c3 B:PB W02 v W03 ref=W07
+  REF 12:00 c4 B:PA W01 v W04 ref=W07
+  REF 13:00 c2 A:PA M01 v M06 ref=M05
+  REF 13:00 c3 B:PB W06 v W07 ref=W03
+  REF 13:00 c4 B:PA W05 v W08 ref=W03
+  REF 14:00 c1 A:PA M05 v M07 ref=M06
+  REF 14:00 c2 A:PA M02 v M04 ref=M06
+  REF 14:00 c3 B:PB W03 v W06 ref=W02
+  REF 14:00 c4 B:PA W04 v W05 ref=W02
+  REF 15:00 c1 A:PA M07 v M06 ref=M05
+  REF 15:00 c2 A:PA M01 v M02 ref=M05
+  REF 15:00 c3 B:QF1 @m2.1 v @m3.2 ref=@m2.2
+  REF 15:00 c4 B:QF2 @m1.2 v @m4.1 ref=@m3.1
+  REF 16:00 c1 A:QF2 @m3.1 v @m6.1 ref=@m1.1
+  REF 16:00 c2 A:QF1 @m4.1 v @m5.1 ref=@m2.1
+  REF 16:00 c3 B:QF3 @m2.2 v @m3.1 ref=L:mp9lxvxr
+  REF 16:00 c4 B:QF4 @m1.1 v @m4.2 ref=L:mgrmi48d
+  REF 17:00 c1 A:SF2 @m2.1 v W:mpm2uera ref=L:mpm2uera
+  REF 17:00 c2 A:SF1 @m1.1 v W:mpbkameh ref=L:mpbkameh
+  REF 17:00 c3 B:SF1 W:mgrmi48d v W:mp9lxvxr ref=L:mkg347ky
+  REF 17:00 c4 B:SF2 W:m4r60q33 v W:mkg347ky ref=L:m4r60q33
+  REF 18:00 c2 A:F W:m8m6nihb v W:m4dfj55g ref=L:m4dfj55g
+  REF 18:00 c3 B:F W:moo9tyb7 v W:mrljz92n ref=L:mrljz92n
+DIFF moved=0 refOnly=3 new=6 gone=10 of 39 -> 35
+  REF   A:PA M05 v M07 14:00 c1: M03 -> M06
+  REF   A:PA M02 v M04 14:00 c2: M03 -> M06
+  NEW   A:PA M07 v M06 -> 15:00 c1 (60) ref=M05
+  REF   A:PA M01 v M02 15:00 c2: M07 -> M05
+  NEW   A:QF2 @m3.1 v @m6.1 -> 16:00 c1 (60) ref=@m1.1
+  NEW   A:QF1 @m4.1 v @m5.1 -> 16:00 c2 (60) ref=@m2.1
+  NEW   A:SF2 @m2.1 v W:mpm2uera -> 17:00 c1 (60) ref=L:mpm2uera
+  NEW   A:SF1 @m1.1 v W:mpbkameh -> 17:00 c2 (60) ref=L:mpbkameh
+  NEW   A:F W:m8m6nihb v W:m4dfj55g -> 18:00 c2 (60) ref=L:m4dfj55g
+  GONE  A:PA M03 v M05 was 09:00 c2
+  GONE  A:PA M01 v M03 was 11:00 c1
+  GONE  A:PA M03 v M04 was 13:00 c1
+  GONE  A:PA M03 v M06 was 15:00 c1
+  GONE  A:QF1 @m3.1 v @m6.1 was 16:00 c1
+  GONE  A:QF2 @m2.1 v @m7.1 was 16:00 c2
+  GONE  A:QF3 @m4.1 v @m5.1 was 17:00 c1
+  GONE  A:SF1 W:m7wph1q7 v W:mmrrqrg7 was 18:00 c1
+  GONE  A:SF2 @m1.1 v W:mbgxlwyz was 18:00 c2
+  GONE  A:F W:mfea16wc v W:mtzo6r2y was 19:00 c1
