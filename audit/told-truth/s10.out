@@ -1,0 +1,22 @@
+SETTINGS courts=4 hours=09:00-17:00 slot=30 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=946ms
+FORECAST (status bar before Generate): end 15:30
+CAT A Coed 4x4 Intermediate n=13 fmt=f2-21 minMode=pool pools=[5,8] poolMatches=26 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=12:30 firstPlayoff=12:30 end=15:30 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+END 15:30 closing 17:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |A:PB       |A:PB       
+    09:30 A:PA       |A:PB       |A:PB       |A:PB       
+    10:00 A:PA       |A:PB       |A:PB       |A:PB       
+    10:30 A:PA       |A:PA       |           |           
+    11:00 A:PA       |A:PB       |A:PB       |A:PB       
+    11:30 A:PA       |A:PB       |A:PB       |A:PB       
+    12:00 A:PA       |A:PB       |A:PB       |A:PA       
+    12:30 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  
+    13:30 A:SF1(60)  |A:SF2(60)  |           |           
+    14:30 A:F(60)    |           |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 33 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,390,390,390,0,0,0,42,0,0,22] me={"end":1799526600000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG STRIP:  Horaire : finale terminée à 15 h 30 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 13 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Pourquoi cet horaire | Masquer | Chaque espace vide est hachuré de la couleur de sa raison. Cochez un réglage pour voir l’horaire qu’il donnerait. | Fin 15 h 30 | 1 | 2 | 3 | 4 | 9 h 10 h 11 h 12 h 13 h 14 h 15 h 1 | 1 | A | A | B | B | B | B | A | B | A | B | B | B | A | A | A | B | B | B | A | B | B | B | A | B | B | A | QF1 | QF2 | QF3 | QF4 | SF1 | SF2 | F | 1 | Les équipes se reposent | Coed 4x4 Intermediate : 13 équipes pour 4 terrains : 8 sur 13 devraient jouer à chaque créneau, mais une équipe joue au plus 2 matchs de suite. | Autoriser 3 matchs de suite | Calcul… | Arbitres d'une autre poule | Calcul… | Accepter quelques matchs sans arbitre (jusqu’à 4) | Calcul… | Accepter des matchs sans arbitre | Calcul… | Poules en 1 manche au lieu de 2 | Calcul… | Coed 4x4 Intermediate : 3 terrains au lieu de 4 (terrains 1, 2, 3) | Calcul… | Les espaces vides pourraient aussi accueillir plus d’équipes. | Voir la capacité › | Chaque match a un arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

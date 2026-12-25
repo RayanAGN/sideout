@@ -1,0 +1,2 @@
+{"courts":4,"start":"09:00","end":"19:00","cats":[{"gender":"Coed","type":"6x6","n":12}],"ev":{"dayCfg":[{"pauses":[{"start":"12:00","end":"13:00"}]}]},
+"post":"const noon=at(dayTs(ev,0),'14:00');all.filter(m=>m.stage==='pool'&&m.start<noon).forEach(m=>{const c=courtNo(m.court);if(c===2)m.court=courtName(3);else if(c===4)m.court=courtName(1);});"}

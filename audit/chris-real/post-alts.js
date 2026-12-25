@@ -1,0 +1,2 @@
+const r = ev.report || {}; P('KEPT me=' + JSON.stringify(r.me) + ' v=' + JSON.stringify(r.v) + ' layout=' + r.layout);
+(r.alts || []).forEach((a, i) => P('ALT ' + i + ' kind=' + a.kind + ' m=' + JSON.stringify(a.m && { end: tm(a.m.end), poolChg: a.m.poolChg, strays: a.m.strays, apart: a.m.apart, changes: a.m.changes, noRef: a.m.noRef, prefOver: a.m.prefOver }) + ' v=' + JSON.stringify(a.v) + ' keys=' + Object.keys(a).join(',')));

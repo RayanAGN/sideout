@@ -1,0 +1,8 @@
+s07	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":6},{"gender":"Coed","type":"6x6","n":6}]}
+s08	{"courts":8,"start":"08:00","end":"19:00","cats":[{"gender":"Men","type":"6x6","n":10},{"gender":"Women","type":"6x6","n":7},{"gender":"Coed","type":"6x6","n":12}],"ev":{"slot":45}}
+s09	{"courts":5,"start":"09:00","end":"18:00","cats":[{"gender":"Women","type":"6x6","n":9},{"gender":"Coed","type":"6x6","n":5}],"ev":{"netMode":"few","slot":45}}
+s10	{"courts":4,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"4x4","n":13}],"ev":{"slot":30}}
+s11	{"courts":6,"start":"09:00","end":"17:00","days":2,"cats":[{"gender":"Men","type":"6x6","n":12},{"gender":"Women","type":"6x6","n":12}]}
+s12	{"courts":7,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":9},{"gender":"Women","type":"6x6","n":5},{"gender":"Coed","type":"6x6","n":7}],"ev":{"netMode":"never","slot":45}}
+s13	{"courts":3,"start":"10:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":8}],"ev":{"slot":40}}
+s14	{"courts":10,"start":"08:30","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":16},{"gender":"Women","type":"6x6","n":10},{"gender":"Coed","type":"6x6","n":14}],"ev":{"slot":40}}

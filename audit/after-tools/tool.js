@@ -93,6 +93,7 @@ function pageRun(spec){
     else if (tl.name === 'po'){ rebuildPlayoffs(ev); res = { ok: true }; }
     else if (tl.name === 'fill'){ let cleared = 0; mine().filter(m => !played(m)).forEach((m, i) => { const hit = tl.clear === 'all' ? true : tl.clear === 'pools' ? m.stage === 'pool' : i % 3 === 1; if (hit && (m.ref || m.refSpec)){ m.ref = null; m.refSpec = null; cleared++; } });
       const n = fillMissingRefs(ev); res = { cleared, n }; }
+    else if (tl.name === 'js'){ res = new Function('ev', 'd', 'X', 'S', 'tm', 'short', 'lab', tl.js)(ev, d, X, S, tm, short, lab); said = 'custom js'; }
     else if (tl.name === 'late'){ const T0 = S.teams[X]; T0.notBefore = tl.nb; T0.lateRefs = tl.lateRefs !== false; said = 'late team ' + short(X) + ' not before ' + tl.nb; res = lateRepair(ev, X); if (!res) said += ' -> lateRepair returned null (the page then asks for a new schedule)'; }
   } catch (e) { P('TOOL THREW: ' + String(e && e.stack || e).slice(0, 600)); }
   P('TOOL ' + (tl.name || '(none)') + ': ' + said);

@@ -16,8 +16,9 @@ function go(i) {
     go(i + 1);
     if (found) return;
     rounds[r].pop(); plays[a].delete(r); plays[b].delete(r);
-    if (rounds[r].length === 0) break; // symmetry: first empty round only
+    
   }
 }
+const FIX = JSON.parse(process.argv[6] || "[]"); FIX.forEach(([a,b]) => { const i = pairs.findIndex(p => (p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a)); pairs.splice(i,1); rounds[R-1].push([a,b]); (plays[a] = plays[a] || new Set()).add(R-1); (plays[b] = plays[b] || new Set()).add(R-1); });
 go(0);
 console.log(found ? 'FOUND\n' + found.map((r, i) => 'round ' + (i + 1) + ': ' + r).join('\n') : 'none (nodes ' + nodes + ')');

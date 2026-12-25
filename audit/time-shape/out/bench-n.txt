@@ -1,0 +1,95 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+n-8t-4c-4x4                8  4 1    0.7         16:30   45   30    45    0    45            4    80      0    0   17    0   0   0
+n-10t-6c-6x6              10  6 1    2.1         17:15   15   15    15    0    15            1    30      0    0   18    0   0   0
+n-12t-3c-2x2              12  3 1    5.6         19:00   60   60     0   60    60    1/60    0     0     60   60   18    0   0   0
+n-12t-4c-6x6              12  4 1    1.6         18:00    0    0     0    0     0            0     0      0    0   22    0   0   0
+n-8+8t-4c-2x2             16  4 1    6.8         19:00   30   30     0   60   390    2/60    0     0      0    0   24    0   0   0
+n-8+8+8t-6c-4x4           24  6 1    9.4         19:00   30   30     0   60   585    3/60    0     0      0    0   36    0   0   0
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+6 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 180 min, median 30, p90 60 | finals gap 1095, consolation final apart from the main final 0 min | after closing: 3 scenarios, 180 min | no referee: pool 0 (0 while a team of the category was free), playoffs 5 | uneven referee duties 2
+idle court-min with a match ready: pool 110, playoffs 60; playoff waits >= 15 min 1 (0 in a later wave of their round, 1 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 135, categories 0, nets 0 | long breaks 0 | off preferred courts 0
+build: total 26 s, p90 9.4 s, max 9.4 s | wall 27 s | /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape/bench/bench-n1.json
+
+--- grid n-8t-4c-4x4
+   09:00 PA0    |PA0    |PA0    |       
+   09:45 PA0    |PA0    |PA0    |       
+   10:30 PA0    |PA0    |       |       
+   11:15 PA0    |PA0    |PA0    |       
+   12:00 PA0    |PA0    |       |       
+   12:45 PA0    |PA0    |PA0    |       
+   13:30 QF10!  |QF20!  |QF30!  |QF40!  
+   14:30 SF10   |SF20   |       |       
+   15:30 F0     |       |       |       
+
+--- grid n-10t-6c-6x6
+   09:00 PA0    |PB0    |PB0    |PA0    |       |       
+   10:00 PA0    |PB0    |PB0    |PA0    |       |       
+   11:00 PA0    |PB0    |       |       |       |       
+   11:15 ..     |..     |PA0    |PB0    |       |       
+   12:15 PA0    |PA0    |PB0    |PB0    |       |       
+   13:15 PA0    |PA0    |PB0    |PB0    |       |       
+   14:15 QF10   |QF20   |QF30   |QF40!  |       |       
+   15:15 SF10   |SF20   |       |       |       |       
+   16:15 F0     |       |       |       |       |       
+
+--- grid n-12t-3c-2x2
+   09:00 PA0    |PB0    |PB0    
+   09:45 PA0    |PB0    |PB0    
+   10:30 PA0    |PA0    |PB0    
+   11:15 PA0    |PA0    |PB0    
+   12:00 PA0    |PB0    |PB0    
+   12:45 PA0    |PA0    |PB0    
+   13:30 PA0    |PB0    |PB0    
+   14:15 PA0    |PA0    |PB0    
+   15:00 QF10   |QF20   |QF30   
+   16:00 QF40   |       |       
+   17:00 SF10   |SF20   |       
+   18:00 F0     |       |       
+   waits beside a free court: 0:main SF1 17:00 on Court 1, court 2 free at 16:00 (together)
+
+--- grid n-12t-4c-6x6
+   09:00 PA0    |PA0    |PB0    |PB0    
+   10:00 PA0    |PA0    |PB0    |PB0    
+   11:00 PA0    |PA0    |PB0    |PB0    
+   12:00 PA0    |PA0    |PB0    |PB0    
+   13:00 PA0    |PA0    |PB0    |PB0    
+   14:00 PA0    |PA0    |PB0    |PB0    
+   15:00 QF10   |QF20   |QF30   |QF40   
+   16:00 SF10   |SF20   |       |       
+   17:00 F0     |       |       |       
+
+--- grid n-8+8t-4c-2x2
+   09:00 PA0    |PA0    |PA1    |PA1    
+   09:45 PA0    |PA0    |PA1    |PA1    
+   10:30 PA0    |PA0    |PA1    |PA1    
+   11:15 PA0    |PA0    |PA1    |PA1    
+   12:00 PA0    |PA0    |PA1    |PA1    
+   12:45 PA0    |PA0    |PA1    |PA1    
+   13:30 PA0    |PA0    |PA1    |PA1    
+   14:15 PA0    |PA0    |PA1    |PA1    
+   15:00 QF10   |QF20   |QF11   |QF21   
+   16:00 QF30   |QF40   |QF31   |QF41   
+   17:00 SF10   |SF20   |SF11   |SF21   
+   18:00 F0     |       |F1     |       
+
+--- grid n-8+8+8t-6c-4x4
+   09:00 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   09:45 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   10:30 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   11:15 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   12:00 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   12:45 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   13:30 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   14:15 PA0    |PA0    |PA1    |PA1    |PA2    |PA2    
+   15:00 QF10   |QF20   |QF11   |QF21   |QF12   |QF22   
+   16:00 QF30   |QF40   |QF31   |QF41   |QF32   |QF42   
+   17:00 SF10   |SF20   |SF11   |SF21   |SF12   |SF22   
+   18:00 F0     |       |F1     |       |F2     |       
+
+baseline (tests/bench-baseline.json): 6 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: identical to the baseline in all 6 scenarios, after the build and after every operation
+BENCH OK

@@ -1,0 +1,25 @@
+SETTINGS courts=6/6 hours=09:00-17:00 , 09:00-17:00 slot=60 days=2 poDay=1 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1560ms
+FORECAST (status bar before Generate): end d2 13:00
+CAT A Men 6x6 Intermediate n=12 fmt=f2-25 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=17:00 firstPlayoff=d2 09:00 end=d2 12:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+CAT B Women 6x6 Intermediate n=12 fmt=f2-25 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=17:00 firstPlayoff=d2 09:00 end=d2 13:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=4,5,6
+END d2 13:00 closing d2 17:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |A:PB       |B:PA       |B:PB       |B:PB       
+    10:00 A:PA       |A:PB       |A:PA       |B:PA       |B:PB       |B:PB       
+    11:00 A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |B:PB       
+    12:00 A:PA       |A:PB       |A:PB       |B:PA       |B:PA       |B:PB       
+    13:00 A:PA       |A:PA       |A:PB       |B:PA       |B:PB       |B:PB       
+    14:00 A:PA       |A:PA       |A:PB       |B:PA       |B:PA       |B:PB       
+    15:00 A:PA       |A:PB       |A:PB       |B:PA       |B:PB       |B:PA       
+    16:00 A:PA       |A:PA       |A:PB       |B:PB       |B:PA       |B:PB       
+ d2 09:00 A:QF1      |A:QF2      |A:QF3      |A:QF4      |B:QF1      |B:QF2      
+ d2 10:00 A:SF1      |A:SF2      |           |           |B:QF3      |B:QF4      
+ d2 11:00 A:F        |           |           |           |B:SF1      |B:SF2      
+ d2 12:00            |           |           |           |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 62 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,1680,1680,3300,0,0,0,65,0,0,144.5] me={"end":1799604000000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG STRIP:  Horaire : finale terminée à 13 h 00 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 24 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Chaque match a un arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

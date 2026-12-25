@@ -1,0 +1,24 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=2275ms
+FORECAST (status bar before Generate): end 20:00 way=["po","po","po"]
+CAT A Men 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2,3
+CAT B Women 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=16:00 firstPlayoff=16:00 end=20:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+CAT C Coed 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=17:00 firstPlayoff=17:00 end=20:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4
+END 20:00 closing 18:00  ** AFTER CLOSING by 120 min **
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 B:PA       |B:PA       |A:PA       |C:PA       
+    10:00 B:PA       |B:PA       |A:PA       |C:PA       
+    11:00 B:PA       |A:PA       |A:PA       |C:PA       
+    12:00 B:PA       |A:PA       |A:PA       |C:PA       
+    13:00 B:PA       |A:PA       |C:PA       |C:PA       
+    14:00 B:PA       |A:PA       |A:PA       |C:PA       
+    15:00 B:PA       |A:QF1      |A:QF2      |C:PA       
+    16:00 B:QF1      |A:SF1      |A:SF2      |C:PA       
+    17:00 B:QF2      |A:F        |C:QF1      |C:QF2      
+    18:00 B:SF1      |B:SF2      |C:SF1      |C:SF2      
+    19:00 B:F        |           |           |C:F        
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 42 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,120,6,660,660,1860,0,0,5,21,0,1,56] me={"end":1799542800000,"late":120,"changes":5,"noRef":0,"prefOver":0,"netChg":5,"strays":0,"poolChg":3,"apart":0} late=[] alts=1 [{}]
+DEBUG alts=[{"k":"changes","end":"20:00","late":120,"strays":0,"ch":4,"noRef":0,"poolChg":4}] pureMirror cmp=0 hard=0

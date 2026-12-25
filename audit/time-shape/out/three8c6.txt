@@ -1,0 +1,46 @@
+SETTINGS courts=6 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=822ms
+FORECAST (status bar before Generate): end 17:30 way=["po","po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4
+CAT C Coed 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5,6
+END 17:30 closing 18:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    09:45 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    10:30 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    11:15 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    12:00 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    12:45 A:PA       |A:PB       |B:PA       |B:PB       |C:PA       |C:PB       
+    13:30 A:QF1(60)  |A:QF2(60)  |B:QF1(60)  |B:QF2(60)  |C:QF1(60)  |C:QF2(60)  
+    14:30 A:QF3(60)  |A:QF4(60)  |B:QF3(60)  |B:QF4(60)  |C:QF3(60)  |C:QF4(60)  
+    15:30 A:SF1(60)  |A:SF2(60)  |B:SF1(60)  |B:SF2(60)  |C:SF1(60)  |C:SF2(60)  
+    16:30 A:F(60)    |           |B:F(60)    |           |C:F(60)    |           
+TEAM A Men 01 · Hiboux: 09:00Pc1 09:45Pc1 11:15Pc1 12:45Rc1 12:45Rc2
+TEAM A Men 02 · Castors: 09:00Pc2 09:45Pc2 10:30Rc2 11:15Pc2
+TEAM A Men 03 · Orignaux: 09:45Rc2 10:30Pc2 11:15Pc2 12:45Pc2
+TEAM A Men 04 · Huards: 10:30Pc1 11:15Pc1 12:00Rc1 12:00Rc2 12:45Pc1
+TEAM A Men 05 · Renards: 09:00Rc1 09:00Rc2 09:45Pc1 12:00Pc1 12:45Pc1
+TEAM A Men 06 · Ratons: 09:45Pc2 10:30Rc1 12:00Pc2 12:45Pc2
+TEAM A Men 07 · Bernaches: 09:00Pc2 09:45Rc1 10:30Pc2 12:00Pc2
+TEAM A Men 08 · Carcajous: 09:00Pc1 10:30Pc1 11:15Rc1 11:15Rc2 12:00Pc1
+TEAM B Women 01 · Lynx: 09:00Pc3 09:45Pc3 11:15Pc3 12:45Rc3 12:45Rc4
+TEAM B Women 02 · Marmottes: 09:00Pc4 09:45Pc4 10:30Rc4 11:15Pc4
+TEAM B Women 03 · Faucons: 09:45Rc4 10:30Pc4 11:15Pc4 12:45Pc4
+TEAM B Women 04 · Bélugas: 10:30Pc3 11:15Pc3 12:00Rc3 12:00Rc4 12:45Pc3
+TEAM B Women 05 · Wapitis: 09:00Rc3 09:00Rc4 09:45Pc3 12:00Pc3 12:45Pc3
+TEAM B Women 06 · Grizzlis: 09:45Pc4 10:30Rc3 12:00Pc4 12:45Pc4
+TEAM B Women 07 · Pics: 09:00Pc4 09:45Rc3 10:30Pc4 12:00Pc4
+TEAM B Women 08 · Loups: 09:00Pc3 10:30Pc3 11:15Rc3 11:15Rc4 12:00Pc3
+TEAM C Coed 01 · Hérons: 09:00Pc5 09:45Pc5 11:15Pc5 12:45Rc5 12:45Rc6
+TEAM C Coed 02 · Bisons: 09:00Pc6 09:45Pc6 10:30Rc6 11:15Pc6
+TEAM C Coed 03 · Moufettes: 09:45Rc6 10:30Pc6 11:15Pc6 12:45Pc6
+TEAM C Coed 04 · Cerfs: 10:30Pc5 11:15Pc5 12:00Rc5 12:00Rc6 12:45Pc5
+TEAM C Coed 05 · Aigles: 09:00Rc5 09:00Rc6 09:45Pc5 12:00Pc5 12:45Pc5
+TEAM C Coed 06 · Phoques: 09:45Pc6 10:30Rc5 12:00Pc6 12:45Pc6
+TEAM C Coed 07 · Écureuils: 09:00Pc6 09:45Rc5 10:30Pc6 12:00Pc6
+TEAM C Coed 08 · Truites: 09:00Pc5 10:30Pc5 11:15Rc5 11:15Rc6 12:00Pc5
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 57 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,510,510,1530,0,0,0,33,0,0,60] me={"end":1799533800000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
