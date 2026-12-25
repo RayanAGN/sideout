@@ -1,5 +1,8 @@
-SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=803ms
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=320ms
 FORECAST (status bar before Generate): end 19:00
+FORECAST+ early=- over=60min pools=[[5,8]] gu=[[4,0,0]] noRef=0 holes=0 n=33 altsF=[]
+ALTS []
+STRIP  The schedule ends at 19:00, after closing time (18:00). Fix › 
 CAT A Men 6x6 Intermediate n=13 fmt=f2-25 minMode=pool pools=[5,8] poolMatches=26 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=16:00 firstPlayoff=16:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
 END 19:00 closing 18:00  ** AFTER CLOSING by 60 min **
 GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)

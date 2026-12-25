@@ -1,0 +1,22 @@
+SETTINGS courts=5 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=232ms
+FORECAST (status bar before Generate): end 18:00 way=["po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:15 firstPlayoff=13:15 end=16:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4,5
+CAT B Women 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4,5
+END 17:15 closing 18:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |B:PA       |B:PA       |A:PA       
+    10:00 A:PA       |A:PB       |B:PA       |B:PA       |A:PA       
+    11:00 A:PB       |A:PB       |B:PA       |B:PA       |           
+    11:15 ..         |..         |..         |..         |A:PA       
+    12:00            |           |B:PA       |A:PA       |..         
+    12:15 A:PB       |A:PB       |..         |..         |B:PA       
+    13:00 ..         |..         |           |B:PA       |..         
+    13:15 A:QF1      |A:QF2      |A:QF3      |..         |A:QF4!     
+    14:15 A:SF1      |A:SF2      |B:QF1      |B:QF2      |           
+    15:15 A:F        |           |B:SF1      |B:SF2      |           
+    16:15            |           |           |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 33 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=pools picked=false v=[0,0,0,525,495,930,0,1,6,35,0,3,103] me={"end":1799532900000,"late":0,"changes":6,"noRef":1,"prefOver":0,"netChg":6,"strays":5,"poolChg":3,"apart":1} late=[] alts=2 [{},{}]

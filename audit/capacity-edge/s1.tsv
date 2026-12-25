@@ -1,0 +1,6 @@
+c1	{"courts":8,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":12},{"gender":"Women","type":"6x6","n":12},{"gender":"Coed","type":"6x6","n":8}]}
+c2	{"courts":8,"start":"09:00","end":"17:00","cats":[{"gender":"Men","type":"6x6","n":10},{"gender":"Women","type":"6x6","n":8},{"gender":"Coed","type":"6x6","n":8}],"ev":{"slot":45}}
+c3	{"courts":3,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"6x6","n":9}]}
+c4	{"courts":3,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"6x6","n":8}]}
+c5	{"courts":5,"start":"08:30","end":"17:30","cats":[{"gender":"Men","type":"6x6","n":9},{"gender":"Women","type":"6x6","n":7}]}
+c6	{"courts":2,"start":"09:00","end":"16:00","cats":[{"gender":"Coed","type":"6x6","n":6}]}

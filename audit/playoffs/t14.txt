@@ -1,0 +1,50 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=62ms
+FORECAST (status bar before Generate): end 16:45 way=["po"]
+CAT A Coed 2x2 Intermediate n=12 fmt=f2-21 minMode=po pools=[4,4,4] poolMatches=18 playoffMatches=10 main=4 cons=8 first=09:00 poolsEnd=13:00 firstPlayoff=13:00 end=17:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+END 17:00 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PB       |A:PA       |A:PB       |A:PC       
+    09:45 A:PA       |A:PA       |A:PB       |A:PB       
+    10:30            |           |A:PC       |           
+    10:45 A:PA       |A:PA       |..         |           
+    11:15 ..         |..         |A:PC       |A:PB       
+    11:30 A:PA       |A:PC       |..         |..         
+    12:00 ..         |..         |A:PB       |           
+    12:15 A:PC       |A:PC       |..         |           
+    13:00 A:SF1(60)  |A:SF2(60)  |A:cQF1(60) |A:cQF2(60) 
+    14:00 A:cQF3(60) |A:cQF4(60) |A:F(60)    |           
+    15:00            |           |A:cSF1(60) |A:cSF2(60) 
+    16:00 A:cF(60)   |           |           |           
+REF 09:00 c1 A:PB Coed 02 · Castors v Coed 08 · Carcajous ref=Coed 07 · Bernaches
+REF 09:00 c2 A:PA Coed 01 · Hiboux v Coed 12 · Bélugas ref=Coed 07 · Bernaches
+REF 09:00 c3 A:PB Coed 05 · Renards v Coed 11 · Faucons ref=Coed 04 · Huards
+REF 09:00 c4 A:PC Coed 03 · Orignaux v Coed 09 · Lynx ref=Coed 10 · Marmottes
+REF 09:45 c1 A:PA Coed 06 · Ratons v Coed 12 · Bélugas ref=Coed 03 · Orignaux
+REF 09:45 c2 A:PA Coed 01 · Hiboux v Coed 07 · Bernaches ref=Coed 03 · Orignaux
+REF 09:45 c3 A:PB Coed 02 · Castors v Coed 11 · Faucons ref=Coed 09 · Lynx
+REF 09:45 c4 A:PB Coed 05 · Renards v Coed 08 · Carcajous ref=Coed 09 · Lynx
+REF 10:30 c3 A:PC Coed 04 · Huards v Coed 10 · Marmottes ref=Coed 11 · Faucons
+REF 10:45 c1 A:PA Coed 01 · Hiboux v Coed 06 · Ratons ref=Coed 02 · Castors
+REF 10:45 c2 A:PA Coed 07 · Bernaches v Coed 12 · Bélugas ref=Coed 02 · Castors
+REF 11:15 c3 A:PC Coed 03 · Orignaux v Coed 10 · Marmottes ref=Coed 05 · Renards
+REF 11:15 c4 A:PB Coed 08 · Carcajous v Coed 11 · Faucons ref=Coed 05 · Renards
+REF 11:30 c1 A:PA Coed 06 · Ratons v Coed 07 · Bernaches ref=Coed 12 · Bélugas
+REF 11:30 c2 A:PC Coed 04 · Huards v Coed 09 · Lynx ref=Coed 01 · Hiboux
+REF 12:00 c3 A:PB Coed 02 · Castors v Coed 05 · Renards ref=Coed 08 · Carcajous
+REF 12:15 c1 A:PC Coed 03 · Orignaux v Coed 04 · Huards ref=Coed 06 · Ratons
+REF 12:15 c2 A:PC Coed 09 · Lynx v Coed 10 · Marmottes ref=Coed 06 · Ratons
+REF 13:00 c1 A:SF1(60) @m1.2 v @m1.3 ref=@c1.2
+REF 13:00 c2 A:SF2(60) @m1.1 v @m2.1 ref=@c3.1
+REF 13:00 c3 A:cQF1(60) @c1.1 v @c3.2 ref=@c1.3
+REF 13:00 c4 A:cQF2(60) @c2.1 v @c2.2 ref=@c2.3
+REF 14:00 c1 A:cQF3(60) @c1.2 v @c3.1 ref=L:mmyhoph8
+REF 14:00 c2 A:cQF4(60) @c1.3 v @c2.3 ref=L:mh8qvlus
+REF 14:00 c3 A:F(60) W:mh8qvlus v W:mmyhoph8 ref=L:mfmqc42i
+REF 15:00 c3 A:cSF1(60) W:mfmqc42i v W:mb5v2q55 ref=L:mb5v2q55
+REF 15:00 c4 A:cSF2(60) W:m7idks3g v W:md6o4bll ref=L:m7idks3g
+REF 16:00 c1 A:cF(60) W:mlz9pck7 v W:mx55o7uj ref=L:md6o4bll
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 28 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,496.875,360,360,0,0,0,31,0,4,91] me={"end":1799532000000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":3,"poolChg":0,"apart":0} late=[] alts=1 [{}]

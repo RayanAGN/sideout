@@ -1,0 +1,34 @@
+### {"courts":4,"start":"08:00","end":"18:00","cats":[{"gender":"Coed","type":"4x4","n":13}]} --teams
+SETTINGS courts=4 hours=08:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=323ms
+FORECAST (status bar before Generate): end 16:15
+CAT A Coed 4x4 Intermediate n=13 fmt=f2-21 minMode=pool pools=[5,8] poolMatches=26 playoffMatches=7 main=8 cons=0 first=08:00 poolsEnd=13:15 firstPlayoff=13:15 end=16:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+END 16:15 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    08:00 A:PA       |A:PA       |A:PB       |A:PB       
+    08:45 A:PA       |A:PB       |A:PB       |A:PB       
+    09:30 A:PA       |A:PB       |A:PB       |A:PB       
+    10:15 A:PA       |A:PA       |           |           
+    11:00 A:PA       |A:PB       |A:PB       |A:PB       
+    11:45 A:PA       |A:PB       |A:PB       |A:PB       
+    12:30 A:PA       |A:PB       |A:PB       |A:PA       
+    13:15 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  
+    14:15 A:SF1(60)  |A:SF2(60)  |           |           
+    15:15 A:F(60)    |           |           |           
+TEAM A Coed 01 · Hiboux: 08:00Pc2 08:45Rc2 10:15Pc1 11:45Pc1 12:30Pc4
+TEAM A Coed 02 · Castors: 08:00Pc3 08:45Pc4 09:30Rc3 09:30Rc4 11:00Pc3 12:30Pc3
+TEAM A Coed 03 · Orignaux: 08:00Rc3 08:00Rc4 08:45Pc3 09:30Pc4 11:45Pc2 12:30Pc3
+TEAM A Coed 04 · Huards: 08:00Pc1 08:45Rc1 09:30Pc1 10:15Rc1 10:15Rc2 11:00Pc1 12:30Pc4
+TEAM A Coed 05 · Renards: 08:00Rc1 08:00Rc2 08:45Pc1 10:15Pc1 11:00Pc1 11:45Rc1 12:30Pc1
+TEAM A Coed 06 · Ratons: 08:45Pc2 09:30Pc3 11:00Pc3 11:45Rc3 11:45Rc4 12:30Pc2
+TEAM A Coed 07 · Bernaches: 08:00Pc4 09:30Pc2 11:00Rc3 11:00Rc4 11:45Pc2 12:30Pc2
+TEAM A Coed 08 · Carcajous: 08:00Pc2 09:30Pc1 10:15Pc2 11:00Rc1 11:00Rc2 11:45Rc2 12:30Pc1
+TEAM A Coed 09 · Lynx: 08:00Pc1 08:45Pc1 09:30Rc1 09:30Rc2 10:15Pc2 11:45Pc1
+TEAM A Coed 10 · Marmottes: 08:45Pc2 09:30Pc4 11:00Pc4 11:45Pc3 12:30Rc4
+TEAM A Coed 11 · Faucons: 08:00Pc4 08:45Pc4 11:00Pc2 11:45Pc3 12:30Rc3
+TEAM A Coed 12 · Bélugas: 08:00Pc3 08:45Rc3 08:45Rc4 09:30Pc2 11:00Pc4 11:45Pc4
+TEAM A Coed 13 · Wapitis: 08:45Pc3 09:30Pc3 11:00Pc2 11:45Pc4 12:30Rc1 12:30Rc2
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 33 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,495,495,495,0,0,0,42,0,0,22] me={"end":1799529300000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

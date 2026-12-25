@@ -1,0 +1,70 @@
+SETTINGS courts=6 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=113ms
+FORECAST (status bar before Generate): end 17:55 way=["po"]
+CAT A Coed 2x2 Intermediate n=20 fmt=f2-21 minMode=po pools=[4,4,4,4,4] poolMatches=30 playoffMatches=19 main=12 cons=8 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:55 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4,5,6
+END 17:55 closing 18:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    09:45            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    10:30            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    11:15            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    12:00            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    12:45            |A:PE       |A:PD       |A:PC       |A:PB       |A:PA       
+    13:30            |A:R16-1(25)|A:R16-2(25)|A:R16-3(25)|A:R16-4(25)|           
+    13:55 A:cQF1(60) |A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  |A:cQF2(60) 
+    14:55            |A:cQF3(60) |A:cQF4(60) |A:SF1(60)  |A:SF2(60)  |           
+    15:55            |A:B(60)    |A:F(60)    |A:cSF1(60) |A:cSF2(60) |           
+    16:55            |A:cF(60)   |           |           |           |           
+REF 09:00 c2 A:PE Coed 05 · Renards v Coed 16 · Loups ref=Coed 15 · Pics
+REF 09:00 c3 A:PD Coed 04 · Huards v Coed 17 · Hérons ref=Coed 15 · Pics
+REF 09:00 c4 A:PC Coed 03 · Orignaux v Coed 18 · Bisons ref=Coed 13 · Wapitis
+REF 09:00 c5 A:PB Coed 02 · Castors v Coed 19 · Moufettes ref=Coed 13 · Wapitis
+REF 09:00 c6 A:PA Coed 01 · Hiboux v Coed 20 · Cerfs ref=Coed 11 · Faucons
+REF 09:45 c2 A:PE Coed 05 · Renards v Coed 15 · Pics ref=Coed 17 · Hérons
+REF 09:45 c3 A:PD Coed 04 · Huards v Coed 14 · Grizzlis ref=Coed 07 · Bernaches
+REF 09:45 c4 A:PC Coed 03 · Orignaux v Coed 13 · Wapitis ref=Coed 19 · Moufettes
+REF 09:45 c5 A:PB Coed 02 · Castors v Coed 12 · Bélugas ref=Coed 09 · Lynx
+REF 09:45 c6 A:PA Coed 01 · Hiboux v Coed 11 · Faucons ref=Coed 20 · Cerfs
+REF 10:30 c2 A:PE Coed 06 · Ratons v Coed 16 · Loups ref=Coed 02 · Castors
+REF 10:30 c3 A:PD Coed 07 · Bernaches v Coed 17 · Hérons ref=Coed 04 · Huards
+REF 10:30 c4 A:PC Coed 08 · Carcajous v Coed 18 · Bisons ref=Coed 12 · Bélugas
+REF 10:30 c5 A:PB Coed 09 · Lynx v Coed 19 · Moufettes ref=Coed 14 · Grizzlis
+REF 10:30 c6 A:PA Coed 10 · Marmottes v Coed 20 · Cerfs ref=Coed 01 · Hiboux
+REF 11:15 c2 A:PE Coed 05 · Renards v Coed 06 · Ratons ref=Coed 16 · Loups
+REF 11:15 c3 A:PD Coed 04 · Huards v Coed 07 · Bernaches ref=Coed 16 · Loups
+REF 11:15 c4 A:PC Coed 03 · Orignaux v Coed 08 · Carcajous ref=Coed 18 · Bisons
+REF 11:15 c5 A:PB Coed 02 · Castors v Coed 09 · Lynx ref=Coed 18 · Bisons
+REF 11:15 c6 A:PA Coed 01 · Hiboux v Coed 10 · Marmottes ref=Coed 11 · Faucons
+REF 12:00 c2 A:PE Coed 15 · Pics v Coed 16 · Loups ref=Coed 06 · Ratons
+REF 12:00 c3 A:PD Coed 14 · Grizzlis v Coed 17 · Hérons ref=Coed 06 · Ratons
+REF 12:00 c4 A:PC Coed 13 · Wapitis v Coed 18 · Bisons ref=Coed 08 · Carcajous
+REF 12:00 c5 A:PB Coed 12 · Bélugas v Coed 19 · Moufettes ref=Coed 08 · Carcajous
+REF 12:00 c6 A:PA Coed 11 · Faucons v Coed 20 · Cerfs ref=Coed 10 · Marmottes
+REF 12:45 c2 A:PE Coed 06 · Ratons v Coed 15 · Pics ref=Coed 05 · Renards
+REF 12:45 c3 A:PD Coed 07 · Bernaches v Coed 14 · Grizzlis ref=Coed 05 · Renards
+REF 12:45 c4 A:PC Coed 08 · Carcajous v Coed 13 · Wapitis ref=Coed 03 · Orignaux
+REF 12:45 c5 A:PB Coed 09 · Lynx v Coed 12 · Bélugas ref=Coed 03 · Orignaux
+REF 12:45 c6 A:PA Coed 10 · Marmottes v Coed 11 · Faucons ref=Coed 01 · Hiboux
+REF 13:30 c2 A:R16-1(25) @m2.1 v @m3.1 ref=@m1.2
+REF 13:30 c3 A:R16-2(25) @m2.2 v @m2.5 ref=@m1.3
+REF 13:30 c4 A:R16-3(25) @m1.5 v @m3.2 ref=@m1.1
+REF 13:30 c5 A:R16-4(25) @m2.3 v @m2.4 ref=@m1.4
+REF 13:55 c1 A:cQF1(60) @c1.4 v @c1.5 ref=L:m0z29gxk
+REF 13:55 c2 A:QF1(60) @m1.3 v W:m0z29gxk ref=L:myf9i21i
+REF 13:55 c3 A:QF2(60) @m1.2 v W:myf9i21i ref=L:m4nftyls
+REF 13:55 c4 A:QF3(60) @m1.4 v W:m4nftyls ref=L:mp6z4ayt
+REF 13:55 c5 A:QF4(60) @m1.1 v W:mp6z4ayt ref=@c1.2
+REF 13:55 c6 A:cQF2(60) @c1.1 v @c2.3 ref=@c2.2
+REF 14:55 c2 A:cQF3(60) @c1.2 v @c2.2 ref=L:mrazo9jf
+REF 14:55 c3 A:cQF4(60) @c1.3 v @c2.1 ref=L:mdwe4tpy
+REF 14:55 c4 A:SF1(60) W:mdwe4tpy v W:mrazo9jf ref=L:mt386jtz
+REF 14:55 c5 A:SF2(60) W:m9bl4xqo v W:mt386jtz ref=L:m9bl4xqo
+REF 15:55 c2 A:B(60) L:mql558ez v L:me857ee9 ref=L:mzbmr0fs
+REF 15:55 c3 A:F(60) W:mql558ez v W:me857ee9 ref=L:mw4xdek6
+REF 15:55 c4 A:cSF1(60) W:mzbmr0fs v W:mw4xdek6 ref=L:m5cq12ib
+REF 15:55 c5 A:cSF2(60) W:m5cq12ib v W:mve1iy4y ref=L:mve1iy4y
+REF 16:55 c2 A:cF(60) W:mez8tzey v W:macvf3u9 ref=L:mez8tzey
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 49 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,535,475,475,0,0,0,24,0,0,71] me={"end":1799535300000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

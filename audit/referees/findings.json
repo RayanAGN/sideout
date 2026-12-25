@@ -1,0 +1,4 @@
+{"done": false, "covered": "8 tournaments so far: 1 category of 6, 8 (2 and 4 courts), 12 (cap 2, cap 1), 14 (cap 3), 16 (refOther on/off)", "findings": [
+ {"id":"draft-1","title":"Staggered 15-min starts leave pool matches without a referee though starting them 15 min later costs nothing","note":"8 Men 4 courts default: 12:00 c2 PB and c3 PA without referee; moving both to 12:15 gives referees (teams 1 and 4 free) and the same pools end 14:15. Also 16 teams 8 courts."},
+ {"id":"draft-2","title":"Playoff wave: bye seats shared greedily (1 court + 3 courts) leave 2 consolation QFs without referee with refCourts 3","note":"14 Men 6 courts refCourts 3: 14:15 QF1<-c1.1, QF2-4<-c1.2, cQF1 cQF2 NONE"}
+]}

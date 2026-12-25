@@ -1,0 +1,1 @@
+{"courts":6,"cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":8}],"code":"window.__dbg = ev => JSON.stringify((ev.report.alts||[]).map(a=>({k:a.kind,end:hm(a.m.end),late:a.m.late,strays:a.m.strays,ch:a.m.changes,noRef:a.m.noRef,poolChg:a.m.poolChg})))"}

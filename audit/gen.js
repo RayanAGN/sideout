@@ -78,6 +78,7 @@ function pageRun(spec){
   const r = ev.report || {};
   P('REPORT layout=' + r.layout + ' picked=' + r.picked + ' v=' + JSON.stringify(r.v) + ' me=' + JSON.stringify(r.me) + ' late=' + JSON.stringify(r.late) + ' alts=' + (r.alts || []).length +
     ((r.alts || []).length ? ' ' + JSON.stringify((r.alts || []).map(a => ({ v: a.v, me: a.me })).slice(0, 4)) : ''));
+  if (window.__dbg) { try { P('DEBUG ' + window.__dbg(ev)); } catch (e) { P('dbg threw: ' + e.message); } }
   return out.join('\n');
 }
 

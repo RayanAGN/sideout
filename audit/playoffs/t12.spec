@@ -1,0 +1,1 @@
+{"courts":8,"end":"20:00","preset":"beach2","cats":[{"gender":"Men","type":"2x2","n":16,"set":{"advAll":8,"consAll":8,"third":true}},{"gender":"Women","type":"2x2","n":16,"set":{"advAll":8,"consAll":8,"third":true}}]}

@@ -1,0 +1,24 @@
+SETTINGS courts=3 hours=09:00-17:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=119ms
+FORECAST (status bar before Generate): end 19:00 way=["po"]
+FORECAST+ early=- over=120min pools=[[4,5]] gu=[[4,1,0]] noRef=0 holes=0 n=24 altsF=[]
+ALTS []
+STRIP  The schedule ends at 19:00, after closing time (17:00). Fix › 
+CAT A Coed 6x6 Intermediate n=9 fmt=f2-25 minMode=po pools=[4,5] poolMatches=16 playoffMatches=8 main=9 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+END 19:00 closing 17:00  ** AFTER CLOSING by 120 min **
+GRID (rows = start times, columns = courts 1..3; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PB       |A:PB       |A:PA       
+    10:00 A:PB       |A:PB       |A:PA       
+    11:00 A:PB       |           |A:PA       
+    12:00 A:PB       |           |A:PA       
+    13:00 A:PB       |A:PB       |A:PA       
+    14:00 A:PB       |A:PB       |A:PA       
+    15:00 A:R16(25)  |A:QF1      |A:QF2      
+    15:25 A:QF3      |..         |..         
+    16:00 ..         |A:QF4      |A:SF1      
+    17:00            |           |A:SF2      
+    18:00 A:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 24 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=pools picked=false v=[0,120,2,600,600,600,0,0,0,15,0,0,2] me={"end":1799539200000,"late":120,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

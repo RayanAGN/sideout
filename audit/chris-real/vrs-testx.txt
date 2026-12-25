@@ -1,0 +1,148 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+vrs-testx                 41 10 1    3.7         18:40  105  105    36   60   510            0     5      5   60   59    1   0   0
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+1 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 105 min, median 105, p90 105 | finals gap 510, consolation final apart from the main final 0 min | after closing: 0 scenarios, 0 min | no referee: pool 0 (0 while a team of the category was free), playoffs 0 | uneven referee duties 0
+idle court-min with a match ready: pool 5, playoffs 5; playoff waits >= 15 min 1 (0 in a later wave of their round, 1 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 59, categories 1, nets 0 | long breaks 0 | off preferred courts 0
+build: total 4 s, p90 3.7 s, max 3.7 s | wall 7 s | /tmp/claude-0/s/044065882602/scratchpad/audit/chris-real/bench/bench-vrs-testx.json
+
+--- grid vrs-testx
+   08:30 PB0    |PB0    |PC0    |PC0    |PA1    |PA1    |PB1    |PA2    |PA2    |PB2    
+   09:15 PA0    |PA0    |PB0    |PC0    |PA1    |PB1    |PB1    |PA2    |PB2    |PB2    
+   10:00 PA0    |PA0    |PB0    |PC0    |PA1    |PB1    |PB1    |PB2    |PA2    |PB2    
+   10:45 PA0    |PA0    |PB0    |PC0    |PA1    |PA1    |       |PA2    |PB2    |PA2    
+   11:30 PA0    |PA0    |PB0    |PC0    |PA1    |PB1    |PB1    |PB2    |PB2    |PA2    
+   12:15 PA0    |PA0    |PB0    |PC0    |PA1    |PB1    |PB1    |PB2    |PB2    |PA2    
+   13:00 PA0    |PA0    |PB0    |PC0    |PA1    |PB1    |PA1    |PB2    |PB2    |PA2    
+   13:45 PA0    |PA0    |PB0    |PC0    |QF11   |QF21   |QF31   |PA2    |PB2    |PA2    
+   14:30 PA0    |PA0    |PB0    |PC0    |..     |..     |..     |PA2    |       |PB2    
+   14:45 ..     |..     |..     |..     |QF41   |       |       |..     |       |..     
+   15:15 R16-10 |R16-20 |R16-30 |R16-40 |..     |       |QF12   |QF22   |QF32   |QF42   
+   15:40 QF10   |QF20   |QF30   |QF40   |..     |       |..     |..     |..     |..     
+   15:45 ..     |..     |..     |..     |SF11   |SF21   |..     |..     |..     |..     
+   16:15 ..     |..     |..     |..     |..     |..     |       |SF12   |SF22   |       
+   16:40 SF10   |SF20   |       |       |..     |..     |       |..     |..     |       
+   16:45 ..     |..     |       |       |F1     |       |       |..     |..     |       
+   17:15 ..     |..     |       |       |..     |       |       |F2     |       |       
+   17:40 F0     |       |       |       |..     |       |       |..     |       |       
+   waits beside a free court: 1:main SF1 15:45 on Court 5, court 6 free at 14:45 (together)
+
+--- matches vrs-testx
+0 | pool | B | 08:30-09:15 | Court 1 | Men 05 · Renards | Men 14 · Grizzlis | ref Men 08 · Carcajous | mla2tqyu
+0 | pool | B | 08:30-09:15 | Court 2 | Men 02 · Castors | Men 11 · Faucons | ref Men 08 · Carcajous | m7dha5kf
+0 | pool | C | 08:30-09:15 | Court 3 | Men 04 · Huards | Men 15 · Pics | ref Men 09 · Lynx | m9hf5rft
+0 | pool | C | 08:30-09:15 | Court 4 | Men 03 · Orignaux | Men 10 · Marmottes | ref Men 09 · Lynx | mhib75co
+1 | pool | A | 08:30-09:15 | Court 5 | Women 04 · Phoques | Women 09 · Loups | ref Women 06 · Truites | mnic8811
+1 | pool | A | 08:30-09:15 | Court 6 | Women 01 · Moufettes | Women 08 · Pics | ref Women 06 · Truites | mja680nr
+1 | pool | B | 08:30-09:15 | Court 7 | Women 03 · Aigles | Women 10 · Hérons | ref Women 05 · Écureuils | mciafxvu
+2 | pool | A | 08:30-09:15 | Court 8 | Coed 01 · Pics | Coed 04 · Bisons | ref Coed 08 · Phoques | ma7a6sam
+2 | pool | A | 08:30-09:15 | Court 9 | Coed 12 · Castors | Coed 05 · Moufettes | ref Coed 08 · Phoques | mlcco6dw
+2 | pool | B | 08:30-09:15 | Court 10 | Coed 02 · Loups | Coed 13 · Orignaux | ref Coed 03 · Hérons | mprw18mo
+0 | pool | A | 09:15-10:00 | Court 1 | Men 01 · Hiboux | Men 17 · Hérons | ref Men 06 · Ratons | mc1embia
+0 | pool | A | 09:15-10:00 | Court 2 | Men 12 · Bélugas | Men 16 · Loups | ref Men 06 · Ratons | mn4obbpo
+0 | pool | B | 09:15-10:00 | Court 3 | Men 08 · Carcajous | Men 14 · Grizzlis | ref Men 03 · Orignaux | m0xznlj3
+0 | pool | C | 09:15-10:00 | Court 4 | Men 09 · Lynx | Men 15 · Pics | ref Men 03 · Orignaux | mka0yz2l
+1 | pool | A | 09:15-10:00 | Court 5 | Women 05 · Écureuils | Women 09 · Loups | ref Women 08 · Pics | mo5wksby
+1 | pool | B | 09:15-10:00 | Court 6 | Women 02 · Cerfs | Women 07 · Grizzlis | ref Women 01 · Moufettes | mlukrm4c
+1 | pool | B | 09:15-10:00 | Court 7 | Women 06 · Truites | Women 10 · Hérons | ref Women 03 · Aigles | mlehach0
+2 | pool | A | 09:15-10:00 | Court 8 | Coed 08 · Phoques | Coed 09 · Écureuils | ref Coed 12 · Castors | mix8p82o
+2 | pool | B | 09:15-10:00 | Court 9 | Coed 03 · Hérons | Coed 13 · Orignaux | ref Coed 05 · Moufettes | mfapktgr
+2 | pool | B | 09:15-10:00 | Court 10 | Coed 06 · Cerfs | Coed 10 · Truites | ref Coed 02 · Loups | m452x3xu
+0 | pool | A | 10:00-10:45 | Court 1 | Men 18 · Bisons | Men 06 · Ratons | ref Men 01 · Hiboux | mukkw2xn
+0 | pool | A | 10:00-10:45 | Court 2 | Men 13 · Wapitis | Men 07 · Bernaches | ref Men 01 · Hiboux | mla2qz6z
+0 | pool | B | 10:00-10:45 | Court 3 | Men 05 · Renards | Men 11 · Faucons | ref Men 14 · Grizzlis | ml18qxas
+0 | pool | C | 10:00-10:45 | Court 4 | Men 04 · Huards | Men 10 · Marmottes | ref Men 14 · Grizzlis | m53y0tq8
+1 | pool | A | 10:00-10:45 | Court 5 | Women 04 · Phoques | Women 08 · Pics | ref Women 10 · Hérons | mfa7zi3e
+1 | pool | B | 10:00-10:45 | Court 6 | Women 03 · Aigles | Women 07 · Grizzlis | ref Women 10 · Hérons | mbpkso8b
+1 | pool | B | 10:00-10:45 | Court 7 | Women 02 · Cerfs | Women 06 · Truites | ref Women 01 · Moufettes | mvs71w4f
+2 | pool | B | 10:00-10:45 | Court 8 | Coed 07 · Aigles | Coed 11 · Hiboux | ref Coed 13 · Orignaux | m4sfyfer
+2 | pool | A | 10:00-10:45 | Court 9 | Coed 01 · Pics | Coed 05 · Moufettes | ref Coed 13 · Orignaux | mks78r27
+2 | pool | B | 10:00-10:45 | Court 10 | Coed 02 · Loups | Coed 06 · Cerfs | ref Coed 10 · Truites | mdu7dfuw
+0 | pool | A | 10:45-11:30 | Court 1 | Men 01 · Hiboux | Men 16 · Loups | ref Men 18 · Bisons | mo58lxcz
+0 | pool | A | 10:45-11:30 | Court 2 | Men 12 · Bélugas | Men 17 · Hérons | ref Men 18 · Bisons | mzg95rq5
+0 | pool | B | 10:45-11:30 | Court 3 | Men 02 · Castors | Men 08 · Carcajous | ref Men 10 · Marmottes | mlpvqvzb
+0 | pool | C | 10:45-11:30 | Court 4 | Men 03 · Orignaux | Men 09 · Lynx | ref Men 04 · Huards | mrcexo6m
+1 | pool | A | 10:45-11:30 | Court 5 | Women 01 · Moufettes | Women 05 · Écureuils | ref Women 04 · Phoques | m2m2xwrm
+1 | pool | A | 10:45-11:30 | Court 6 | Women 08 · Pics | Women 09 · Loups | ref Women 04 · Phoques | mcni343y
+2 | pool | A | 10:45-11:30 | Court 8 | Coed 12 · Castors | Coed 04 · Bisons | ref Coed 09 · Écureuils | mghg1vxs
+2 | pool | B | 10:45-11:30 | Court 9 | Coed 03 · Hérons | Coed 07 · Aigles | ref Coed 09 · Écureuils | mhbml6o4
+2 | pool | A | 10:45-11:30 | Court 10 | Coed 05 · Moufettes | Coed 08 · Phoques | ref Coed 01 · Pics | m2j3fubw
+0 | pool | A | 11:30-12:15 | Court 1 | Men 18 · Bisons | Men 07 · Bernaches | ref Men 12 · Bélugas | mgmcslec
+0 | pool | A | 11:30-12:15 | Court 2 | Men 13 · Wapitis | Men 06 · Ratons | ref Men 12 · Bélugas | m1h0l491
+0 | pool | B | 11:30-12:15 | Court 3 | Men 11 · Faucons | Men 14 · Grizzlis | ref Men 02 · Castors | mc30gj4q
+0 | pool | C | 11:30-12:15 | Court 4 | Men 10 · Marmottes | Men 15 · Pics | ref Men 02 · Castors | mui08kdz
+1 | pool | A | 11:30-12:15 | Court 5 | Women 04 · Phoques | Women 05 · Écureuils | ref Women 02 · Cerfs | mrn91pw0
+1 | pool | B | 11:30-12:15 | Court 6 | Women 07 · Grizzlis | Women 10 · Hérons | ref Women 02 · Cerfs | mu24nx5i
+1 | pool | B | 11:30-12:15 | Court 7 | Women 03 · Aigles | Women 06 · Truites | ref Women 09 · Loups | minwho3m
+2 | pool | B | 11:30-12:15 | Court 8 | Coed 10 · Truites | Coed 13 · Orignaux | ref Coed 06 · Cerfs | mg8c3s4c
+2 | pool | B | 11:30-12:15 | Court 9 | Coed 02 · Loups | Coed 11 · Hiboux | ref Coed 06 · Cerfs | mu6wojim
+2 | pool | A | 11:30-12:15 | Court 10 | Coed 01 · Pics | Coed 09 · Écureuils | ref Coed 05 · Moufettes | mj8hc9z8
+0 | pool | A | 12:15-13:00 | Court 1 | Men 18 · Bisons | Men 16 · Loups | ref Men 17 · Hérons | m3kleasy
+0 | pool | A | 12:15-13:00 | Court 2 | Men 01 · Hiboux | Men 07 · Bernaches | ref Men 17 · Hérons | mfv1s66y
+0 | pool | B | 12:15-13:00 | Court 3 | Men 05 · Renards | Men 08 · Carcajous | ref Men 11 · Faucons | mkyw2pa2
+0 | pool | C | 12:15-13:00 | Court 4 | Men 04 · Huards | Men 09 · Lynx | ref Men 11 · Faucons | moqlyhun
+1 | pool | A | 12:15-13:00 | Court 5 | Women 01 · Moufettes | Women 09 · Loups | ref Women 05 · Écureuils | m77oyqli
+1 | pool | B | 12:15-13:00 | Court 6 | Women 02 · Cerfs | Women 10 · Hérons | ref Women 08 · Pics | m2bguvb2
+1 | pool | B | 12:15-13:00 | Court 7 | Women 06 · Truites | Women 07 · Grizzlis | ref Women 03 · Aigles | m1e058vm
+2 | pool | B | 12:15-13:00 | Court 8 | Coed 06 · Cerfs | Coed 11 · Hiboux | ref Coed 07 · Aigles | mp4g1ww3
+2 | pool | B | 12:15-13:00 | Court 9 | Coed 03 · Hérons | Coed 10 · Truites | ref Coed 07 · Aigles | my89sciy
+2 | pool | A | 12:15-13:00 | Court 10 | Coed 08 · Phoques | Coed 12 · Castors | ref Coed 01 · Pics | mnouexd2
+0 | pool | A | 13:00-13:45 | Court 1 | Men 13 · Wapitis | Men 17 · Hérons | ref Men 16 · Loups | mszxc22a
+0 | pool | A | 13:00-13:45 | Court 2 | Men 12 · Bélugas | Men 06 · Ratons | ref Men 16 · Loups | m02cdw1z
+0 | pool | B | 13:00-13:45 | Court 3 | Men 02 · Castors | Men 14 · Grizzlis | ref Men 04 · Huards | mo3ry89j
+0 | pool | C | 13:00-13:45 | Court 4 | Men 03 · Orignaux | Men 15 · Pics | ref Men 10 · Marmottes | m4fjpxtx
+1 | pool | A | 13:00-13:45 | Court 5 | Women 05 · Écureuils | Women 08 · Pics | ref Women 07 · Grizzlis | m91sxk86
+1 | pool | B | 13:00-13:45 | Court 6 | Women 02 · Cerfs | Women 03 · Aigles | ref Women 07 · Grizzlis | mr8zs5ue
+1 | pool | A | 13:00-13:45 | Court 7 | Women 01 · Moufettes | Women 04 · Phoques | ref Women 09 · Loups | mzzn19tk
+2 | pool | B | 13:00-13:45 | Court 8 | Coed 07 · Aigles | Coed 13 · Orignaux | ref Coed 11 · Hiboux | me0d3sii
+2 | pool | B | 13:00-13:45 | Court 9 | Coed 02 · Loups | Coed 03 · Hérons | ref Coed 11 · Hiboux | mq0h3yf3
+2 | pool | A | 13:00-13:45 | Court 10 | Coed 04 · Bisons | Coed 05 · Moufettes | ref Coed 10 · Truites | mtclgsdt
+0 | pool | A | 13:45-14:30 | Court 1 | Men 13 · Wapitis | Men 16 · Loups | ref Men 07 · Bernaches | m4u44nm9
+0 | pool | A | 13:45-14:30 | Court 2 | Men 18 · Bisons | Men 17 · Hérons | ref Men 07 · Bernaches | mxulfxgt
+0 | pool | B | 13:45-14:30 | Court 3 | Men 08 · Carcajous | Men 11 · Faucons | ref Men 05 · Renards | m1y935p7
+0 | pool | C | 13:45-14:30 | Court 4 | Men 09 · Lynx | Men 10 · Marmottes | ref Men 05 · Renards | md5iyvkq
+1 | main | QF1 | 13:45-14:45 | Court 5 | @m2.1 | @m3.2 | ref A5 | m41f4fd3
+1 | main | QF2 | 13:45-14:45 | Court 6 | @m1.2 | @m4.1 | ref B5 | mvvsa18x
+1 | main | QF3 | 13:45-14:45 | Court 7 | @m2.2 | @m3.1 | ref @m1.1 | mf3vk3lg
+2 | pool | A | 13:45-14:30 | Court 8 | Coed 01 · Pics | Coed 08 · Phoques | ref Coed 04 · Bisons | mbkagdz8
+2 | pool | B | 13:45-14:30 | Court 9 | Coed 06 · Cerfs | Coed 07 · Aigles | ref Coed 04 · Bisons | mgxwwdog
+2 | pool | A | 13:45-14:30 | Court 10 | Coed 12 · Castors | Coed 09 · Écureuils | ref Coed 02 · Loups | mytgnddp
+0 | pool | A | 14:30-15:15 | Court 1 | Men 12 · Bélugas | Men 07 · Bernaches | ref Men 13 · Wapitis | medq1hws
+0 | pool | A | 14:30-15:15 | Court 2 | Men 01 · Hiboux | Men 06 · Ratons | ref Men 13 · Wapitis | mtodfvvf
+0 | pool | B | 14:30-15:15 | Court 3 | Men 02 · Castors | Men 05 · Renards | ref Men 15 · Pics | mvxh0pik
+0 | pool | C | 14:30-15:15 | Court 4 | Men 03 · Orignaux | Men 04 · Huards | ref Men 15 · Pics | mjhgd5zd
+2 | pool | A | 14:30-15:15 | Court 8 | Coed 04 · Bisons | Coed 09 · Écureuils | ref Coed 12 · Castors | mqagxedc
+2 | pool | B | 14:30-15:15 | Court 10 | Coed 10 · Truites | Coed 11 · Hiboux | ref Coed 03 · Hérons | mvtg3wg9
+1 | main | QF4 | 14:45-15:45 | Court 5 | @m1.1 | @m4.2 | ref L:m41f4fd3 | mlbmf681
+0 | main | R16-1 | 15:15-15:40 | Court 1 | @m2.3 | @m4.2 | ref @m1.2 | mugx7y3r
+0 | main | R16-2 | 15:15-15:40 | Court 2 | @m3.1 | @m4.1 | ref @m1.3 | mok0pryj
+0 | main | R16-3 | 15:15-15:40 | Court 3 | @m2.2 | @m5.1 | ref @m1.1 | mrr2mm17
+0 | main | R16-4 | 15:15-15:40 | Court 4 | @m3.2 | @m3.3 | ref @m2.1 | msqedlf0
+2 | main | QF1 | 15:15-16:15 | Court 7 | @m1.1 | @m4.2 | ref A5 | mjlhp9ew
+2 | main | QF2 | 15:15-16:15 | Court 8 | @m2.1 | @m3.2 | ref A6 | myuxi0sy
+2 | main | QF3 | 15:15-16:15 | Court 9 | @m1.2 | @m4.1 | ref B5 | mycxinvw
+2 | main | QF4 | 15:15-16:15 | Court 10 | @m2.2 | @m3.1 | ref B6 | m4vr5xu1
+0 | main | QF1 | 15:40-16:40 | Court 1 | @m1.3 | W:mugx7y3r | ref A6 | m8df4cfl
+0 | main | QF2 | 15:40-16:40 | Court 2 | @m1.2 | W:mok0pryj | ref A7 | mef0pywx
+0 | main | QF3 | 15:40-16:40 | Court 3 | @m2.1 | W:mrr2mm17 | ref A8 | m8vas2vh
+0 | main | QF4 | 15:40-16:40 | Court 4 | @m1.1 | W:msqedlf0 | ref B5 | m4hfz6te
+1 | main | SF1 | 15:45-16:45 | Court 5 | W:mvvsa18x | W:m41f4fd3 | ref L:mvvsa18x | mlq2fwzq
+1 | main | SF2 | 15:45-16:45 | Court 6 | W:mlbmf681 | W:mf3vk3lg | ref L:mf3vk3lg | mkcadsfa
+2 | main | SF1 | 16:15-17:15 | Court 8 | W:mycxinvw | W:myuxi0sy | ref B7 | muzd98gi
+2 | main | SF2 | 16:15-17:15 | Court 9 | W:mjlhp9ew | W:m4vr5xu1 | ref L:myuxi0sy | m95g3col
+0 | main | SF1 | 16:40-17:40 | Court 1 | W:mef0pywx | W:m8df4cfl | ref C4 | migdgx70
+0 | main | SF2 | 16:40-17:40 | Court 2 | W:m4hfz6te | W:m8vas2vh | ref C5 | mcq4tq84
+1 | main | F | 16:45-17:45 | Court 5 | W:mkcadsfa | W:mlq2fwzq | ref L:mlbmf681 | mbzwl4fe
+2 | main | F | 17:15-18:15 | Court 8 | W:m95g3col | W:muzd98gi | ref L:mycxinvw | mh398yln
+0 | main | F | 17:40-18:40 | Court 1 | W:mcq4tq84 | W:migdgx70 | ref L:mugx7y3r | mrdqzdcf
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: identical to the baseline in all 1 scenarios, after the build and after every operation
+BENCH OK
+
+real	0m7.179s
+user	0m0.354s
+sys	0m0.102s

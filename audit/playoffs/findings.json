@@ -1,0 +1,3 @@
+{"done": false, "covered": "t01-t12: single category brackets 4/6/8/12/16, cons, third; 2-3 categories; b3 lengths. Good: waves, finals lined up when courts suffice.", "findings": [
+{"id":"P1-draft","title":"bracket 8 + cons 4 on 3 courts: SF1 alone at 14:30 beside an idle court, cons waits 2 h, SFs not together","command":"t08 spec in t08.spec"},
+{"id":"P2-draft","title":"t10 cat B: consolation semis take the held courts at 14:15 while main SF2 waits 1 h on its own court; swap SF2/cSF2 is better","command":"t10.spec"}]}

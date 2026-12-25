@@ -1,0 +1,5 @@
+{"done": false, "covered": "6 tournaments so far (6x6, 4-8 teams, 2-3 courts)", "findings": [
+ {"id":"FT-1","title":"8 teams 6x6 on 3 courts 9-18: pool matches start at 11:15/12:15/13:15 to make a 15-min rest, whole bracket shifted, ends 18:15 past closing; an on-the-hour 5-round schedule ending 18:00 exists","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":8}]}' --refs"},
+ {"id":"FT-2","title":"single category does not start on court 1 (4 teams/2 courts: pool on court 2, court 1 empty 6 h; 7 teams/3 courts: courts 2-3)"},
+ {"id":"FT-3","title":"pool way: bracket of 8 for 5 or 7 teams (a QF round) takes the day 60 min past closing while a bracket of 4 would end at closing and the 4 matches are already given by the pools"}
+]}
