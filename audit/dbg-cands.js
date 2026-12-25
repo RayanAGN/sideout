@@ -11,7 +11,7 @@ window.retimePools = function (ev, divs, ms) {
 };
 window.completeLayout = function (ev, divs, slots, full, r) {
   const n = full.length; oc(ev, divs, slots, full, r);
-  if (full.length > n) window.__c.push({ i: n, kind: r.tape ? 'tape T' + r.tape.T + (r.tape.back ? ' back' : '') + (r.grouped ? ' regroup' : '') + (r.tight ? ' tight' : '') : 'pools', ...pre, v: full[n].v, m: full[n].m });
+  if (full.length > n) window.__c.push({ i: n, kind: r.tape ? 'tape T' + r.tape.T + (r.tape.back ? ' back' : '') + (r.tape.regroup ? ' regroup' : '') + (r.tape.tight ? ' tight' : '') : 'pools', ...pre, v: full[n].v, m: full[n].m });
 };
 window.__dbg = ev => 'candidates (' + window.__c.length + ')\n' + window.__c.map(c => String(c.i).padStart(3) + ' ' + c.kind.padEnd(16) + ' rows=' + c.rows + ' courts=' + c.courts + ' gridLast=' + hm(c.gridEnd) + ' poolEnd=' + hm(c.poolEnd) +
   ' offBeat=' + c.off + ' end=' + hm(c.m.end) + ' v=' + JSON.stringify(c.v)).join('\n');

@@ -97,3 +97,11 @@ Object.keys(teams).sort().forEach(k => { const all = plays(k).concat(refs(k)).so
   all.forEach(m => { if (seenT.has(m.t)) return; seenT.add(m.t); if (m.t - lastE < 15) run++; else { run = 1; start = m.t; } lastE = Math.max(lastE, m.e); if (run > bestN) { bestN = run; bestS = start; } });
   if (bestN >= 4) long.push(short(k) + ' ' + bestN + ' in a row from ' + hm(bestS)); });
 P('BUSY (play or referee) 4+ slots in a row: ' + (long.length ? long.join('; ') : 'none'));
+/* --why "12:00 c8": every team's state during that match */
+const wi = argv.indexOf('--why');
+if (wi >= 0) argv.slice(wi + 1).filter(a => !a.startsWith('--') && a !== spec).forEach(q => {
+  const [tt, cc] = q.split(' c'); const m = ms.find(x => hm(x.t) === tt && x.c === +cc); if (!m) { P('WHY: no match ' + q); return; }
+  P('WHY ' + q + ' ' + m.cat + ':' + m.lab + ' ' + short(m.home) + ' v ' + short(m.away) + ' ref=' + (m.ref ? short(m.ref) : 'NONE') + ' (' + hm(m.t) + '-' + hm(m.e) + ')');
+  Object.keys(teams).sort().forEach(k => { const w = busyAt(k, m); const pl = plays(k).sort((a, b) => a.t - b.t); const prev = pl.filter(p => p.e <= m.t).pop(), next = pl.find(p => p.t >= m.e);
+    P('   ' + short(k) + ' ' + (poolOf[k] || '') + (k === m.home || k === m.away ? ' PLAYS IT' : w.length ? ' busy: ' + w.join(', ') : ' FREE') + ' | duties ' + refs(k).length + ' | prev ' + (prev ? hm(prev.t) + ' c' + prev.c : '-') + ' next ' + (next ? hm(next.t) + ' c' + next.c : '-')); });
+});

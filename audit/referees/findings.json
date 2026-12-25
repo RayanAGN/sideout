@@ -1,4 +1,8 @@
-{"done": false, "covered": "8 tournaments so far: 1 category of 6, 8 (2 and 4 courts), 12 (cap 2, cap 1), 14 (cap 3), 16 (refOther on/off)", "findings": [
- {"id":"draft-1","title":"Staggered 15-min starts leave pool matches without a referee though starting them 15 min later costs nothing","note":"8 Men 4 courts default: 12:00 c2 PB and c3 PA without referee; moving both to 12:15 gives referees (teams 1 and 4 free) and the same pools end 14:15. Also 16 teams 8 courts."},
- {"id":"draft-2","title":"Playoff wave: bye seats shared greedily (1 court + 3 courts) leave 2 consolation QFs without referee with refCourts 3","note":"14 Men 6 courts refCourts 3: 14:15 QF1<-c1.1, QF2-4<-c1.2, cQF1 cQF2 NONE"}
+{"done": false, "covered": "13 tournaments so far: 1 category of 6, 8 (2 and 4 courts), 9, 10, 12 (cap 2, cap 1), 14 (cap 2, cap 3), 16 (refOther on/off); 2 cats 8+8 on 6; 3 cats 8/6/5 on 6; 4 cats 8/8/6/4 on 8",
+ "findings": [
+ {"id":"draft-1","title":"Staggered 15-min starts leave pool matches without a referee though starting them 15 min later costs nothing","note":"8 Men 4 courts default: 12:00 c2 PB and c3 PA without referee; moving both (and 13:00 c2) to :15 gives referees (teams 1 and 4 free at 12:15) and the same pools end 14:15. Cause: refereeRoom.short counts free teams over the new match window only. Also 16 teams 8 courts (2), 8+8 on 6 courts (1)."},
+ {"id":"draft-2","title":"Playoff wave: two free seats share the courts 1 + 2 instead of 2 + 2, a QF stays without referee","note":"10 Women 4 courts default: 14:15 QF1<-A5 (c1), QF2+QF3<-B5 (c2,c3), QF4 c4 NONE. 14 Men 6 courts: QF1<-c1.1, QF2+3<-c1.2, QF4 NONE. Cause: seatChoice gives a double step 1 after every free seat (step 0), no pair step -1 as nameChoice."},
+ {"id":"draft-3","title":"10 teams 4 courts default: pools swap courts at 12:15 (c1 PA c2 PB c3 PB c4 PA), 4 matches refereed by the other pool for nothing","note":"minor"},
+ {"id":"draft-4","title":"T31 uneven: 4 cats on 8 courts, A05 referees 3 matches while A02 A03 A06 referee 1; at 11:00 c6/c7 crossed referees","note":"minor"},
+ {"id":"draft-5","title":"Q7 far-court duty between two own matches: D04 plays c1 11:00, refs c8 12:00, plays c1 13:00","note":"question"}
 ]}

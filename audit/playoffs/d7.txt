@@ -1,0 +1,40 @@
+SETTINGS courts=5 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=75ms
+FORECAST (status bar before Generate): end 17:15
+CAT A Coed 2x2 Intermediate n=7 fmt=f2-21 minMode=pool pools=[7] poolMatches=14 playoffMatches=6 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,4,5
+END 17:15 closing 18:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00            |           |           |A:PA       |A:PA       
+    09:45            |           |           |A:PA       |A:PA       
+    10:30            |           |           |A:PA       |A:PA       
+    11:15            |           |           |A:PA       |A:PA       
+    12:00            |           |           |A:PA       |A:PA       
+    12:45            |           |           |A:PA       |A:PA       
+    13:30            |           |           |A:PA       |A:PA       
+    14:15 A:QF1!(60) |           |           |A:QF2(60)  |A:QF3(60)  
+    15:15            |           |           |A:SF1(60)  |A:SF2(60)  
+    16:15            |           |           |A:F(60)    |           
+REF 09:00 c4 A:PA Coed 01 · Hiboux v Coed 07 · Bernaches ref=Coed 02 · Castors
+REF 09:00 c5 A:PA Coed 03 · Orignaux v Coed 05 · Renards ref=Coed 02 · Castors
+REF 09:45 c4 A:PA Coed 04 · Huards v Coed 06 · Ratons ref=Coed 01 · Hiboux
+REF 09:45 c5 A:PA Coed 02 · Castors v Coed 05 · Renards ref=Coed 01 · Hiboux
+REF 10:30 c4 A:PA Coed 01 · Hiboux v Coed 03 · Orignaux ref=Coed 06 · Ratons
+REF 10:30 c5 A:PA Coed 04 · Huards v Coed 07 · Bernaches ref=Coed 06 · Ratons
+REF 11:15 c4 A:PA Coed 05 · Renards v Coed 06 · Ratons ref=Coed 04 · Huards
+REF 11:15 c5 A:PA Coed 02 · Castors v Coed 07 · Bernaches ref=Coed 04 · Huards
+REF 12:00 c4 A:PA Coed 03 · Orignaux v Coed 04 · Huards ref=Coed 05 · Renards
+REF 12:00 c5 A:PA Coed 01 · Hiboux v Coed 06 · Ratons ref=Coed 05 · Renards
+REF 12:45 c4 A:PA Coed 05 · Renards v Coed 07 · Bernaches ref=Coed 03 · Orignaux
+REF 12:45 c5 A:PA Coed 02 · Castors v Coed 04 · Huards ref=Coed 03 · Orignaux
+REF 13:30 c4 A:PA Coed 03 · Orignaux v Coed 06 · Ratons ref=Coed 07 · Bernaches
+REF 13:30 c5 A:PA Coed 01 · Hiboux v Coed 02 · Castors ref=Coed 07 · Bernaches
+REF 14:15 c1 A:QF1!(60) @m4.1 v @m5.1 ref=NONE
+REF 14:15 c4 A:QF2(60) @m3.1 v @m6.1 ref=@m1.1
+REF 14:15 c5 A:QF3(60) @m2.1 v @m7.1 ref=@m1.1
+REF 15:15 c4 A:SF1(60) W:mngnkmag v W:mwn18d3d ref=L:mwn18d3d
+REF 15:15 c5 A:SF2(60) @m1.1 v W:m7noiqk3 ref=L:mngnkmag
+REF 16:15 c4 A:F(60) W:mazjhsal v W:mixo2a8l ref=L:m7noiqk3
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 20 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,495,495,495,0,1,0,22,0,0,135] me={"end":1799532900000,"late":0,"changes":0,"noRef":1,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

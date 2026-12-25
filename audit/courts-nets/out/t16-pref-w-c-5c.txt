@@ -1,0 +1,61 @@
+SETTINGS courts=5 hours=09:00-19:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=170ms
+FORECAST (status bar before Generate): end 17:15 way=["po","po"]
+CAT A Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:15 firstPlayoff=13:15 end=16:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4,5
+CAT B Coed 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4,5
+END 17:15 closing 19:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |B:PA       |B:PA       |A:PA       
+    10:00 A:PA       |A:PB       |B:PA       |B:PA       |A:PA       
+    11:00 A:PB       |A:PB       |B:PA       |B:PA       |           
+    11:15 ..         |..         |..         |..         |A:PA       
+    12:00            |           |B:PA       |A:PA       |..         
+    12:15 A:PB       |A:PB       |..         |..         |B:PA       
+    13:00 ..         |..         |           |B:PA       |..         
+    13:15 A:QF1      |A:QF2      |A:QF3      |..         |A:QF4!     
+    14:15 A:SF1      |A:SF2      |B:QF1      |B:QF2      |           
+    15:15 A:F        |           |B:SF1      |B:SF2      |           
+    16:15            |           |           |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 33 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[{"d":{"id":"tkqs32w6d8q0e6k9","teams":["tbqq0e9e","t5peudj0","trb4l8ex","teuvwibt","tm1vhae0","tfsodgkn","tq0h11vy","tszf4fdo"],"wait":[],"pools":[{"id":"A","teams":["tbqq0e9e","teuvwibt","tm1vhae0","tszf4fdo"]},{"id":"B","teams":["t5peudj0","trb4l8ex","tfsodgkn","tq0h11vy"]}],"name":"Women 6x6 Intermediate","type":"6x6","gender":"Women","level":"Intermediate","max":8,"maxAuto":true,"price":0,"min":1,"fmt":"f2-25","rfmt":{"early":"f1-25","qf":"b3-25-15","sf":"b3-25-15","f":"b3-25-15","cons":"b3-25-15"},"poV2":true,"poolCount":0,"poolSize":4,"adv":2,"cons":true,"consAdv":2,"tb":["setPct","h2hSets","h2hPts","pointRatio"],"split":"points","minMode":"po","poMode":"pool","advAll":8,"consAll":0,"srules":{"by2":true,"cap":0},"drawMode":"snake","gamesPer":0,"manual":false,"rfmtAuto":true,"prefCourts":[0,1],"plan":[{"size":4,"cross":false,"games":0},{"size":4,"cross":false,"games":0}],"planAuto":true,"advWant":8,"consWant":0,"advPut":8},"n":6,"courts":[4,3,2]},{"d":{"id":"tkqs32w6duvyqjvy","teams":["ten5hhfv","tevw0d00","tsg0bj18","t5wgbngf","tcpk1gz9","taj5coyy"],"wait":[],"pools":[{"id":"A","teams":["ten5hhfv","tevw0d00","tsg0bj18","t5wgbngf","tcpk1gz9","taj5coyy"]}],"name":"Coed 6x6 Intermediate","type":"6x6","gender":"Coed","level":"Intermediate","max":6,"maxAuto":true,"price":0,"min":1,"fmt":"f2-25","rfmt":{"early":"f1-25","qf":"b3-25-15","sf":"b3-25-15","f":"b3-25-15","cons":"b3-25-15"},"poV2":true,"poolCount":0,"poolSize":4,"adv":2,"cons":true,"consAdv":2,"tb":["setPct","h2hSets","h2hPts","pointRatio"],"split":"points","minMode":"po","poMode":"pool","advAll":6,"consAll":0,"srules":{"by2":true,"cap":0},"drawMode":"snake","gamesPer":0,"manual":false,"rfmtAuto":true,"prefCourts":[2,3],"plan":[{"size":6,"cross":true,"games":0}],"planAuto":true,"advWant":8,"consWant":0,"advPut":6},"n":1,"courts":[4]}] netOff=0
+REPORT layout=pools picked=false v=[0,0,0,525,495,930,7,1,6,35,0,3,103] me={"end":1799532900000,"late":0,"changes":6,"noRef":1,"prefOver":7,"netChg":6,"strays":5,"poolChg":3,"apart":1} late=[] alts=3 [{},{},{}]
+CANDIDATES completed=38 (calls 3)
+     [0,0,0,562.5,540,1035,5,5,6,32,0,4,117] poolChg=3 apart=1 strays=3 noRef=5 netChg=6 changes=6 pref=5 pools|0.0.0.600.600.1080.0.0.0.0.0.0.30|0
+     [0,0,0,570,540,1035,8,6,4,31,0,2,94] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":1}|0.0
+     [0,0,0,570,540,1035,8,6,4,29,0,2,100] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2}|0.0
+     [0,0,0,570,540,1035,8,6,4,29,0,2,94] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"10","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":true,"oi":5}|0.0.0
+     [0,0,0,570,540,1035,8,6,4,29,0,2,94] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"01","T":0,"dir":0,"big":false,"fill":"all","w":1,"share":2}|0.0.0.600.600.1080.0
+     [0,0,0,570,540,1080,10,7,6,36,0,3,118] poolChg=4 apart=1 strays=6 noRef=7 netChg=6 changes=6 pref=10 {"order":"10","T":6,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":0}|0.0
+     [0,0,0,570,540,1080,10,7,6,36,0,3,118] poolChg=4 apart=1 strays=6 noRef=7 netChg=6 changes=6 pref=10 {"order":"10","T":9,"dir":0,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":3}|0.0
+     [0,0,0,570,540,1080,10,6,6,41,0,3,121] poolChg=4 apart=1 strays=6 noRef=6 netChg=6 changes=6 pref=10 {"order":"10","T":9,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":3}|0.0
+     [0,0,0,570,540,1035,7,4,6,35,0,3,143] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":1}|0.6
+     [0,0,0,570,540,1035,7,4,6,35,0,3,143] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":8,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2}|0.6
+     [0,0,0,570,540,1080,7,4,4,37,0,4,145] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":2}|0.1
+     [0,0,0,570,540,1035,7,4,6,34,0,3,163] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":9,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":3}|0.1
+     [0,0,0,570,540,1080,7,4,4,37,0,4,180] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"10","T":9,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":3}|0.1
+     [0,0,0,570,540,1035,6,7,7,29,0,2,131] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":6,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":0,"fro
+     [0,0,0,570,540,1035,6,7,7,31,0,2,131] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"fro
+     [0,0,0,570,540,1035,6,7,7,29,0,2,137] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2,"fro
+     [0,0,0,570,540,1035,6,7,7,29,0,2,131] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":false,"oi":1,"from
+     [0,0,0,570,540,1035,6,7,7,31,0,2,141] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":9,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"dT":3,"fro
+     [0,0,0,570,540,1035,6,4,6,35,0,3,153] poolChg=4 apart=1 strays=4 noRef=4 netChg=6 changes=6 pref=6 {"order":"01","T":8,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"dT":2,"fro
+     [0,0,0,570,540,1080,7,4,4,37,0,4,155] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"01","T":9,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":3,"fro
+     [0,0,0,570,540,1035,8,6,4,31,0,2,94] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":1,"sof
+     [0,0,0,570,540,1035,8,6,4,29,0,2,100] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2,"sof
+     [0,0,0,570,540,1035,8,6,4,29,0,2,94] poolChg=2 apart=1 strays=4 noRef=6 netChg=4 changes=4 pref=8 {"order":"01","T":0,"dir":0,"big":false,"fill":"all","w":1,"share":2,"soft":true}|0.0.0.60
+     [0,0,0,570,540,1080,10,7,6,36,0,3,118] poolChg=4 apart=1 strays=6 noRef=7 netChg=6 changes=6 pref=10 {"order":"10","T":6,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":0,"sof
+     [0,0,0,570,540,1080,10,7,6,36,0,3,118] poolChg=4 apart=1 strays=6 noRef=7 netChg=6 changes=6 pref=10 {"order":"10","T":9,"dir":0,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":3,"sof
+     [0,0,0,570,540,1080,10,6,6,41,0,3,121] poolChg=4 apart=1 strays=6 noRef=6 netChg=6 changes=6 pref=10 {"order":"10","T":9,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":3,"sof
+     [0,0,0,570,540,1035,7,4,6,35,0,3,143] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":1,"sof
+     [0,0,0,570,540,1035,7,4,6,35,0,3,143] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":8,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2,"sof
+     [0,0,0,570,540,1080,7,4,4,37,0,4,145] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":2,"sof
+     [0,0,0,570,540,1035,7,4,6,34,0,3,163] poolChg=4 apart=1 strays=5 noRef=4 netChg=6 changes=6 pref=7 {"order":"10","T":9,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":3,"sof
+     [0,0,0,570,540,1080,7,4,4,37,0,4,180] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"10","T":9,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":3,"sof
+     [0,0,0,570,540,1035,6,7,7,29,0,2,131] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":6,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":0,"fro
+     [0,0,0,570,540,1035,6,7,7,31,0,2,131] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"fro
+     [0,0,0,570,540,1035,6,7,7,29,0,2,137] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2,"fro
+     [0,0,0,570,540,1035,6,7,7,31,0,2,141] poolChg=4 apart=0 strays=4 noRef=7 netChg=7 changes=7 pref=6 {"order":"01","T":9,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"dT":3,"fro
+     [0,0,0,570,540,1035,6,4,6,35,0,3,153] poolChg=4 apart=1 strays=4 noRef=4 netChg=6 changes=6 pref=6 {"order":"01","T":8,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"dT":2,"fro
+     [0,0,0,570,540,1080,7,4,4,37,0,4,155] poolChg=3 apart=1 strays=5 noRef=4 netChg=4 changes=4 pref=7 {"order":"01","T":9,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":3,"fro
+KEPT [0,0,0,525,495,930,7,1,6,35,0,3,103] poolChg=3 apart=1 strays=5 noRef=1 netChg=6 changes=6 pref=7 pools|0.0.0.540.540.1020.3.0.2.0.0.0.0|37

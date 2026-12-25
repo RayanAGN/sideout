@@ -1,0 +1,56 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=190ms
+FORECAST (status bar before Generate): end 17:00 way=["po","po"]
+CAT A Men 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:00 end=17:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+CAT B Coed 4x4 Intermediate n=6 fmt=f2-21 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=12:45 firstPlayoff=12:45 end=15:45 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4
+END 17:00 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |B:PA(45)   |B:PA(45)   
+    09:45 ..         |..         |B:PA(45)   |B:PA(45)   
+    10:00 A:PA       |A:PA       |..         |..         
+    10:30 ..         |..         |B:PA(45)   |B:PA(45)   
+    11:00 A:PA       |A:PA       |..         |..         
+    11:15 ..         |..         |B:PA(45)   |           
+    11:30 ..         |..         |..         |B:PA(45)   
+    12:00 A:PA       |           |B:PA(45)   |..         
+    12:15 ..         |A:PA!      |..         |           
+    12:45 ..         |..         |B:QF1      |B:QF2      
+    13:00 A:PA       |..         |..         |..         
+    13:45 ..         |           |B:SF1      |B:SF2      
+    14:00 A:QF1      |A:QF2      |..         |..         
+    14:45 ..         |..         |B:F        |           
+    15:00 A:SF1      |A:SF2      |..         |           
+    16:00 A:F        |           |           |           
+REF 09:00 c1 A:PA Men 01 · Hiboux v Men 02 · Castors ref=Men 05 · Renards
+REF 09:00 c2 A:PA Men 04 · Huards v Men 03 · Orignaux ref=Men 05 · Renards
+REF 09:00 c3 B:PA(45) Coed 01 · Carcajous v Coed 02 · Lynx ref=Coed 05 · Bélugas
+REF 09:00 c4 B:PA(45) Coed 04 · Faucons v Coed 03 · Marmottes ref=Coed 05 · Bélugas
+REF 09:45 c3 B:PA(45) Coed 05 · Bélugas v Coed 06 · Wapitis ref=Coed 02 · Lynx
+REF 09:45 c4 B:PA(45) Coed 01 · Carcajous v Coed 03 · Marmottes ref=Coed 02 · Lynx
+REF 10:00 c1 A:PA Men 05 · Renards v Men 06 · Ratons ref=Men 02 · Castors
+REF 10:00 c2 A:PA Men 01 · Hiboux v Men 03 · Orignaux ref=Men 02 · Castors
+REF 10:30 c3 B:PA(45) Coed 04 · Faucons v Coed 06 · Wapitis ref=Coed 01 · Carcajous
+REF 10:30 c4 B:PA(45) Coed 05 · Bélugas v Coed 02 · Lynx ref=Coed 01 · Carcajous
+REF 11:00 c1 A:PA Men 04 · Huards v Men 06 · Ratons ref=Men 03 · Orignaux
+REF 11:00 c2 A:PA Men 05 · Renards v Men 02 · Castors ref=Men 03 · Orignaux
+REF 11:15 c3 B:PA(45) Coed 04 · Faucons v Coed 02 · Lynx ref=Coed 03 · Marmottes
+REF 11:30 c4 B:PA(45) Coed 01 · Carcajous v Coed 06 · Wapitis ref=Men 01 · Hiboux
+REF 12:00 c1 A:PA Men 04 · Huards v Men 02 · Castors ref=Men 03 · Orignaux
+REF 12:00 c3 B:PA(45) Coed 05 · Bélugas v Coed 03 · Marmottes ref=Coed 04 · Faucons
+REF 12:15 c2 A:PA! Men 01 · Hiboux v Men 06 · Ratons ref=NONE
+REF 12:45 c3 B:QF1 @m3.1 v @m6.1 ref=@m1.1
+REF 12:45 c4 B:QF2 @m4.1 v @m5.1 ref=@m2.1
+REF 13:00 c1 A:PA Men 05 · Renards v Men 03 · Orignaux ref=Men 04 · Huards
+REF 13:45 c3 B:SF1 @m2.1 v W:m8ol1jyd ref=L:m8ol1jyd
+REF 13:45 c4 B:SF2 @m1.1 v W:mov5hv72 ref=L:mov5hv72
+REF 14:00 c1 A:QF1 @m3.1 v @m6.1 ref=@m1.1
+REF 14:00 c2 A:QF2 @m4.1 v @m5.1 ref=@m2.1
+REF 14:45 c3 B:F W:mo7o1zk9 v W:mjgm8jzr ref=L:mjgm8jzr
+REF 15:00 c1 A:SF1 @m2.1 v W:mrits8pk ref=L:mrits8pk
+REF 15:00 c2 A:SF2 @m1.1 v W:mmeb3l37 ref=L:mmeb3l37
+REF 16:00 c1 A:F W:m5jlnxmd v W:mwypoe0e ref=L:mwypoe0e
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 28 matches (pool 1)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=pools picked=false v=[0,0,0,480,480,885,0,1,0,26,0,9,13] me={"end":1799532000000,"late":0,"changes":0,"noRef":1,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG alts=[] pureMirror cmp=0 hard=0

@@ -1,0 +1,30 @@
+SETTINGS courts=3 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=111ms
+FORECAST (status bar before Generate): end 19:00 way=["po"]
+CAT A Coed 6x6 Intermediate n=9 fmt=f2-25 minMode=po pools=[4,5] poolMatches=16 playoffMatches=8 main=9 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+END 19:00 closing 18:00  ** AFTER CLOSING by 60 min **
+GRID (rows = start times, columns = courts 1..3; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PB       |A:PB       |A:PA       
+    10:00 A:PB       |A:PB       |A:PA       
+    11:00 A:PB       |           |A:PA       
+    12:00 A:PB       |           |A:PA       
+    13:00 A:PB       |A:PB       |A:PA       
+    14:00 A:PB       |A:PB       |A:PA       
+    15:00 A:R16(25)  |A:QF1      |A:QF2      
+    15:25 A:QF3      |..         |..         
+    16:00 ..         |A:QF4      |A:SF1      
+    17:00            |           |A:SF2      
+    18:00 A:F        |           |           
+TEAM A Coed 01 · Hiboux: 09:00Pc3 10:00Pc3 11:00Rc3 12:00Pc3 14:00Rc3
+TEAM A Coed 02 · Castors: 09:00Pc2 10:00Rc1 10:00Rc2 11:00Pc1 13:00Pc2 14:00Pc2
+TEAM A Coed 03 · Orignaux: 09:00Pc1 10:00Pc2 11:00Rc1 12:00Rc1 13:00Pc1 14:00Pc2
+TEAM A Coed 04 · Huards: 11:00Pc3 12:00Pc3 13:00Rc3 14:00Pc3
+TEAM A Coed 05 · Renards: 09:00Rc3 10:00Pc3 12:00Rc3 13:00Pc3 14:00Pc3
+TEAM A Coed 06 · Ratons: 09:00Rc1 09:00Rc2 10:00Pc1 11:00Pc1 13:00Pc1 14:00Pc1
+TEAM A Coed 07 · Bernaches: 09:00Pc2 10:00Pc2 12:00Pc1 13:00Rc1 13:00Rc2 14:00Pc1
+TEAM A Coed 08 · Carcajous: 09:00Pc3 10:00Rc3 11:00Pc3 13:00Pc3
+TEAM A Coed 09 · Lynx: 09:00Pc1 10:00Pc1 12:00Pc1 13:00Pc2 14:00Rc1 14:00Rc2
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 24 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=pools picked=false v=[0,60,1,600,600,600,0,0,0,15,0,0,2] me={"end":1799539200000,"late":60,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

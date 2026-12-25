@@ -1,0 +1,1 @@
+{"courts":4,"days":2,"preset":"beach2","cats":[{"gender":"Men","type":"2x2","n":12,"set":{"advAll":8,"consAll":4,"third":true}},{"gender":"Women","type":"2x2","n":8,"set":{"advAll":4,"consAll":4}}],"ev":{"poDay":1}}

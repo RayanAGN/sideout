@@ -1,0 +1,24 @@
+SETTINGS courts=2 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=17ms
+FORECAST (status bar before Generate): end 17:00 way=["po"]
+CAT A Coed 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:00 end=17:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+END 17:00 closing 18:00
+GRID (rows = start times, columns = courts 1..2; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       
+    10:00 A:PA       |A:PA       
+    11:00 A:PA       |           
+    12:00 A:PA       |A:PA       
+    13:00 A:PA       |A:PA       
+    14:00 A:QF1      |A:QF2      
+    15:00 A:SF1      |A:SF2      
+    16:00 A:F        |           
+TEAM A Coed 01 · Hiboux: 09:00Pc1 10:00Pc2 12:00Pc1 13:00Rc1 13:00Rc2
+TEAM A Coed 02 · Castors: 09:00Pc1 10:00Rc1 10:00Rc2 11:00Pc1 13:00Pc2
+TEAM A Coed 03 · Orignaux: 09:00Pc2 10:00Pc2 12:00Pc2
+TEAM A Coed 04 · Huards: 09:00Pc2 11:00Pc1 12:00Rc1 12:00Rc2 13:00Pc1
+TEAM A Coed 05 · Renards: 09:00Rc1 09:00Rc2 10:00Pc1 12:00Pc2 13:00Pc2
+TEAM A Coed 06 · Ratons: 10:00Pc1 11:00Rc1 12:00Pc1 13:00Pc1
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 14 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,480,480,480,0,0,0,12,0,0,4] me={"end":1799532000000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

@@ -1,0 +1,58 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=62ms
+FORECAST (status bar before Generate): end 17:30 way=["po"]
+CAT A Coed 2x2 Intermediate n=16 fmt=f2-21 minMode=po pools=[4,4,4,4] poolMatches=24 playoffMatches=14 main=8 cons=8 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+END 17:30 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PD       |A:PC       |A:PB       |A:PA       
+    09:45 A:PD       |A:PC       |A:PB       |A:PA       
+    10:30 A:PD       |A:PC       |A:PB       |A:PA       
+    11:15 A:PD       |A:PC       |A:PB       |A:PA       
+    12:00 A:PD       |A:PC       |A:PB       |A:PA       
+    12:45 A:PD       |A:PC       |A:PB       |A:PA       
+    13:30 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  
+    14:30 A:cQF1(60) |A:cQF2(60) |A:cQF3(60) |A:cQF4(60) 
+    15:30 A:SF1(60)  |A:SF2(60)  |A:cSF1(60) |A:cSF2(60) 
+    16:30 A:F(60)    |A:cF(60)   |           |           
+REF 09:00 c1 A:PD Coed 04 · Huards v Coed 13 · Wapitis ref=Coed 12 · Bélugas
+REF 09:00 c2 A:PC Coed 03 · Orignaux v Coed 14 · Grizzlis ref=Coed 12 · Bélugas
+REF 09:00 c3 A:PB Coed 02 · Castors v Coed 15 · Pics ref=Coed 10 · Marmottes
+REF 09:00 c4 A:PA Coed 01 · Hiboux v Coed 16 · Loups ref=Coed 10 · Marmottes
+REF 09:45 c1 A:PD Coed 04 · Huards v Coed 12 · Bélugas ref=Coed 14 · Grizzlis
+REF 09:45 c2 A:PC Coed 03 · Orignaux v Coed 11 · Faucons ref=Coed 06 · Ratons
+REF 09:45 c3 A:PB Coed 02 · Castors v Coed 10 · Marmottes ref=Coed 16 · Loups
+REF 09:45 c4 A:PA Coed 01 · Hiboux v Coed 09 · Lynx ref=Coed 08 · Carcajous
+REF 10:30 c1 A:PD Coed 05 · Renards v Coed 13 · Wapitis ref=Coed 01 · Hiboux
+REF 10:30 c2 A:PC Coed 06 · Ratons v Coed 14 · Grizzlis ref=Coed 03 · Orignaux
+REF 10:30 c3 A:PB Coed 07 · Bernaches v Coed 15 · Pics ref=Coed 09 · Lynx
+REF 10:30 c4 A:PA Coed 08 · Carcajous v Coed 16 · Loups ref=Coed 11 · Faucons
+REF 11:15 c1 A:PD Coed 04 · Huards v Coed 05 · Renards ref=Coed 13 · Wapitis
+REF 11:15 c2 A:PC Coed 03 · Orignaux v Coed 06 · Ratons ref=Coed 13 · Wapitis
+REF 11:15 c3 A:PB Coed 02 · Castors v Coed 07 · Bernaches ref=Coed 15 · Pics
+REF 11:15 c4 A:PA Coed 01 · Hiboux v Coed 08 · Carcajous ref=Coed 15 · Pics
+REF 12:00 c1 A:PD Coed 12 · Bélugas v Coed 13 · Wapitis ref=Coed 05 · Renards
+REF 12:00 c2 A:PC Coed 11 · Faucons v Coed 14 · Grizzlis ref=Coed 05 · Renards
+REF 12:00 c3 A:PB Coed 10 · Marmottes v Coed 15 · Pics ref=Coed 07 · Bernaches
+REF 12:00 c4 A:PA Coed 09 · Lynx v Coed 16 · Loups ref=Coed 07 · Bernaches
+REF 12:45 c1 A:PD Coed 05 · Renards v Coed 12 · Bélugas ref=Coed 04 · Huards
+REF 12:45 c2 A:PC Coed 06 · Ratons v Coed 11 · Faucons ref=Coed 04 · Huards
+REF 12:45 c3 A:PB Coed 07 · Bernaches v Coed 10 · Marmottes ref=Coed 02 · Castors
+REF 12:45 c4 A:PA Coed 08 · Carcajous v Coed 09 · Lynx ref=Coed 02 · Castors
+REF 13:30 c1 A:QF1(60) @m1.3 v @m2.2 ref=@c1.1
+REF 13:30 c2 A:QF2(60) @m1.2 v @m2.3 ref=@c2.4
+REF 13:30 c3 A:QF3(60) @m1.4 v @m2.1 ref=@c1.4
+REF 13:30 c4 A:QF4(60) @m1.1 v @m2.4 ref=@c2.1
+REF 14:30 c1 A:cQF1(60) @c1.1 v @c2.4 ref=L:mp3c9n6j
+REF 14:30 c2 A:cQF2(60) @c1.4 v @c2.1 ref=L:mpolqd37
+REF 14:30 c3 A:cQF3(60) @c1.2 v @c2.3 ref=L:mpss5m33
+REF 14:30 c4 A:cQF4(60) @c1.3 v @c2.2 ref=L:m1gqw6pv
+REF 15:30 c1 A:SF1(60) W:mpolqd37 v W:mp3c9n6j ref=L:mpdff560
+REF 15:30 c2 A:SF2(60) W:m1gqw6pv v W:mpss5m33 ref=L:ml50ijzk
+REF 15:30 c3 A:cSF1(60) W:mpdff560 v W:ml50ijzk ref=L:mwpxywgf
+REF 15:30 c4 A:cSF2(60) W:mwpxywgf v W:m2jrcfiq ref=L:m2jrcfiq
+REF 16:30 c1 A:F(60) W:mgas9i9b v W:mcsdk42o ref=L:mcsdk42o
+REF 16:30 c2 A:cF(60) W:mg8aesgx v W:m2wzirbj ref=L:mgas9i9b
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 38 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,510,510,510,0,0,0,24,0,0,41] me={"end":1799533800000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

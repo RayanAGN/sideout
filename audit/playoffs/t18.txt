@@ -1,0 +1,85 @@
+SETTINGS courts=4/4 hours=09:00-18:00 , 09:00-18:00 slot=45 days=2 poDay=1 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1199ms
+FORECAST (status bar before Generate): end d2 14:00
+CAT A Men 2x2 Intermediate n=12 fmt=f2-21 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=11 main=8 cons=4 first=09:00 poolsEnd=18:00 firstPlayoff=d2 09:00 end=d2 12:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Women 2x2 Intermediate n=8 fmt=f2-21 minMode=pool pools=[8] poolMatches=16 playoffMatches=6 main=4 cons=4 first=09:00 poolsEnd=15:00 firstPlayoff=d2 11:00 end=d2 14:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,3,4
+END d2 14:00 closing d2 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |B:PA       |B:PA       
+    09:45 A:PA       |A:PA       |B:PA       |B:PA       
+    10:30 A:PB       |A:PB       |B:PA       |B:PA       
+    11:15 A:PA       |A:PA       |B:PA       |B:PA       
+    12:00 A:PA       |A:PA       |B:PA       |B:PA       
+    12:45 A:PB       |A:PB       |B:PA       |B:PA       
+    13:30 A:PA       |A:PB       |B:PA       |B:PA       
+    14:15 A:PA       |A:PA       |B:PA       |B:PA       
+    15:00 A:PB       |A:PB       |           |           
+    15:45 A:PB       |A:PB       |           |           
+    16:30 A:PB       |A:PA       |           |           
+    17:15 A:PB       |A:PB       |           |           
+ d2 09:00 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  |A:QF4(60)  
+ d2 10:00 A:SF1(60)  |A:SF2(60)  |A:cSF1(60) |A:cSF2(60) 
+ d2 11:00 A:B(60)    |A:F(60)    |A:cF(60)   |B:SF1(60)  
+ d2 12:00 B:cSF1(60) |           |B:cSF2(60) |B:SF2(60)  
+ d2 13:00            |           |B:F(60)    |B:cF(60)   
+REF 09:00 c1 A:PA Men 04 · Huards v Men 05 · Renards ref=Men 01 · Hiboux
+REF 09:00 c2 A:PA Men 12 · Bélugas v Men 09 · Lynx ref=Men 01 · Hiboux
+REF 09:00 c3 B:PA Women 01 · Wapitis v Women 07 · Moufettes ref=Women 02 · Grizzlis
+REF 09:00 c4 B:PA Women 04 · Loups v Women 06 · Bisons ref=Women 02 · Grizzlis
+REF 09:45 c1 A:PA Men 12 · Bélugas v Men 05 · Renards ref=Men 08 · Carcajous
+REF 09:45 c2 A:PA Men 04 · Huards v Men 09 · Lynx ref=Men 08 · Carcajous
+REF 09:45 c3 B:PA Women 08 · Cerfs v Women 02 · Grizzlis ref=Women 01 · Wapitis
+REF 09:45 c4 B:PA Women 05 · Hérons v Women 03 · Pics ref=Women 01 · Wapitis
+REF 10:30 c1 A:PB Men 11 · Faucons v Men 06 · Ratons ref=Men 03 · Orignaux
+REF 10:30 c2 A:PB Men 02 · Castors v Men 07 · Bernaches ref=Men 03 · Orignaux
+REF 10:30 c3 B:PA Women 01 · Wapitis v Women 06 · Bisons ref=Women 08 · Cerfs
+REF 10:30 c4 B:PA Women 04 · Loups v Women 07 · Moufettes ref=Women 08 · Cerfs
+REF 11:15 c1 A:PA Men 01 · Hiboux v Men 05 · Renards ref=Men 04 · Huards
+REF 11:15 c2 A:PA Men 08 · Carcajous v Men 09 · Lynx ref=Men 04 · Huards
+REF 11:15 c3 B:PA Women 08 · Cerfs v Women 03 · Pics ref=Women 04 · Loups
+REF 11:15 c4 B:PA Women 05 · Hérons v Women 02 · Grizzlis ref=Women 04 · Loups
+REF 12:00 c1 A:PA Men 12 · Bélugas v Men 04 · Huards ref=Men 09 · Lynx
+REF 12:00 c2 A:PA Men 05 · Renards v Men 08 · Carcajous ref=Men 09 · Lynx
+REF 12:00 c3 B:PA Women 08 · Cerfs v Women 06 · Bisons ref=Women 07 · Moufettes
+REF 12:00 c4 B:PA Women 01 · Wapitis v Women 03 · Pics ref=Women 07 · Moufettes
+REF 12:45 c1 A:PB Men 11 · Faucons v Men 03 · Orignaux ref=Men 02 · Castors
+REF 12:45 c2 A:PB Men 06 · Ratons v Men 07 · Bernaches ref=Men 02 · Castors
+REF 12:45 c3 B:PA Women 05 · Hérons v Women 07 · Moufettes ref=Women 06 · Bisons
+REF 12:45 c4 B:PA Women 04 · Loups v Women 02 · Grizzlis ref=Women 06 · Bisons
+REF 13:30 c1 A:PA Men 01 · Hiboux v Men 09 · Lynx ref=Men 12 · Bélugas
+REF 13:30 c2 A:PB Men 02 · Castors v Men 10 · Marmottes ref=Men 12 · Bélugas
+REF 13:30 c3 B:PA Women 05 · Hérons v Women 06 · Bisons ref=Women 03 · Pics
+REF 13:30 c4 B:PA Women 08 · Cerfs v Women 07 · Moufettes ref=Women 03 · Pics
+REF 14:15 c1 A:PA Men 01 · Hiboux v Men 04 · Huards ref=Men 05 · Renards
+REF 14:15 c2 A:PA Men 08 · Carcajous v Men 12 · Bélugas ref=Men 05 · Renards
+REF 14:15 c3 B:PA Women 04 · Loups v Women 03 · Pics ref=Women 05 · Hérons
+REF 14:15 c4 B:PA Women 01 · Wapitis v Women 02 · Grizzlis ref=Women 05 · Hérons
+REF 15:00 c1 A:PB Men 07 · Bernaches v Men 11 · Faucons ref=Men 06 · Ratons
+REF 15:00 c2 A:PB Men 03 · Orignaux v Men 10 · Marmottes ref=Men 06 · Ratons
+REF 15:45 c1 A:PB Men 11 · Faucons v Men 10 · Marmottes ref=Men 07 · Bernaches
+REF 15:45 c2 A:PB Men 02 · Castors v Men 06 · Ratons ref=Men 07 · Bernaches
+REF 16:30 c1 A:PB Men 03 · Orignaux v Men 06 · Ratons ref=Men 10 · Marmottes
+REF 16:30 c2 A:PA Men 01 · Hiboux v Men 08 · Carcajous ref=Men 10 · Marmottes
+REF 17:15 c1 A:PB Men 02 · Castors v Men 03 · Orignaux ref=Men 11 · Faucons
+REF 17:15 c2 A:PB Men 07 · Bernaches v Men 10 · Marmottes ref=Men 11 · Faucons
+REF d2 09:00 c1 A:QF1(60) @m2.1 v @m3.2 ref=@c1.1
+REF d2 09:00 c2 A:QF2(60) @m1.2 v @m4.1 ref=@c2.2
+REF d2 09:00 c3 A:QF3(60) @m2.2 v @m3.1 ref=@c1.2
+REF d2 09:00 c4 A:QF4(60) @m1.1 v @m4.2 ref=@c2.1
+REF d2 10:00 c1 A:SF1(60) W:m2jjsfgi v W:ma71dbw1 ref=L:ma71dbw1
+REF d2 10:00 c2 A:SF2(60) W:mofyhhoj v W:mh7iudu5 ref=L:m2jjsfgi
+REF d2 10:00 c3 A:cSF1(60) @c1.1 v @c2.2 ref=L:mh7iudu5
+REF d2 10:00 c4 A:cSF2(60) @c1.2 v @c2.1 ref=L:mofyhhoj
+REF d2 11:00 c1 A:B(60) L:m560qcng v L:mx23bhl0 ref=L:myaoe6x5
+REF d2 11:00 c2 A:F(60) W:m560qcng v W:mx23bhl0 ref=L:mbpgyp40
+REF d2 11:00 c3 A:cF(60) W:myaoe6x5 v W:mbpgyp40 ref=L:ma71dbw1
+REF d2 11:00 c4 B:SF1(60) @m2.1 v @m3.1 ref=@c1.1
+REF d2 12:00 c1 B:cSF1(60) @c2.1 v @c3.1 ref=L:m56jbe6i
+REF d2 12:00 c3 B:cSF2(60) @c1.1 v @c4.1 ref=W:m56jbe6i
+REF d2 12:00 c4 B:SF2(60) @m1.1 v @m4.1 ref=W:m56jbe6i
+REF d2 13:00 c3 B:F(60) W:muhtvf9e v W:m56jbe6i ref=L:muhtvf9e
+REF d2 13:00 c4 B:cF(60) W:m3kwy94p v W:m5cz1oms ref=L:m3kwy94p
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 57 matches
+FAIRNESS (warnings the organizer reads): [{"t":null,"kind":"refcoi","m":"muhtvf9e","at":1799600400000}]
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,1740,1740,3360,0,0,3,59,0,2,102.5] me={"end":1799607600000,"late":0,"changes":3,"noRef":0,"prefOver":0,"netChg":3,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

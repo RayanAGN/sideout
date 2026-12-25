@@ -1,5 +1,8 @@
-{"done": false, "covered": "6 tournaments so far (6x6, 4-8 teams, 2-3 courts)", "findings": [
- {"id":"FT-1","title":"8 teams 6x6 on 3 courts 9-18: pool matches start at 11:15/12:15/13:15 to make a 15-min rest, whole bracket shifted, ends 18:15 past closing; an on-the-hour 5-round schedule ending 18:00 exists","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":8}]}' --refs"},
- {"id":"FT-2","title":"single category does not start on court 1 (4 teams/2 courts: pool on court 2, court 1 empty 6 h; 7 teams/3 courts: courts 2-3)"},
- {"id":"FT-3","title":"pool way: bracket of 8 for 5 or 7 teams (a QF round) takes the day 60 min past closing while a bracket of 4 would end at closing and the 4 matches are already given by the pools"}
+{"done": false, "covered": "17 tournaments so far (6x6 4-16 teams on 2-6 courts; 4x4 6-13 teams on 2-4 courts)", "findings": [
+ {"id":"FT-1","title":"8 teams 6x6 on 3 courts 9-18: pool matches start 11:15/12:15/13:15 (15-min rest trick), bracket shifted, ends 18:15 past closing, 2 pool matches without referee","command":"gen.js {courts:3,start:09:00,end:18:00,cats:[{Coed,6x6,n:8}]} --refs"},
+ {"id":"FT-2","title":"10 teams on 4 courts (two pools of 5): half-wave 15 min late, its 2 matches without referee though setting off; fix = neighbours start together; also QF4 without referee though 2 free teams could pair c1+c2 / c3+c4","command":"gen.js {courts:4,start:09:00,end:18:00,cats:[{Coed,6x6,n:10}]} --refs"},
+ {"id":"FT-3","title":"pools do not keep their courts: 11 teams/4 courts pools wander over 3-4 courts; 16 teams/6 courts pool A split c1-2 + c5-6, all 8 teams at once, refereed by pool B","command":"gen.js {courts:6,...n:16} and {courts:4,...n:11}"},
+ {"id":"FT-4","title":"single category does not start on court 1 (4 teams/2 courts: pool on court 2, court 1 empty 6 h; 7 teams/3 courts: courts 2-3)"},
+ {"id":"FT-5","title":"question: default bracket of 8 takes the day past closing (5 teams/2 courts 9-17 -> 18:00; 7 teams/3 courts -> 19:00; 8 teams/3 courts -> 18:15) while a bracket of 4 after 4 pool matches each ends by closing"},
+ {"id":"FT-6","title":"forecast 18:15 vs real end 18:00 for 16 teams on 6 courts 9-18"}
 ]}

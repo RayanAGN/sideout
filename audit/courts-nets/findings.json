@@ -1,0 +1,4 @@
+{"done": false, "covered": "so far 14 tournaments (M8+W8 on 6 and 8 courts in the three net modes, M12+W8+C8 on 8 courts in three modes, 3 categories on 9 courts, three preferred-court cases)", "findings": [
+ {"id":"CN-1","title":"draft: 'few' keeps 4 pool matches without referee where 'never' finds the same blocks, same end, 0 without referee","command":"gen.js M8+W8 6 courts 09-19 netMode few vs never"},
+ {"id":"CN-2","title":"draft: two categories play on each other's asked courts at the same time (13:00 c2/c3) for no gain","command":"gen.js t12 pref both"}
+]}

@@ -1,0 +1,34 @@
+SETTINGS courts=2 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=432ms
+FORECAST (status bar before Generate): end 23:00
+CAT A Coed 6x6 Intermediate n=10 fmt=f2-25 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=19:00 firstPlayoff=19:00 end=23:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2
+END 23:00 closing 18:00  ** AFTER CLOSING by 300 min **
+GRID (rows = start times, columns = courts 1..2; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       
+    10:00 A:PA       |A:PB       
+    11:00 A:PA       |A:PB       
+    12:00 A:PA       |A:PB       
+    13:00 A:PA       |A:PB       
+    14:00 A:PA       |A:PB       
+    15:00 A:PA       |A:PB       
+    16:00 A:PA       |A:PB       
+    17:00 A:PA       |A:PB       
+    18:00 A:PA       |A:PB       
+    19:00 A:QF1      |A:QF2      
+    20:00 A:QF3      |A:QF4      
+    21:00 A:SF1      |A:SF2      
+    22:00 A:F        |           
+TEAM A Coed 01 · Hiboux: 09:00Rc1 09:00Rc2 10:00Pc1 13:00Pc1 16:00Pc1 18:00Pc1
+TEAM A Coed 02 · Castors: 10:00Pc2 11:00Rc1 11:00Rc2 13:00Pc2 16:00Pc2 18:00Pc2
+TEAM A Coed 03 · Orignaux: 09:00Pc2 12:00Pc2 13:00Rc2 14:00Rc1 14:00Rc2 15:00Pc2 18:00Pc2
+TEAM A Coed 04 · Huards: 09:00Pc1 12:00Pc1 15:00Pc1 17:00Rc1 17:00Rc2 18:00Pc1
+TEAM A Coed 05 · Renards: 11:00Pc1 13:00Pc1 15:00Pc1 17:00Pc1 18:00Rc1 18:00Rc2
+TEAM A Coed 06 · Ratons: 10:00Rc1 11:00Pc2 13:00Pc2 15:00Pc2 17:00Pc2
+TEAM A Coed 07 · Bernaches: 10:00Pc2 12:00Pc2 14:00Pc2 15:00Rc1 15:00Rc2 17:00Pc2
+TEAM A Coed 08 · Carcajous: 10:00Pc1 12:00Pc1 14:00Pc1 16:00Rc1 16:00Rc2 17:00Pc1
+TEAM A Coed 09 · Lynx: 09:00Pc1 11:00Pc1 12:00Rc1 12:00Rc2 14:00Pc1 16:00Pc1
+TEAM A Coed 10 · Marmottes: 09:00Pc2 10:00Rc2 11:00Pc2 13:00Rc1 14:00Pc2 16:00Pc2
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 27 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,300,9,840,840,840,0,0,0,18,0,0,34] me={"end":1799553600000,"late":300,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0

@@ -1,0 +1,34 @@
+### {"courts":3,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"2x2","n":11}]} --teams
+SETTINGS courts=3 hours=09:00-17:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=176ms
+FORECAST (status bar before Generate): end 18:15 way=["po"]
+CAT A Coed 2x2 Intermediate n=11 fmt=f2-21 minMode=po pools=[5,6] poolMatches=19 playoffMatches=9 main=8 cons=3 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+END 18:15 closing 17:00  ** AFTER CLOSING by 75 min **
+GRID (rows = start times, columns = courts 1..3; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PB       |A:PB       |A:PA       
+    09:45 A:PB       |A:PB       |A:PA       
+    10:30 A:PB       |A:PA       |A:PA       
+    11:15 A:PB       |A:PB       |A:PA       
+    12:00 A:PB       |A:PA       |A:PA       
+    12:45 A:PB       |           |A:PA       
+    13:30            |A:PA       |A:PA       
+    14:15 A:QF1(60)  |A:QF2(60)  |A:QF3(60)  
+    15:15 A:QF4(60)  |           |           
+    16:15 A:SF1(60)  |A:SF2(60)  |A:cSF(60)  
+    17:15 A:F(60)    |A:cF(60)   |           
+TEAM A Coed 01 · Hiboux: 09:00Rc3 09:45Pc3 10:30Rc3 11:15Pc3 12:00Pc2 13:30Pc3
+TEAM A Coed 02 · Castors: 09:00Pc1 09:45Pc2 11:15Pc1 12:00Rc1 12:00Rc2
+TEAM A Coed 03 · Orignaux: 09:00Pc1 09:45Rc1 09:45Rc2 10:30Pc1 12:45Pc1
+TEAM A Coed 04 · Huards: 09:00Pc3 10:30Pc2 12:00Pc2 12:45Pc3 13:30Rc2 13:30Rc3
+TEAM A Coed 05 · Renards: 10:30Pc3 11:15Pc3 12:00Rc3 12:45Pc3 13:30Pc2
+TEAM A Coed 06 · Ratons: 09:00Pc2 09:45Pc2 11:15Pc2 12:45Rc1
+TEAM A Coed 07 · Bernaches: 09:00Pc2 10:30Pc1 11:15Rc1 11:15Rc2 12:00Pc1
+TEAM A Coed 08 · Carcajous: 09:45Pc3 10:30Pc2 11:15Rc3 12:00Pc3 13:30Pc2
+TEAM A Coed 09 · Lynx: 09:00Pc3 09:45Rc3 10:30Pc3 12:00Pc3 12:45Rc3 13:30Pc3
+TEAM A Coed 10 · Marmottes: 09:00Rc1 09:00Rc2 09:45Pc1 11:15Pc2 12:45Pc1
+TEAM A Coed 11 · Faucons: 09:45Pc1 10:30Rc1 10:30Rc2 11:15Pc1 12:00Pc1
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 28 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,75,5,555,555,555,0,0,0,24,0,0,19.5] me={"end":1799536500000,"late":75,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG []

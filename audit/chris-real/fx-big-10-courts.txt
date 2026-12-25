@@ -1,0 +1,172 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+fx-big-10-courts          50 10 1    4.7         20:00   74   74    45   45  1030            1     5      0    0   56    9   2   2
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+1 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 74 min, median 74, p90 74 | finals gap 1030, consolation final apart from the main final 0 min | after closing: 0 scenarios, 0 min | no referee: pool 0 (0 while a team of the category was free), playoffs 1 | uneven referee duties 0
+idle court-min with a match ready: pool 5, playoffs 0; playoff waits >= 15 min 0 (0 in a later wave of their round, 0 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 56, categories 9, nets 2 | long breaks 2 | off preferred courts 0
+build: total 5 s, p90 4.7 s, max 4.7 s | wall 8 s | /tmp/claude-0/s/044065882602/scratchpad/audit/chris-real/bench/bench-fx-big-10-courts.json
+
+--- grid fx-big-10-courts
+   08:30 PA0    |PB0    |PC0    |PC0    |PB2    |PC2    |PC2    |PA2    |PA3    |PA3    
+   09:15 PA0    |PB0    |PC0    |PC0    |PB2    |PB2    |PC2    |PC2    |PA3    |PA3    
+   10:00 PA0    |PB0    |PC0    |PC0    |PA2    |PB2    |PC2    |PC2    |PA3    |PA3    
+   10:45 PA0    |PB0    |PC0    |PC0    |PA2    |PB2    |PC2    |PC2    |PA3    |PA3    
+   11:30 PA0    |PB0    |PC0    |PC0    |PA2    |PB2    |PC2    |PB2    |PA1    |PA3    
+   12:15 PA0    |PB0    |PC0    |PC0    |PA2    |PC2    |PC2    |PC2    |PA1    |PA3    
+   13:00 PA0    |PB0    |PC0    |PC0    |PA2    |PB2    |PC2    |PA1    |PA1    |PA3    
+   13:45 PA0    |PB0    |PC0    |PC0    |PA2    |PB2    |PC2    |PA1    |       |PA3    
+   14:30 PA0    |PB0    |PC0    |PA2    |PA2    |PC2    |PC2    |PA1    |PA1    |PA3    
+   15:15 PA0    |PB0    |PC0    |PA2    |PC2    |PB2    |PC2    |PA1    |       |PA3    
+   16:00 R16-10 |R16-20 |R16-30 |R16-40 |R16-12 |R16-22 |R16-32 |PA1    |PA1    |R16-42 
+   16:25 ..     |..     |..     |..     |QF12   |QF22   |QF32   |..     |..     |QF42   
+   16:45 ..     |..     |..     |..     |..     |..     |..     |QF13   |QF23   |..     
+   17:00 QF10   |QF20   |QF30   |QF40   |..     |..     |..     |..     |..     |..     
+   17:25 ..     |..     |..     |..     |SF12   |SF22   |SF11   |..     |..     |SF21!  
+   17:45 ..     |..     |..     |..     |..     |..     |..     |SF13   |SF23   |..     
+   18:00 SF10   |SF20   |       |       |..     |..     |..     |..     |..     |..     
+   18:25 ..     |..     |       |       |F2     |       |F1     |..     |..     |       
+   18:45 ..     |..     |       |       |..     |       |..     |       |F3     |       
+   19:00 F0     |       |       |       |..     |       |..     |       |..     |       
+
+--- matches fx-big-10-courts
+0 | pool | A | 08:30-09:15 | Court 1 | Mas 6 | Mas 13 | ref Mas 1 | mfy80yr7
+0 | pool | B | 08:30-09:15 | Court 2 | Mas 5 | Mas 14 | ref Mas 2 | mmxsqwrb
+0 | pool | C | 08:30-09:15 | Court 3 | Mas 3 | Mas 15 | ref Mas 4 | mkjn3x3v
+0 | pool | C | 08:30-09:15 | Court 4 | Mas 16 | Mas 18 | ref Mas 9 | maytdfz2
+2 | pool | B | 08:30-09:15 | Court 5 | Mix 5 | Mix 14 | ref Mix 8 | mxj954u7
+2 | pool | C | 08:30-09:15 | Court 6 | Mix 15 | Mix 19 | ref Mix 3 | m40pfx6t
+2 | pool | C | 08:30-09:15 | Court 7 | Mix 9 | Mix 10 | ref Mix 16 | m2wngltb
+2 | pool | A | 08:30-09:15 | Court 8 | Mix 1 | Mix 6 | ref Mix 7 | mjj84nkn
+3 | pool | A | 08:30-09:15 | Court 9 | Fém 1 | Fém 7 | ref Fém 4 | mbgh2s23
+3 | pool | A | 08:30-09:15 | Court 10 | Fém 3 | Fém 6 | ref Fém 5 | m1o3pkuu
+0 | pool | A | 09:15-10:00 | Court 1 | Mas 1 | Mas 12 | ref Mas 6 | mnrm9vd5
+0 | pool | B | 09:15-10:00 | Court 2 | Mas 2 | Mas 11 | ref Mas 5 | mpii53ls
+0 | pool | C | 09:15-10:00 | Court 3 | Mas 4 | Mas 10 | ref Mas 3 | m14x23h5
+0 | pool | C | 09:15-10:00 | Court 4 | Mas 9 | Mas 19 | ref Mas 18 | mk1vb2np
+2 | pool | B | 09:15-10:00 | Court 5 | Mix 8 | Mix 14 | ref Mix 2 | mr4p8lea
+2 | pool | B | 09:15-10:00 | Court 6 | Mix 5 | Mix 11 | ref Mix 2 | mchqfwna
+2 | pool | C | 09:15-10:00 | Court 7 | Mix 16 | Mix 18 | ref Mix 10 | m23ynzz4
+2 | pool | C | 09:15-10:00 | Court 8 | Mix 9 | Mix 19 | ref Mix 15 | m12h6flq
+3 | pool | A | 09:15-10:00 | Court 9 | Fém 4 | Fém 6 | ref Fém 1 | mq6his39
+3 | pool | A | 09:15-10:00 | Court 10 | Fém 3 | Fém 5 | ref Fém 7 | mblm3fkx
+0 | pool | A | 10:00-10:45 | Court 1 | Mas 7 | Mas 13 | ref Mas 1 | m37pnl5o
+0 | pool | B | 10:00-10:45 | Court 2 | Mas 8 | Mas 14 | ref Mas 2 | m4c1lyyn
+0 | pool | C | 10:00-10:45 | Court 3 | Mas 3 | Mas 17 | ref Mas 4 | mr7zb7dk
+0 | pool | C | 10:00-10:45 | Court 4 | Mas 15 | Mas 18 | ref Mas 16 | mkn9k74r
+2 | pool | A | 10:00-10:45 | Court 5 | Mix 6 | Mix 13 | ref Mix 12 | m496n9i1
+2 | pool | B | 10:00-10:45 | Court 6 | Mix 2 | Mix 8 | ref Mix 5 | mdmartn4
+2 | pool | C | 10:00-10:45 | Court 7 | Mix 4 | Mix 17 | ref Mix 9 | mdhgrr2n
+2 | pool | C | 10:00-10:45 | Court 8 | Mix 15 | Mix 18 | ref Mix 19 | mk7ms57b
+3 | pool | A | 10:00-10:45 | Court 9 | Fém 1 | Fém 2 | ref Fém 3 | mkxwwaen
+3 | pool | A | 10:00-10:45 | Court 10 | Fém 4 | Fém 7 | ref Fém 6 | m5w130lp
+0 | pool | A | 10:45-11:30 | Court 1 | Mas 6 | Mas 12 | ref Mas 13 | mhaakcvi
+0 | pool | B | 10:45-11:30 | Court 2 | Mas 5 | Mas 11 | ref Mas 14 | mv4fycei
+0 | pool | C | 10:45-11:30 | Court 3 | Mas 9 | Mas 16 | ref Mas 15 | mnyhvged
+0 | pool | C | 10:45-11:30 | Court 4 | Mas 10 | Mas 19 | ref Mas 18 | mw7j4azw
+2 | pool | A | 10:45-11:30 | Court 5 | Mix 1 | Mix 12 | ref Mix 6 | mtd2lv7x
+2 | pool | B | 10:45-11:30 | Court 6 | Mix 11 | Mix 14 | ref Mix 5 | mray8tdh
+2 | pool | C | 10:45-11:30 | Court 7 | Mix 3 | Mix 17 | ref Mix 4 | m0d615ai
+2 | pool | C | 10:45-11:30 | Court 8 | Mix 10 | Mix 19 | ref Mix 18 | mr2hnsfj
+3 | pool | A | 10:45-11:30 | Court 9 | Fém 5 | Fém 6 | ref Fém 1 | m1ss9mu2
+3 | pool | A | 10:45-11:30 | Court 10 | Fém 2 | Fém 7 | ref Fém 3 | m0g4rm8u
+0 | pool | A | 11:30-12:15 | Court 1 | Mas 1 | Mas 7 | ref Mas 13 | m4152qog
+0 | pool | B | 11:30-12:15 | Court 2 | Mas 2 | Mas 8 | ref Mas 14 | m1th2n3e
+0 | pool | C | 11:30-12:15 | Court 3 | Mas 4 | Mas 17 | ref Mas 10 | mzzsar9d
+0 | pool | C | 11:30-12:15 | Court 4 | Mas 3 | Mas 19 | ref Mas 15 | moul1ssc
+2 | pool | A | 11:30-12:15 | Court 5 | Mix 7 | Mix 13 | ref Mix 6 | mg5fl1tg
+2 | pool | B | 11:30-12:15 | Court 6 | Mix 5 | Mix 8 | ref Mix 11 | m4p8ajf7
+2 | pool | C | 11:30-12:15 | Court 7 | Mix 9 | Mix 16 | ref Mix 17 | md7sppfi
+2 | pool | B | 11:30-12:15 | Court 8 | Mix 2 | Mix 14 | ref Mix 15 | mqspnrzh
+1 | pool | A | 11:30-12:15 | Court 9 | Fém 1 | Fém 4 | ref Fém 2 | m6vqhpms
+3 | pool | A | 11:30-12:15 | Court 10 | Fém 3 | Fém 4 | ref Fém 2 | m4yv1i52
+0 | pool | A | 12:15-13:00 | Court 1 | Mas 12 | Mas 13 | ref Mas 7 | mv1fxjm0
+0 | pool | B | 12:15-13:00 | Court 2 | Mas 11 | Mas 14 | ref Mas 8 | mevsgjuj
+0 | pool | C | 12:15-13:00 | Court 3 | Mas 9 | Mas 18 | ref Mas 19 | mghg5aj7
+0 | pool | C | 12:15-13:00 | Court 4 | Mas 4 | Mas 15 | ref Mas 10 | mut6u3r5
+2 | pool | A | 12:15-13:00 | Court 5 | Mix 6 | Mix 12 | ref Mix 13 | mmio5vlv
+2 | pool | C | 12:15-13:00 | Court 6 | Mix 3 | Mix 19 | ref Mix 16 | marsnz58
+2 | pool | C | 12:15-13:00 | Court 7 | Mix 9 | Mix 18 | ref Mix 8 | mvql5zy5
+2 | pool | C | 12:15-13:00 | Court 8 | Mix 4 | Mix 15 | ref Mix 10 | m0p8auty
+1 | pool | A | 12:15-13:00 | Court 9 | Fém 2 | Fém 5 | ref Fém 1 | m8t8w909
+3 | pool | A | 12:15-13:00 | Court 10 | Fém 1 | Fém 6 | ref Fém 4 | m54vjg66
+0 | pool | A | 13:00-13:45 | Court 1 | Mas 6 | Mas 7 | ref Mas 12 | m35kz19z
+0 | pool | B | 13:00-13:45 | Court 2 | Mas 5 | Mas 8 | ref Mas 11 | mvi8w4vc
+0 | pool | C | 13:00-13:45 | Court 3 | Mas 10 | Mas 17 | ref Mas 9 | ms8tlv24
+0 | pool | C | 13:00-13:45 | Court 4 | Mas 3 | Mas 16 | ref Mas 19 | msz6zwcx
+2 | pool | A | 13:00-13:45 | Court 5 | Mix 1 | Mix 7 | ref Mix 12 | mnogdwq7
+2 | pool | B | 13:00-13:45 | Court 6 | Mix 8 | Mix 11 | ref Mix 14 | mz0nanxg
+2 | pool | C | 13:00-13:45 | Court 7 | Mix 10 | Mix 17 | ref Mix 18 | mr259rkq
+1 | pool | A | 13:00-13:45 | Court 8 | Fém 2 | Fém 4 | ref Fém 5 | mlwkldo4
+1 | pool | A | 13:00-13:45 | Court 9 | Fém 1 | Fém 3 | ref Fém 5 | m0r145sd
+3 | pool | A | 13:00-13:45 | Court 10 | Fém 5 | Fém 7 | ref Fém 2 | mzijqigq
+0 | pool | A | 13:45-14:30 | Court 1 | Mas 1 | Mas 13 | ref Mas 12 | m04q4u15
+0 | pool | B | 13:45-14:30 | Court 2 | Mas 2 | Mas 14 | ref Mas 11 | m89rxypw
+0 | pool | C | 13:45-14:30 | Court 3 | Mas 15 | Mas 19 | ref Mas 17 | mcbrqtzs
+0 | pool | C | 13:45-14:30 | Court 4 | Mas 4 | Mas 18 | ref Mas 16 | mfkgnmoo
+2 | pool | A | 13:45-14:30 | Court 5 | Mix 1 | Mix 13 | ref Mix 7 | mdpr64kq
+2 | pool | B | 13:45-14:30 | Court 6 | Mix 2 | Mix 5 | ref Mix 11 | mnyobj13
+2 | pool | C | 13:45-14:30 | Court 7 | Mix 3 | Mix 16 | ref Mix 4 | msm03nr2
+1 | pool | A | 13:45-14:30 | Court 8 | Fém 3 | Fém 5 | ref Fém 2 | mma35dzt
+3 | pool | A | 13:45-14:30 | Court 10 | Fém 2 | Fém 4 | ref Fém 7 | mtbgytfx
+0 | pool | A | 14:30-15:15 | Court 1 | Mas 7 | Mas 12 | ref Mas 6 | mcihazk9
+0 | pool | B | 14:30-15:15 | Court 2 | Mas 8 | Mas 11 | ref Mas 5 | mln3qw7o
+0 | pool | C | 14:30-15:15 | Court 3 | Mas 9 | Mas 10 | ref Mas 17 | mkbhg8wg
+2 | pool | A | 14:30-15:15 | Court 4 | Mix 12 | Mix 13 | ref Mix 1 | mc1f08jk
+2 | pool | A | 14:30-15:15 | Court 5 | Mix 6 | Mix 7 | ref Mix 1 | mpmwxdvd
+2 | pool | C | 14:30-15:15 | Court 6 | Mix 4 | Mix 18 | ref Mix 17 | muy5p0r2
+2 | pool | C | 14:30-15:15 | Court 7 | Mix 3 | Mix 15 | ref Mix 9 | m5mf81x2
+1 | pool | A | 14:30-15:15 | Court 8 | Fém 4 | Fém 5 | ref Fém 3 | mflws0jq
+1 | pool | A | 14:30-15:15 | Court 9 | Fém 1 | Fém 2 | ref Fém 3 | mto4dt0w
+3 | pool | A | 14:30-15:15 | Court 10 | Fém 1 | Fém 3 | ref Fém 5 | mp4urjks
+0 | pool | A | 15:15-16:00 | Court 1 | Mas 1 | Mas 6 | ref Mas 7 | mrnsdtsp
+0 | pool | B | 15:15-16:00 | Court 2 | Mas 2 | Mas 5 | ref Mas 8 | m92jah8s
+0 | pool | C | 15:15-16:00 | Court 3 | Mas 16 | Mas 17 | ref Mas 3 | m9zjfy32
+2 | pool | A | 15:15-16:00 | Court 4 | Mix 7 | Mix 12 | ref Mix 13 | mrynryz7
+2 | pool | C | 15:15-16:00 | Court 5 | Mix 4 | Mix 10 | ref Mix 19 | my367uyl
+2 | pool | B | 15:15-16:00 | Court 6 | Mix 2 | Mix 11 | ref Mix 14 | m78nv6ji
+2 | pool | C | 15:15-16:00 | Court 7 | Mix 16 | Mix 17 | ref Mix 3 | mnlvqqey
+1 | pool | A | 15:15-16:00 | Court 8 | Fém 3 | Fém 4 | ref Fém 1 | m4nlnce7
+3 | pool | A | 15:15-16:00 | Court 10 | Fém 2 | Fém 5 | ref Fém 6 | muo1lf3q
+0 | main | R16-1 | 16:00-17:00 | Court 1 | @m2.3 | @m5.1 | ref @m1.2 | mz6c6vru
+0 | main | R16-2 | 16:00-17:00 | Court 2 | @m3.1 | @m4.1 | ref @m1.3 | myzrwtjt
+0 | main | R16-3 | 16:00-17:00 | Court 3 | @m2.2 | @m6.1 | ref @m1.1 | m6dm9cd7
+0 | main | R16-4 | 16:00-17:00 | Court 4 | @m3.2 | @m3.3 | ref @m2.1 | m9u476bf
+2 | main | R16-1 | 16:00-16:25 | Court 5 | @m2.3 | @m5.1 | ref @m1.2 | mms9heig
+2 | main | R16-2 | 16:00-16:25 | Court 6 | @m3.1 | @m4.1 | ref @m1.3 | maev29uf
+2 | main | R16-3 | 16:00-16:25 | Court 7 | @m2.2 | @m6.1 | ref @m1.1 | ms59md3v
+1 | pool | A | 16:00-16:45 | Court 8 | Fém 1 | Fém 5 | ref Fém 4 | md9dfgor
+1 | pool | A | 16:00-16:45 | Court 9 | Fém 2 | Fém 3 | ref Fém 4 | m9piue80
+2 | main | R16-4 | 16:00-16:25 | Court 10 | @m3.2 | @m3.3 | ref @m2.1 | mlmh8tih
+2 | main | QF1 | 16:25-17:25 | Court 5 | @m1.3 | W:mms9heig | ref A4 | m63d8rkr
+2 | main | QF2 | 16:25-17:25 | Court 6 | @m1.2 | W:maev29uf | ref A5 | mp8c4qnk
+2 | main | QF3 | 16:25-17:25 | Court 7 | @m2.1 | W:ms59md3v | ref B4 | mft4b1xq
+2 | main | QF4 | 16:25-17:25 | Court 10 | @m1.1 | W:mlmh8tih | ref B5 | mpxhwqzt
+3 | main | QF1 | 16:45-17:45 | Court 8 | @m4.1 | @m5.1 | ref @m2.1 | m1nu3ptr
+3 | main | QF2 | 16:45-17:45 | Court 9 | @m3.1 | @m6.1 | ref @m1.1 | m303az6q
+0 | main | QF1 | 17:00-18:00 | Court 1 | @m1.3 | W:mz6c6vru | ref A4 | m6rcjsix
+0 | main | QF2 | 17:00-18:00 | Court 2 | @m1.2 | W:myzrwtjt | ref A5 | m58ekmos
+0 | main | QF3 | 17:00-18:00 | Court 3 | @m2.1 | W:m6dm9cd7 | ref B4 | me42wc7b
+0 | main | QF4 | 17:00-18:00 | Court 4 | @m1.1 | W:m9u476bf | ref B5 | m80h0ipn
+2 | main | SF1 | 17:25-18:25 | Court 5 | W:mp8c4qnk | W:m63d8rkr | ref C7 | m9185lab
+2 | main | SF2 | 17:25-18:25 | Court 6 | W:mpxhwqzt | W:mft4b1xq | ref C8 | m6ndjjp2
+1 | main | SF1 | 17:25-18:25 | Court 7 | @m2.1 | @m3.1 | ref A5 | mdu5bjea
+1 | main | SF2 | 17:25-18:25 | Court 10 | @m1.1 | @m4.1 | NO REF | mnv91p3y
+3 | main | SF1 | 17:45-18:45 | Court 8 | @m1.1 | W:m1nu3ptr | ref A7 | mr4acnr3
+3 | main | SF2 | 17:45-18:45 | Court 9 | @m2.1 | W:m303az6q | ref L:m303az6q | mylahfl6
+0 | main | SF1 | 18:00-19:00 | Court 1 | W:m58ekmos | W:m6rcjsix | ref C7 | mmsonrtn
+0 | main | SF2 | 18:00-19:00 | Court 2 | W:m80h0ipn | W:me42wc7b | ref C8 | m2v0mnz5
+2 | main | F | 18:25-19:25 | Court 5 | W:m6ndjjp2 | W:m9185lab | ref C9 | mtehubyp
+1 | main | F | 18:25-19:25 | Court 7 | W:mnv91p3y | W:mdu5bjea | ref L:mdu5bjea | m0bvxh8s
+3 | main | F | 18:45-19:45 | Court 9 | W:mr4acnr3 | W:mylahfl6 | ref L:m1nu3ptr | m9xgufmc
+0 | main | F | 19:00-20:00 | Court 1 | W:m2v0mnz5 | W:mmsonrtn | ref C9 | m02dobzm
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: identical to the baseline in all 1 scenarios, after the build and after every operation
+BENCH OK
+
+real	0m7.976s
+user	0m0.320s
+sys	0m0.141s
