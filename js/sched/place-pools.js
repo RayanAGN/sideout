@@ -143,7 +143,10 @@ function packPools(ev, divs, slots, early, cap) {
     const k0 = Math.min(room, refRoom(p.teams.length, cap));
     const gp = poolMatches(d, p);
     const ord = poolOrd(d, p, gp);
-    if (ord) ordKeys.add(d.id + '/' + p.id);
+    /* the orders that every later step keeps match for match (regroup, tighten), as the columns do: Chris's up to 4 teams, a typed
+       one whatever the size. A bigger pool with one of his orders may lose a round there (18.151: 16 matches of a pool of 8 in 6
+       rounds, not 7) */
+    if (ord && (p.teams.length <= STRICT_ORDER_UPTO || poolSpec(d, p).seq)) ordKeys.add(d.id + '/' + p.id);
     const best = poolCourts(ev, { nC, free, lastNet, lastDiv, divCourts, NETW, target }, { d, p, M, st, ok, k0, ord });
     const W = best.W;
     const J = { d, p, ord, ok, W, s0: best.s0, pend: gp.map(([h, a], si) => ({ h, a, si })), at: {} };
