@@ -1,0 +1,33 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":2,"start":"08:30","end":"19:00","ev":{"slot":45,"b3Min":60,"minGames":4},"cats":[{"gender":"Women","type":"2x2","level":"A","n":8,"set":{"fmt":"f2-21","advAll":6,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}}],"tool":{"name":"relay","now":"10:00","cat":0}}' 
+SETTINGS courts=2 hours=08:30-19:00 slot=45 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (18 matches; * played, ~ live, ! no referee)
+    08:30 A:PB*       |A:PA*       
+    09:15 A:PB*       |A:PA*       
+    10:00 A:PB        |A:PA        
+    10:45 A:PB        |A:PA        
+    11:30 A:PB        |A:PA        
+    12:15 A:PB        |A:PA        
+    13:00 A:QF1(60)   |A:QF2(60)   
+    14:00 A:SF1(60)   |A:SF2(60)   
+    15:00 A:F(60)     |A:cF(60)    
+  END 16:00 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 3 | HARD RULES none
+  CAT A Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=13:00 firstPO=13:00 end=16:00 courts=1,2
+TOOL relay: relayPlan: {"n":14,"nWas":14,"moved":3,"anyPlayed":true,"frozen":4,"poolEnd":"13:00","poolEndWas":"13:00","end":"17:00","endWas":"16:00"}
+RESULT {"anyPlayed":true,"frozen":4,"poolEnd":1799517600000,"end":1799532000000,"poolEndWas":1799517600000,"endWas":1799528400000,"closeT":1799539200000,"moved":3,"n":14,"nWas":14}
+AFTER  (18 matches; * played, ~ live, ! no referee)
+    08:30 A:PB*       |A:PA*       
+    09:15 A:PB*       |A:PA*       
+    10:00 A:PB        |A:PA        
+    10:45 A:PB        |A:PA        
+    11:30 A:PB        |A:PA        
+    12:15 A:PB        |A:PA        
+    13:00 A:QF1(60)   |A:QF2(60)   
+    14:00 A:SF1(60)   |A:cF(60)    
+    15:00             |A:SF2(60)   
+    16:00 A:F(60)     |            
+  END 17:00 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 3 | HARD RULES none
+  CAT A Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=13:00 firstPO=13:00 end=17:00 courts=1,2
+DIFF moved=3 refOnly=0 new=0 gone=0 of 18 -> 18
+  MOVED A:cF(60) @c1.1 v @c1.2: 15:00 c2 -> 14:00 c2  ref L:SF2 -> @m1.1
+  MOVED A:SF2(60) @m1.1 v W:mrabkno5: 14:00 c2 -> 15:00 c2
+  MOVED A:F(60) W:mixesgjg v W:m7ulf14l: 15:00 c1 -> 16:00 c1

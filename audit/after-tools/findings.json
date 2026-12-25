@@ -1,7 +1,94 @@
-{"done": false,
- "covered": "interim after 6 cases + 6 sweeps of the 3-set option: absent (pool of 4 RR, pool of 7), absent3 (Chris-like 10M+8W+9C on 6 courts; sweeps a3-a..e), adjust (lunch pause on Chris-like and first-timer; slot 60->70 on first-timer). Outputs in out/*.txt",
+{
+ "done": true,
  "findings": [
-  {"id":"AT-1","title":"Adjust after the start keeps later rounds in place: courts idle, a round played out of order, day ends after closing where a plain shift fits","case":"out/c06-adjust-slot-first.txt, out/c05-adjust-pause-first.txt, out/c04-adjust-pause.txt"},
-  {"id":"AT-2","title":"Pool in 3 sets is not offered for a pool of 5 as soon as its teams referee another pool or it uses 2 courts (Chris's own case)","case":"a3-a.json pool A; c03"},
-  {"id":"AT-3","title":"Absent window says 'No free team: some teams referee 2 courts at the same time' for every normal paired duty (refPair is the default)","case":"out/c02-absent-pool7.txt doubled=12"}
- ]}
+  {
+   "id": "AT-1",
+   "kind": "defect",
+   "severity": "major",
+   "title": "« Adjust the schedule » after the start keeps later rounds where they are: courts sit idle, a round is played after the next one, and the day ends after closing where a plain shift fits",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-1.json",
+   "observed": "First-timer tournament: 12 Coed 6x6, 4 courts, 09:00-19:00, slot 60. At 10:30 (round of 10:00 under way) the organizer makes matches 70 min. Result of adjustPlan/adjustApply: 11:00 round kept (ends 12:10); the 12:00 round cannot keep its time, but the 13:00 round \"still works\" and stays, so all 4 courts are EMPTY 12:10-13:00; the 12:00 round is played at 14:10, after the 13:00 one; last pool round 15:20; QF 16:30, SF 17:30, F 18:30 -> END 19:30, 30 min after closing (before: 18:00). 23 of 23 matches change. Same cause in every adjust that had to move something (5 of 5): out/c05 (lunch pause 12:00-12:30 on the T10 tournament: the 12:00 round goes to 15:00, end 19:00 = 60 min past closing; a +30 shift ends 18:30); out/c04 (Chris-like 10M+8W+9C, 6 courts, pause 12:15-12:45: end 20:15, 75 min past closing 19:00; a +30 shift ends 19:00 sharp); out/c20 (Chris's real 18 Dec. layout vrs-1218a, same pause: all 10 courts idle 12:15-13:00, the displaced round scattered 14:30-16:15, a Coed pool match on Women B's court 9 at 16:00, a Men QF on the Coed's court 1, Women B QF1 16:00 / QF2 16:45, end 20:00 instead of 19:30); out/c22 (typed pool order broken, see AT-4).",
+   "expected": "Priority 2 (never after closing) and 3 (end as early as possible) come before « fewest moves »; T47 itself bounds the tools (« never a later end past closing »); T1/T3 (categories stay on their block), T15 (no idle court). The window does say « after closing time » in red, but it offers nothing better.",
+   "betterExists": "c06 by hand: keep the order and the courts, each round right after the one before: 11:00, 12:10, 13:20, 14:30 (4 courts x 4 rounds = the 16 pool matches left, same pairings and referees per round as the build, so the same in-a-row pattern, legal at max 2), pools end 15:40; QF 15:40 on 4 courts, SF 16:40, F 17:40 -> END 18:40, inside 19:00, 50 min earlier than the tool, no idle court, pool order unchanged. c04: every match from 12:15 on +30 min on its own court -> END 19:00 = closing, blocks intact.",
+   "suspectedCause": "js/sched/edits.js adjustPlan (284-330): matches are walked in time order and each one that stillWorks (266-278) against the matches kept so far stays; a round sent away no longer occupies its courts, so the NEXT round still works at its old time and the displaced round can only go after the pools (placeFree, category by category). Nothing compares the result with a shift of what follows, and no guard like lateRepair's (line 507: not later past closing) exists."
+  },
+  {
+   "id": "AT-2",
+   "kind": "defect",
+   "severity": "major",
+   "title": "Brackets placed again by a tool (redo a category, adjust, absent team) are not the build's: the consolation final takes a court before the semi-finals, the final comes an hour later, waves split, labels out of order",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-2.json",
+   "observed": "Smallest: 8 Women 2x2 (Chris's settings: top 6 in the main bracket, the 2 others play a consolation final), 2 courts, 08:30-19:00. Build: QF1/QF2 13:00, SF1/SF2 14:00, F (c1) + cF (c2) 15:00, END 16:00. At 10:00, « Redo the schedule of this category only » with NOTHING changed: cF moves 15:00 -> 14:00 on court 2, SF2 14:00 -> 15:00, F 15:00 -> 16:00; court 1 idle at 15:00; END 17:00. The redo of an unchanged category makes it one hour worse. Same cause elsewhere: out/c07 (Chris-like 6 courts, relay of the Women at 10:00, nothing changed: B:cF 17:30 -> 16:30, B:SF2 -> 17:30, B:F -> 18:30, day END 19:30 = 30 min after closing, was 18:30); out/c04 (adjust: Men cF at 15:15 beside the QFs, Men playoffs on courts 4-5-6 of the other categories, Coed QF1 16:15 / QF2 17:15 / F 19:15); out/c16 (absent team, bracket redrawn: Coed cF at 14:30 on the Women's court 4, two hours before the Coed final at 16:30); out/c10 (absent team: QF4, QF2, QF3 at 14:30 with one on the Women's court 4, then QF1 at 15:30 beside SF2, SF1 alone at 16:30; out/c18: SF2 at 16:00 before SF1 at 17:00).",
+   "expected": "T27 / D5 (Chris: the consolation final lines up with the main final), T26 (main matches get courts before the consolation), T24 (the matches of a wave start together), T28 (a playoff match stays on its category's courts), place-playoffs.js:373 (« QF 1 first, so the schedule reads in order »). A redo with nothing changed must give back the schedule it had.",
+   "betterExists": "c21: the schedule before the tool (SF1+SF2 14:00, F+cF 15:00, END 16:00) breaks no hard rule and is what the build made; rebuildPlayoffs, which uses the playoff placer, gives the build's playoffs back (out/c11 on the Chris-like tournament: 0 match moved).",
+   "suspectedCause": "js/sched/edits.js placeFree (124-165): bracket matches are ordered by feedDepth (90-99), where a consolation final whose seats come straight from the pools has depth 1, like a first-round match, and each match takes the earliest court one by one; no rounds (playRounds), no wave, no « main before consolation », no renumbering of the labels. relayPlan, adjustPlan, redrawBrackets and lateReplace all place brackets this way instead of the playoff placer."
+  },
+  {
+   "id": "AT-3",
+   "kind": "defect",
+   "severity": "major",
+   "title": "« Redo the schedule of this category only » moves the matches being played right now",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-3.json --refs",
+   "observed": "8 Women on 2 courts, slot 45. At 09:30 the two matches of 09:15 are under way (W02 v W06 court 1, W01 v W05 court 2). relayPlan gives them 09:30 and pushes every pool round 15 min (10:15, 11:00, 11:45, 12:30): 16 of 16 matches « change time or court » for a redo with nothing changed (plus AT-2: final at 16:15 instead of 15:00). out/c09 (Chris-like, at 09:00, first round under way, no match of the category « played » yet): the Women's match under way since 08:30 on court 4 (W01 v W08) is deleted and made again at 09:00, all 18 matches of the category change and the day ends 19:15, 15 min after closing (was 18:30).",
+   "expected": "CLAUDE.md, decided for the schedule: « once a tournament started, played and live matches stay and only the rest is placed again »; T47. The window says « The N matches to come are placed again from now on. Played matches stay. »: a match under way is neither. adjustPlan does it right (fixed = played || live || start < now).",
+   "betterExists": "The schedule before the tool: nothing was changed, every match to come starts at 10:00 or later, so no match needs to move.",
+   "suspectedCause": "js/sched/edits.js relayPlan (172-180): frozen = other categories + played(m) only; a match with a live score or whose start time has passed stays in the list and placeFree gives it « now » rounded up (nowUp). With no posted result yet (anyPlayed false) the whole category, the match under way included, is built again."
+  },
+  {
+   "id": "AT-4",
+   "kind": "defect",
+   "severity": "major",
+   "title": "No hard rule knows the order of a pool: a tool changes a typed order (and Chris's order of a pool of 4) and the safety net says nothing",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-4.json --refs",
+   "observed": "8 Coed 2x2, 2 courts, pool A with a typed order 1-2, 3-4, 1-3, 2-4, 1-4, 2-3 (built exactly so: 09:00, 09:45, 10:30, 11:15, 12:00, 12:45 on court 2). At 10:00 matches go from 45 to 55 min, « Adjust »: court 2 now plays 1-3 at 10:30, 1-4 at 12:00, 2-4 at 12:55, 2-3 at 13:50: 1-4 is played BEFORE 2-4 (and both courts are idle 11:25-12:00, AT-1). HARD RULES: none, nothing refused. out/c15 (a Men's team arrives at 10:30, lateRepair): its 09:15 match trades places with a Women's pool-B match: W02 v W03 (seeds 1-2) goes from 13:45 to 09:15 on court 3, 2 h 15 before that pool's first match (11:30, 1-4): Chris's pool of 4 now opens with 1-2 instead of 1-4, and two Women's teams must be there at 09:15 for a late Men's team.",
+   "expected": "H12 (Rayan: an order typed by the organizer is played exactly as typed, a typed order never changes; Chris's order of a pool of 4 too), T17 (1-4 first, 2-3 last), H15 (a tool never leaves a schedule at fault: it changes nothing and names the rule).",
+   "betterExists": "c22: rounds back to back in the typed order, 10:30, 11:25, 12:20, 13:15 on the same courts (same pairings per round as the build, so legal at max 2 in a row), pools end 14:10, QF 14:10 and 15:10, SF 16:10, F 17:10 -> END 18:10 instead of 18:45, typed order kept. c15: not shown (no other trade keeps the end; a question of which harm is smaller).",
+   "suspectedCause": "js/sched/ledger.js RULE_FAMILIES has no rule for the order of a pool (codes: POOL_COUNT, POOL_EXTRA, POOL_MISSING, MAX_IN_ROW... none on order), so keepRules cannot refuse; adjustPlan re-places a displaced match after later matches of its pool, and lateTrade (edits.js:515-535) swaps any two pool matches of the same length."
+  },
+  {
+   "id": "AT-5",
+   "kind": "defect",
+   "severity": "major",
+   "title": "« Pool in 3 sets » (Chris's request for a pool of 5 that loses a team) is not offered as soon as the pool's teams referee the neighbour pool or the pool uses 2 courts",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-5.json --quiet",
+   "observed": "10 Men 2x2 in 2 pools of 5, 2 courts, slot 45: pool A alone on court 1 from 08:30 to 16:00 (10 matches). Team M09 absent: absent3Plan returns null, the window shows no « See the pool in 3 sets » (for none of the 5 teams of pool A; pool B on court 2 gets it for all 5). Sweeps (a3-*.all.json, every team of every pool): offered for 2 of 15 pools of 5: never when a pool of 5 plays on 2 courts (Chris-like 6 courts: 0 of 3 pools; 20 Coed in 4x5 on 8 courts: 0 of 4; first-timer 10 and 15 Coed 6x6 on 4 courts: 0 of 5). Trace of the greedy try for pool A (a3-a.dbg.json): M01 v M08 waits until 09:15 because M01 referees pool B's 08:30 match; M05 v M08 lands at 18:00.",
+   "expected": "Chris, 18.37 (edits.js:640): « a pool of 5 and a team does not show up: you give 3 matches of 3 sets for the same play time ... avoids touching the other matches of the day »; D7 (a match never waits for a referee); T30 (a pool match is refereed by a free team of its own pool first).",
+   "betterExists": "c24 by hand, pool A = M01, M04, M05, M08, six 60-min matches on court 1 inside its window: 08:30 M01-M08, 09:30 M04-M05, 10:30 M01-M05, 11:30 M04-M08, 12:30 M05-M08, 13:30 M01-M04 (1-2 last) -> ends 14:30 < 16:00. In a row: M05 09:30+10:30, M08 11:30+12:30, nobody 3. Each match has 2 free teams of pool A to referee. Pool B (5 teams, one match at a time on court 2) has 3 free teams of its own for every match, so its referees need no pool-A team. Chris-like case (out/c03, pool A on courts 2+3): 08:30 c2 M01-M08 and c3 M04-M05, 09:30 c3 M01-M05, 10:30 c3 M04-M08, 11:30 c2 M05-M08, 12:30 c2 M01-M04 -> ends 13:30 <= 13:45, courts free at those times, max 2 in a row.",
+   "suspectedCause": "js/sched/edits.js absent3Plan (644-716) -> placeFree with until: (1) dropTeam first hands the absent team's duties to others and the pool's teams keep their duties in the neighbour pool; busyUntil counts a referee as busy, so the pool's own matches wait for referee duties; (2) placeFree names a pool referee for each match it places and adds it to the book, which keeps that team from playing on the second court at the same time; (3) the matches are tried once, in the order of the old schedule: one that does not fit by tEnd makes the whole option disappear."
+  },
+  {
+   "id": "AT-6",
+   "kind": "defect",
+   "severity": "minor",
+   "title": "After any absent team the window warns « No free team: some teams referee 2 courts at the same time » and lists every normal paired duty of the day",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-6.json --refs",
+   "observed": "Default settings (refPair on: each referee team takes 2 neighbouring courts). absentTeam returns doubled = 6 matches (out/c02: 12; Chris-like out/c10: 17), which are exactly the paired duties the build made on purpose (refDouble is true on them before the tool: BEFORE line « refDouble 17 »); none comes from the absence, and 0 match is without a referee. js/click-sched.js then shows the orange banner « No free team: some teams referee 2 courts at the same time. » with one line per duty and a « Pick a referee » button, and that banner replaces the true sentence « Its referee duty went to another team. »",
+   "expected": "D9 / T45: what the organizer reads is true; T32: 2 neighbouring courts per referee team is the default, not a problem.",
+   "betterExists": "not shown",
+   "suspectedCause": "js/sched/edits.js:613 dropTeam: doubled = every unplayed match with refDouble, and referees.js:395 sets refDouble on every paired duty; the list was meant for a duty doubled BECAUSE of the absence."
+  },
+  {
+   "id": "AT-7",
+   "kind": "defect",
+   "severity": "minor",
+   "title": "« Complete the referees » does not share the duties when many are missing: one team referees 6 matches, others none",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-7.json --teams",
+   "observed": "Chris-like tournament, every referee cleared, then fillMissingRefs: all 69 matches get a referee and no hard rule breaks, but Men: M07 referees 10:00, 12:15 and 13:00 (2 courts each time = 6 matches, two duties in a row before it plays at 13:45) while M04 and M08 referee nothing; Women: W05 3 duties, W03 and W04 none; Coed: C02, C03, C09 4 matches each, C01, C04, C05, C08 none. The build on the same tournament gave every team 1 or 2. With a third cleared (out/c14, the bench's case) only 6 referees differ from the build and it stays even: the gap only shows when most are missing, which no screen does in one click (artificial case; reported for the day a tool relies on it).",
+   "expected": "T31 (Chris: « avoid teams that referee 3 games while others referee 1 »), T34 (no two duties in a row).",
+   "betterExists": "The build's own referees for the same matches (BEFORE block of out/c13-fill-all.txt): every team 1 or 2 duties.",
+   "suspectedCause": "js/sched/referees.js fillMissingRefs names match by match with the order of choice and does not run the equal-share pass (evenDuties) that assignRefs runs for a whole schedule."
+  },
+  {
+   "id": "AT-8",
+   "kind": "question-for-rayan",
+   "severity": "minor",
+   "title": "An absent team in a pool where not everyone meets: one team gets a 5th match while three teams drop to 3",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js @specs/at-8.json --refs",
+   "observed": "7 Men in one pool, 4 matches each, M03 absent before the start. absentTeam: its matches at 09:00, 11:00 and 13:00 are cancelled (M05, M01 and M04 play 3 matches), and for the 15:00 one M07 « replaces M03 · team already at the gym »: M07 now plays 5 pool matches (09:00, 11:00, 12:00, 14:00, 15:00), M02 and M06 4, M01, M04, M05 3. No merge was possible at the freed times (each would put a team 3 in a row). Every other team keeps its times, hard rules clean, referees complete.",
+   "expected": "Not settled by the records: edits.js:416 says a lent team « gave it one match more than everyone else » was the thing to avoid (18.38), yet step 2 still lends one; H13 promises 4 matches to everyone.",
+   "betterExists": "not shown. Options: (a) as today: the opponent keeps its match, one team plays 5; (b) never lend when teams of the pool already lost a match: cancel, so nobody plays more than planned; (c) let the tool move a few matches so that the teams that lost one (here M01, M04, M05, who have not met each other) play each other, accepting new times for some teams.",
+   "suspectedCause": "js/sched/edits.js standIns step 2 (425-433): « a team of the pool that already played that day » is taken whatever the number of matches the others are left with."
+  }
+ ],
+ "covered": "24 tournaments built and read before/after with after-tools/tool.js (gen.js + one tool; outputs in /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools/out/*.txt), plus 6 sweeps of the 3-set option over every team of every pool. Families: first-timer defaults (12 Coed 6x6 on 4 courts; 8 Men + 6 Women; 7 Men + 8 Women), Chris-like (10 Men + 8 Women + 9 Coed 2x2, 6 courts, slot 45, best-of-3 60, consolation finals), Chris's real 18 Dec. layout (vrs-1218a: 13+8+16+10 on 10 courts), small 1-category cases (8 Women on 2 courts, 10 Men on 2 courts, 5 Men on 1 court, a typed pool order). Tools: absent team x5 (before the start and at 11:00; round-robin pool of 4, pool of 5, pool of 7 with 4 matches each), pool in 3 sets x3 + sweeps, redo one category x5, adjust after the start x7 (longer matches, lunch pause, a court lost, later closing), rebuild playoffs x2, complete the referees x2, a late team x1. WHAT LOOKED RIGHT: no tool threw or added a hard rule (only the pool counts an absence changes on purpose, and NO_COURT on already-played matches of a removed court); rebuildPlayoffs gives back exactly the build's playoffs (0 moved) and a sensible smaller bracket; an absent team: every other team keeps its time, its duties are refilled, 0 match without a referee in all 5 cases, a 7-team bracket redrawn ends an hour earlier; adjust with a later closing moves nothing; a redo with nothing changed and no consolation moves nothing; the late team: 4 matches moved, same end, every referee; the 3-set pool, when offered (one court alone), fits its window with 1-2 last; completing a third of the referees: all found, only 6 differ from the build. NOT A DEFECT BUT SEEN: a court lost at 11:00 (out/c17) leaves one category ending 20:30, 90 min after closing, while the two others do not move (39 court-hours left for 37.5: no schedule fits; whether to spread the delay is the same choice as AT-1). NOT VERIFIED: the windows themselves were read in the code, not rendered; Swiss rounds (syncSwiss), several days, « Never change nets », the server and a phone were not exercised."
+}

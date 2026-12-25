@@ -1,0 +1,62 @@
+SETTINGS courts=6 hours=09:00-19:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=522ms
+FORECAST (status bar before Generate): end 18:00
+CAT A Men 6x6 Intermediate n=12 fmt=f2-25 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+CAT B Men 6x6 Advanced n=6 fmt=f2-25 minMode=pool pools=[6] poolMatches=12 playoffMatches=5 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=5,6
+END 18:00 closing 19:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    10:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    11:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    12:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    13:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    14:00 A:PA       |A:PA       |A:PB       |A:PB       |B:PA       |B:PA       
+    15:00 A:QF1      |A:QF2      |A:QF3      |A:QF4      |B:QF1      |B:QF2      
+    16:00 A:SF1      |A:SF2      |           |           |B:SF1      |B:SF2      
+    17:00 A:F        |           |           |           |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 48 matches
+PREF/NET: prefOut=[{"d":{"id":"tkqs32w6d8q0e6k9","teams":["tbqq0e9e","t5peudj0","trb4l8ex","teuvwibt","tm1vhae0","tfsodgkn","tq0h11vy","tszf4fdo","ten5hhfv","tevw0d00","tsg0bj18","t5wgbngf"],"wait":[],"pools":[{"id":"A","teams":["tbqq0e9e","teuvwibt","tm1vhae0","tszf4fdo","ten5hhfv","t5wgbngf"]},{"id":"B","teams":["t5peudj0","trb4l8ex","tfsodgkn","tq0h11vy","tevw0d00","tsg0bj18"]}],"name":"Men 6x6 Intermediate","type":"6x6","gender":"Men","level":"Intermediate","max":12,"maxAuto":true,"price":0,"min":1,"fmt":"f2-25","rfmt":{"early":"f1-25","qf":"b3-25-15","sf":"b3-25-15","f":"b3-25-15","cons":"b3-25-15"},"poV2":true,"poolCount":0,"poolSize":4,"adv":2,"cons":true,"consAdv":2,"tb":["setPct","h2hSets","h2hPts","pointRatio"],"split":"points","minMode":"pool","poMode":"pool","advAll":8,"consAll":0,"srules":{"by2":true,"cap":0},"drawMode":"snake","gamesPer":0,"manual":false,"rfmtAuto":true,"prefCourts":[2,3,4,5],"plan":[{"size":6,"cross":false,"games":4},{"size":6,"cross":false,"games":4}],"planAuto":true},"n":17,"courts":[0,1]}] netOff=0
+REPORT layout=pools picked=false v=[0,0,0,540,540,1080,17,0,0,54,0,0,0] me={"end":1799535600000,"late":0,"changes":0,"noRef":0,"prefOver":17,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=1 [{}]
+DEBUG candidates (42)
+  0 pools            rows=6 courts=6 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1080,17,0,0,54,0,0,0]
+  1 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,53,0,0,100.5]
+  2 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,61,0,0,94.5]
+  3 tape T9          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,55,0,0,128.5]
+  4 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=7 end=19:00 v=[0,0,0,630,600,1155,4,2,2,53,0,7,18.5]
+  5 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,49,0,6,12.5]
+  6 tape T9          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,59,0,6,45.5]
+  0 tape T7          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,0,0,0,31,0,0,66]
+  1 tape T0          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,0,0,1,23,0,0,54]
+  2 tape T0          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,0,0,0,23,0,0,54]
+  3 pools            rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,12,0,4,24,0,0,54]
+  4 tape T6          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=5 end=18:00 v=[0,0,0,570,540,1020,5,0,2,36,0,5,79]
+  5 tape T6          rows=7 courts=5 gridLast=15:00 poolEnd=15:00 offBeat=4 end=18:00 v=[0,0,0,570,540,1020,3,0,7,34,0,6,92]
+  6 tape T7          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,0,0,0,31,0,0,66]
+  7 tape T0          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1020,0,0,0,23,0,0,54]
+  8 tape T6          rows=6 courts=5 gridLast=14:00 poolEnd=15:00 offBeat=5 end=18:00 v=[0,0,0,570,540,1020,5,0,2,36,0,5,79]
+  9 tape T6          rows=7 courts=5 gridLast=15:00 poolEnd=15:00 offBeat=4 end=18:00 v=[0,0,0,570,540,1020,3,0,7,34,0,6,92]
+  0 pools            rows=6 courts=6 gridLast=14:00 poolEnd=15:00 offBeat=0 end=18:00 v=[0,0,0,540,540,1080,17,0,0,54,0,0,0]
+  1 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,56,0,0,106.5]
+  2 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,53,0,0,100.5]
+  3 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,59,0,0,94.5]
+  4 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,54,0,0,119.5]
+  5 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,53,0,0,113.5]
+  6 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,61,0,0,94.5]
+  7 tape T9          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,55,0,0,128.5]
+  8 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,51,0,0,94.5]
+  9 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,51,0,0,94.5]
+ 10 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,55,0,0,134.5]
+ 11 tape T9          rows=8 courts=6 gridLast=16:00 poolEnd=16:00 offBeat=15 end=19:00 v=[0,0,0,630,600,1170,0,0,0,58,0,21,146.5]
+ 12 tape T8          rows=9 courts=6 gridLast=17:00 poolEnd=16:00 offBeat=15 end=19:00 v=[0,0,0,630,600,1170,0,1,0,53,0,21,148.5]
+ 13 tape T0          rows=9 courts=6 gridLast=17:00 poolEnd=16:00 offBeat=15 end=19:00 v=[0,0,0,630,600,1170,0,1,0,55,0,21,154.5]
+ 14 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,48,0,6,24.5]
+ 15 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=7 end=19:00 v=[0,0,0,630,600,1155,4,2,2,53,0,7,18.5]
+ 16 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,51,0,6,12.5]
+ 17 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,60,0,6,45.5]
+ 18 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=6 end=19:00 v=[0,0,0,630,600,1155,4,1,2,53,0,7,18.5]
+ 19 tape T8          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,49,0,6,12.5]
+ 20 tape T9          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,59,0,6,45.5]
+ 21 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,45,0,6,12.5]
+ 22 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=9 end=18:15 v=[0,0,0,585,555,1110,0,3,0,59,0,6,45.5]
+ 23 tape T9          rows=8 courts=6 gridLast=16:00 poolEnd=16:15 offBeat=12 end=19:15 v=[0,15,1,645,615,1170,1,2,4,64,0,9,57.5]
+ 24 tape T8          rows=9 courts=6 gridLast=17:00 poolEnd=16:15 offBeat=12 end=19:15 v=[0,15,1,645,615,1170,0,1,0,57,0,10,66.5]

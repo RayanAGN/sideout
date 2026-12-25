@@ -1,0 +1,2 @@
+{"courts":6,"preset":"beach2","cats":[{"gender":"Coed","type":"2x2","n":20,"set":{"advAll":12,"consAll":8,"third":true}}],
+"code":"window.__fill=true; window.__dbg=function(ev){ window.__ptrace=[]; rebuildPlayoffs(ev); const t=window.__ptrace; window.__ptrace=null; const ms=S.matches.filter(m=>m.ev===ev.id&&m.stage!=='pool').sort((a,b)=>a.start-b.start); return '\\n'+t.join('\\n')+'\\n'+ms.map(m=>hm(m.start)+' c'+courtNo(m.court)+' '+m.stage+':'+m.label).join(', '); }"}

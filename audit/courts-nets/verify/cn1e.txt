@@ -1,0 +1,24 @@
+SETTINGS courts=6 hours=09:00-19:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="never" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=108ms
+FORECAST (status bar before Generate): end 20:15 way=["po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=22:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5,6
+END 22:00 closing 19:00  ** AFTER CLOSING by 180 min **
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |           |A:PB       |A:PB       |B:PA       |B:PB       
+    10:00 A:PA       |           |A:PB       |A:PB       |B:PA       |B:PB       
+    11:00 A:PA       |           |           |           |B:PA       |B:PB       
+    12:00 A:PA       |A:PA       |A:PB       |           |B:PA       |B:PB       
+    13:00            |           |           |A:PB       |B:PA       |B:PB       
+    14:00            |           |           |A:PA       |B:PA       |B:PB       
+    15:00            |           |           |A:QF1      |B:QF1      |B:QF2      
+    16:00            |           |           |A:QF2      |B:QF3      |B:QF4      
+    17:00            |           |           |A:QF3      |B:SF1      |B:SF2      
+    18:00            |           |           |A:QF4      |B:F        |           
+    19:00            |           |           |A:SF1      |           |           
+    20:00            |           |           |A:SF2      |           |           
+    21:00            |           |           |A:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 38 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=pools picked=false v=[0,180,3,810,780,1380,0,0,0,31,0,0,58] me={"end":1799550000000,"late":180,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":4,"poolChg":0,"apart":0} late=[] alts=0

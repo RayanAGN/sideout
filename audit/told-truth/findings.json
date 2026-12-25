@@ -1,7 +1,26 @@
-{"done": false, "covered": "interim after 20 builds (t01-t06, s01-s14): forecast = end in 19 of 20; s05 forecast 20:00 vs end 19:00", "findings": [
- {"id":"TT-1","title":"« X commence plus tard, à 9 h 00 » shown for categories that start at opening (report.late from the plan, not the real times)","cmd":"t05 / s07"},
- {"id":"TT-2","title":"s07 (8 Men + 6 Women + 6 Coed, 6 courts, defaults) ends 18:15 past closing with 15-min offsets; 18:00 schedule exists by hand"},
- {"id":"TT-3","title":"prefOut banner says « pour finir plus tôt » while Men's 2 matches off courts 1-2 gain nothing (t05)"},
- {"id":"TT-4","title":"s05 forecast 20:00 vs real 19:00"},
- {"id":"TT-5","title":"texts: priorities text says team then category (code: category then team); '1 terrains au lieu de 2 (terrains 1)'; 'horaire?' no space"}
-]}
+{
+ "done": false,
+ "covered": "interim after ~44 builds; forecast != end in s05,f01,f02,g05 (Limit net changes), f11",
+ "findings": [
+  {
+   "id": "TT-1",
+   "title": "forecast (lite trial) says past closing, real schedule fits: f01 20:00 vs 19:00, g05 18:50 vs 18:00 (Limit net changes, 2 heights)"
+  },
+  {
+   "id": "TT-2",
+   "title": "strays counted with rounds = distinct start times: s12 says 6 'hors de leurs terrains' on a perfectly blocked grid; m01/s13 one category alone: recommended keeps 2 no-ref over option with 0 at same end"
+  },
+  {
+   "id": "TT-3",
+   "title": "Choices lines from the plan not the schedule: 'commence plus tard, \u00e0 9 h 00' (t05,s07,m02), 'finit ses poules plus t\u00f4t' for the category that ends last (s12), 'en vagues' while 4 QFs at once (s14)"
+  },
+  {
+   "id": "TT-4",
+   "title": "prefOut banner 'pour finir plus t\u00f4t' (t05) unverified claim"
+  },
+  {
+   "id": "TT-5",
+   "title": "texts: priorities text team then category; '1 terrains au lieu de 2 (terrains 1)'; 'horaire?'; justify.js 5 min rest"
+  }
+ ]
+}

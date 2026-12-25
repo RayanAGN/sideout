@@ -234,6 +234,7 @@ function startTogether(B, T, M, best, waits) {
   const e0 = Math.min(...best.pl.map(x => x.en));
   const s1 = Math.max(...best.pl.filter(x => x.st < e0).map(x => x.st));
   if (s1 <= s0) return best;
+  if (T.fill && best.pl.some(x => x.m.stage === 'main' && x.st < s1)) return best;
   const al = tryRound(B, T, M, [...new Set(best.pl.map(x => x.c))], waits, s1);
   return al && al.end <= best.end + ROUND.waveSlack ? al : best;
 }

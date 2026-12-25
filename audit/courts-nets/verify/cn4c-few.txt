@@ -1,0 +1,68 @@
+SETTINGS courts=6 hours=09:00-19:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="few" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=427ms
+FORECAST (status bar before Generate): end 18:15 way=["po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=4,5,6
+END 18:15 closing 19:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00            |A:PB       |A:PA       |           |B:PB       |B:PA       
+    10:00 A:PB       |A:PB       |A:PA       |B:PB       |B:PB       |B:PA       
+    11:00            |           |A:PA       |           |           |B:PA       
+    11:15            |A:PB       |..         |           |B:PB       |..         
+    12:00 A:PB!      |..         |A:PA!      |B:PB!      |..         |B:PA!      
+    12:15 ..         |A:PA       |..         |..         |B:PA       |..         
+    13:00 A:PB       |..         |           |B:PB       |..         |           
+    13:15 ..         |           |A:PA       |..         |           |B:PA       
+    14:15 A:QF1      |A:QF2      |A:QF3      |B:QF1      |B:QF2      |B:QF3      
+    15:15 A:QF4      |           |           |B:QF4      |           |           
+    16:15 A:SF1      |A:SF2      |           |B:SF1      |B:SF2      |           
+    17:15 A:F        |           |           |B:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 4 of 38 matches (pool 4)
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,585,555,1110,0,4,0,24,0,2,94] me={"end":1799536500000,"late":0,"changes":0,"noRef":4,"prefOver":0,"netChg":0,"strays":6,"poolChg":0,"apart":0} late=[] alts=1 [{}]
+DEBUG candidates (45)
+  0 pools            rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=10 end=19:15 v=[0,15,1,735,615,1170,0,12,1,48,1,2,12]
+  1 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=15:15 offBeat=6 end=19:15 v=[0,15,2,1185,615,1230,0,6,6,55,6,10,7]
+  2 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=20:00 v=[0,60,2,660,660,1320,0,1,0,54,0,0,3]
+  3 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=20:00 v=[0,60,2,660,660,1320,0,0,0,54,0,0,3]
+  4 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=4 end=19:15 v=[0,15,1,915,615,1215,0,7,3,53,3,11,11.5]
+  5 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=5 end=19:15 v=[0,15,1,915,615,1215,0,8,3,54,3,9,15]
+  6 tape T7 back     rows=7 courts=6 gridLast=16:00 poolEnd=16:00 offBeat=5 end=20:00 v=[0,60,2,690,660,1275,0,4,0,54,0,9,45.5]
+  7 tape T8 back     rows=7 courts=6 gridLast=17:00 poolEnd=16:00 offBeat=2 end=20:00 v=[0,60,2,690,660,1320,0,2,0,52,0,4,69]
+  8 tape T0          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=0 end=20:00 v=[0,60,2,660,660,1320,0,0,0,54,0,0,3]
+  9 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=4 end=19:15 v=[0,15,1,915,615,1215,0,7,3,54,3,11,10]
+ 10 tape T7          rows=7 courts=6 gridLast=15:00 poolEnd=16:00 offBeat=4 end=19:15 v=[0,15,1,915,615,1215,0,7,3,54,3,11,10]
+ 11 tape T7 back     rows=7 courts=6 gridLast=16:00 poolEnd=16:00 offBeat=2 end=20:00 v=[0,60,2,690,660,1320,0,2,0,56,0,4,37]
+ 12 tape T8 back     rows=7 courts=6 gridLast=17:00 poolEnd=16:00 offBeat=2 end=20:00 v=[0,60,2,690,660,1320,0,2,0,56,0,4,67]
+ 13 pools            rows=6 courts=6 gridLast=14:00 poolEnd=15:00 offBeat=0 end=19:00 v=[0,0,0,600,600,1200,0,0,0,58,0,0,8]
+  0 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=8 end=18:15 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97]
+  1 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94]
+  2 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=8 end=18:15 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97]
+  3 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94]
+  4 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100]
+  5 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94]
+  6 tape T4 back     rows=6 courts=6 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,33,1,2,54]
+  7 tape T4 back     rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94]
+  0 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=8 end=18:15 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97]
+  1 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94]
+  2 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=8 end=18:15 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97]
+  3 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94]
+  4 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,33,1,2,94]
+  5 tape T8          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,29,1,2,106]
+  6 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94]
+  7 tape T0          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,29,1,2,94]
+  8 tape T7          rows=7 courts=4 gridLast=15:00 poolEnd=15:00 offBeat=4 end=18:15 v=[0,0,0,945,555,1095,0,5,4,44,4,4,115]
+  9 tape T7          rows=7 courts=4 gridLast=15:00 poolEnd=15:00 offBeat=4 end=18:15 v=[0,0,0,945,555,1095,0,5,4,44,4,4,115]
+ 10 tape T6          rows=7 courts=4 gridLast=15:00 poolEnd=14:15 offBeat=10 end=18:15 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114]
+ 11 tape T6          rows=7 courts=4 gridLast=15:00 poolEnd=14:15 offBeat=10 end=18:15 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114]
+ 12 tape T6          rows=7 courts=4 gridLast=15:00 poolEnd=14:15 offBeat=10 end=18:15 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114]
+ 13 tape T6          rows=7 courts=4 gridLast=15:00 poolEnd=14:15 offBeat=10 end=18:15 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114]
+ 14 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100]
+ 15 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100]
+ 16 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94]
+ 17 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94]
+ 18 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=7 end=18:15 v=[0,0,0,765,555,1110,0,6,2,37,2,4,91]
+ 19 tape T7          rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,765,555,1110,0,6,2,36,2,2,94]
+ 20 tape T4 back     rows=6 courts=6 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,33,1,2,54]
+ 21 tape T4 back     rows=6 courts=4 gridLast=14:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94]
+ 22 tape T7 back     rows=6 courts=4 gridLast=15:00 poolEnd=14:15 offBeat=6 end=18:15 v=[0,0,0,675,555,1050,0,8,1,29,1,2,124]

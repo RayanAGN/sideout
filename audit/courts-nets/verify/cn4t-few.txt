@@ -1,0 +1,68 @@
+SETTINGS courts=6 hours=09:00-19:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="few" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=721ms
+FORECAST (status bar before Generate): end 18:15 way=["po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=18:15 guarantee={"low":4,"everyoneInPlayoffs":true} courts=4,5,6
+END 18:15 closing 19:00
+GRID (rows = start times, columns = courts 1..6; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00            |A:PB       |A:PA       |           |B:PB       |B:PA       
+    10:00 A:PB       |A:PB       |A:PA       |B:PB       |B:PB       |B:PA       
+    11:00            |           |A:PA       |           |           |B:PA       
+    11:15            |A:PB       |..         |           |B:PB       |..         
+    12:00 A:PB!      |..         |A:PA!      |B:PB!      |..         |B:PA!      
+    12:15 ..         |A:PA       |..         |..         |B:PA       |..         
+    13:00 A:PB       |..         |           |B:PB       |..         |           
+    13:15 ..         |           |A:PA       |..         |           |B:PA       
+    14:15 A:QF1      |A:QF2      |A:QF3      |B:QF1      |B:QF2      |B:QF3      
+    15:15 A:QF4      |           |           |B:QF4      |           |           
+    16:15 A:SF1      |A:SF2      |           |B:SF1      |B:SF2      |           
+    17:15 A:F        |           |           |B:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 4 of 38 matches (pool 4)
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,585,555,1110,0,4,0,24,0,2,94] me={"end":1799536500000,"late":0,"changes":0,"noRef":4,"prefOver":0,"netChg":0,"strays":6,"poolChg":0,"apart":0} late=[] alts=1 [{}]
+DEBUG candidates (45)
+  0 rows=7 v=[0,15,1,735,615,1170,0,12,1,48,1,2,12] pools
+  1 rows=7 v=[0,15,2,1185,615,1230,0,6,6,55,6,10,7] {"order":"01","T":0,"rect":true,"dir":1,"big":false,"fill":"div","wide":false,"oi":4}
+  2 rows=7 v=[0,60,2,660,660,1320,0,1,0,54,0,0,3] {"order":"10","T":0,"rect":true,"dir":0,"big":false,"fill":"all","wide":false,"oi":5}
+  3 rows=7 v=[0,60,2,660,660,1320,0,0,0,54,0,0,3] {"order":"01","T":0,"dir":1,"big":false,"fill":"all","w":1}
+  4 rows=7 v=[0,15,1,915,615,1215,0,7,3,53,3,11,11.5] {"order":"01","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[0,1],"pi":1}
+  5 rows=7 v=[0,15,1,915,615,1215,0,8,3,54,3,9,15] {"order":"10","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":5,"dT":1,"pri":[0,1],"pi":1}
+  6 rows=7 v=[0,60,2,690,660,1275,0,4,0,54,0,9,45.5] {"order":"01","T":7,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[1,1],"pref":"012/345","back":11}
+  7 rows=7 v=[0,60,2,690,660,1320,0,2,0,52,0,4,69] {"order":"01","T":8,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[2,2],"pref":"012/345","back":12}
+  8 rows=7 v=[0,60,2,660,660,1320,0,0,0,54,0,0,3] {"order":"01","T":0,"dir":1,"big":false,"fill":"all","w":1,"soft":true}
+  9 rows=7 v=[0,15,1,915,615,1215,0,7,3,54,3,11,10] {"order":"01","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[0,1],"pi":1,"soft":true}
+ 10 rows=7 v=[0,15,1,915,615,1215,0,7,3,54,3,11,10] {"order":"10","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":5,"dT":1,"pri":[0,1],"pi":1,"soft":true}
+ 11 rows=7 v=[0,60,2,690,660,1320,0,2,0,56,0,4,37] {"order":"01","T":7,"dir":0,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[1,1],"pref":"012/345","back":11,"soft":true}
+ 12 rows=7 v=[0,60,2,690,660,1320,0,2,0,56,0,4,67] {"order":"01","T":8,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[2,2],"pref":"012/345","back":12,"soft":true}
+ 13 rows=6 v=[0,0,0,600,600,1200,0,0,0,58,0,0,8] pools
+  0 rows=6 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97] {"order":"01","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":false,"oi":4}
+  1 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94] {"order":"10","T":0,"rect":true,"dir":0,"big":false,"fill":"div","wide":true,"oi":5}
+  2 rows=6 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97] {"order":"10","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":true,"oi":5}
+  3 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94] {"order":"01","T":0,"dir":0,"big":false,"fill":"all","w":1,"share":2}
+  4 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[1,0],"pi":0}
+  5 rows=6 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[1,0],"pi":0,"pref":"345/012"}
+  6 rows=6 v=[0,0,0,675,555,1050,0,8,1,33,1,2,54] {"order":"01","T":4,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[0,0],"pref":"012/345","back":8}
+  7 rows=6 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94] {"order":"01","T":4,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[0,0],"pref":"012/345","back":8}
+  0 rows=6 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97] {"order":"01","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":true,"oi":4}
+  1 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94] {"order":"10","T":0,"rect":true,"dir":0,"big":false,"fill":"all","wide":true,"oi":5}
+  2 rows=6 v=[0,0,0,765,555,1110,0,4,2,27,2,5,97] {"order":"10","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":true,"oi":5}
+  3 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,94] {"order":"01","T":0,"dir":0,"big":false,"fill":"all","w":1,"share":2}
+  4 rows=6 v=[0,0,0,675,555,1050,0,8,1,33,1,2,94] {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":1,"pref":"345/012"}
+  5 rows=6 v=[0,0,0,675,555,1050,0,8,1,29,1,2,106] {"order":"10","T":8,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":2,"pref":"345/012"}
+  6 rows=6 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94] {"order":"10","T":0,"rect":true,"dir":1,"big":false,"fill":"all","wide":true,"oi":5,"pref":"345/012"}
+  7 rows=6 v=[0,0,0,675,555,1050,0,8,1,29,1,2,94] {"order":"01","T":0,"dir":0,"big":false,"fill":"all","w":1,"share":2,"pref":"345/012"}
+  8 rows=7 v=[0,0,0,945,555,1095,0,5,4,44,4,4,115] {"order":"01","T":7,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":0,"dT":1}
+  9 rows=7 v=[0,0,0,945,555,1095,0,5,4,44,4,4,115] {"order":"10","T":7,"dir":1,"big":false,"fill":"all","w":1,"pair":false,"oi":5,"dT":1}
+ 10 rows=7 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114] {"order":"01","T":6,"dir":0,"big":false,"fill":"all","w":2,"pair":false,"oi":0,"dT":0}
+ 11 rows=7 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114] {"order":"01","T":6,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":0,"dT":0}
+ 12 rows=7 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114] {"order":"10","T":6,"dir":0,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":0}
+ 13 rows=7 v=[0,0,0,1035,555,1110,0,4,5,37,5,2,114] {"order":"10","T":6,"dir":1,"big":false,"fill":"all","w":2,"pair":false,"oi":5,"dT":0}
+ 14 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[1,0],"pi":0}
+ 15 rows=6 v=[0,0,0,585,555,1110,0,6,0,30,0,2,100] {"order":"10","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":5,"dT":1,"pri":[0,1],"pi":1}
+ 16 rows=6 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[1,0],"pi":0,"pref":"345/012"}
+ 17 rows=6 v=[0,0,0,675,555,1050,0,8,1,31,1,2,94] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[0,1],"pi":1,"pref":"345/012"}
+ 18 rows=6 v=[0,0,0,765,555,1110,0,6,2,37,2,4,91] {"order":"01","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[0,1],"pi":1}
+ 19 rows=6 v=[0,0,0,765,555,1110,0,6,2,36,2,2,94] {"order":"01","T":7,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"dT":1,"pri":[0,1],"pi":1}
+ 20 rows=6 v=[0,0,0,675,555,1050,0,8,1,33,1,2,54] {"order":"01","T":4,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[0,0],"pref":"012/345","back":8}
+ 21 rows=6 v=[0,0,0,585,555,1110,0,4,0,24,0,2,94] {"order":"01","T":4,"dir":1,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[0,0],"pref":"012/345","back":8}
+ 22 rows=6 v=[0,0,0,675,555,1050,0,8,1,29,1,2,124] {"order":"01","T":7,"dir":0,"big":false,"fill":"div","w":1,"pair":false,"oi":0,"pri":[0,0],"from":[1,1],"pref":"012/345","back":11}
