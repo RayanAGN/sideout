@@ -1,5 +1,5 @@
 HAND OBJECTIVE [0,60,3,630,600,1800,0,0,6,50,0,0,98]
-SETTINGS courts=6 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=2362ms
+SETTINGS courts=6 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1379ms
 FORECAST (status bar before Generate): end 19:25 way=["po","po","po"]
 FORECAST+ early=- over=85min pools=[[4,5],[4,4],[6]] gu=[[4,1,0],[4,1,0],[4,1,0]] noRef=0 holes=0 n=57 altsF=[]
 ALTS []

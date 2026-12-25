@@ -1,0 +1,25 @@
+HAND OBJECTIVE [0,0,0,600,600,1200,0,1,1,48,0,0,10]
+SETTINGS courts=5 hours=08:30-18:30 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=548ms
+FORECAST (status bar before Generate): end 18:45
+FORECAST+ early=- over=15min pools=[[9],[7]] gu=[[4,0,0],[5,1,0]] noRef=0 holes=0 n=45 altsF=[]
+ALTS []
+STRIP  Schedule: final over at 18:30 Capacity › 
+CAT A Men 6x6 Intermediate n=9 fmt=f2-25 minMode=pool pools=[9] poolMatches=18 playoffMatches=7 main=8 cons=0 first=08:30 poolsEnd=14:30 firstPlayoff=14:30 end=18:30 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3
+CAT B Women 6x6 Intermediate n=7 fmt=f2-25 minMode=pool pools=[7] poolMatches=14 playoffMatches=6 main=8 cons=0 first=08:30 poolsEnd=15:30 firstPlayoff=15:30 end=18:30 guarantee={"low":5,"everyoneInPlayoffs":true} courts=3,4,5
+END 18:30 closing 18:30
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    08:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    09:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    10:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    11:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    12:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    13:30 A:PA       |A:PA       |A:PA       |B:PA       |B:PA       
+    14:30 A:QF1      |A:QF2      |A:QF3      |B:PA       |B:PA       
+    15:30 A:QF4      |A:SF1      |B:QF1!     |B:QF2      |B:QF3      
+    16:30 A:SF2      |           |           |B:SF1      |B:SF2      
+    17:30 A:F        |           |           |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 45 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,15,1,645,615,1215,0,1,1,57,0,9,83] me={"end":1799538300000,"late":15,"changes":1,"noRef":1,"prefOver":0,"netChg":1,"strays":6,"poolChg":0,"apart":0} late=[] alts=0

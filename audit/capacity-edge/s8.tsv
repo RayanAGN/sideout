@@ -1,0 +1,6 @@
+p7c2	{"courts":2,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":7}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}
+p8c3	{"courts":3,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":8}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}
+p9c4	{"courts":4,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":9}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}
+p6c2	{"courts":2,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":6}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}
+p7c3	{"courts":3,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":7}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}
+p9c3b	{"courts":3,"start":"09:00","end":"20:00","cats":[{"gender":"Men","type":"6x6","n":9}],"code":"ev.minWay=\"pool\";promiseChanged(ev)"}

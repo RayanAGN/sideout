@@ -1,0 +1,162 @@
+{
+ "label": "x",
+ "fpv": 2,
+ "at": "2026-12-25T23:10:19.285Z",
+ "git": {
+  "head": "6a34c69",
+  "dirty": [
+   "M js/sched/place-pools.js"
+  ]
+ },
+ "args": {
+  "n": 300,
+  "seed": 1,
+  "only": "r1-230",
+  "workers": 4
+ },
+ "wallSec": 4,
+ "bootErrors": [],
+ "summary": {
+  "scenarios": 1,
+  "failed": 0,
+  "byRule": {},
+  "gapSum": 85,
+  "gapMed": 85,
+  "gapP90": 85,
+  "gapRefSum": 85,
+  "finGapSum": 115,
+  "finApart": 0,
+  "lateScen": 0,
+  "lateMin": 0,
+  "noRefPool": 3,
+  "noRefPO": 0,
+  "noRefAvoid": 0,
+  "refUneven": 7,
+  "idlePool": 100,
+  "idlePO": 0,
+  "poWaits": 0,
+  "poWaitsWave": 0,
+  "poWaitsTogether": 0,
+  "poWaitsAligned": 0,
+  "teamChg": 30,
+  "catChg": 0,
+  "netChg": 0,
+  "breaks": 39,
+  "prefOver": 0,
+  "netOut": 0,
+  "buildMsSum": 1073,
+  "buildMsMax": 1073,
+  "buildMsP90": 1073,
+  "opsFailed": 0,
+  "buildFailed": 0,
+  "ops": {
+   "notes": {
+    "poRebuildDiffers": 0,
+    "nondeterministic": 0
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "r1-230",
+   "fails": [],
+   "counts": {},
+   "buildMs": 1073,
+   "teams": 26,
+   "cats": 2,
+   "matches": 50,
+   "courts": 18,
+   "days": 1,
+   "m": {
+    "end": "18:25",
+    "endW": 535,
+    "lb": 450,
+    "lbCourt": 147,
+    "gap": 85,
+    "gapRef": 85,
+    "poolEndW": 330,
+    "poolLB": 245,
+    "poolGap": 85,
+    "poSlack": 0,
+    "finGap": 115,
+    "fin": "0:13:45(+30) 1:18:25(+85)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "18:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 13,
+      "end": 255,
+      "lb": 225,
+      "poolEnd": 255,
+      "poolLB": 225,
+      "fin": 255,
+      "finLB": 225,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 13,
+      "end": 535,
+      "lb": 450,
+      "poolEnd": 330,
+      "poolLB": 245,
+      "fin": 535,
+      "finLB": 450,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 3,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 21,
+    "refOtherCat": 3,
+    "refSpread": 4,
+    "refUneven": 7,
+    "noRefAvoid": 0,
+    "teamChg": 30,
+    "teamChgMax": 2,
+    "catChg": 0,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 39,
+    "maxWait": 75,
+    "idlePool": 100,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "50:bfb62091b9ce7537"
+   },
+   "grid": [
+    "   09:30 PA0!   |PC0    |PA0    |PB0    |PA0!   |       |PB1    |PC1    |       |PA1    |PB1    |PC1    |       |       |       |       |       |       ",
+    "   10:15 ..     |..     |..     |PC0    |..     |       |..     |..     |       |..     |..     |..     |       |       |       |       |       |       ",
+    "   10:20 ..     |..     |..     |..     |..     |       |PB1    |PC1    |       |PA1    |PB1    |PC1    |       |       |       |       |       |       ",
+    "   10:30 PB0    |PA0    |PA0    |..     |       |       |..     |..     |       |..     |..     |..     |       |       |       |       |       |       ",
+    "   11:15 PB0    |..     |..     |PC0    |       |       |       |       |       |       |       |       |       |       |       |       |       |       ",
+    "   11:25 ..     |..     |..     |..     |       |PB1!   |       |       |       |PA1    |PB1    |PC1    |PA1    |       |       |       |       |       ",
+    "   11:30 ..     |       |       |..     |PC0    |..     |       |       |       |..     |..     |..     |..     |       |       |       |       |       ",
+    "   11:45 ..     |PA0    |PA0    |..     |..     |..     |       |       |       |..     |..     |..     |..     |       |       |       |       |       ",
+    "   12:15        |..     |..     |       |..     |       |       |       |       |PA1    |       |PC1    |PA1    |       |       |       |       |       ",
+    "   12:30        |..     |..     |PC0    |PC0    |       |       |       |       |..     |       |..     |..     |       |       |       |       |       ",
+    "   12:45 PA0    |       |PA0    |..     |..     |       |       |       |       |..     |       |..     |..     |       |       |       |       |       ",
+    "   13:05 ..     |       |..     |..     |..     |       |       |       |       |PA1    |       |       |       |       |       |       |       |       ",
+    "   14:10        |       |       |       |       |       |       |       |       |PA1    |       |       |       |       |       |       |       |       ",
+    "   15:00        |       |       |       |       |R16-11 |R16-21 |R16-31 |       |R16-41 |R16-51 |       |       |       |       |       |       |       ",
+    "   15:25        |       |       |       |       |QF11   |QF21   |QF31   |       |QF41   |       |       |       |       |       |       |       |       ",
+    "   16:25        |       |       |       |       |SF11   |SF21   |       |       |       |       |       |       |       |       |       |       |       ",
+    "   17:25        |       |       |       |       |F1     |       |       |       |       |       |       |       |       |       |       |       |       "
+   ],
+   "desc": "2x2:13,2x2:13 C8 D1 09:30-18:30 min3 mp2 rc1 byCourt plan mlen overall netH x-courts18",
+   "order": 0,
+   "wallMs": 1108
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+n-16t-6c-2x2              16  6 1    0.6         17:15   75   75    75    0    75            0    40      0    0   31    0   0   0
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+1 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 75 min, median 75, p90 75 | finals gap 75, consolation final apart from the main final 0 min | after closing: 0 scenarios, 0 min | no referee: pool 0 (0 while a team of the category was free), playoffs 0 | uneven referee duties 2
+idle court-min with a match ready: pool 40, playoffs 0; playoff waits >= 15 min 0 (0 in a later wave of their round, 0 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 31, categories 0, nets 0 | long breaks 0 | off preferred courts 0
+build: total 1 s, p90 0.6 s, max 0.6 s | wall 4 s | /tmp/claude-0/s/044065882602/scratchpad/tmp/bench-x.json
+
+--- grid n-16t-6c-2x2
+   09:00 PA0    |PB0    |PB0    |PB0    |PA0    |PA0    
+   09:45 PA0    |PB0    |PB0    |PB0    |PA0    |PA0    
+   10:30 PA0    |       |PB0    |PB0    |PA0    |       
+   11:15 PA0    |       |PB0    |PB0    |PA0    |PA0    
+   12:00 PA0    |       |PB0    |PB0    |PA0    |       
+   12:45 PA0    |PA0    |PB0    |PA0    |PB0    |PB0    
+   13:30 PB0    |       |       |       |       |       
+   14:15 QF10   |QF20   |QF30   |QF40   |       |       
+   15:15 SF10   |SF20   |       |       |       |       
+   16:15 F0     |       |       |       |       |       
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: 1 of 1 differ from the baseline (build = the schedule as generated, else after that operation); meant: --update-baseline; not meant: find out why
+  n-16t-6c-2x2 [build]
+BENCH OK

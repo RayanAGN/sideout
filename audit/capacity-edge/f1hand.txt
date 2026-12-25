@@ -1,5 +1,5 @@
 HAND OBJECTIVE [0,0,0,540,540,1080,0,0,4,26,0,0,64]
-SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=338ms
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=284ms
 FORECAST (status bar before Generate): end 18:15 way=["po","po"]
 FORECAST+ early=- over=15min pools=[[4,4],[6]] gu=[[4,1,0],[4,1,0]] noRef=0 holes=0 n=33 altsF=[]
 ALTS []
@@ -17,20 +17,6 @@ GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! =
     15:00 A:QF1      |A:QF2      |A:QF3      |A:QF4      
     16:00 A:SF1      |A:SF2      |B:SF1      |B:SF2      
     17:00 A:F        |           |B:F        |           
-TEAM A Men 01 · Hiboux: 09:00Pc1 10:00Pc1 12:00Pc1 14:00Rc1 14:00Rc2
-TEAM A Men 02 · Castors: 09:00Pc2 10:00Pc2 11:00Rc2 12:00Pc2
-TEAM A Men 03 · Orignaux: 10:00Rc2 11:00Pc2 12:00Pc2 14:00Pc2
-TEAM A Men 04 · Huards: 11:00Pc1 12:00Pc1 13:00Rc1 13:00Rc2 14:00Pc1
-TEAM A Men 05 · Renards: 09:00Rc1 09:00Rc2 10:00Pc1 13:00Pc1 14:00Pc1
-TEAM A Men 06 · Ratons: 10:00Pc2 11:00Rc1 13:00Pc2 14:00Pc2
-TEAM A Men 07 · Bernaches: 09:00Pc2 10:00Rc1 11:00Pc2 13:00Pc2
-TEAM A Men 08 · Carcajous: 09:00Pc1 11:00Pc1 12:00Rc1 12:00Rc2 13:00Pc1
-TEAM B Women 01 · Lynx: 09:00Pc3 10:00Pc4 12:00Pc3 13:00Rc3 13:00Rc4 15:00Rc3
-TEAM B Women 02 · Marmottes: 09:00Pc3 10:00Rc3 10:00Rc4 11:00Pc3 13:00Pc4 15:00Rc4
-TEAM B Women 03 · Faucons: 09:00Pc4 10:00Pc4 12:00Pc4 15:00Rc1
-TEAM B Women 04 · Bélugas: 09:00Pc4 11:00Pc3 12:00Rc3 12:00Rc4 13:00Pc3
-TEAM B Women 05 · Wapitis: 09:00Rc3 09:00Rc4 10:00Pc3 12:00Pc4 13:00Pc4
-TEAM B Women 06 · Grizzlis: 10:00Pc3 11:00Rc3 12:00Pc3 13:00Pc3 15:00Rc2
 HARD RULES BROKEN: none
 NO REFEREE: 0 of 33 matches
 FAIRNESS (warnings the organizer reads): []

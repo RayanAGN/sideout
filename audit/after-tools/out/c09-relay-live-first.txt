@@ -1,0 +1,66 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":6,"start":"08:30","end":"19:00","ev":{"slot":45,"b3Min":60,"minGames":4},"cats":[{"gender":"Men","type":"2x2","level":"A","n":10,"set":{"fmt":"f2-21","advAll":8,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}},{"gender":"Women","type":"2x2","level":"A","n":8,"set":{"fmt":"f2-21","advAll":6,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}},{"gender":"Coed","type":"2x2","level":"A","n":9,"set":{"fmt":"f2-21","advAll":6,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}}],"tool":{"name":"relay","now":"09:00","cat":1}}' 
+SETTINGS courts=6 hours=08:30-19:00 slot=45 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (69 matches; * played, ~ live, ! no referee)
+    08:30 A:PB~       |A:PA~       |A:PA~       |B:PA~       |C:PB~       |C:PA~       
+    09:15 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:00 A:PB        |A:PB        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:45 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    11:30 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    12:15 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    13:00 A:PB        |A:PA        |B:PB        |            |C:PB        |C:PB        
+    13:45 A:PB        |A:PB        |B:PB        |B:PB        |C:PB        |C:PB        
+    14:30 A:QF1(60)   |A:QF2(60)   |            |            |C:QF1(60)   |C:QF2(60)   
+    14:45 ..          |..          |B:PB        |            |..          |..          
+    15:30 A:QF3(60)   |A:QF4(60)   |B:QF1(60)   |B:QF2(60)   |C:SF1(60)   |C:SF2(60)   
+    16:30 A:SF1(60)   |A:SF2(60)   |B:SF1(60)   |B:SF2(60)   |C:cSF(60)   |C:F(60)     
+    17:30 A:F(60)     |A:cF(60)    |B:F(60)     |B:cF(60)    |            |C:cF(60)    
+  END 18:30 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 17 | HARD RULES none
+  CAT A Men 2x2 A n=10 pools=[5,5] pool=20 po=8 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=1,2,3
+  CAT B Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=15:30 firstPO=15:30 end=18:30 courts=3,4
+  CAT C Coed 2x2 A n=9 pools=[4,5] pool=16 po=7 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=5,6
+TOOL relay: relayPlan: {"n":18,"nWas":18,"moved":18,"anyPlayed":false,"frozen":51,"poolEnd":"15:15","poolEndWas":"15:30","end":"19:15","endWas":"18:30"}
+RESULT {"anyPlayed":false,"frozen":51,"poolEnd":1799525700000,"end":1799540100000,"poolEndWas":1799526600000,"endWas":1799537400000,"closeT":1799539200000,"moved":18,"n":18,"nWas":18}
+AFTER  (69 matches; * played, ~ live, ! no referee)
+    08:30 A:PB~       |A:PA~       |A:PA~       |            |C:PB~       |C:PA~       
+    09:00 ..          |..          |..          |B:PA        |..          |..          
+    09:15 A:PB        |A:PA        |A:PA        |..          |C:PB        |C:PA        
+    09:45 ..          |..          |..          |B:PB        |..          |..          
+    10:00 A:PB        |A:PB        |A:PA        |..          |C:PB        |C:PA        
+    10:30 ..          |..          |..          |B:PA        |..          |..          
+    10:45 A:PB        |A:PA        |A:PA        |..          |C:PB        |C:PA        
+    11:15 ..          |..          |..          |B:PB        |..          |..          
+    11:30 A:PB        |A:PA        |B:PA        |..          |C:PB        |C:PA        
+    12:15 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    13:00 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PB        
+    13:45 A:PB        |A:PB        |B:PB        |B:PA        |C:PB        |C:PB        
+    14:30 A:QF1(60)   |A:QF2(60)   |B:PB        |            |C:QF1(60)   |C:QF2(60)   
+    15:15 ..          |..          |B:QF1(60)   |B:QF2(60)   |..          |..          
+    15:30 A:QF3(60)   |A:QF4(60)   |..          |..          |C:SF1(60)   |C:SF2(60)   
+    16:15 ..          |..          |B:cF(60)    |B:SF1(60)   |..          |..          
+    16:30 A:SF1(60)   |A:SF2(60)   |..          |..          |C:cSF(60)   |C:F(60)     
+    17:15 ..          |..          |B:SF2(60)   |            |..          |..          
+    17:30 A:F(60)     |A:cF(60)    |..          |            |            |C:cF(60)    
+    18:15 ..          |..          |B:F(60)     |            |            |..          
+  END 19:15 closing 19:00  ** AFTER CLOSING by 15 min ** | NO REFEREE 0 (pool 0) | refDouble 16 | HARD RULES none
+  CAT A Men 2x2 A n=10 pools=[5,5] pool=20 po=8 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=1,2,3
+  CAT B Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=15:15 firstPO=15:15 end=19:15 courts=3,4
+  CAT C Coed 2x2 A n=9 pools=[4,5] pool=16 po=7 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=5,6
+DIFF moved=18 refOnly=0 new=0 gone=0 of 69 -> 69
+  MOVED B:PA W01 v W08: 08:30 c4 -> 09:00 c4
+  MOVED B:PB W02 v W07: 11:30 c3 -> 09:45 c4  ref W03 -> W05
+  MOVED B:PA W01 v W05: 09:15 c4 -> 10:30 c4  ref W08 -> W07
+  MOVED B:PB W02 v W06: 12:15 c3 -> 11:15 c4
+  MOVED B:PA W04 v W08: 10:00 c4 -> 11:30 c3  ref W05 -> W03
+  MOVED B:PB W03 v W07: 13:00 c3 -> 12:15 c3  ref W06 -> W02
+  MOVED B:PA W01 v W04: 10:45 c4 -> 12:15 c4  ref W08 -> W06
+  MOVED B:PB W02 v W03: 13:45 c3 -> 13:00 c3  ref W01 -> W06
+  MOVED B:PA W05 v W08: 11:30 c4 -> 13:00 c4
+  MOVED B:PB W06 v W07: 13:45 c4 -> 13:45 c3
+  MOVED B:PA W04 v W05: 12:15 c4 -> 13:45 c4  ref W07 -> W08
+  MOVED B:PB W03 v W06: 14:45 c3 -> 14:30 c3
+  MOVED B:QF1(60) @m2.1 v @m3.2: 15:30 c3 -> 15:15 c3
+  MOVED B:QF2(60) @m2.2 v @m3.1: 15:30 c4 -> 15:15 c4
+  MOVED B:cF(60) @c1.1 v @c1.2: 17:30 c4 -> 16:15 c3  ref L:mfkqsj3v -> @m1.1
+  MOVED B:SF1(60) @m1.2 v W:m4uhn2gk: 16:30 c3 -> 16:15 c4  ref L:m7cwikug -> L:m4uhn2gk
+  MOVED B:SF2(60) @m1.1 v W:muu92c4q: 16:30 c4 -> 17:15 c3  ref L:myzexnzx -> L:muu92c4q
+  MOVED B:F(60) W:msf6z84f v W:mkocs9v2: 17:30 c3 -> 18:15 c3  ref L:mdpwqj5i -> L:mkocs9v2

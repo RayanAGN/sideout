@@ -54,7 +54,7 @@ function pageRun(spec){
   const key = m => [m.div, m.stage, m.label || '', m.home || '', m.away || '', m.home ? '' : seatKey(m.hs), m.away ? '' : seatKey(m.as)].join('|');
   const seatKey = x => { if (!x) return ''; const r = /^([WL]):(.+)$/.exec(x); if (!r) return x; const f = S.matches.find(y => y.id === r[2]) || SNAPID[r[2]]; return r[1] + ':' + (f ? f.label : '?'); };
   const SNAPID = {};
-  const snap = () => mine().map(m => { SNAPID[m.id] = { label: m.label }; return { id: m.id, key: key(m), lab: lab(m).replace(/[!*~]/g, ''), who: sd(m, 'h') + ' v ' + sd(m, 'a'), start: m.start, court: courtNo(m.court), len: mLen(m), ref: m.ref || m.refSpec || null, refN: m.ref ? short(m.ref) : m.refSpec || 'NONE', stage: m.stage, div: m.div }; });
+  const snap = () => mine().map(m => { SNAPID[m.id] = { label: m.label }; return { id: m.id, key: key(m), lab: lab(m).replace(/[!*~]/g, ''), who: sd(m, 'h') + ' v ' + sd(m, 'a'), start: m.start, court: courtNo(m.court), len: mLen(m), ref: m.ref || m.refSpec || null, refN: m.ref ? short(m.ref) : m.refSpec ? seatKey(m.refSpec) : 'NONE', stage: m.stage, div: m.div }; });
   const grid = title => { const ms = mine(); const nC = Math.max(...ev.dayCfg.map(c => c.courts)), T = [...new Set(ms.map(m => m.start))].sort((a, b) => a - b);
     P(title + '  (' + ms.length + ' matches; * played, ~ live, ! no referee)');
     T.forEach(t => P(tm(t).padStart(9) + ' ' + Array.from({ length: nC }, (_, c) => { const m = ms.find(x => x.start === t && courtNo(x.court) === c + 1), busy = ms.some(x => courtNo(x.court) === c + 1 && x.start < t && mEnd(x) > t);

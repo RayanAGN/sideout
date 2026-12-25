@@ -1,4 +1,33 @@
-{"done": false, "covered": "so far: single category 3,5,7 teams (3 courts), 9 (3,4,5 courts, slot 60 and 45), 11, 13 (5 courts), defaults",
+{
+ "done": false,
+ "covered": "so far 17 tournaments: single category 3,5,7,9,11,13 teams; minGames 2,3,5; 2 days poDay 1 (4 and 6 courts), 3 days poDay 2; typed 4 pools of 3; Swiss 9 + pool of 5",
  "findings": [
-  {"id":"FO-1","title":"Pool of 9 (4 matches each) is not played in 6 clean rounds: staggered 15-min starts, day ends 15 min after closing","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":9}]}' --teams","observed":"pools end 15:15, final ends 18:15 (closing 18:00); matches at 12:15, 13:15, 14:15 on courts 1 and 3, 13:00 and 14:00 on court 2; 2 pool matches without referee","expected":"T11, priority 2: 6 rounds of 3 on the hour end 15:00, final ends 18:00","severity":"major","kind":"defect"}
- ]}
+  {
+   "id": "FO-1",
+   "title": "Pool of 9 (4 matches each) is not played in 6 clean rounds: staggered 15-min starts, day ends 15 min after closing",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":9}]}' --teams",
+   "observed": "pools end 15:15, final ends 18:15 (closing 18:00); matches at 12:15, 13:15, 14:15 on courts 1 and 3, 13:00 and 14:00 on court 2; 2 pool matches without referee",
+   "expected": "T11, priority 2: 6 rounds of 3 on the hour end 15:00, final ends 18:00",
+   "severity": "major",
+   "kind": "defect"
+  },
+  {
+   "id": "FO-2",
+   "title": "Forecast says 18:00, schedule ends 18:15 after closing (13 teams, way pool): the trial uses another draw",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":13}],\"ev\":{\"minWay\":\"pool\"}}'",
+   "observed": "FORECAST end 18:00, END 18:15",
+   "expected": "T40",
+   "severity": "major",
+   "kind": "defect"
+  },
+  {
+   "id": "FO-3",
+   "title": "Multi-day: a team comes on day 2 only to referee at 09:00",
+   "command": "3 days poDay 2, 13 Coed + 7 Women + 5 Men, 3 courts",
+   "observed": "Coed 10 d2 09:00 referee c2+c3 only",
+   "expected": "T34, plain sense",
+   "severity": "minor",
+   "kind": "defect"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":4,"end":"19:00","cats":[{"gender":"Coed","n":12}],"tool":{"name":"adjust","now":"10:30","code":"pinLen(ev); ev.slot=70;"}}' 
+SETTINGS courts=4 hours=09:00-19:00 slot=60 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (31 matches; * played, ~ live, ! no referee)
+    09:00 A:PA*       |A:PA*       |A:PB*       |A:PB*       
+    10:00 A:PA~       |A:PA~       |A:PB~       |A:PB~       
+    11:00 A:PA        |A:PA        |A:PB        |A:PB        
+    12:00 A:PA        |A:PA        |A:PB        |A:PB        
+    13:00 A:PA        |A:PA        |A:PB        |A:PB        
+    14:00 A:PA        |A:PA        |A:PB        |A:PB        
+    15:00 A:QF1       |A:QF2       |A:QF3       |A:QF4       
+    16:00 A:SF1       |A:SF2       |            |            
+    17:00 A:F         |            |            |            
+  END 18:00 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 10 | HARD RULES none
+  CAT A Coed 6x6 Intermediate n=12 pools=[6,6] pool=24 po=7 poolsEnd=15:00 firstPO=15:00 end=18:00 courts=1,2,3,4
+TOOL adjust: adjustPlan: {"n":23,"moved":23,"frozen":8,"end":"19:30","endWas":"18:00"}
+RESULT {"at":1799508600000,"n":23,"moved":23,"frozen":8,"end":1799541000000,"endWas":1799535600000,"closeT":1799539200000,"divs":["tkqs32w6d8q0e6k9"]}
+AFTER  (31 matches; * played, ~ live, ! no referee)
+    09:00 A:PA*(60)   |A:PA*(60)   |A:PB*(60)   |A:PB*(60)   
+    10:00 A:PA~(60)   |A:PA~(60)   |A:PB~(60)   |A:PB~(60)   
+    11:00 A:PA        |A:PA        |A:PB        |A:PB        
+    13:00 A:PA        |A:PA        |A:PB        |A:PB        
+    14:10 A:PA        |A:PA        |A:PB        |A:PB        
+    15:20 A:PA        |A:PA        |A:PB        |A:PB        
+    16:30 A:QF1(60)   |A:QF2(60)   |A:QF3(60)   |A:QF4(60)   
+    17:30 A:SF1(60)   |A:SF2(60)   |            |            
+    18:30 A:F(60)     |            |            |            
+  END 19:30 closing 19:00  ** AFTER CLOSING by 30 min ** | NO REFEREE 0 (pool 0) | refDouble 10 | HARD RULES none
+  CAT A Coed 6x6 Intermediate n=12 pools=[6,6] pool=24 po=7 poolsEnd=16:30 firstPO=16:30 end=19:30 courts=1,2,3,4
+DIFF moved=23 refOnly=0 new=0 gone=0 of 31 -> 31
+  MOVED A:PA C12 v C09: 11:00 c1 (60) -> 11:00 c1 (70)
+  MOVED A:PA C01 v C08: 11:00 c2 (60) -> 11:00 c2 (70)
+  MOVED A:PB C11 v C10: 11:00 c3 (60) -> 11:00 c3 (70)
+  MOVED A:PB C02 v C07: 11:00 c4 (60) -> 11:00 c4 (70)
+  MOVED A:PA C04 v C05: 13:00 c1 (60) -> 13:00 c1 (70)
+  MOVED A:PA C08 v C09: 13:00 c2 (60) -> 13:00 c2 (70)
+  MOVED A:PB C03 v C06: 13:00 c3 (60) -> 13:00 c3 (70)
+  MOVED A:PB C07 v C10: 13:00 c4 (60) -> 13:00 c4 (70)
+  MOVED A:PA C01 v C05: 12:00 c1 (60) -> 14:10 c1 (70)
+  MOVED A:PA C12 v C04: 12:00 c2 (60) -> 14:10 c2 (70)
+  MOVED A:PB C02 v C06: 12:00 c3 (60) -> 14:10 c3 (70)
+  MOVED A:PB C11 v C03: 12:00 c4 (60) -> 14:10 c4 (70)
+  MOVED A:PA C01 v C09: 14:00 c1 (60) -> 15:20 c1 (70)
+  MOVED A:PA C08 v C12: 14:00 c2 (60) -> 15:20 c2 (70)
+  MOVED A:PB C02 v C10: 14:00 c3 (60) -> 15:20 c3 (70)
+  MOVED A:PB C07 v C11: 14:00 c4 (60) -> 15:20 c4 (70)
+  MOVED A:QF1(60) @m2.1 v @m3.2: 15:00 c1 -> 16:30 c1
+  MOVED A:QF2(60) @m1.2 v @m4.1: 15:00 c2 -> 16:30 c2
+  MOVED A:QF3(60) @m2.2 v @m3.1: 15:00 c3 -> 16:30 c3
+  MOVED A:QF4(60) @m1.1 v @m4.2: 15:00 c4 -> 16:30 c4
+  MOVED A:SF1(60) W:mrsd9r75 v W:m9sfyzvw: 16:00 c1 -> 17:30 c1
+  MOVED A:SF2(60) W:mbc0xruo v W:mynhi85d: 16:00 c2 -> 17:30 c2
+  MOVED A:F(60) W:muvd7viq v W:m14vt6sa: 17:00 c1 -> 18:30 c1

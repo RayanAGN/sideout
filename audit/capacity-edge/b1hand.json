@@ -1,0 +1,2 @@
+{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":10},{"gender":"Women","type":"6x6","n":10}],
+"post":"const map={1:4,2:3,3:2,4:1};all.filter(m=>m.stage==='pool').forEach(m=>{const c=courtNo(m.court);if(map[c])m.court=courtName(map[c]-1);});"}

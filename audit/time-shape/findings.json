@@ -1,7 +1,83 @@
-{"done": false, "covered": "so far ~40 tournaments (defaults 6-16 teams on 2-6 courts at slots 30/45/60/75, pauses on and off the grid, startAt 11:00 and 10:20, mlen 30 and 45, maxPlay 1, two days, vrs-1218a from the bench)", "findings": [
- {"id":"TS-1","title":"9 teams, 4 courts, pure defaults: ends 18:15 (15 min past closing); by hand 6 rounds of 3 on the hour end 15:00 -> final ends 18:00, all pool referees; verified with hand.js (hard=0, lateMin 0 vs 15, noRef 2 vs 3)","command":"cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":9}]}' --teams ; node time-shape/hand.js time-shape/out/d9c4.json time-shape/out/hand-d9c4.json"},
- {"id":"TS-2","title":"10 teams 4 courts defaults: 11:00 and 11:15 starts split each pool's wave, 2 pool matches without referee; swapping two matches between courts 2 and 3 gives all pool referees (verified: noRef 1 vs 3). Also 8 teams on 3/4 courts (hand schedule verified: noRef 0 vs 2 / 4 vs 6, same end)","command":"node time-shape/hand.js time-shape/out/d10c4.json time-shape/out/hand-d10c4.json ; node time-shape/hand.js time-shape/out/n8c4s60.json time-shape/out/hand-n8c4.json"},
- {"id":"TS-3","title":"question: 15-minute late start to legalize a third match shifts every next match of the court (T13) vs ending 30-45 min earlier; 8 teams 3 courts slot 45; women start 11:00 (start1) has 18 different start times","command":"see out/p8c3.json, out/start1.json"},
- {"id":"TS-4","title":"minor: men's SF wait 35 min beside 2 idle courts (15:30-16:05) to start with the consolation SFs; final ends 18:05 past closing instead of 17:30 (verified lateN 3 vs 4)","command":"node time-shape/hand.js time-shape/out/start2.json time-shape/out/hand-start2.json"},
- {"id":"TS-5","title":"question Q9: two days, day 1 ends 16:30 with courts 2 and 4 empty from 15:00; by hand 15:45 (verified hard=0)","command":"node time-shape/hand.js time-shape/out/twoday.json time-shape/out/hand-twoday.json"}
-]}
+{
+ "done": true,
+ "covered": "48 tournaments built with gen.js (the « Générer » path), 30 read with --teams, plus vrs-1218a and 6 first-timer scenarios from the bench. Families: one category of 6 to 16 teams on 2 to 6 courts at slots 30, 45, 60 and 75; two and three categories; lunch pauses on the grid (12:00-13:00, 12:00-12:30, 12:15-13:00) and off it (11:30-12:15); a category starting at 11:00 and at 10:20; a category with matches of 30 and of 45 minutes on another slot; max 1 and 3 in a row; courts opening at 10:00 and 11:00; two days with the playoffs on day 2. Seven hand schedules were checked with the app's own schedViolations, objective, rebuildPlayoffs and assignRefs through gen.js's debug hook (/tmp/claude-0/s/044065882602/scratchpad/audit/time-shape/hand.js; tables in out/hand-*.json). What looked right: no hard rule broken in any build; 12 teams on 4 courts with the defaults ends 18:00 on the hour; 12, 14 and 16 teams at 30, 45 and 75 minutes stay on the beat; a pause is never played through and the grid restarts at its end (the lost time before an off-grid pause is unavoidable); a category's start time is kept to the minute and its block keeps its own beat; shorter and longer matches keep their block's beat; max 3 in a row gives a grid on the hour; Chris's vrs-1218a has every pool match on the 45 beat. Long waits: at most 3 h 15 between two duties, around a lunch (not reported, Q5). Not covered: the whole bench, Swiss pools, net settings, the tools after a build, « matchs sans arbitre permis ». Seen outside this lens and left to the others: a single category placed on courts 3-4 with courts 1-2 empty (7 and 6 teams on 4 courts); a pool of 7 on 2 of 4 courts ending 19:00 because 3 matches at once cannot be refereed.",
+ "findings": [
+  {
+   "id": "TS-1",
+   "severity": "major",
+   "kind": "defect",
+   "title": "9 teams on 4 courts, every default: the day ends 18:15, after closing, where 6 rounds on the hour end at 18:00",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":9}]}' --teams",
+   "observed": "One pool of 9 (18 matches, 4 each), slot 60. 09:00, 10:00, 11:00: 3 matches on courts 2-4 (court 1 empty until 12:15). Then 12:00 on c2+c3, 12:15 on c1, 13:00 on c3, 13:15 on c1+c2, 14:00 on c4 (no referee), 14:15 on c2+c3. Pools end 15:15, QF 15:15, SF 16:15, F 17:15-18:15: 15 min after closing (the forecast says 18:15 too). Team 09 plays 10:00, 11:00, 12:15, 13:15: four matches with one 15-minute rest, and nothing before or after. Same shape with slot 45 (pools end 13:45 instead of 13:30) and on 5 courts (18:15 again).",
+   "expected": "Priority 2: the day ends within the hours when a schedule that does exists. T11 (a pool in the fewest rounds it can), T46 (the first-timer's defaults give a good schedule untouched), T13 (no late start that shifts the next matches of a court).",
+   "betterExists": "Same 18 pairs, 6 rounds of 3 on courts 1-3, seeds in three groups {1,2,3} {4,5,6} {7,8,9} that never meet inside a group: 09:00 4-7, 5-9, 6-8 | 10:00 1-7, 2-8, 3-9 | 11:00 1-5, 2-4, 3-6 | 12:00 4-9, 5-8, 6-7 | 13:00 1-9, 2-7, 3-8 | 14:00 1-6, 2-5, 3-4. Every team plays 2 rounds, rests at least one, plays 2 (max 2 in a row); the 3 resting teams referee each round (one covers 2 neighbouring courts); pools end 15:00, QF 15:00, SF 16:00, F 17:00-18:00. Checked with the app's own schedViolations / objective after rebuildPlayoffs and assignRefs (cd /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape && node hand.js out/d9c4.json out/hand-d9c4.json): hard 0; minutes after closing 0 vs 15; end 540 vs 555; no referee 2 vs 3 (0 pool match vs 1); team court changes 22 vs 35; breaks 0 vs 3. Cost: Chris's last round (2-5, 3-8, 4-7) becomes 1-6, 2-5, 3-4. No 6-round schedule on the hour keeps his last round: with max 2 in a row each round must oppose two of the three groups.",
+   "suspectedCause": "SEQ_4G[9] (pools-model.js) played three at a time in its written order makes seed 9 play rounds 2 to 5 and seed 6 rounds 3 to 5. The order is kept (it may change only when the same last round stays) and retimePools / earliestOn (place-pools.js, ledger.js) repairs « max in a row » with 15-minute rests, one match at a time, instead of another order of the same pairs. Not confirmed in the code."
+  },
+  {
+   "id": "TS-2",
+   "severity": "major",
+   "kind": "defect",
+   "title": "Courts 4-5 open at 11:00, 2 categories of 10: the men's quarter-finals are served after the women's semifinals, the day ends 20:15 instead of 19:45",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":10},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":10}],\"ev\":{\"slot\":45,\"dayCfg\":[{\"byCourt\":[null,null,null,{\"start\":\"11:00\",\"end\":\"18:00\"},{\"start\":\"11:00\",\"end\":\"18:00\"}]}]}}' --teams",
+   "observed": "Women's pools end 15:45, men's 16:15. Women QF x4 at 15:45 on c1, c2, c3, c5. Men QF1 16:15 on c4. At 16:45 four courts free up: the women's SF take c1+c2, men's QF2 and QF3 take c3 and c5, and men's QF4 waits for c4 at 17:15. Men's SF 18:15, F 19:15-20:15. From 17:45 courts 1, 2 and 5 are empty except the women's final. End 20:15, 135 min after closing (forecast 20:15).",
+   "expected": "Priority 2: fewest minutes after closing. T26: a playoff match does not wait when that ends its round later.",
+   "betterExists": "Only playoff matches move, pools as generated. 16:45: men QF2, QF3, QF4 on c1, c2, c3 and women SF1 on c5; 17:15: women SF2 on c4; 17:45: men SF1, SF2 on c1, c2; 18:15: women F on c4 (ends 19:15); 18:45: men F on c1 (ends 19:45). Every match starts after the two that feed it, one match per court. Checked with the app's functions (cd /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape && node hand.js out/bycourt.json out/hand-bycourt.json): hard 0; minutes after closing 105 vs 135; end 19:45 vs 20:15; referees 2 missing in both.",
+   "suspectedCause": "placePlayoffs (place-playoffs.js) seems to place a category's whole bracket before the next one, in the order the pools end (T23): the first category's semifinals hold courts the other category's quarter-finals need at the same moment. Not confirmed in the code. Seen in this one tournament of the 48; two categories of 10 on 5 courts without court hours end at the playoff bound (19:00)."
+  },
+  {
+   "id": "TS-3",
+   "severity": "major",
+   "kind": "defect",
+   "title": "Pools of 4 (8 teams) and pools of 5 on 2 courts: matches of one wave start 15 min apart, so the free team cannot referee both and the categories mix; same end by hand with every pool referee",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":6,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":8},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":8}]}' --teams",
+   "observed": "Every default, Men 8 + Women 8 on 6 courts (2 pools of 4 each, every team in the bracket). Nine pool start times: 09:00, 10:00, 11:00, 11:15, 12:00, 12:15, 13:00, 13:15, 14:00. Men on courts 1-5, women on 3-6: court 3 goes B, B, B, A, B, B and court 4 B, A, B, B. Women's pool B at 11:15 on c4 has no referee. Courts 5-6 empty at 09:00 and 11:00. End 18:15, 15 min after closing. Seen in 6 builds: 8 teams on 3 courts (2 pool matches without referee) and on 4 courts (2), slot 45 on 3 courts (2), women starting at 11:00 (3; 18 start times in the day), and 10 teams on 4 courts where each pool of 5 has one match at 11:00 (c1, c3) and one at 11:15 (c2, c4): 2 pool matches without referee.",
+   "expected": "Priority 6 at an equal end: a referee on every match. T32 (a referee team takes 2 neighbouring courts whose matches start together), T21, T1 and T8 (a category and a pool keep their courts), T46. S5 allows the report: no team is free for the whole match because of the staggered starts.",
+   "betterExists": "Men on c1-c3, women on c4-c6, each category the same (seeds; pool A = 1, 4, 5, 8 on c1+c2, pool B = 2, 3, 6, 7 on c3): 09:00 1-8 (c1), 2-7 (c3) | 10:00 1-5 (c1), 4-8 (c2), 2-6 (c3) | 11:00 3-7 (c3) | 11:15 1-4 (c1), 5-8 (c2) | 12:15 4-5 (c1), 2-3 (c2), 6-7 (c3) | 13:15 3-6 (c3). Chris's order of a pool of 4 kept match for match; a third match in a row only after 15 minutes; never more than 3 matches at once in a category of 8, the two that start together side by side. Pools end 14:15 as generated. Checked (cd /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape && node hand.js out/two8c6.json out/hand-two8c6.json): hard 0; end 18:15 in both; no referee 4 vs 5 (pool 0 vs 1); category court changes 1 vs 8; team court changes 34 vs 48; breaks 0 vs 4; 6 pool start times vs 9. Same check on 3 courts (out/n8c3s60.json out/hand-n8c3.json: no referee 0 vs 2), 4 courts (hand-n8c4: 4 vs 6), women at 11:00 (hand-start1: 4 vs 7). 10 teams on 4 courts: only swap the 11:00 match of pool B to c2 and the 11:15 match of pool A to c3; teams 04 and 06 then each cover two neighbours (hand-d10c4: no referee 1 vs 3, same times). The generator does exactly that on 6 courts (bench n-10t-6c-6x6).",
+   "suspectedCause": "retimePools gives each pool match its own earliest time; the 15-minute rest then splits a wave planned in one slot, and the pair of courts a free team covers no longer starts together. refRoom counts free teams on the slot grid, not on the real times (known debts 2 and 6). The bench builds without takeWay, so its 8-team first-timer cases are one pool of 8 and never two pools of 4."
+  },
+  {
+   "id": "TS-4",
+   "severity": "major",
+   "kind": "question-for-rayan",
+   "title": "A match 15 minutes off the beat to allow a third match: every next match of the court comes 15 minutes late (10:45, 11:30, 12:15 beside 10:30, 11:15, 12:00)",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":8}],\"ev\":{\"slot\":45}}' --teams",
+   "observed": "8 teams, 3 courts, slot 45. Court 1: 09:00, 09:45, then 10:45, 11:30, 12:15; court 2: 09:00, 09:45, 10:30, 11:15, 12:00; court 3: 09:45, 11:15. Team 01 plays 09:00, 09:45, 10:45. Pools end 13:00, final ends 17:00. On 2 courts the same tournament is on the beat and ends 17:30. Also: max 1 in a row (12 teams, slot 45) gives 09:00, 10:00, 10:45, 11:00, 11:45, 12:30, 12:45; a pause 11:30-12:15 with slot 60 puts one pool match at 14:30 beside 14:15, so the playoffs start 15:30 and end 18:30.",
+   "expected": "T13 says a late start must not shift every next match of a court; D4 and H8 say 15 minutes is a rest; priority 3 says end as early as possible. The three meet here and the records do not rank them.",
+   "betterExists": "On the beat: each pool on one court in Chris's order, 09:00 to 13:30, a referee from the pool on every match, final ends 17:30 (30 min later, still before 18:00). Five slots on the beat are impossible with his order and max 2 in a row: the only pattern is 1, 2, rest, 2, 1 matches per pool, which needs 4 courts in the second slot. Options: (A) as now, the earliest end, a 15-minute rest wherever it helps; (B) stay on the beat when that ends by closing and at most 30 minutes later, the earlier end offered as « Finir plus tôt » (as D2 for the grouped schedule); (C) allow the 15 minutes only as a common break of a category's courts, never between two neighbouring courts.",
+   "suspectedCause": "IN_ROW_GAP of 15 minutes (ledger.js) with earliestOn: the rest is taken per match. With 5 minutes this was the complaint of 18.151; with 15 the shift is larger."
+  },
+  {
+   "id": "TS-5",
+   "severity": "minor",
+   "kind": "defect",
+   "title": "Men's semifinals wait 35 min beside their two empty courts to start with the consolation; their final ends 18:05, after closing, instead of 17:30",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":6,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":12},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":10,\"set\":{\"startAt\":\"10:20\"}}],\"ev\":{\"slot\":45}}' --teams",
+   "observed": "Men QF3 and QF4 end 15:30 on c1, c2. Men SF1, SF2 start 16:05 on c1, c2, together with the consolation SF on c5, c6 (free at 16:05 after the women's QF). c1 and c2 are empty 15:30-16:05. Men F and consolation F 17:05-18:05: four matches end 5 min after closing.",
+   "expected": "T26: a playoff match does not wait beside an idle court of its category when that does not end the round later. Priority 2: the number of late matches decides between equal minutes.",
+   "betterExists": "Men SF1, SF2 at 15:30 on c1, c2 and men F at 16:30 on c1 (ends 17:30); consolation unchanged. Checked (cd /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape && node hand.js out/start2.json out/hand-start2.json): hard 0; late matches 3 vs 4; sum of the finals 1055 vs 1090. Cost: the consolation final no longer lines up with the main final (T27), which is why this may be a choice for Chris.",
+   "suspectedCause": "startTogether and roundOver in place-playoffs.js: the main round waits for the courts of the consolation round so the wave starts together."
+  },
+  {
+   "id": "TS-6",
+   "severity": "minor",
+   "kind": "question-for-rayan",
+   "title": "Two days: day 1 ends 16:30 with courts 2 and 4 empty from 15:00; 15:45 by hand",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"17:00\",\"days\":2,\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":12},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":12}],\"ev\":{\"slot\":45,\"poDay\":1}}' --teams",
+   "observed": "Each category has 3 pools of 4 on 2 courts. Pool B plays 4 matches on its first court (09:00-11:15) then 2 on the second (13:30, 14:15); pool A plays 12:00-15:45 alone on the first. Rows 15:00 and 15:45 hold one match per category; courts 2 and 4 are empty. Day 1 ends 16:30.",
+   "expected": "Plain sense: 18 matches on 2 courts are 9 rounds, 15:45. Q9: the records measure « as early as possible » on the last day only.",
+   "betterExists": "Pool B plays 3 matches on the first court, pool A follows at 11:15 (ends 15:45), pool B's last 3 go to the second court at 13:30, 14:15, 15:00. Checked (cd /tmp/claude-0/s/044065882602/scratchpad/audit/time-shape && node hand.js out/twoday.json out/hand-twoday.json): hard 0, day 1 ends 15:45, day 2 identical; the judge ranks it lower only on team court changes (30 vs 20). Options: (A) leave it, only the last day counts; (B) each day's pools end as early as possible, before court changes.",
+   "suspectedCause": "The judge's « end » term is the end of the last day; nothing ranks the end of day 1 (objective.js)."
+  },
+  {
+   "id": "TS-7",
+   "severity": "minor",
+   "kind": "defect",
+   "title": "The forecast announces a later end than the schedule generated (16:45 vs 16:30; 18:35 vs 18:05)",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":6,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":16}],\"ev\":{\"slot\":45}}'",
+   "observed": "16 teams, 6 courts, slot 45: FORECAST end 16:45, schedule END 16:30. Men 12 + Women 10 starting 10:20 (command of TS-5): forecast 18:35, schedule 18:05. In the 45 other builds that carry a forecast the two agree to the minute.",
+   "expected": "T40: the end the capacity forecast announces is the end of the schedule generated. Q10 leaves the tolerance open.",
+   "betterExists": "not shown",
+   "suspectedCause": "Not looked at: the status trial (capStatusNow) and the real build do not end on the same candidate."
+  }
+ ]
+}

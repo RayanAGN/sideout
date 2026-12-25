@@ -1,0 +1,140 @@
+SETTINGS courts=10 hours=08:30-21:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":false} build=10157ms
+FORECAST (status bar before Generate): end 19:45
+CAT A Men 2x2 A n=20 fmt=f2-21 minMode=pool pools=[5,5,5,5] poolMatches=40 playoffMatches=11 main=12 cons=0 first=08:30 poolsEnd=16:00 firstPlayoff=16:00 end=19:25 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+CAT B Coed 2x2 A n=13 fmt=f2-21 minMode=pool pools=[5,8] poolMatches=26 playoffMatches=7 main=8 cons=0 first=08:30 poolsEnd=15:15 firstPlayoff=15:15 end=19:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=5,6,7
+CAT C Women 2x2 A n=11 fmt=f2-21 minMode=pool pools=[5,6] poolMatches=22 playoffMatches=5 main=6 cons=0 first=08:30 poolsEnd=16:45 firstPlayoff=16:45 end=19:45 guarantee={"low":4,"everyoneInPlayoffs":false} courts=9,10
+CAT D Women 2x2 B n=7 fmt=f2-21 minMode=pool pools=[7] poolMatches=14 playoffMatches=3 main=4 cons=0 first=08:30 poolsEnd=16:45 firstPlayoff=16:45 end=18:45 guarantee={"low":4,"everyoneInPlayoffs":false} courts=7,8
+END 19:45 closing 21:00
+{"t":"08:30","e":"09:15","c":1,"cat":"A","stage":"pool","pool":"A","round":1,"home":"Men 08 · Carcajous","away":"Men 17 · Hérons","ref":"Men 01 · Hiboux"}
+{"t":"08:30","e":"09:15","c":2,"cat":"A","stage":"pool","pool":"C","round":1,"home":"Men 06 · Ratons","away":"Men 19 · Moufettes","ref":"Men 11 · Faucons"}
+{"t":"08:30","e":"09:15","c":3,"cat":"A","stage":"pool","pool":"C","round":2,"home":"Men 03 · Orignaux","away":"Men 14 · Grizzlis","ref":"Men 11 · Faucons"}
+{"t":"08:30","e":"09:15","c":4,"cat":"A","stage":"pool","pool":"B","round":1,"home":"Men 07 · Bernaches","away":"Men 18 · Bisons","ref":"Men 02 · Castors"}
+{"t":"08:30","e":"09:15","c":5,"cat":"B","stage":"pool","pool":"A","round":1,"home":"Coed 04 · Truites","away":"Coed 09 · Loups","ref":"Coed 01 · Aigles"}
+{"t":"08:30","e":"09:15","c":6,"cat":"B","stage":"pool","pool":"B","round":1,"home":"Coed 02 · Phoques","away":"Coed 12 · Moufettes","ref":"Coed 03 · Écureuils"}
+{"t":"08:30","e":"09:15","c":7,"cat":"B","stage":"pool","pool":"B","round":2,"home":"Coed 07 · Grizzlis","away":"Coed 11 · Bisons","ref":"Coed 10 · Hérons"}
+{"t":"08:30","e":"09:15","c":8,"cat":"D","stage":"pool","pool":"A","round":1,"home":"Women 05 · Castors","away":"Women 07 · Huards","ref":"Women 03 · Truites"}
+{"t":"08:30","e":"09:15","c":9,"cat":"C","stage":"pool","pool":"A","round":1,"home":"Women 04 · Bisons","away":"Women 09 · Écureuils","ref":"Women 05 · Moufettes"}
+{"t":"08:30","e":"09:15","c":10,"cat":"C","stage":"pool","pool":"B","round":1,"home":"Women 03 · Hérons","away":"Women 10 · Truites","ref":"Women 06 · Cerfs"}
+{"t":"09:15","e":"10:00","c":1,"cat":"A","stage":"pool","pool":"A","round":2,"home":"Men 01 · Hiboux","away":"Men 16 · Loups","ref":"Men 08 · Carcajous"}
+{"t":"09:15","e":"10:00","c":2,"cat":"A","stage":"pool","pool":"C","round":3,"home":"Men 11 · Faucons","away":"Men 19 · Moufettes","ref":"Men 03 · Orignaux"}
+{"t":"09:15","e":"10:00","c":3,"cat":"A","stage":"pool","pool":"C","round":4,"home":"Men 06 · Ratons","away":"Men 14 · Grizzlis","ref":"Men 03 · Orignaux"}
+{"t":"09:15","e":"10:00","c":4,"cat":"A","stage":"pool","pool":"B","round":2,"home":"Men 02 · Castors","away":"Men 15 · Pics","ref":"Men 10 · Marmottes"}
+{"t":"09:15","e":"10:00","c":5,"cat":"B","stage":"pool","pool":"A","round":2,"home":"Coed 01 · Aigles","away":"Coed 08 · Pics","ref":"Coed 04 · Truites"}
+{"t":"09:15","e":"10:00","c":6,"cat":"B","stage":"pool","pool":"B","round":3,"home":"Coed 13 · Cerfs","away":"Coed 03 · Écureuils","ref":"Coed 02 · Phoques"}
+{"t":"09:15","e":"10:00","c":7,"cat":"B","stage":"pool","pool":"B","round":4,"home":"Coed 10 · Hérons","away":"Coed 06 · Wapitis","ref":"Coed 07 · Grizzlis"}
+{"t":"09:15","e":"10:00","c":8,"cat":"D","stage":"pool","pool":"A","round":2,"home":"Women 03 · Truites","away":"Women 05 · Castors","ref":"Women 07 · Huards"}
+{"t":"09:15","e":"10:00","c":9,"cat":"C","stage":"pool","pool":"A","round":2,"home":"Women 04 · Bisons","away":"Women 05 · Moufettes","ref":"Women 09 · Écureuils"}
+{"t":"09:15","e":"10:00","c":10,"cat":"C","stage":"pool","pool":"B","round":2,"home":"Women 02 · Loups","away":"Women 07 · Aigles","ref":"Women 11 · Hiboux"}
+{"t":"10:00","e":"10:45","c":1,"cat":"A","stage":"pool","pool":"A","round":3,"home":"Men 09 · Lynx","away":"Men 17 · Hérons","ref":"Men 01 · Hiboux"}
+{"t":"10:00","e":"10:45","c":2,"cat":"A","stage":"pool","pool":"B","round":3,"home":"Men 10 · Marmottes","away":"Men 18 · Bisons","ref":"Men 07 · Bernaches"}
+{"t":"10:00","e":"10:45","c":3,"cat":"A","stage":"pool","pool":"C","round":5,"home":"Men 03 · Orignaux","away":"Men 11 · Faucons","ref":"Men 19 · Moufettes"}
+{"t":"10:00","e":"10:45","c":4,"cat":"A","stage":"pool","pool":"D","round":1,"home":"Men 05 · Renards","away":"Men 20 · Cerfs","ref":"Men 04 · Huards"}
+{"t":"10:00","e":"10:45","c":5,"cat":"B","stage":"pool","pool":"A","round":3,"home":"Coed 05 · Bélugas","away":"Coed 09 · Loups","ref":"Coed 01 · Aigles"}
+{"t":"10:00","e":"10:45","c":6,"cat":"B","stage":"pool","pool":"B","round":5,"home":"Coed 02 · Phoques","away":"Coed 11 · Bisons","ref":"Coed 13 · Cerfs"}
+{"t":"10:00","e":"10:45","c":7,"cat":"B","stage":"pool","pool":"B","round":6,"home":"Coed 07 · Grizzlis","away":"Coed 12 · Moufettes","ref":"Coed 10 · Hérons"}
+{"t":"10:00","e":"10:45","c":8,"cat":"D","stage":"pool","pool":"A","round":3,"home":"Women 04 · Hiboux","away":"Women 06 · Orignaux","ref":"Women 05 · Castors"}
+{"t":"10:00","e":"10:45","c":9,"cat":"C","stage":"pool","pool":"A","round":3,"home":"Women 05 · Moufettes","away":"Women 09 · Écureuils","ref":"Women 08 · Phoques"}
+{"t":"10:00","e":"10:45","c":10,"cat":"C","stage":"pool","pool":"B","round":3,"home":"Women 02 · Loups","away":"Women 03 · Hérons","ref":"Women 10 · Truites"}
+{"t":"10:45","e":"11:30","c":1,"cat":"A","stage":"pool","pool":"A","round":4,"home":"Men 08 · Carcajous","away":"Men 16 · Loups","ref":"Men 17 · Hérons"}
+{"t":"10:45","e":"11:30","c":2,"cat":"A","stage":"pool","pool":"B","round":4,"home":"Men 07 · Bernaches","away":"Men 15 · Pics","ref":"Men 18 · Bisons"}
+{"t":"10:45","e":"11:30","c":3,"cat":"A","stage":"pool","pool":"C","round":6,"home":"Men 14 · Grizzlis","away":"Men 19 · Moufettes","ref":"Men 06 · Ratons"}
+{"t":"10:45","e":"11:30","c":4,"cat":"A","stage":"pool","pool":"D","round":2,"home":"Men 04 · Huards","away":"Men 13 · Wapitis","ref":"Men 05 · Renards"}
+{"t":"10:45","e":"11:30","c":5,"cat":"B","stage":"pool","pool":"A","round":4,"home":"Coed 04 · Truites","away":"Coed 08 · Pics","ref":"Coed 05 · Bélugas"}
+{"t":"10:45","e":"11:30","c":6,"cat":"B","stage":"pool","pool":"B","round":7,"home":"Coed 13 · Cerfs","away":"Coed 06 · Wapitis","ref":"Coed 12 · Moufettes"}
+{"t":"10:45","e":"11:30","c":7,"cat":"B","stage":"pool","pool":"B","round":8,"home":"Coed 10 · Hérons","away":"Coed 03 · Écureuils","ref":"Coed 07 · Grizzlis"}
+{"t":"10:45","e":"11:30","c":8,"cat":"D","stage":"pool","pool":"A","round":4,"home":"Women 02 · Écureuils","away":"Women 07 · Huards","ref":"Women 04 · Hiboux"}
+{"t":"10:45","e":"11:30","c":9,"cat":"C","stage":"pool","pool":"A","round":4,"home":"Women 04 · Bisons","away":"Women 08 · Phoques","ref":"Women 01 · Pics"}
+{"t":"10:45","e":"11:30","c":10,"cat":"C","stage":"pool","pool":"B","round":4,"home":"Women 07 · Aigles","away":"Women 10 · Truites","ref":"Women 02 · Loups"}
+{"t":"11:30","e":"12:15","c":1,"cat":"A","stage":"pool","pool":"A","round":5,"home":"Men 01 · Hiboux","away":"Men 09 · Lynx","ref":"Men 17 · Hérons"}
+{"t":"11:30","e":"12:15","c":2,"cat":"A","stage":"pool","pool":"B","round":5,"home":"Men 02 · Castors","away":"Men 10 · Marmottes","ref":"Men 18 · Bisons"}
+{"t":"11:30","e":"12:15","c":3,"cat":"A","stage":"pool","pool":"C","round":7,"home":"Men 06 · Ratons","away":"Men 11 · Faucons","ref":"Men 14 · Grizzlis"}
+{"t":"11:30","e":"12:15","c":4,"cat":"A","stage":"pool","pool":"D","round":3,"home":"Men 12 · Bélugas","away":"Men 20 · Cerfs","ref":"Men 04 · Huards"}
+{"t":"11:30","e":"12:15","c":5,"cat":"B","stage":"pool","pool":"A","round":5,"home":"Coed 01 · Aigles","away":"Coed 05 · Bélugas","ref":"Coed 04 · Truites"}
+{"t":"11:30","e":"12:15","c":6,"cat":"B","stage":"pool","pool":"B","round":9,"home":"Coed 13 · Cerfs","away":"Coed 11 · Bisons","ref":"Coed 12 · Moufettes"}
+{"t":"11:30","e":"12:15","c":7,"cat":"B","stage":"pool","pool":"B","round":10,"home":"Coed 02 · Phoques","away":"Coed 06 · Wapitis","ref":"Coed 03 · Écureuils"}
+{"t":"11:30","e":"12:15","c":8,"cat":"D","stage":"pool","pool":"A","round":5,"home":"Women 01 · Phoques","away":"Women 03 · Truites","ref":"Women 02 · Écureuils"}
+{"t":"11:30","e":"12:15","c":9,"cat":"C","stage":"pool","pool":"A","round":5,"home":"Women 01 · Pics","away":"Women 04 · Bisons","ref":"Women 09 · Écureuils"}
+{"t":"11:30","e":"12:15","c":10,"cat":"C","stage":"pool","pool":"B","round":5,"home":"Women 11 · Hiboux","away":"Women 03 · Hérons","ref":"Women 06 · Cerfs"}
+{"t":"12:15","e":"13:00","c":1,"cat":"A","stage":"pool","pool":"A","round":6,"home":"Men 16 · Loups","away":"Men 17 · Hérons","ref":"Men 09 · Lynx"}
+{"t":"12:15","e":"13:00","c":2,"cat":"A","stage":"pool","pool":"B","round":6,"home":"Men 15 · Pics","away":"Men 18 · Bisons","ref":"Men 02 · Castors"}
+{"t":"12:15","e":"13:00","c":3,"cat":"A","stage":"pool","pool":"C","round":8,"home":"Men 03 · Orignaux","away":"Men 19 · Moufettes","ref":"Men 14 · Grizzlis"}
+{"t":"12:15","e":"13:00","c":4,"cat":"A","stage":"pool","pool":"D","round":4,"home":"Men 05 · Renards","away":"Men 13 · Wapitis","ref":"Men 12 · Bélugas"}
+{"t":"12:15","e":"13:00","c":5,"cat":"B","stage":"pool","pool":"A","round":6,"home":"Coed 08 · Pics","away":"Coed 09 · Loups","ref":"Coed 05 · Bélugas"}
+{"t":"12:15","e":"13:00","c":6,"cat":"B","stage":"pool","pool":"B","round":11,"home":"Coed 10 · Hérons","away":"Coed 12 · Moufettes","ref":"Coed 11 · Bisons"}
+{"t":"12:15","e":"13:00","c":7,"cat":"B","stage":"pool","pool":"B","round":12,"home":"Coed 07 · Grizzlis","away":"Coed 03 · Écureuils","ref":"Coed 06 · Wapitis"}
+{"t":"12:15","e":"13:00","c":8,"cat":"D","stage":"pool","pool":"A","round":6,"home":"Women 05 · Castors","away":"Women 06 · Orignaux","ref":"Women 01 · Phoques"}
+{"t":"12:15","e":"13:00","c":9,"cat":"C","stage":"pool","pool":"A","round":7,"home":"Women 08 · Phoques","away":"Women 09 · Écureuils","ref":"Women 04 · Bisons"}
+{"t":"12:15","e":"13:00","c":10,"cat":"C","stage":"pool","pool":"A","round":6,"home":"Women 01 · Pics","away":"Women 05 · Moufettes","ref":"Women 04 · Bisons"}
+{"t":"13:00","e":"13:45","c":1,"cat":"A","stage":"pool","pool":"A","round":7,"home":"Men 08 · Carcajous","away":"Men 09 · Lynx","ref":"Men 16 · Loups"}
+{"t":"13:00","e":"13:45","c":2,"cat":"A","stage":"pool","pool":"B","round":7,"home":"Men 07 · Bernaches","away":"Men 10 · Marmottes","ref":"Men 15 · Pics"}
+{"t":"13:00","e":"13:45","c":3,"cat":"A","stage":"pool","pool":"C","round":9,"home":"Men 11 · Faucons","away":"Men 14 · Grizzlis","ref":"Men 06 · Ratons"}
+{"t":"13:00","e":"13:45","c":4,"cat":"A","stage":"pool","pool":"D","round":5,"home":"Men 04 · Huards","away":"Men 12 · Bélugas","ref":"Men 05 · Renards"}
+{"t":"13:00","e":"13:45","c":5,"cat":"B","stage":"pool","pool":"A","round":7,"home":"Coed 04 · Truites","away":"Coed 05 · Bélugas","ref":"Coed 08 · Pics"}
+{"t":"13:00","e":"13:45","c":6,"cat":"B","stage":"pool","pool":"B","round":13,"home":"Coed 10 · Hérons","away":"Coed 11 · Bisons","ref":"Coed 06 · Wapitis"}
+{"t":"13:00","e":"13:45","c":7,"cat":"B","stage":"pool","pool":"B","round":14,"home":"Coed 13 · Cerfs","away":"Coed 12 · Moufettes","ref":"Coed 02 · Phoques"}
+{"t":"13:00","e":"13:45","c":8,"cat":"D","stage":"pool","pool":"A","round":7,"home":"Women 02 · Écureuils","away":"Women 04 · Hiboux","ref":"Women 06 · Orignaux"}
+{"t":"13:00","e":"13:45","c":9,"cat":"C","stage":"pool","pool":"B","round":6,"home":"Women 06 · Cerfs","away":"Women 07 · Aigles","ref":"Women 03 · Hérons"}
+{"t":"13:00","e":"13:45","c":10,"cat":"C","stage":"pool","pool":"B","round":7,"home":"Women 02 · Loups","away":"Women 10 · Truites","ref":"Women 11 · Hiboux"}
+{"t":"13:45","e":"14:30","c":1,"cat":"A","stage":"pool","pool":"A","round":8,"home":"Men 01 · Hiboux","away":"Men 17 · Hérons","ref":"Men 16 · Loups"}
+{"t":"13:45","e":"14:30","c":2,"cat":"A","stage":"pool","pool":"B","round":8,"home":"Men 02 · Castors","away":"Men 18 · Bisons","ref":"Men 15 · Pics"}
+{"t":"13:45","e":"14:30","c":3,"cat":"A","stage":"pool","pool":"C","round":10,"home":"Men 03 · Orignaux","away":"Men 06 · Ratons","ref":"Men 19 · Moufettes"}
+{"t":"13:45","e":"14:30","c":4,"cat":"A","stage":"pool","pool":"D","round":6,"home":"Men 13 · Wapitis","away":"Men 20 · Cerfs","ref":"Men 12 · Bélugas"}
+{"t":"13:45","e":"14:30","c":5,"cat":"B","stage":"pool","pool":"A","round":8,"home":"Coed 01 · Aigles","away":"Coed 09 · Loups","ref":"Coed 08 · Pics"}
+{"t":"13:45","e":"14:30","c":6,"cat":"B","stage":"pool","pool":"B","round":15,"home":"Coed 07 · Grizzlis","away":"Coed 06 · Wapitis","ref":"Coed 11 · Bisons"}
+{"t":"13:45","e":"14:30","c":7,"cat":"B","stage":"pool","pool":"B","round":16,"home":"Coed 02 · Phoques","away":"Coed 03 · Écureuils","ref":"Coed 13 · Cerfs"}
+{"t":"13:45","e":"14:30","c":8,"cat":"D","stage":"pool","pool":"A","round":8,"home":"Women 01 · Phoques","away":"Women 07 · Huards","ref":"Women 04 · Hiboux"}
+{"t":"13:45","e":"14:30","c":9,"cat":"C","stage":"pool","pool":"B","round":8,"home":"Women 03 · Hérons","away":"Women 06 · Cerfs","ref":"Women 07 · Aigles"}
+{"t":"13:45","e":"14:30","c":10,"cat":"C","stage":"pool","pool":"B","round":9,"home":"Women 11 · Hiboux","away":"Women 10 · Truites","ref":"Women 02 · Loups"}
+{"t":"14:30","e":"15:15","c":1,"cat":"A","stage":"pool","pool":"A","round":9,"home":"Men 09 · Lynx","away":"Men 16 · Loups","ref":"Men 08 · Carcajous"}
+{"t":"14:30","e":"15:15","c":2,"cat":"A","stage":"pool","pool":"B","round":9,"home":"Men 10 · Marmottes","away":"Men 15 · Pics","ref":"Men 07 · Bernaches"}
+{"t":"14:30","e":"15:15","c":3,"cat":"A","stage":"pool","pool":"D","round":8,"home":"Men 04 · Huards","away":"Men 20 · Cerfs","ref":"Men 13 · Wapitis"}
+{"t":"14:30","e":"15:15","c":4,"cat":"A","stage":"pool","pool":"D","round":7,"home":"Men 05 · Renards","away":"Men 12 · Bélugas","ref":"Men 13 · Wapitis"}
+{"t":"14:30","e":"15:15","c":5,"cat":"B","stage":"pool","pool":"A","round":9,"home":"Coed 05 · Bélugas","away":"Coed 08 · Pics","ref":"Coed 09 · Loups"}
+{"t":"14:30","e":"15:15","c":6,"cat":"B","stage":"pool","pool":"A","round":10,"home":"Coed 01 · Aigles","away":"Coed 04 · Truites","ref":"Coed 09 · Loups"}
+{"t":"14:30","e":"15:15","c":7,"cat":"D","stage":"pool","pool":"A","round":10,"home":"Women 03 · Truites","away":"Women 06 · Orignaux","ref":"Women 01 · Phoques"}
+{"t":"14:30","e":"15:15","c":8,"cat":"D","stage":"pool","pool":"A","round":9,"home":"Women 02 · Écureuils","away":"Women 05 · Castors","ref":"Women 07 · Huards"}
+{"t":"14:30","e":"15:15","c":9,"cat":"C","stage":"pool","pool":"A","round":9,"home":"Women 05 · Moufettes","away":"Women 08 · Phoques","ref":"Women 04 · Bisons"}
+{"t":"14:30","e":"15:15","c":10,"cat":"C","stage":"pool","pool":"A","round":8,"home":"Women 01 · Pics","away":"Women 09 · Écureuils","ref":"Women 04 · Bisons"}
+{"t":"15:15","e":"16:00","c":1,"cat":"A","stage":"pool","pool":"A","round":10,"home":"Men 01 · Hiboux","away":"Men 08 · Carcajous","ref":"Men 09 · Lynx"}
+{"t":"15:15","e":"16:00","c":2,"cat":"A","stage":"pool","pool":"B","round":10,"home":"Men 02 · Castors","away":"Men 07 · Bernaches","ref":"Men 10 · Marmottes"}
+{"t":"15:15","e":"16:00","c":3,"cat":"A","stage":"pool","pool":"D","round":9,"home":"Men 12 · Bélugas","away":"Men 13 · Wapitis","ref":"Men 20 · Cerfs"}
+{"t":"15:15","e":"16:00","c":4,"cat":"A","stage":"pool","pool":"D","round":10,"home":"Men 04 · Huards","away":"Men 05 · Renards","ref":"Men 20 · Cerfs"}
+{"t":"15:15","e":"16:15","c":5,"cat":"B","stage":"main","label":"QF1","round":1,"home":"@m2.1","away":"@m3.2","ref":"A4"}
+{"t":"15:15","e":"16:15","c":6,"cat":"B","stage":"main","label":"QF2","round":1,"home":"@m1.2","away":"@m4.1","ref":"A5"}
+{"t":"15:15","e":"16:00","c":7,"cat":"D","stage":"pool","pool":"A","round":11,"home":"Women 01 · Phoques","away":"Women 06 · Orignaux","ref":"Women 03 · Truites"}
+{"t":"15:15","e":"16:00","c":8,"cat":"D","stage":"pool","pool":"A","round":12,"home":"Women 04 · Hiboux","away":"Women 07 · Huards","ref":"Women 02 · Écureuils"}
+{"t":"15:15","e":"16:00","c":9,"cat":"C","stage":"pool","pool":"B","round":10,"home":"Women 02 · Loups","away":"Women 06 · Cerfs","ref":"Women 03 · Hérons"}
+{"t":"15:15","e":"16:00","c":10,"cat":"C","stage":"pool","pool":"B","round":11,"home":"Women 07 · Aigles","away":"Women 11 · Hiboux","ref":"Women 10 · Truites"}
+{"t":"16:00","e":"16:25","c":1,"cat":"A","stage":"main","label":"R16-1","round":1,"home":"@m2.2","away":"@m3.3","ref":"@m1.2"}
+{"t":"16:00","e":"16:25","c":2,"cat":"A","stage":"main","label":"R16-2","round":1,"home":"@m2.3","away":"@m3.2","ref":"@m1.3"}
+{"t":"16:00","e":"16:25","c":3,"cat":"A","stage":"main","label":"R16-3","round":1,"home":"@m2.1","away":"@m3.4","ref":"@m1.1"}
+{"t":"16:00","e":"16:25","c":4,"cat":"A","stage":"main","label":"R16-4","round":1,"home":"@m2.4","away":"@m3.1","ref":"@m1.4"}
+{"t":"16:00","e":"16:45","c":7,"cat":"D","stage":"pool","pool":"A","round":13,"home":"Women 03 · Truites","away":"Women 04 · Hiboux","ref":"Women 06 · Orignaux"}
+{"t":"16:00","e":"16:45","c":8,"cat":"D","stage":"pool","pool":"A","round":14,"home":"Women 01 · Phoques","away":"Women 02 · Écureuils","ref":"Women 05 · Castors"}
+{"t":"16:00","e":"16:45","c":9,"cat":"C","stage":"pool","pool":"B","round":12,"home":"Women 11 · Hiboux","away":"Women 06 · Cerfs","ref":"Women 07 · Aigles"}
+{"t":"16:00","e":"16:45","c":10,"cat":"C","stage":"pool","pool":"A","round":10,"home":"Women 01 · Pics","away":"Women 08 · Phoques","ref":"Women 05 · Moufettes"}
+{"t":"16:15","e":"17:15","c":5,"cat":"B","stage":"main","label":"QF3","round":1,"home":"@m2.2","away":"@m3.1","ref":"B6"}
+{"t":"16:15","e":"17:15","c":6,"cat":"B","stage":"main","label":"QF4","round":1,"home":"@m1.1","away":"@m5.1","ref":"B7"}
+{"t":"16:25","e":"17:25","c":1,"cat":"A","stage":"main","label":"QF1","round":2,"home":"@m1.3","away":"W:m5q3gpt2","ref":"A4"}
+{"t":"16:25","e":"17:25","c":2,"cat":"A","stage":"main","label":"QF2","round":2,"home":"@m1.2","away":"W:m8z5tpag","ref":"A5"}
+{"t":"16:25","e":"17:25","c":3,"cat":"A","stage":"main","label":"QF3","round":2,"home":"@m1.4","away":"W:madwushu","ref":"B4"}
+{"t":"16:25","e":"17:25","c":4,"cat":"A","stage":"main","label":"QF4","round":2,"home":"@m1.1","away":"W:m2jli6xw","ref":"B5"}
+{"t":"16:45","e":"17:45","c":7,"cat":"D","stage":"main","label":"SF1","round":1,"home":"@m2.1","away":"@m3.1","ref":"A5"}
+{"t":"16:45","e":"17:45","c":8,"cat":"D","stage":"main","label":"SF2","round":1,"home":"@m1.1","away":"@m4.1","ref":"A6"}
+{"t":"16:45","e":"17:45","c":9,"cat":"C","stage":"main","label":"QF1","round":1,"home":"@m2.1","away":"@m3.2","ref":"@m1.1"}
+{"t":"16:45","e":"17:45","c":10,"cat":"C","stage":"main","label":"QF2","round":1,"home":"@m2.2","away":"@m3.1","ref":"@m1.2"}
+{"t":"17:15","e":"18:15","c":5,"cat":"B","stage":"main","label":"SF1","round":2,"home":"W:mdzvxfy8","away":"W:mg7pfw9s","ref":"B8"}
+{"t":"17:15","e":"18:15","c":6,"cat":"B","stage":"main","label":"SF2","round":2,"home":"W:mgjdcp1g","away":"W:mke7nc6z","ref":"L:mg7pfw9s"}
+{"t":"17:25","e":"18:25","c":1,"cat":"A","stage":"main","label":"SF1","round":3,"home":"W:ma8a6x9j","away":"W:mhyxm828","ref":"C4"}
+{"t":"17:25","e":"18:25","c":2,"cat":"A","stage":"main","label":"SF2","round":3,"home":"W:mi9o530m","away":"W:mfmef3mz","ref":"C5"}
+{"t":"17:45","e":"18:45","c":7,"cat":"D","stage":"main","label":"F","round":2,"home":"W:me585dnw","away":"W:mpl9az11","ref":"A7"}
+{"t":"17:45","e":"18:45","c":9,"cat":"C","stage":"main","label":"SF1","round":2,"home":"@m1.2","away":"W:my5ng6sf","ref":"A4"}
+{"t":"17:45","e":"18:45","c":10,"cat":"C","stage":"main","label":"SF2","round":2,"home":"@m1.1","away":"W:mrt0111a","ref":"A5"}
+{"t":"18:15","e":"19:15","c":5,"cat":"B","stage":"main","label":"F","round":3,"home":"W:mz5kepb1","away":"W:m7yrmy7m","ref":"L:mdzvxfy8"}
+{"t":"18:25","e":"19:25","c":1,"cat":"A","stage":"main","label":"F","round":4,"home":"W:m5zs9um7","away":"W:mtum7db7","ref":"D4"}
+{"t":"18:45","e":"19:45","c":9,"cat":"C","stage":"main","label":"F","round":3,"home":"W:mwo2qohv","away":"W:m2vg870s","ref":"B4"}
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 128 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,675,675,2590,0,0,1,55,0,5,97] me={"end":1799541900000,"late":0,"changes":1,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":1,"apart":0} late=[] alts=1 [{}]

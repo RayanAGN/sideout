@@ -1,0 +1,128 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+r1-45                     24  8 1    1.1         16:40   60   60    44    0   165    3/10    3     0    100   60   62   15   0  66
+r1-55                     26  7 1    0.3         20:20  130  130    29   75   260   6/140    2     5      0   25   23   10  10  19
+r1-65                     20  6 1    1.5      d2 06:15  235  235   175  660  1320  33/675    0     0      0    0   65    1   1  32
+r1-75                     37 14 1    2.3         21:25  -15  -15   -15    0     0  23/265    9    75      0    0  154    0   0 150
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+4 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 410 min, median 130, p90 235 | finals gap 1745, consolation final apart from the main final 0 min | after closing: 4 scenarios, 1090 min | no referee: pool 12 (0 while a team of the category was free), playoffs 2 | uneven referee duties 11
+idle court-min with a match ready: pool 80, playoffs 100; playoff waits >= 15 min 3 (0 in a later wave of their round, 3 to start together with their round, 0 consolation matches waiting for the main round before them) | changes: team courts 304, categories 26, nets 11 | long breaks 267 | off preferred courts 18
+build: total 5 s, p90 2.3 s, max 2.3 s | wall 8 s | /tmp/claude-0/s/044065882602/scratchpad/audit/random-sweep/bench/bench-b2.json
+
+--- grid r1-45
+   09:30        |       |PB0    |PB0    |       |PA1    |PB0    |       
+   09:55        |       |PB0    |PB0    |       |..     |PB1    |       
+   10:10        |       |..     |..     |       |PA0    |..     |       
+   10:20        |       |PB0    |PB0    |       |..     |..     |       
+   10:30        |PA0    |..     |..     |       |PA1    |..     |       
+   10:35        |..     |..     |..     |       |..     |PA1    |       
+   10:45        |..     |PB0    |PA0    |       |..     |..     |       
+   10:50        |PA0    |..     |..     |       |..     |..     |       
+   11:05        |..     |..     |PB0    |       |..     |..     |       
+   11:10        |PB1    |       |..     |       |PB1    |..     |       
+   11:15        |..     |PA1    |..     |       |..     |       |       
+   11:30 PB0    |..     |..     |PB0    |       |..     |PB0    |PA0    
+   11:50 ..     |PA0    |..     |..     |       |PA1    |..     |PB1    
+   11:55 PB0    |..     |PB0    |PA0    |       |..     |PA1    |..     
+   12:10 ..     |PA0    |..     |..     |       |..     |..     |..     
+   12:20        |..     |PB0    |PB0    |       |..     |..     |..     
+   12:30 PB1    |PA0    |..     |..     |PA0    |PB1    |..     |       
+   12:35 ..     |..     |..     |..     |..     |..     |PA0    |PA1    
+   12:45 ..     |..     |PB0    |PB0    |..     |..     |..     |..     
+   12:55 ..     |PA0    |..     |..     |PA0    |..     |       |..     
+   13:10        |..     |PB0    |PB0    |..     |PA1    |PB1    |..     
+   13:15 PB1!   |PB0    |..     |..     |PA0    |..     |..     |PA1!   
+   13:40 ..     |       |QF10   |QF20   |       |..     |..     |..     
+   13:50 ..     |PA1    |..     |..     |       |       |PB1!   |..     
+   13:55        |..     |..     |..     |       |PB1    |..     |       
+   14:35 cSF11  |cSF21  |..     |..     |       |       |       |       
+   14:40 ..     |..     |SF10   |SF20   |cSF10  |cSF20  |       |       
+   15:35 cF1    |       |..     |..     |..     |..     |       |       
+   15:40 ..     |       |F0     |cF0    |       |       |       |       
+   waits beside a free court: 0:cons SF1 14:40 on Court 5, court 5 free at 13:40 (together)
+   waits beside a free court: 0:cons SF2 14:40 on Court 6, court 5 free at 13:40 (together)
+
+--- grid r1-55
+   10:00 PD0    |PA0    |PB0    |PC0    |PA1    |       |PC1    
+   10:40 ..     |..     |..     |..     |PA1    |       |..     
+   11:00 PD0    |PA0    |PB0    |PC0    |..     |PB1    |PD0    
+   11:20 ..     |..     |..     |..     |PA0    |..     |..     
+   12:00 PA1    |       |PB0    |PC0    |..     |PB1    |PC1    
+   12:15 ..     |PD0    |..     |..     |..     |..     |..     
+   12:20 ..     |..     |..     |..     |PA0    |..     |..     
+   12:40 PA1    |..     |..     |..     |..     |..     |..     
+   13:00 ..     |..     |PB0    |PC0    |..     |PB1    |PD0    
+   13:15 ..     |PA0    |..     |..     |..     |..     |..     
+   13:20 PB0    |..     |..     |..     |PC0    |..     |..     
+   14:00 ..     |..     |PA1    |PD0    |..     |PC1    |       
+   14:15 ..     |PA0    |..     |..     |..     |..     |       
+   14:20 PB0    |..     |..     |..     |PC0    |..     |       
+   14:40 ..     |..     |PA1    |..     |..     |..     |       
+   15:20 R16-10 |R16-20 |R16-30 |R16-40 |R16-50 |QF11   |R16-60!
+   15:45 R16-70 |R16-80 |QF21   |       |       |..     |QF31!  
+   16:10 QF10   |QF20   |..     |QF30   |QF40   |..     |..     
+   16:35 ..     |..     |..     |..     |..     |QF41   |..     
+   17:25 SF10   |SF20   |       |       |       |..     |       
+   17:50 ..     |..     |SF11   |       |       |SF21   |       
+   18:40 F0     |       |..     |       |       |..     |       
+   19:05 ..     |       |       |       |       |F1     |       
+   waits beside a free court: 0:main QF3 16:10 on Court 4, court 4 free at 15:45 (together)
+
+--- grid r1-65
+   09:30 PA1    |PB1    |PA1    |PA1    |PA0    |       
+   10:30 PA1    |PB1    |PB1    |PA1    |PA0    |PA1    
+   12:15 PA1    |PA1    |PB1    |PB1    |PA0    |PB1    
+   13:15 PB1    |PA1    |PB1    |PA1    |PA0    |PA1    
+   15:15        |PA1    |PA1    |PB1    |PA0    |PB1    
+   16:15        |PA1    |PB1    |PA1    |PA0    |PA1    
+   17:15        |PB1    |       |PA1    |       |PB1    
+   18:15        |PA1    |       |PB1    |       |PA1    
+   19:15        |PA1    |       |PB1    |       |PA1    
+   20:15        |PB1    |       |PA1    |       |PB1    
+   21:15        |PA1    |       |PA1    |       |PB1    
+   22:15        |PA1    |       |PA1    |       |PB1    
+   23:15        |PB1    |       |PA1    |       |PB1    
+d2 00:15        |PA1    |       |PA1    |       |PA1    
+d2 01:15        |PA1    |       |PA1    |       |PA1    
+d2 02:15        |PA1    |       |PA1    |       |PA1    
+d2 03:15        |SF11   |       |SF10   |       |SF21   
+d2 04:15        |F1     |       |SF20   |       |       
+d2 05:15        |       |       |F0     |       |       
+
+--- grid r1-75
+   10:00 PC0    |PC0    |PC0    |PC0    |PD0    |PD0    |PA0    |PA0    |PB0    |PB0    |PE0    |PD0    |PA0    |       
+   10:45 PC0    |PC0    |PC0    |PC0    |PD0    |PD0    |PA0    |PA0    |PB0    |PB0    |PE0    |PD0    |PA0    |       
+   11:00 ..     |..     |..     |..     |..     |..     |..     |..     |..     |..     |..     |..     |..     |PE0    
+   11:30 PC0    |       |       |       |PD0    |PB0    |PA0    |PB0    |       |PB0    |       |       |       |..     
+   11:45 ..     |PC0!   |PC0!   |PC0!   |..     |..     |..     |..     |PE0    |..     |PE0!   |PD0!   |PD0!   |PA0!   
+   12:15 PC0    |..     |..     |..     |PA0    |PD0    |PB0    |PA0    |..     |PB0    |..     |..     |..     |..     
+   12:30 ..     |PC0    |       |PD0    |..     |..     |..     |..     |PD0    |..     |PD0    |PE0    |       |       
+   12:45 ..     |..     |       |..     |..     |..     |..     |..     |..     |..     |..     |..     |       |PE0    
+   13:00 PC0    |..     |PC0    |..     |PB0    |PB0    |PA0    |PA0    |..     |       |..     |..     |       |..     
+   13:15 ..     |PC0    |..     |PC0    |..     |..     |..     |..     |PD0    |       |PD0    |PA0    |       |..     
+   13:30 ..     |..     |..     |..     |..     |..     |..     |..     |..     |       |..     |..     |       |PE0    
+   13:45 PB0    |..     |PB0    |..     |PE0    |PB0    |       |PA0    |..     |       |..     |..     |       |..     
+   14:00 ..     |PC0    |..     |PC0!   |..     |..     |PC0!   |..     |PD0    |       |PD0    |PC0    |       |..     
+   14:15 ..     |..     |..     |..     |..     |..     |..     |..     |..     |       |..     |..     |       |PA0    
+   14:30 PB0    |..     |PE0    |..     |PA0    |PD0    |..     |PB0    |..     |       |..     |..     |       |..     
+   14:45 ..     |PC0    |..     |PC0    |..     |..     |PD0    |..     |PD0    |       |       |       |       |..     
+   15:00 ..     |..     |..     |..     |..     |..     |..     |..     |..     |       |PC0    |PC0    |       |       
+   15:15 PA0    |..     |       |..     |       |PA0    |..     |       |..     |       |..     |..     |       |       
+   15:30 ..     |       |       |PD0    |PD0    |..     |       |PC0    |       |       |..     |..     |       |       
+   15:45 ..     |PC0    |PC0    |..     |..     |..     |       |..     |       |       |PD0    |       |       |       
+   16:00        |..     |..     |..     |..     |PA0    |PA0    |..     |PA0    |       |..     |       |       |       
+   16:15        |..     |..     |PC0    |PD0    |..     |..     |PC0    |..     |       |..     |PD0    |       |       
+   16:30        |PC0    |PD0    |..     |..     |..     |..     |..     |..     |       |       |..     |       |       
+   17:00        |..     |..     |PD0    |       |PD0    |       |       |       |       |       |       |       |       
+   17:15        |PC0    |PC0    |..     |PC0    |..     |       |PC0    |       |       |       |       |       |       
+   18:00        |R16-10 |R16-20 |R16-30 |R16-40 |R16-50 |R16-60 |R16-70 |R16-80 |       |       |       |       |       
+   18:25        |QF10   |QF20   |QF30   |QF40   |       |       |       |       |       |       |       |       |       
+   19:25        |SF10   |SF20   |       |       |       |       |       |       |       |       |       |       |       
+   20:25        |F0     |       |       |       |       |       |       |       |       |       |       |       |       
+
+baseline (tests/bench-baseline.json): 4 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: identical to the baseline in all 4 scenarios, after the build and after every operation
+BENCH OK
