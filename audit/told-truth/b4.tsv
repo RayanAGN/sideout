@@ -1,0 +1,12 @@
+f01	{"courts":4,"start":"09:00","end":"19:00","cats":[{"gender":"Women","type":"6x6","n":7},{"gender":"Coed","type":"6x6","n":5}],"ev":{"netMode":"few"}}
+f02	{"courts":5,"start":"09:00","end":"18:00","cats":[{"gender":"Women","type":"6x6","n":7},{"gender":"Coed","type":"6x6","n":5},{"gender":"Men","type":"6x6","n":4}],"ev":{"netMode":"few","slot":45}}
+f03	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Women","type":"6x6","n":6},{"gender":"Men","type":"6x6","n":6}],"ev":{"netMode":"few","slot":45}}
+f04	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Women","type":"6x6","n":9},{"gender":"Men","type":"6x6","n":7},{"gender":"Coed","type":"6x6","n":5}],"ev":{"netMode":"few","slot":40}}
+f05	{"courts":3,"start":"09:00","end":"18:00","cats":[{"gender":"Women","type":"6x6","n":5},{"gender":"Men","type":"6x6","n":5}],"ev":{"slot":45}}
+f06	{"courts":5,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"6x6","n":10},{"gender":"Women","type":"6x6","n":6}],"ev":{"slot":40}}
+f07	{"courts":4,"start":"08:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":14}],"ev":{"slot":45}}
+f08	{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":8},{"gender":"Coed","type":"6x6","n":8}],"ev":{"slot":45,"netMode":"never"}}
+f09	{"courts":4,"start":"09:00","end":"17:00","cats":[{"gender":"Coed","type":"4x4","n":10},{"gender":"Women","type":"4x4","n":6}],"ev":{"slot":30}}
+f10	{"courts":5,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":11},{"gender":"Women","type":"6x6","n":9}],"ev":{"slot":45,"rules":{"refPair":false,"refCourts":1}}}
+f11	{"courts":8,"start":"09:00","end":"17:00","days":2,"cats":[{"gender":"Men","type":"6x6","n":18},{"gender":"Women","type":"6x6","n":13},{"gender":"Coed","type":"6x6","n":20}],"ev":{"slot":45,"poDay":1}}
+f12	{"courts":4,"start":"09:00","end":"18:00","cats":[{"gender":"Coed","type":"6x6","n":10}],"ev":{"dayCfg":[{"pauses":[{"s":"12:00","e":"13:00"}]}]}}

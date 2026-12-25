@@ -1,0 +1,24 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+r1-147                    59 14 3   17.7      d2 15:00  173  173    65  110   695            0   140     80  135  115   10  10   0
+r1-165                    36  9 1    4.2         19:05  135  135   155   15   480    1/35    0    30      0   30   79   29  21  62
+r1-168                    17  5 1    0.9         19:00   60   60    60    0    60            0   180      0    0   31    0   0   0
+r1-200                    84 16 1    8.5      d2 01:30  303  303   113  475  1780  47/390    0   170    785  300  118   18   0  16
+r1-219                    16 19 1    1.7         15:10   85   85    45    0   135            0   130      0    0   13    1   1   1
+r1-230                    26 18 1    1.0         18:25   85   85    85    0   115            3   100      0    0   30    0   0  39
+r1-298                    47 11 1    7.2         20:20  115  115    79  210   730            0     0     40   40   97   28   6 119
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+7 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 956 min, median 115, p90 303 | finals gap 3995, consolation final apart from the main final 0 min | after closing: 2 scenarios, 425 min | no referee: pool 3 (0 while a team of the category was free), playoffs 0 | uneven referee duties 28
+idle court-min with a match ready: pool 750, playoffs 905; playoff waits >= 15 min 24 (7 in a later wave of their round, 12 to start together with their round, 1 consolation matches waiting for the main round before them) | changes: team courts 483, categories 86, nets 38 | long breaks 237 | off preferred courts 54
+build: total 41 s, p90 17.7 s, max 17.7 s | wall 22 s | /tmp/claude-0/s/044065882602/scratchpad/tmp/bench-nofill.json
+
+baseline (tests/bench-baseline.json): 7 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: 4 of 7 differ from the baseline (build = the schedule as generated, else after that operation); meant: --update-baseline; not meant: find out why
+  r1-168 [build]
+  r1-200 [build]
+  r1-219 [build]
+  r1-230 [build]
+BENCH OK

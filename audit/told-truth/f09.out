@@ -1,0 +1,27 @@
+SETTINGS courts=4 hours=09:00-17:00 slot=30 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=815ms
+FORECAST (status bar before Generate): end 16:30 way=["po","po"]
+CAT A Coed 4x4 Intermediate n=10 fmt=f2-21 minMode=po pools=[5,5] poolMatches=20 playoffMatches=8 main=8 cons=2 first=09:00 poolsEnd=12:30 firstPlayoff=12:30 end=16:30 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,2,3
+CAT B Women 4x4 Intermediate n=6 fmt=f2-21 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=13:00 firstPlayoff=13:00 end=16:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4
+END 16:30 closing 17:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |A:PB       |B:PA       
+    09:30 A:PA       |A:PB       |A:PB       |B:PA       
+    10:00 A:PA       |A:PB       |A:PA       |B:PA       
+    10:30 A:PA       |A:PB       |A:PB       |B:PA       
+    11:00 A:PA       |A:PA       |A:PB       |B:PA       
+    11:30 A:PA       |A:PB       |A:PB       |B:PA       
+    12:00 A:PA       |A:PA       |B:PA       |B:PA       
+    12:30 A:QF1(60)  |A:QF2(60)  |B:PA       |           
+    13:00 ..         |..         |B:QF1(60)  |B:QF2(60)  
+    13:30 A:QF3(60)  |A:QF4(60)  |..         |..         
+    14:00 ..         |..         |B:SF1(60)  |B:SF2(60)  
+    14:30 A:SF1(60)  |A:SF2(60)  |..         |..         
+    15:00 ..         |..         |B:F(60)    |           
+    15:30 A:F(60)    |A:cF(60)   |..         |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 42 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,450,450,870,0,0,1,32,0,1,59] me={"end":1799530200000,"late":0,"changes":1,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":1,"apart":0} late=[] alts=0
+DEBUG STRIP:  Horaire : finale terminée à 16 h 30 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 16 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Choix faits pour cet horaire | [fold] Plus d’infos | Quand toutes les règles ne peuvent pas être respectées en même temps, Sideout garde, dans cet ordre : la fin avant la fermeture, la fin de journée la plus tôt, la finale de chaque catégorie le plus tôt possible, les terrains demandés par une catégorie, un arbitre pour chaque match, chaque équipe puis chaque catégorie sur les mêmes terrains. 3 pauses de suite ne sont pas un problème. En poules, jamais 3 matchs de suite ; les heures de début et d’ouverture sont toujours respectées. En éliminatoires, une équipe peut enchaîner quart de finale, demi-finale et finale. | Chaque carte est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien. | Recommandé ✓ | Fin | 16 h 30 | Changements de catégorie | 1 | ✓ Actuel | Aucune autre option essayée ne fait mieux sans finir beaucoup plus tard. | [fold] Où les catégories changent de terrain | Terrain 3 : Coed 4x4 Intermediate, puis Women 4x4 Intermediate à 12 h 00 | Coed 4x4 Intermediate finit ses poules plus tôt, à 12 h 30 | Son premier tour éliminatoire compte plus de matchs qu'elle n'a de terrains. Il se joue en vagues sur ses propres terrains, et ses poules finissent plus tôt pour que la journée ne finisse pas plus tard. | Women 4x4 Intermediate finit ses poules plus tôt, à 13 h 00 | Son premier tour éliminatoire compte plus de matchs qu'elle n'a de terrains. Il se joue en vagues sur ses propres terrains, et ses poules finissent plus tôt pour que la journée ne finisse pas plus tard. | Commencer une catégorie plus tard donnerait-il un meilleur horaire? | Sideout essaie quelques départs plus tardifs. La page peut ralentir un moment. | Vérifier | Pourquoi cet horaire | Masquer | Chaque espace vide est hachuré de la couleur de sa raison. Cochez un réglage pour voir l’horaire qu’il donnerait. | Fin 16 h 30 | 1 | 2 | 3 | 4 | 9 h 10 h 11 h 12 h 13 h 14 h 15 h 16 h A | B | B | A | A | B | B | A | A | B | A | A | A | B | B | A | A | A | B | A | A | B | B | A | A | A | A | A | A | QF1 | QF2 | QF3 | QF4 | SF1 | SF2 | F | F | QF1 | QF2 | SF1 | SF2 | F | 1 | Les éliminatoires attendent la fin des poules | Un match d’éliminatoire commence quand ses équipes sont connues. | Éliminatoires en 2 manches au lieu de 2 de 3 | Calcul… | Les espaces vides pourraient aussi accueillir plus d’équipes. | Voir la capacité › | Chaque match a un arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

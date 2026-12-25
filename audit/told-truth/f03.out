@@ -1,0 +1,21 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="few" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=134ms
+FORECAST (status bar before Generate): end 15:45 way=["po","po"]
+CAT A Women 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=12:45 firstPlayoff=12:45 end=15:45 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2
+CAT B Men 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=12:45 firstPlayoff=12:45 end=15:45 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,4
+END 15:45 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |B:PA       |B:PA       
+    09:45 A:PA       |A:PA       |B:PA       |B:PA       
+    10:30 A:PA       |           |B:PA       |           
+    11:15 A:PA       |A:PA       |B:PA       |B:PA       
+    12:00 A:PA       |A:PA       |B:PA       |B:PA       
+    12:45 A:QF1(60)  |A:QF2(60)  |B:QF1(60)  |B:QF2(60)  
+    13:45 A:SF1(60)  |A:SF2(60)  |B:SF1(60)  |B:SF2(60)  
+    14:45 A:F(60)    |           |B:F(60)    |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 28 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,405,405,810,0,0,0,24,0,0,8] me={"end":1799527500000,"late":0,"changes":0,"noRef":0,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=0
+DEBUG STRIP:  Horaire : finale terminée à 15 h 45 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 12 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Pourquoi cet horaire | Masquer | Chaque espace vide est hachuré de la couleur de sa raison. Cochez un réglage pour voir l’horaire qu’il donnerait. | Fin 15 h 45 | 1 | 2 | 3 | 4 | 9 h 10 h 11 h 12 h 13 h 14 h 15 h 1 | 1 | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | QF1 | QF2 | SF1 | SF2 | F | QF1 | QF2 | SF1 | SF2 | F | 1 | Les équipes se reposent | Men 6x6 Intermediate : 6 équipes pour 2 terrains : 4 sur 6 devraient jouer à chaque créneau, mais une équipe joue au plus 2 matchs de suite. | Autoriser 3 matchs de suite | Calcul… | Arbitres d'une autre poule | Calcul… | Accepter quelques matchs sans arbitre (jusqu’à 4) | Calcul… | Accepter des matchs sans arbitre | Calcul… | Women 6x6 Intermediate : 1 terrains au lieu de 2 (terrains 1) | Calcul… | Men 6x6 Intermediate : 1 terrains au lieu de 2 (terrains 3) | Calcul… | Les espaces vides pourraient aussi accueillir plus d’équipes. | Voir la capacité › | Chaque match a un arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

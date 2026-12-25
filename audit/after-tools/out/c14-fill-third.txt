@@ -1,0 +1,101 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":6,"start":"08:30","end":"19:00","ev":{"slot":45,"b3Min":60,"minGames":4},"cats":[{"gender":"Men","type":"2x2","level":"A","n":10,"set":{"fmt":"f2-21","advAll":8,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}},{"gender":"Women","type":"2x2","level":"A","n":8,"set":{"fmt":"f2-21","advAll":6,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}},{"gender":"Coed","type":"2x2","level":"A","n":9,"set":{"fmt":"f2-21","advAll":6,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}}],"tool":{"name":"fill","clear":"third"}}' --teams
+SETTINGS courts=6 hours=08:30-19:00 slot=45 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (69 matches; * played, ~ live, ! no referee)
+    08:30 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    09:15 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:00 A:PB        |A:PB        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:45 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    11:30 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    12:15 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    13:00 A:PB        |A:PA        |B:PB        |            |C:PB        |C:PB        
+    13:45 A:PB        |A:PB        |B:PB        |B:PB        |C:PB        |C:PB        
+    14:30 A:QF1(60)   |A:QF2(60)   |            |            |C:QF1(60)   |C:QF2(60)   
+    14:45 ..          |..          |B:PB        |            |..          |..          
+    15:30 A:QF3(60)   |A:QF4(60)   |B:QF1(60)   |B:QF2(60)   |C:SF1(60)   |C:SF2(60)   
+    16:30 A:SF1(60)   |A:SF2(60)   |B:SF1(60)   |B:SF2(60)   |C:cSF(60)   |C:F(60)     
+    17:30 A:F(60)     |A:cF(60)    |B:F(60)     |B:cF(60)    |            |C:cF(60)    
+  END 18:30 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 17 | HARD RULES none
+  CAT A Men 2x2 A n=10 pools=[5,5] pool=20 po=8 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=1,2,3
+  CAT B Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=15:30 firstPO=15:30 end=18:30 courts=3,4
+  CAT C Coed 2x2 A n=9 pools=[4,5] pool=16 po=7 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=5,6
+  TEAM A M01: 08:30Pc2 09:15Pc3 10:00Rc3 10:45Pc2 12:15Rc2 13:00Pc2
+  TEAM A M02: 10:00Pc2 10:45Pc1 11:30Rc1 11:30Rc2 13:00Pc1 13:45Pc1
+  TEAM A M03: 08:30Rc1 08:30Rc2 09:15Pc1 10:00Pc2 12:15Pc1 13:45Pc2
+  TEAM A M04: 08:30Pc3 09:15Pc2 10:45Pc2 12:15Pc2 13:45Rc1 13:45Rc2
+  TEAM A M05: 08:30Rc3 09:15Pc3 10:00Pc3 10:45Rc3 11:30Pc2 12:15Pc2
+  TEAM A M06: 08:30Pc1 09:15Rc2 10:00Pc1 10:45Pc1 12:15Pc1 13:00Rc2
+  TEAM A M07: 08:30Pc1 09:15Pc1 10:00Rc1 10:00Rc2 11:30Pc1 13:45Pc1
+  TEAM A M08: 08:30Pc2 09:15Pc2 10:45Pc3 11:30Pc2 13:00Rc1
+  TEAM A M09: 08:30Pc3 09:15Rc3 10:00Pc3 10:45Pc3 12:15Rc1 13:00Pc2
+  TEAM A M10: 09:15Rc1 10:00Pc1 10:45Rc1 10:45Rc2 11:30Pc1 13:00Pc1 13:45Pc2
+  TEAM B W01: 08:30Pc4 09:15Pc4 10:45Pc4 13:45Rc3 13:45Rc4
+  TEAM B W02: 11:30Pc3 12:15Pc3 13:45Pc3 14:45Rc3
+  TEAM B W03: 11:30Rc3 13:00Pc3 13:45Pc3 14:45Pc3
+  TEAM B W04: 08:30Rc4 10:00Pc4 10:45Pc4 12:15Pc4
+  TEAM B W05: 09:15Pc4 10:00Rc4 11:30Pc4 12:15Pc4
+  TEAM B W06: 11:30Rc4 12:15Pc3 13:00Rc3 13:45Pc4 14:45Pc3
+  TEAM B W07: 11:30Pc3 12:15Rc3 12:15Rc4 13:00Pc3 13:45Pc4
+  TEAM B W08: 08:30Pc4 09:15Rc4 10:00Pc4 10:45Rc4 11:30Pc4
+  TEAM C C01: 08:30Pc6 09:15Pc6 10:00Rc6 10:45Pc6
+  TEAM C C02: 08:30Rc5 08:30Rc6 09:15Pc5 11:30Pc5 13:00Pc6 13:45Pc6
+  TEAM C C03: 08:30Pc5 10:45Pc5 11:30Rc5 11:30Rc6 13:00Pc5 13:45Pc6
+  TEAM C C04: 09:15Rc5 10:00Pc6 10:45Pc6 12:15Pc6
+  TEAM C C05: 09:15Pc6 10:45Rc5 10:45Rc6 11:30Pc6 12:15Pc6
+  TEAM C C06: 10:00Pc5 11:30Pc5 12:15Rc5 12:15Rc6 13:00Pc5 13:45Pc5
+  TEAM C C07: 09:15Pc5 10:00Rc5 10:45Pc5 12:15Pc5 13:00Rc5 13:00Rc6 13:45Pc5
+  TEAM C C08: 08:30Pc6 09:15Rc6 10:00Pc6 11:30Pc6
+  TEAM C C09: 08:30Pc5 10:00Pc5 12:15Pc5 13:00Pc6 13:45Rc5 13:45Rc6
+TOOL fill: 
+RESULT {"cleared":23,"n":23}
+AFTER  (69 matches; * played, ~ live, ! no referee)
+    08:30 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    09:15 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:00 A:PB        |A:PB        |A:PA        |B:PA        |C:PB        |C:PA        
+    10:45 A:PB        |A:PA        |A:PA        |B:PA        |C:PB        |C:PA        
+    11:30 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    12:15 A:PB        |A:PA        |B:PB        |B:PA        |C:PB        |C:PA        
+    13:00 A:PB        |A:PA        |B:PB        |            |C:PB        |C:PB        
+    13:45 A:PB        |A:PB        |B:PB        |B:PB        |C:PB        |C:PB        
+    14:30 A:QF1(60)   |A:QF2(60)   |            |            |C:QF1(60)   |C:QF2(60)   
+    14:45 ..          |..          |B:PB        |            |..          |..          
+    15:30 A:QF3(60)   |A:QF4(60)   |B:QF1(60)   |B:QF2(60)   |C:SF1(60)   |C:SF2(60)   
+    16:30 A:SF1(60)   |A:SF2(60)   |B:SF1(60)   |B:SF2(60)   |C:cSF(60)   |C:F(60)     
+    17:30 A:F(60)     |A:cF(60)    |B:F(60)     |B:cF(60)    |            |C:cF(60)    
+  END 18:30 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 25 | HARD RULES none
+  CAT A Men 2x2 A n=10 pools=[5,5] pool=20 po=8 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=1,2,3
+  CAT B Women 2x2 A n=8 pools=[4,4] pool=12 po=6 poolsEnd=15:30 firstPO=15:30 end=18:30 courts=3,4
+  CAT C Coed 2x2 A n=9 pools=[4,5] pool=16 po=7 poolsEnd=14:30 firstPO=14:30 end=18:30 courts=5,6
+  TEAM A M01: 08:30Pc2 09:15Pc3 10:00Rc3 10:45Pc2 13:00Pc2
+  TEAM A M02: 10:00Pc2 10:45Pc1 11:30Rc1 11:30Rc2 13:00Pc1 13:45Pc1
+  TEAM A M03: 08:30Rc1 08:30Rc2 09:15Pc1 10:00Pc2 12:15Pc1 13:45Pc2
+  TEAM A M04: 08:30Pc3 09:15Pc2 10:45Pc2 12:15Pc2 13:45Rc1 13:45Rc2
+  TEAM A M05: 08:30Rc3 09:15Pc3 10:00Pc3 10:45Rc2 10:45Rc3 11:30Pc2 12:15Pc2
+  TEAM A M06: 08:30Pc1 10:00Pc1 10:45Pc1 12:15Pc1
+  TEAM A M07: 08:30Pc1 09:15Pc1 10:00Rc1 10:00Rc2 11:30Pc1 13:45Pc1
+  TEAM A M08: 08:30Pc2 09:15Pc2 10:45Pc3 11:30Pc2 13:00Rc1 13:00Rc2
+  TEAM A M09: 08:30Pc3 09:15Rc2 09:15Rc3 10:00Pc3 10:45Pc3 12:15Rc1 12:15Rc2 13:00Pc2
+  TEAM A M10: 09:15Rc1 10:00Pc1 10:45Rc1 11:30Pc1 13:00Pc1 13:45Pc2
+  TEAM B W01: 08:30Pc4 09:15Pc4 10:45Pc4 13:45Rc3 13:45Rc4
+  TEAM B W02: 11:30Pc3 12:15Pc3 13:45Pc3 14:45Rc3
+  TEAM B W03: 11:30Rc3 13:00Pc3 13:45Pc3 14:45Pc3
+  TEAM B W04: 08:30Rc4 10:00Pc4 10:45Pc4 12:15Pc4
+  TEAM B W05: 09:15Pc4 10:00Rc4 11:30Pc4 12:15Pc4
+  TEAM B W06: 11:30Rc4 12:15Pc3 13:00Rc3 13:45Pc4 14:45Pc3
+  TEAM B W07: 11:30Pc3 12:15Rc3 12:15Rc4 13:00Pc3 13:45Pc4
+  TEAM B W08: 08:30Pc4 09:15Rc4 10:00Pc4 10:45Rc4 11:30Pc4
+  TEAM C C01: 08:30Pc6 09:15Pc6 10:00Rc5 10:00Rc6 10:45Pc6
+  TEAM C C02: 08:30Rc5 08:30Rc6 09:15Pc5 11:30Pc5 13:00Pc6 13:45Pc6
+  TEAM C C03: 08:30Pc5 10:45Pc5 11:30Rc5 11:30Rc6 13:00Pc5 13:45Pc6
+  TEAM C C04: 10:00Pc6 10:45Pc6 12:15Pc6
+  TEAM C C05: 09:15Pc6 10:45Rc5 10:45Rc6 11:30Pc6 12:15Pc6
+  TEAM C C06: 10:00Pc5 11:30Pc5 12:15Rc5 12:15Rc6 13:00Pc5 13:45Pc5
+  TEAM C C07: 09:15Pc5 10:45Pc5 12:15Pc5 13:00Rc5 13:00Rc6 13:45Pc5
+  TEAM C C08: 08:30Pc6 09:15Rc5 09:15Rc6 10:00Pc6 11:30Pc6
+  TEAM C C09: 08:30Pc5 10:00Pc5 12:15Pc5 13:00Pc6 13:45Rc5 13:45Rc6
+DIFF moved=0 refOnly=6 new=0 gone=0 of 69 -> 69
+  REF   A:PA M04 v M08 09:15 c2: M06 -> M09
+  REF   C:PB C02 v C07 09:15 c5: C04 -> C08
+  REF   C:PB C06 v C09 10:00 c5: C07 -> C01
+  REF   A:PA M01 v M04 10:45 c2: M10 -> M05
+  REF   A:PA M04 v M05 12:15 c2: M01 -> M09
+  REF   A:PA M01 v M09 13:00 c2: M06 -> M08

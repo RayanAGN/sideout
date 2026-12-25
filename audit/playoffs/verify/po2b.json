@@ -1,0 +1,2 @@
+{"courts":5,"preset":"beach2","cats":[{"gender":"Coed","type":"2x2","n":13}],
+ "code":"window.__dbg = function(ev){ const out=[]; [true,false].forEach(l=>{ window.__trace=[]; simulate({},()=>{ S.matches=S.matches.filter(m=>m.ev!==ev.id); buildEvent0(ev,undefined,null,l); }); const t=window.__trace[0]; out.push('MODE '+t.mode+' cands='+t.nc+' best='+t.best+' rec='+t.rec); t.full.forEach((f,i)=>out.push('  '+i+' '+JSON.stringify(f))); }); window.__trace=null; return '\\n'+out.join('\\n'); }"}

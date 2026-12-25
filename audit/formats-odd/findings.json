@@ -1,33 +1,94 @@
 {
- "done": false,
- "covered": "so far 17 tournaments: single category 3,5,7,9,11,13 teams; minGames 2,3,5; 2 days poDay 1 (4 and 6 courts), 3 days poDay 2; typed 4 pools of 3; Swiss 9 + pool of 5",
+ "done": true,
  "findings": [
   {
    "id": "FO-1",
-   "title": "Pool of 9 (4 matches each) is not played in 6 clean rounds: staggered 15-min starts, day ends 15 min after closing",
-   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":9}]}' --teams",
-   "observed": "pools end 15:15, final ends 18:15 (closing 18:00); matches at 12:15, 13:15, 14:15 on courts 1 and 3, 13:00 and 14:00 on court 2; 2 pool matches without referee",
-   "expected": "T11, priority 2: 6 rounds of 3 on the hour end 15:00, final ends 18:00",
+   "kind": "defect",
    "severity": "major",
-   "kind": "defect"
+   "title": "A pool of 9 (4 matches each) is never played in 6 clean rounds: 15-minute staggered starts, 2 to 3 matches without referee, and the day ends 15 min after closing",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":9}]}' --teams",
+   "observed": "9 teams, one pool of 9 (18 matches), 4 courts 09:00-18:00, every default. Rounds at 09:00, 10:00, 11:00 on courts 2-4 (court 1 empty), then a staircase: 12:00 c2+c3, 12:15 c1, 13:00 c3, 13:15 c1+c2, 14:00 c4 (no referee), 14:15 c2+c3. Pools end 15:15, QF 15:15 (2 of 4 without referee), SF 16:15, F 17:15-18:15: END 18:15, 15 min AFTER CLOSING, and the forecast says 18:15 too. Lynx plays 10:00, 11:00, 12:15, 13:15. Same end on 5 courts and with every one of 9 draws tried (full and quick search). With slot 45 (Coed 4x4) the same staircase ends the pools 13:45 instead of 13:30. In the 2-day run (11 Men + 9 Women, 6 courts) the same pool takes 7 rounds with courts 1-2 empty at 12:00.",
+   "expected": "T11 (a pool in the fewest rounds it can), priority 2 (the day ends within the hours), T13 (a late start must not shift every next match), T21/S5 (matches left without referee because the starts no longer line up). 18 matches at 3 at once (refRoom(9, 2) = 3) are 6 rounds: pools over at 15:00, final over at 18:00.",
+   "betterExists": "Yes, by hand with the generator's own 18 pairs (teams numbered as seeded), courts 1-3, one round per hour: 09:00 1-5 2-4 3-9 | 10:00 6-8 5-9 4-7 | 11:00 1-7 3-6 2-8 | 12:00 3-4 1-9 2-5 | 13:00 5-8 4-9 6-7 | 14:00 1-6 3-8 2-7 (Chris's last three matches kept last). Each team plays 4 of the 6 rounds and never 3 in a row (1,2,3: rounds 1,3,4,6; 4,5,9: rounds 1,2,4,5; 6,7,8: rounds 2,3,5,6: every rest is a whole empty hour). Each round 6 teams play and 3 are free: a referee for each of the 3 matches, side by side. 18 court-slots on 3 courts, pools end 15:00; QF 15:00 on courts 1-4, SF 16:00, F 17:00-18:00: within the hours, no 15-minute offset, no match without a pool referee. Found by /tmp/claude-0/s/044065882602/scratchpad/audit/formats-odd/rounds.js.",
+   "suspectedCause": "packTape/polish (place-pools.js) do not find the 6-round packing of a 9-team pool with 4 matches each (they produce 7 rounds); retimePools then pulls matches forward to 15 minutes after a team's last match (the new rest of 18.152), which moves courts off the hour, breaks the 'start together' a referee team needs for 2 courts, and still ends 15 min later than 6 rounds. tighten (18.151, 'each pool in the fewest rounds') does not catch this pool."
   },
   {
    "id": "FO-2",
-   "title": "Forecast says 18:00, schedule ends 18:15 after closing (13 teams, way pool): the trial uses another draw",
-   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":13}],\"ev\":{\"minWay\":\"pool\"}}'",
-   "observed": "FORECAST end 18:00, END 18:15",
-   "expected": "T40",
+   "kind": "defect",
    "severity": "major",
-   "kind": "defect"
+   "title": "Promise off (minGames 2), 10 Men + 7 Women on 4 courts: ends 19:00, one hour after closing, while a schedule that ends at 18:00 exists",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":10},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":7}],\"ev\":{\"minGames\":2},\"code\":\"promiseChanged(ev)\"}' --teams",
+   "observed": "Men pools [3,3,4] on courts 1-2 until 15:00; Women pools [3,4] on courts 3-4 with a 15-minute offset (court 3: 09:00, 10:00, 11:15, 12:15, 13:15), ending 14:15 while court 4 is idle from 13:00. Women QF 14:15 (c3, c4) and 15:15 (c3), SF 16:15, F 17:15-18:15. Men QF1-2 at 15:00 and QF3-4 at 16:00 on courts 1-2 only (courts 3-4 are held by the Women's offset playoffs), SF 17:00, F 18:00-19:00. END 19:00, 60 min AFTER CLOSING; forecast 19:00.",
+   "expected": "Priority 2 (never after closing when a schedule fits), then T11/T13. 34 matches fit the 36 court-hours of the day.",
+   "betterExists": "Yes, by hand, everything on the hour. Women: pool of 4 in Chris's order (1-4 | 1-3 and 2-4 together | rest | 1-2 and 3-4 together | 2-3), pool of 3 in the gaps. 09:00 c1 M-pool4 (1-4), c2 M-poolX, c3 W4 (1-4), c4 W3. 10:00 c1 M4 (1-3), c2 MX, c3+c4 W4 (1-3, 2-4; referee: a free team of the pool of 3 on the two neighbouring courts, as the generator already does at 10:00). 11:00 c1 M4 (2-4), c2 MX, c3 W3, c4 M-poolY. 12:00 c1 M4 (1-2), c2 MY, c3+c4 W4 (1-2, 3-4). 13:00 c1 M4 (3-4), c2 MY, c3 W4 (2-3), c4 W3. 14:00 c1 M4 (2-3), c2-c4 the 3 Women QF. 15:00 the 4 Men QF on courts 1-4. 16:00 Men SF c1-c2, Women SF c3-c4. 17:00 both finals: END 18:00. Checks: 12 Men + 9 Women pool matches, one match per court-slot; no team plays 3 rounds in a row (pool of 4 Men: rounds 1,2,4 / 3,4,6 / 2,5,6 / 1,3,5; pool of 4 Women: 1,2,4 / 2,4,5; pools of 3 play 3 rounds with their third team refereeing); both pools of 4 keep 1-4 first and 2-3 last; each bracket starts after its pools (Women 14:00, Men 15:00). Cost: one Men pool match on court 4 at 11:00.",
+   "suspectedCause": "Same family as FO-1: the 15-minute rest shifts the Women's block by 15 min (11:15), so their pools end 14:15 and their playoffs run 14:15/15:15/16:15 on courts 3-4, which keeps those courts from the Men's quarter-finals at 15:00; the pool placers also never end one category at 14:00 so that it frees three courts for its quarter-finals."
   },
   {
    "id": "FO-3",
-   "title": "Multi-day: a team comes on day 2 only to referee at 09:00",
-   "command": "3 days poDay 2, 13 Coed + 7 Women + 5 Men, 3 courts",
-   "observed": "Coed 10 d2 09:00 referee c2+c3 only",
-   "expected": "T34, plain sense",
+   "kind": "defect",
+   "severity": "major",
+   "title": "The forecast of the status bar is not the end of the schedule generated (two causes: another draw, and the quick search keeping another schedule)",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":13}],\"ev\":{\"minWay\":\"pool\"}}'   # and: cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":4,\"start\":\"09:00\",\"end\":\"18:00\",\"preset\":\"beach2\",\"cats\":[{\"gender\":\"Coed\",\"type\":\"2x2\",\"n\":14,\"set\":{\"plan\":[{\"size\":9,\"swiss\":true,\"rounds\":4,\"cross\":false,\"games\":0},{\"size\":5,\"cross\":false,\"games\":0}]}}]}'",
+   "observed": "(a) 13 Men, 5 courts, way 'pool' (pool of 5 + crossed 8, Chris's plan): FORECAST end 18:00, the schedule generated ends 18:15, 15 min AFTER CLOSING (QF 15:15, F 17:15). Rebuilding the same tournament with 8 other draws (buildEvent0(ev, seed)) ends 18:00 for 7 of them; only the tournament's own draw gives 18:15. (b) 14 Coed, Swiss pool of 9 (4 rounds) + pool of 5, 4 courts: FORECAST end 17:30, schedule kept 18:00 (the 17:30 one is only offered as 'Finir plus tot'); with 9 draws the quick search always says 17:30 and the full build always keeps 18:00.",
+   "expected": "T40 / D9: the end the capacity forecast announces is the end of the schedule generated. In (a) also priority 2: a schedule that ends at 18:00 exists and the generator finds it with another draw.",
+   "betterExists": "(a) yes: the generator's own schedule for seed 1 (18:00, no hard rule broken); print with the code of /tmp/claude-0/s/044065882602/scratchpad/audit/formats-odd/seeds.js passed as \"code\". (b) not a better schedule: the forecast should announce 18:00 (the grouped schedule kept, D2) or say both ends.",
+   "suspectedCause": "capProbe (js/organizer.js:2131) builds the trial with teams named 'cap...' and buildEvent0(ev, undefined, null, true): the draw comes from strSeed(sig(ev)), so other team ids give another draw, and the 'lite' search does not complete the same candidates (in (b) it never keeps the grouped schedule groupedOf keeps in the full build). The result of the pool placers depends on the draw by 15 minutes (FO-1's family)."
+  },
+  {
+   "id": "FO-4",
+   "kind": "defect",
+   "severity": "major",
+   "title": "Two days: a whole 9-team bracket is strung on court 1 (8 matches in a row) while court 3 is idle; a semi-final waits 2 h and the day ends 25 min later than needed",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"17:00\",\"days\":2,\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":9},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":7}]}' --json",
+   "observed": "Day 2, court 1: Men R16 09:00 (25 min), QF1 09:25, QF2 10:25, QF3 11:25, QF4 12:25, SF1 13:25, SF2 14:25, F 15:25-16:25. SF1 is the winners of QF1 and QF2, both over at 11:25: it waits until 13:25. Court 3 is idle 13:00-14:00 and from 15:00 (Women: pools 09:00-12:00 on c2-c3, QF 12:00 c2+c3, QF3 13:00 c2, SF 14:00 c2+c3, F 15:00 c2). END d2 16:25.",
+   "expected": "T26 (a playoff match never waits beside an idle court nobody asked for when that ends the round sooner), priority 3 (the day ends as early as possible) and 4 (each category's final as early as possible); T24 (a wave together).",
+   "betterExists": "Yes, one move: Men SF1 at 13:00 on court 3 (idle then; its two teams are known since 11:25; referee: the loser of QF1 or QF2), then on court 1 QF4 12:25, SF2 13:25 (winners of QF3 and QF4, as now one hour later), F 14:25-15:25 (SF1 ends 14:00, SF2 14:25). Nothing of the Women moves (their SF2 keeps court 3 at 14:00). Men's final ends 15:25 instead of 16:25 and the day ends 16:00 (Women's final) instead of 16:25. No court used twice, every match after the matches that feed it.",
+   "suspectedCause": "placeBracket keeps the Men on their own court and plays the bracket round by round (all four QF before any SF): the try that lets a semi-final start on a free court of the other category while the last QF is still to play is not made or not kept (ROUND / roundOver / courtWaits in place-playoffs.js)."
+  },
+  {
+   "id": "FO-5",
+   "kind": "question-for-rayan",
    "severity": "minor",
-   "kind": "defect"
+   "title": "The 15-minute rest (18.152) is used as a trick: matches start at :15 to call it a rest and every next match of the court is 15 min late, playoffs included",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":5,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":11}]}' --teams",
+   "observed": "11 Men, default: 09:00 and 10:00 on the hour, then 11:00 c1-c2 / 11:15 c3-c4, 12:00 c1 / 12:15 c2-c3, 13:00 c1+c4 / 13:15 c2-c3, QF 14:15, SF 15:15, F 16:15-17:15. Lynx plays 09:00, 10:00, 11:15, 12:15 (4 matches in 4 h 15 with one 15-minute stop) then referees at 13:15. Seen in 7 of the 27 tournaments built (9 teams on 4 and 5 courts and with slot 45; 11; 13 both ways; 10 + 7) and in bench a-swiss, with 1 to 3 pool matches without referee where the starts no longer line up (13 teams: 12:00 c4).",
+   "expected": "T13 says a late start to make a rest must not shift every next match; D4/H8 say 15 minutes apart is a rest. Here the trick ends the day earlier (a pool of 5 on 2 courts cannot be played in 5 hourly rounds under max 2 in a row: 6 rounds end 15:00, the offset ends 14:15), but the grid is no longer on the hour and a team plays 4 matches almost back to back. The records do not say which wins. Options: (1) a rest is a whole empty slot on the grid, the offset is never used (11 teams would end 18:00 instead of 17:15); (2) keep it whenever it ends the day earlier (today); (3) use it only when the day would otherwise end after closing. In every option FO-1 and FO-2 stay defects: there the offset ends LATER than the clean grid.",
+   "betterExists": "not shown (a choice): on the hour the same 11 teams end at 18:00, 45 min later, with every match refereed and whole-hour rests.",
+   "suspectedCause": "retimePools places each match as early as earliestOn allows, and backToBack counts 15 minutes as a rest (ledger.js:27-41)."
+  },
+  {
+   "id": "FO-6",
+   "kind": "question-for-rayan",
+   "severity": "minor",
+   "title": "Several days: a team is called on a day only to referee (no match that day), because the referee comes from the pool first",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"17:00\",\"days\":3,\"cats\":[{\"gender\":\"Coed\",\"type\":\"6x6\",\"n\":13},{\"gender\":\"Women\",\"type\":\"6x6\",\"n\":7},{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":5}],\"ev\":{\"poDay\":2}}' --teams",
+   "observed": "3 days, playoffs on day 3. The Coed pools fill day 1 and leave 2 matches on day 2 at 09:00 (courts 2-3). Coed 10 (Marmottes) has on day 2 only 'd2 09:00 referee c2 + c3' and no match; 8 of 13 Coed teams reach the bracket, so that duty may be its last act of the tournament. Four other Coed teams come on day 2 for that single 09:00 match. At that time Men 02 and Men 04 are in the gym and free (they play at 10:00 and 11:00 on court 1). The Women and the 5 Men do not play at all on day 1.",
+   "expected": "T34 (no referee duty outside a team's own playing day when avoidable) and plain sense against T30 (the referee from the pool first, Chris). Q9: nothing recorded on how pools are split between days. Options: (1) on a day where a team has no match it never referees: a free team of another category that plays that day takes the duty; (2) keep the pool first, whatever the day (today); (3) when a category's pools spill over a day by a few matches, give the spill to teams that also have something else that day.",
+   "betterExists": "For option 1: Men 04 (free at d2 09:00, first match 10:00 on court 1) referees courts 2-3 at 09:00: side by side, same start, it neither plays nor may be playing. Nothing else moves.",
+   "suspectedCause": "The order of choice of referees.js (pool, category, other category) has no term for 'this team has no match that day'; the pool placers fill day 1 with one category and push its last matches to the next morning."
+  },
+  {
+   "id": "FO-7",
+   "kind": "defect",
+   "severity": "cosmetic",
+   "title": "A single small category is put on the LAST courts: court 1 (and 2) stay empty all day or all morning",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":3}]}'",
+   "observed": "3 Men on 3 courts: the 3 pool matches, the SF and the F are all on court 3 (09:00-14:00); courts 1 and 2 are never used. 7 Men on 3 courts: pools on courts 2-3, court 1 empty until the QF at 16:00. 9 Men on 4 courts: pools on courts 2-4, court 1 empty until 12:15.",
+   "expected": "T2 (the men from court 1) and plain sense: an organizer with one category expects it on court 1. The mirrored schedule is identical on every term of the judge.",
+   "betterExists": "The same schedule with the courts renumbered from court 1 (court 3 -> 1 for the 3 teams; courts 2-3 -> 1-2 for the 7): same times, same teams, same referees.",
+   "suspectedCause": "The column layouts (packTape) fill from the right-hand courts, and inCourtOrder (build.js:635) only renumbers among the courts that are used that day, so an unused court 1 stays unused."
+  },
+  {
+   "id": "FO-8",
+   "kind": "question-for-rayan",
+   "severity": "minor",
+   "title": "A category of 3 teams cannot get the 4 matches promised: it gets 2 pool matches + a bracket (3 at most for two of the teams)",
+   "command": "cd /tmp/claude-0/s/044065882602/scratchpad/audit && TZ=America/Toronto node gen.js '{\"courts\":3,\"start\":\"09:00\",\"end\":\"18:00\",\"cats\":[{\"gender\":\"Men\",\"type\":\"6x6\",\"n\":3}]}' --teams",
+   "observed": "minGames 4, 3 teams: pool of 3 (2 matches each), SF 12:00 and F 13:00: guarantee low = 3. The loser of the SF and the top seed that loses the final play 3 matches. Also seen with 3 Women beside 7 Men. No plan idea exists for 3 teams (planIdeas starts at pools of 4), so makePools falls back on the plain pool of 3.",
+   "expected": "H13 (every team gets the matches promised, default 4). Options: (1) a double round of the pool of 3 (4 pool matches each, 6 matches, 6 hours on one court with the third team refereeing); (2) keep 2 + bracket and say on the category and in the capacity that 3 teams get 3 matches; (3) refuse to open a category under 4 teams.",
+   "betterExists": "not shown (a product choice).",
+   "suspectedCause": "PLAN_POOLS.least = 4 and specFor has no row for a double round robin (pools-model.js:30-46)."
   }
- ]
+ ],
+ "covered": "27 tournaments built with gen.js (the Generate path) and read whole, plus the 2 Swiss scenarios of the bench (a-swiss, e-swiss-odd). Odd counts, one category, defaults: 3, 5, 7 (3 courts), 9 (3, 4, 5 courts; slot 60 and 45), 11, 13 (5 courts; way '', 'pool', 'po'). Promise: minGames 2 (10 + 7), 3 (7 teams: partial pool with 2 matches each + everyone in the bracket), 5 (11 teams: 5 + 6 with 4 matches and every team in a bracket). Two categories with odd counts: 9 + 5 (4 courts), 7 + 3 (3 courts), 17 + 5 (6 courts). Days: 2 days with poDay 1 (4 and 6 courts), 2 days without poDay (3 courts), 3 days with poDay 2 (13 + 7 + 5). Typed plans: 4 pools of 3, Swiss 9 (4 rounds) + pool of 5, pool of 4 + crossed 8. What looked right: no hard rule broken in any build (schedViolations: none everywhere); every CAT line gives the promise (guarantee low >= minGames, or everyone in a bracket) except a category of 3 teams (FO-8) and plans typed by the organizer (his choice); the plans follow Chris (13 teams with 4 pool matches = 5 + crossed 8; 11 = 5 + 6; never a pool over 9); a pool of 4 keeps 1-4 first and 2-3 last even when two of its matches are played together; pools of 5 on two courts take 6 rounds (2,2,1,1,2,2) with one team refereeing both; pools of 3 on one court, third team refereeing; with poDay no playoff before its day (pool matches that do not fit day 1 go to the next morning, not the evening), day 2 or 3 brackets end as early as the courts allow (6 courts: 13:00; 3 days: 16:00 for 19 matches on 3 courts), consolation finals line up with the finals; Swiss rounds stay in order with a rest after two rounds, their referees named at pairing (by design). Not reported on purpose: three breaks or long waits (S1), categories that start later (S4), uneven pools (S16), the first category not on court 1 when blocks share a court (S13: seen in 9 + 5, 17 + 5 and the 2-day 11 + 9), tournaments that simply do not fit and say so (7 or 9 teams on 3 courts, 17 + 5 on 6 courts, 9 + 5 on 4 courts: forecast and schedule agree at 19:00 or 20:00). Not verified: the pages themselves (only the forecast value capStatusNow returns), the server, the tools after the build."
 }

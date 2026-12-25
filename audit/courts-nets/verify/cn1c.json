@@ -1,0 +1,2 @@
+{"courts":6,"start":"09:00","end":"18:00","cats":[{"gender":"Men","type":"6x6","n":8},{"gender":"Women","type":"6x6","n":6}],"ev":{"netMode":"never","dayCfg":[{"byCourt":[{"start":"09:00","end":"18:00"},{"start":"09:00","end":"18:00"},{"start":"09:00","end":"18:00"},{"start":"09:00","end":"18:00"},{"start":"09:00","end":"13:00"},{"start":"09:00","end":"13:00"}]}]},
+"code":"const A=ev.divs[0].id,B=ev.divs[1].id; window.netAllow=function(e){ if(netMode(e)!=='never')return null; const o={}; o[A]=new Set([3,4,5]); o[B]=new Set([0,1,2]); return o; };"}

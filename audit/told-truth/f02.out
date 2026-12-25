@@ -1,0 +1,27 @@
+SETTINGS courts=5 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="few" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=698ms
+FORECAST (status bar before Generate): end 18:00
+CAT A Women 6x6 Intermediate n=7 fmt=f2-25 minMode=pool pools=[7] poolMatches=14 playoffMatches=6 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,2,3
+CAT B Coed 6x6 Intermediate n=5 fmt=f2-25 minMode=pool pools=[5] poolMatches=10 playoffMatches=4 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=17:30 guarantee={"low":5,"everyoneInPlayoffs":true} courts=3,4
+CAT C Men 6x6 Intermediate n=4 fmt=f2-25 minMode=pool pools=[4] poolMatches=6 playoffMatches=3 main=4 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=16:30 guarantee={"low":4,"everyoneInPlayoffs":true} courts=5
+END 17:30 closing 18:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |B:PA       |B:PA       |C:PA       
+    09:45 A:PA       |A:PA       |B:PA       |B:PA       |C:PA       
+    10:30 A:PA       |A:PA       |           |B:PA       |C:PA       
+    11:15 A:PA       |A:PA       |           |B:PA       |C:PA       
+    12:00 A:PA       |A:PA       |B:PA       |B:PA       |C:PA       
+    12:45 A:PA       |A:PA       |B:PA       |B:PA       |C:PA       
+    13:30            |A:PA       |A:PA       |B:QF(60)   |C:SF1(60)  
+    14:15 A:QF1(60)  |A:QF2(60)  |A:QF3!(60) |..         |..         
+    14:30 ..         |..         |..         |B:SF1(60)  |C:SF2(60)  
+    15:15 A:SF1(60)  |A:SF2(60)  |           |..         |..         
+    15:30 ..         |..         |           |B:SF2(60)  |C:F(60)    
+    16:15 A:F(60)    |           |           |..         |..         
+    16:30 ..         |           |           |B:F(60)    |           
+HARD RULES BROKEN: none
+NO REFEREE: 1 of 43 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,583.125,510,1455,0,1,1,37,1,0,13] me={"end":1799533800000,"late":0,"changes":1,"noRef":1,"prefOver":0,"netChg":1,"strays":1,"poolChg":1,"apart":0} late=[] alts=0
+DEBUG STRIP:  Horaire : finale terminée à 17 h 30 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 16 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Choix faits pour cet horaire | [fold] Plus d’infos | Quand toutes les règles ne peuvent pas être respectées en même temps, Sideout garde, dans cet ordre : la fin avant la fermeture, la fin de journée la plus tôt, la finale de chaque catégorie le plus tôt possible, les terrains demandés par une catégorie, un arbitre pour chaque match, chaque équipe puis chaque catégorie sur les mêmes terrains. 3 pauses de suite ne sont pas un problème. En poules, jamais 3 matchs de suite ; les heures de début et d’ouverture sont toujours respectées. En éliminatoires, une équipe peut enchaîner quart de finale, demi-finale et finale. | Chaque carte est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien. | Recommandé ✓ | Fin | 17 h 30 | Changements de filet | 1 | Changements de catégorie | 1 | Hors de leurs terrains | 1 | Sans arbitre | 1 | ✓ Actuel | Aucune autre option essayée ne fait mieux sans finir beaucoup plus tard. | [fold] Où les catégories changent de terrain | Terrain 3 : Coed 6x6 Intermediate, puis Women 6x6 Intermediate à 13 h 30 | Women 6x6 Intermediate finit ses poules plus tôt, à 14 h 15 | Son premier tour éliminatoire compte plus de matchs qu'elle n'a de terrains. Il se joue en vagues sur ses propres terrains, et ses poules finissent plus tôt pour que la journée ne finisse pas plus tard. | Commencer une catégorie plus tard donnerait-il un meilleur horaire? | Sideout essaie quelques départs plus tardifs. La page peut ralentir un moment. | Vérifier | Pourquoi cet horaire | Masquer | Chaque espace vide est hachuré de la couleur de sa raison. Cochez un réglage pour voir l’horaire qu’il donnerait. | Fin 17 h 30 | 1 | 2 | 3 | 4 | 5 | 9 h 10 h 11 h 12 h 13 h 14 h 15 h 16 h 17 h 2 | 1 | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | A | QF1 | QF2 | QF3 | SF1 | SF2 | F | QF | SF1 | SF2 | F | SF1 | SF2 | F | 1 | Les équipes se reposent | Women 6x6 Intermediate : 7 équipes pour 3 terrains : 6 sur 7 devraient jouer à chaque créneau, mais une équipe joue au plus 2 matchs de suite. | Autoriser 3 matchs de suite | Calcul… | Arbitres d'une autre poule | Calcul… | Accepter quelques matchs sans arbitre (jusqu’à 4) | Calcul… | Accepter des matchs sans arbitre | Calcul… | Women 6x6 Intermediate : 2 terrains au lieu de 3 (terrains 1, 2) | Calcul… | Coed 6x6 Intermediate : 1 terrains au lieu de 2 (terrains 4) | Calcul… | 2 | Les éliminatoires attendent la fin des poules | Un match d’éliminatoire commence quand ses équipes sont connues. | Éliminatoires en 2 manches au lieu de 2 de 3 | Calcul… | Les espaces vides pourraient aussi accueillir plus d’équipes. | Voir la capacité › | 1 match n’a pas d’arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

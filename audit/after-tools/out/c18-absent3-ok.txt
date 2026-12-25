@@ -1,0 +1,71 @@
+CMD: cd /tmp/claude-0/s/044065882602/scratchpad/audit/after-tools && TZ=America/Toronto node tool.js '{"courts":1,"start":"08:30","end":"19:00","ev":{"slot":45,"b3Min":60},"cats":[{"gender":"Men","type":"2x2","n":5,"set":{"fmt":"f2-21","advAll":4,"consAll":0,"rfmt":{"f":"b3-21-15","qf":"b3-21-15","sf":"b3-21-15","cons":"b3-21-15","early":"f1-25"}}}],"tool":{"name":"absent3","cat":0,"pool":0,"seat":-1}}' --refs
+SETTINGS courts=1 hours=08:30-19:00 slot=45 minWay="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true}
+BEFORE  (13 matches; * played, ~ live, ! no referee)
+    08:30 A:PA        
+    09:15 A:PA        
+    10:00 A:PA        
+    10:45 A:PA        
+    11:30 A:PA        
+    12:15 A:PA        
+    13:00 A:PA        
+    13:45 A:PA        
+    14:30 A:PA        
+    15:15 A:PA        
+    16:00 A:SF1(60)   
+    17:00 A:SF2(60)   
+    18:00 A:F(60)     
+  END 19:00 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 0 | HARD RULES none
+  CAT A Men 2x2 Intermediate n=5 pools=[5] pool=10 po=3 poolsEnd=16:00 firstPO=16:00 end=19:00 courts=1
+  REF 08:30 c1 A:PA M02 v M05 ref=M01
+  REF 09:15 c1 A:PA M01 v M04 ref=M02
+  REF 10:00 c1 A:PA M03 v M05 ref=M01
+  REF 10:45 c1 A:PA M02 v M04 ref=M05
+  REF 11:30 c1 A:PA M01 v M03 ref=M05
+  REF 12:15 c1 A:PA M04 v M05 ref=M03
+  REF 13:00 c1 A:PA M02 v M03 ref=M04
+  REF 13:45 c1 A:PA M01 v M05 ref=M04
+  REF 14:30 c1 A:PA M03 v M04 ref=M02
+  REF 15:15 c1 A:PA M01 v M02 ref=M03
+  REF 16:00 c1 A:SF1(60) @m2.1 v @m3.1 ref=A5
+  REF 17:00 c1 A:SF2(60) @m1.1 v @m4.1 ref=L:m5tsj7ph
+  REF 18:00 c1 A:F(60) W:mdcl859g v W:m5tsj7ph ref=L:mdcl859g
+TOOL absent3: absent (3 sets) team M05 trial={"L":60,"n":4,"nWas":5,"end":"14:45","endWas":"16:00","key":"f3-21-15"}
+RESULT {"key":"f3-21-15","L":60,"letter":"A","n":4,"nWas":5,"endWas":1799528400000,"end":1799523900000,"teams":["tjq5ni12","ts06n3zx","tvw0deli","ttatflre"]}
+AFTER  (9 matches; * played, ~ live, ! no referee)
+    08:30 A:PA(60)    
+    09:30 A:PA(60)    
+    10:30 A:PA(60)    
+    11:30 A:PA(60)    
+    12:45 A:PA(60)    
+    13:45 A:PA(60)    
+    16:00 A:SF2(60)   
+    17:00 A:SF1(60)   
+    18:00 A:F(60)     
+  END 19:00 closing 19:00 | NO REFEREE 0 (pool 0) | refDouble 0 | HARD RULES none
+  CAT A Men 2x2 Intermediate n=4 pools=[4] pool=6 po=3 poolsEnd=14:45 firstPO=16:00 end=19:00 courts=1
+  REF 08:30 c1 A:PA(60) M01 v M04 ref=M02
+  REF 09:30 c1 A:PA(60) M02 v M04 ref=M01
+  REF 10:30 c1 A:PA(60) M01 v M03 ref=M04
+  REF 11:30 c1 A:PA(60) M02 v M03 ref=M04
+  REF 12:45 c1 A:PA(60) M03 v M04 ref=M02
+  REF 13:45 c1 A:PA(60) M01 v M02 ref=M03
+  REF 16:00 c1 A:SF2(60) @m2.1 v @m3.1 ref=@m1.1
+  REF 17:00 c1 A:SF1(60) @m1.1 v @m4.1 ref=L:m38f5enu
+  REF 18:00 c1 A:F(60) W:mncoe6t8 v W:m38f5enu ref=L:mncoe6t8
+DIFF moved=6 refOnly=0 new=3 gone=7 of 13 -> 9
+  MOVED A:PA(60) M01 v M04: 09:15 c1 (45) -> 08:30 c1 (60)
+  MOVED A:PA(60) M02 v M04: 10:45 c1 (45) -> 09:30 c1 (60)  ref M05 -> M01
+  MOVED A:PA(60) M01 v M03: 11:30 c1 (45) -> 10:30 c1 (60)  ref M05 -> M04
+  MOVED A:PA(60) M02 v M03: 13:00 c1 (45) -> 11:30 c1 (60)
+  MOVED A:PA(60) M03 v M04: 14:30 c1 (45) -> 12:45 c1 (60)
+  MOVED A:PA(60) M01 v M02: 15:15 c1 (45) -> 13:45 c1 (60)
+  NEW   A:SF2(60) @m2.1 v @m3.1 -> 16:00 c1 (60) ref=@m1.1
+  NEW   A:SF1(60) @m1.1 v @m4.1 -> 17:00 c1 (60) ref=L:SF2
+  NEW   A:F(60) W:mncoe6t8 v W:m38f5enu -> 18:00 c1 (60) ref=L:SF1
+  GONE  A:PA M02 v M05 was 08:30 c1
+  GONE  A:PA M03 v M05 was 10:00 c1
+  GONE  A:PA M04 v M05 was 12:15 c1
+  GONE  A:PA M01 v M05 was 13:45 c1
+  GONE  A:SF1(60) @m2.1 v @m3.1 was 16:00 c1
+  GONE  A:SF2(60) @m1.1 v @m4.1 was 17:00 c1
+  GONE  A:F(60) W:mdcl859g v W:m5tsj7ph was 18:00 c1

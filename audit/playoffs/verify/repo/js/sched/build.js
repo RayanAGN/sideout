@@ -855,6 +855,7 @@ function buildEvent0(ev, seedNum, pick, lite) {
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
     const rec = groupedOf(ev, full, bestOf(full));
+    if (window.__trace) window.__trace.push({ mode, nc: cands.length, best: full.indexOf(bestOf(full)), rec: full.indexOf(rec), full: full.map(f => ({ end: hm(f.m.end), nr: f.m.noRef, st: f.m.strays, pc: f.m.poolChg, ch: f.m.changes, t: f.r.tape ? [f.r.tape.T, f.r.tape.dir, f.r.tape.big, f.r.tape.fill, f.r.tape.w, f.r.tape.oi, f.r.tape.pri ? 'pri' : '', f.r.tape.from ? 'from' : '', f.r.tape.shared ? 'sh' : '', f.r.tape.soft ? 'soft' : ''].join('/') : 'pools', key: strSeed(layoutKey(f.r)) })) });
     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
   } finally {
     BUILD = outer;

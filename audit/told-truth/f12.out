@@ -1,0 +1,21 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=211ms
+FORECAST (status bar before Generate): end 17:15
+CAT A Coed 6x6 Intermediate n=10 fmt=f2-25 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:15 firstPlayoff=14:15 end=17:15 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+END 17:15 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |A:PB       |A:PB       
+    10:00 A:PA       |A:PA       |A:PB       |A:PB       
+    11:00 A:PA       |           |A:PB       |           
+    11:15 ..         |A:PA!      |..         |A:PB!      
+    12:15 A:PA       |A:PB       |A:PB       |A:PA       
+    13:15 A:PA       |A:PB       |A:PB       |A:PA       
+    14:15 A:QF1      |A:QF2      |A:QF3      |A:QF4!     
+    15:15 A:SF1      |A:SF2      |           |           
+    16:15 A:F        |           |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 3 of 27 matches (pool 2)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,495,495,495,0,3,0,28,0,0,16.5] me={"end":1799532900000,"late":0,"changes":0,"noRef":3,"prefOver":0,"netChg":0,"strays":0,"poolChg":0,"apart":0} late=[] alts=1 [{}]
+DEBUG STRIP:  Horaire : finale terminée à 17 h 15 | Capacité › | 
+PAGE:  Horaire Chaque réglage qui change l’horaire a sa page dans cette section. | Journées et terrains | Règles de l’horaire | Capacité | Régénérer l’horaire | Horaire avec 10 équipes test. Retirez-les avant que les vraies équipes s'inscrivent ; l'horaire sera refait avec elles. | Retirer les équipes test | Choix faits pour cet horaire | [fold] Plus d’infos | Quand toutes les règles ne peuvent pas être respectées en même temps, Sideout garde, dans cet ordre : la fin avant la fermeture, la fin de journée la plus tôt, la finale de chaque catégorie le plus tôt possible, les terrains demandés par une catégorie, un arbitre pour chaque match, chaque équipe puis chaque catégorie sur les mêmes terrains. 3 pauses de suite ne sont pas un problème. En poules, jamais 3 matchs de suite ; les heures de début et d’ouverture sont toujours respectées. En éliminatoires, une équipe peut enchaîner quart de finale, demi-finale et finale. | Chaque carte est un horaire possible. En vert : mieux que l’horaire gardé. En orange : moins bien. | Recommandé ✓ | Fin | 17 h 15 | Sans arbitre | 3 | ✓ Actuel | Plus d’arbitres | Fin | 18 h 00 | Sans arbitre | 1 | Prendre | Commencer une catégorie plus tard donnerait-il un meilleur horaire? | Sideout essaie quelques départs plus tardifs. La page peut ralentir un moment. | Vérifier | 3 matchs n’ont pas d’arbitre. | Toutes les équipes dans les limites : max 2 matchs de suite. | Horaire complet | <button 

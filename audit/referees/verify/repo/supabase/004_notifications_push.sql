@@ -1,0 +1,7 @@
+-- Sideout · étape 2b : notifications (cloche + push) et rappels 15 min avant les matchs
+-- Déjà appliqué sur le projet le 2 décembre 2026 (migrations step2b_*). Conservé ici pour l'historique.
+-- Tables : public.notifications (lecture/« lu » par le destinataire seulement), public.push_subs (chaque téléphone abonné, par son propriétaire),
+--          private.settings (clés VAPID et clé du planificateur, jamais exposées), private.reminders_sent (un rappel par match).
+-- Fonctions serveur (service_role seulement) : srv_setting, srv_due_reminders, srv_event_people.
+-- Planificateur : pg_cron « sideout-reminders » toutes les 5 minutes → fonction Edge « notify » (op "reminders", clé x-cron-key).
+-- Fonction Edge : supabase/functions/notify/index.ts (verify_jwt désactivé : elle vérifie elle-même le jeton de l'utilisateur ou la clé du planificateur).
