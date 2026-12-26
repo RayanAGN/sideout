@@ -297,7 +297,6 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         }
         refMissing(ev, refCap(ev), S.matches.filter(m => m.ev === ev.id && noRefM(m)).length);
         ui.orgTab = 'schedule';
-        offerCut(ev);
         const miss = S.matches.filter(x => x.ev === ev.id && noRefM(x)).length;
         if (miss && refCap(ev) === 1)
           setTimeout(

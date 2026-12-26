@@ -143,34 +143,6 @@ function eventFrom(st, over) {
   return ev;
 }
 
-/* Chris: when the playoffs lack courts (first-round matches cannot all start together), suggest sending one team less to the
-   playoffs in the division where that costs the least: the one where the largest share of the teams goes to the playoffs. */
-function poShortage(ev) {
-  /* 18.4: per category (each category starts its playoffs when its own pools end) */
-  const r1 = S.matches.filter(m => m.ev === ev.id && m.stage === 'main' && m.round === 1);
-  if (!r1.length) return null;
-  let matches = 0,
-    late = 0,
-    courts = 0;
-  ev.divs.forEach(d => {
-    const l = r1.filter(m => m.div === d.id);
-    if (!l.length) return;
-    const first = Math.min(...l.map(m => m.start)),
-      lt = l.filter(m => m.start > first).length;
-    if (!lt) return;
-    matches += l.length;
-    late += lt;
-    courts += new Set(l.filter(m => m.start === first).map(m => m.court)).size;
-  });
-  if (!late) return null;
-  const cands = ev.divs
-    .filter(d => d.teams.length >= 2 && Math.min(mainSeats(d), d.teams.length) > 2 && r1.some(m => m.div === d.id))
-    .map(d => ({ d, share: Math.min(mainSeats(d), d.teams.length) / d.teams.length }))
-    .sort((a, b) => b.share - a.share);
-  if (!cands.length) return null;
-  return { matches, late, courts: Math.max(1, courts), cut: cands[0], other: cands[1] || null };
-}
-
 /* ============ « Whichever ends first », for real (18.153) ============ */
 /* With « Whichever ends first » the app chooses how each category keeps the promised matches (4 pool matches, or 3 and every team
    in a bracket): before the first schedule, on a quick trial of the two ways (capStatusNow and takeWay, js/organizer.js). */
@@ -295,6 +267,27 @@ function applyPlayoffsTwoSets(e) {
     });
   });
 }
+/* ============ A smaller main bracket (18.154) ============ */
+/* Rayan, 26 Dec. 2026: the size of the brackets is decided at the capacity step, with its real end time, not in a window after
+   « Generate » (« J'ai suivi les réglages de l'application, d'où vient ce problème »). The main bracket goes down to the next full
+   size (8 → 4, 6 → 4): one round less; one team less would only move the wait. Used by the levers of « Make the day fit »
+   (fitLevers) and of « Why this schedule » (js/justify.js).
+   { from, to, cons }: the teams of the main bracket today and then, and the teams that go to the consolation instead when the
+   promised matches are kept by a bracket for every team (coverAll, pools-model.js): nobody loses a promised match. Null when the
+   bracket is already as small as it gets. n: the teams of the category (its maximum before they register). */
+function smallerMain(d, n = d.teams.length) {
+  const from = Math.min(mainSeats(d), n);
+  const to = from > 4 ? Math.pow(2, Math.floor(Math.log2(from - 1))) : from > 2 ? 2 : 0;
+  const cons = d.advPut != null ? n - to : 0;
+  /* a team alone in the consolation would come back to the main bracket (coverAll) */
+  return to && cons !== 1 ? { from, to, cons } : null;
+}
+const smallerMainSay = (d, sm) =>
+  T('Main bracket of {0}: {1} teams instead of {2}', esc(d.name), sm.to, sm.from) + (sm.cons ? T(', {0} in the consolation', sm.cons) : '');
+function applySmallerMain(d, sm) {
+  d.advAll = sm.to;
+  if (sm.cons) coverAll(d);
+}
 /* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
 const b3Shown = ev =>
   b3Of(ev) ||
@@ -373,19 +366,8 @@ function fitLevers(ev) {
         }
       });
     }
-    const a = Math.min(mainSeats(d), n(d)),
-      lower = a > 4 ? Math.pow(2, Math.floor(Math.log2(a - 1))) : a > 2 ? 2 : 0;
-    if (lower >= 2)
-      L.push({
-        g: 'adv:' + i,
-        cost: 4,
-        say: () => T('Main bracket of {0}: {1} teams instead of {2}', nm(d), lower, a),
-        apply: e => {
-          const x = e.divs[i];
-          x.advAll = lower;
-          if (x.advPut != null) x.advWant = lower;
-        }
-      });
+    const sm = smallerMain(d, n(d));
+    if (sm) L.push({ g: 'adv:' + i, cost: 4, say: () => smallerMainSay(d, sm), apply: e => applySmallerMain(e.divs[i], sm) });
   });
   /* the categories play side by side, so the day ends with the last one: the same change in every category is tried too
      (Test 5: removing the consolation of one category alone gained nothing) */

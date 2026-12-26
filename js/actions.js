@@ -1794,54 +1794,6 @@ document.addEventListener('pointerup', () => {
 function poChanged(ev) {
   if (S.matches.some(m => m.ev === ev.id)) ev.poStale = true;
 }
-/* Chris: when the playoff first round lacks courts, suggest (pop-up) sending one team less in the division where it costs the least. */
-function offerCut(ev) {
-  const x = poShortage(ev);
-  if (!x) return;
-  const key = ev.id + ':' + ev.divs.map(d => mainSeats(d)).join(',');
-  if ((ui.cutAsked || {})[key]) return;
-  (ui.cutAsked = ui.cutAsked || {})[key] = true;
-  const d = x.cut.d,
-    pct = v => Math.round(v * 100) + ' %',
-    n = Math.min(mainSeats(d), d.teams.length);
-  setTimeout(
-    () =>
-      ask(
-        (x.late === 1
-          ? T(
-              'The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so 1 starts later and everything after shifts.',
-              x.matches,
-              x.courts
-            )
-          : T(
-              'The playoffs lack courts: {0} first-round matches for the {1} courts free at that time, so {2} start later and everything after shifts.',
-              x.matches,
-              x.courts,
-              x.late
-            )) +
-          '<br><br>' +
-          T(
-            'Suggestion: send one team less to the playoffs in {0} ({1} of {2} teams go, {3}){4}. Do you want this for an optimized schedule?',
-            `<b>${esc(d.name)}</b>`,
-            n,
-            d.teams.length,
-            pct(x.cut.share),
-            x.other ? T(', compared with {0} in {1}', pct(x.other.share), esc(x.other.d.name)) : ''
-          ),
-        T('Cut one team'),
-        () => {
-          d.advAll = n - 1;
-          rebuildPlayoffs(ev);
-          toast(T('{0}: {1} teams go to the playoffs. Playoffs updated.', d.name, n - 1));
-          render();
-          offerCut(ev);
-        },
-        false,
-        T('Keep as is')
-      ),
-    60
-  );
-}
 function doBuildPo(ev) {
   if (S.matches.some(m => m.ev === ev.id && m.stage !== 'pool' && played(m))) {
     toast(T('Playoff scores are already entered: rebuild the whole schedule instead.'));
@@ -1857,5 +1809,4 @@ function doBuildPo(ev) {
     );
   toast(T('Playoffs updated · pool matches unchanged'));
   render();
-  offerCut(ev);
 }

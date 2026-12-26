@@ -15,6 +15,7 @@
    Inside:   1. RAISONS   J_KINDS (the reasons, in the order they are numbered), jGaps (the empty spaces of each day), jWhy (the
                           reason of one space), jText (what a reason says)
              2. ESSAIS    J_OPTS and jOptions (the options, one real setting each), jFewerCourts (one court less for a category),
+                          jSmallerMains (a round less in the main bracket),
                           jTry (the generator on a copy, nothing kept), jSum (what a schedule gives: the end of each day, matches
                           without referee, net changes), jGain and jUseful, jState, jStep (one trial per tick, in the background,
                           the ticked options first)
@@ -26,7 +27,8 @@
    Uses:     js/sched (simulate, buildEvent0, busyBook, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
              thirdsAllowed, ALLOWED_IN_ROW, thirdsInRow, refCap, refWide, noRefMax, NOREF_FEW, netMode, slotMin),
              tournament.js (generate, waySay, evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
-             applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
+             applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets; a smaller bracket: smallerMain, smallerMainSay, applySmallerMain),
+             organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
              DIV_HUE via grid.js), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
    Does not: change anything before « Appliquer ». The trials run on the tournament itself inside simulate(), which puts back the
@@ -262,6 +264,7 @@ const J_OPTS = [
       cost: () => T('Shorter playoff matches'),
       apply: applyPlayoffsTwoSets
     },
+  jSmallerMains,
   ev => ev.divs.map((d, i) => jFewerCourts(ev, d, i))
 ];
 const jNoRefCost = r =>
@@ -270,6 +273,35 @@ const jNoRefCost = r =>
     : r.noRef === 1
       ? T('1 match without a referee')
       : T('{0} matches without a referee', r.noRef);
+
+/* A smaller main bracket for one category (smallerMain, tournament.js), and for all of them at once: the categories play side by
+   side, so the day often ends sooner only when each one plays a round less. Never without semifinals (4 teams at least). */
+function jSmallerMains(ev) {
+  const l = ev.divs.map((d, i) => ({ d, i, sm: smallerMain(d) })).filter(x => x.sm && x.sm.to >= 4);
+  const option = (id, xs, say) => ({
+    id,
+    g: 'main',
+    kinds: ['wait', 'few'],
+    page: 'cats',
+    say,
+    cost: () => jMainCost(xs),
+    apply: e => xs.forEach(x => applySmallerMain(e.divs[x.i], x.sm))
+  });
+  return l
+    .map(x => option('main:' + x.d.id, [x], smallerMainSay(x.d, x.sm)))
+    .concat(l.length > 1 ? option('main:all', l, T('Main bracket: one round less in {0} categories', l.length)) : []);
+}
+/* What it costs: the teams that no longer play in the playoffs, or, when every team keeps a bracket, those moved to the consolation */
+function jMainCost(xs) {
+  const out = xs.reduce((n, x) => n + (x.sm.cons ? 0 : x.sm.from - x.sm.to), 0);
+  const moved = xs.reduce((n, x) => n + (x.sm.cons ? x.sm.from - x.sm.to : 0), 0);
+  return [
+    out ? T('{0} fewer teams in the playoffs', out) : '',
+    moved ? T('{0} teams play the consolation instead of the main bracket', moved) : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /* « 2 terrains pour une catégorie au lieu de 3 » (Rayan's list): a category whose pools leave its teams resting plays on one court
    less, so it plays without holes and the court freed goes to the others. The setting is its preferred courts (d.prefCourts, « Terrains
