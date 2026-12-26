@@ -1,0 +1,25 @@
+--- grid r1-165
+   14:15        |QF13   |QF23   |QF33   |..     |..     |       |..     |..     
+   14:30 PA2    |..     |..     |..     |..     |..     |       |B0     |F0     
+   14:45 ..     |..     |..     |..     |SF11   |SF21   |       |..     |..     
+   15:15 PA2    |SF13   |SF23   |cSF3   |..     |..     |PA2    |..     |..     
+   15:30 ..     |..     |..     |..     |..     |..     |..     |cSF11  |       
+   15:45 ..     |..     |..     |..     |cSF21  |F1     |..     |..     |       
+   16:00 PA2    |..     |..     |..     |..     |..     |PA2    |..     |       
+   16:15 ..     |F3     |cF3    |       |..     |..     |..     |..     |       
+   16:45        |..     |..     |       |       |cF1    |       |       |       
+   17:30 PA2    |       |       |       |       |..     |PA2    |       |       
+   18:15 QF12   |       |       |       |       |       |QF22   |       |       
+   18:55 SF12   |       |       |       |       |       |SF22   |       |       
+   19:55 F2     |       |       |       |       |       |       |       |       
+   waits beside a free court: 1:cons SF1 15:30 on Court 8, court 7 free at 13:45 (other)
+   waits beside a free court: 1:cons SF2 15:45 on Court 5, court 7 free at 13:45 (aligned)
+   waits beside a free court: 3:main QF2 14:15 on Court 3, court 3 free at 14:00 (together)
+   waits beside a free court: 3:main QF3 14:15 on Court 4, court 4 free at 14:00 (together)
+   waits beside a free court: 3:main QF1 14:15 on Court 2, court 7 free at 14:00 (together)
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: 1 of 1 differ from the baseline (build = the schedule as generated, else after that operation); meant: --update-baseline; not meant: find o
+  r1-165 [build]
+BENCH OK

@@ -1,0 +1,22 @@
+--- grid r1-165
+   14:00        |PB3    |..     |       |..     |..     |..     |..     |..     
+   14:30 PA2    |QF13   |QF23   |PA2    |..     |..     |..     |..     |..     
+   14:45 ..     |..     |..     |..     |B0     |SF11   |SF21   |cSF21  |F0     
+   15:15 PA2    |..     |..     |PA2    |..     |..     |..     |..     |..     
+   15:30 ..     |QF33   |       |..     |..     |..     |..     |..     |..     
+   15:45 ..     |..     |       |..     |       |F1     |       |cF1    |       
+   16:00        |..     |       |PA2    |       |..     |       |..     |       
+   16:30        |SF13   |SF23   |..     |cSF3   |..     |       |..     |       
+   17:30 PA2    |F3     |cF3    |PA2    |       |       |       |       |       
+   18:15 QF12   |..     |..     |QF22   |       |       |       |       |       
+   18:55 SF12   |       |       |SF22   |       |       |       |       |       
+   19:55 F2     |       |       |       |       |       |       |       |       
+   waits beside a free court: 0:main SF2 13:45 on Court 9, court 9 free at 13:30 (together)
+   waits beside a free court: 3:main SF1 16:30 on Court 2, court 3 free at 15:30 (together)
+   waits beside a free court: 3:cons SF 16:30 on Court 5, court 3 free at 15:30 (aligned)
+
+baseline (tests/bench-baseline.json): 1 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: 1 of 1 differ from the baseline (build = the schedule as generated, else after that operation); meant: --update-baseline; not meant: find o
+  r1-165 [build]
+BENCH OK
