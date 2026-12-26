@@ -40,3 +40,5 @@ No code change. CLAUDE.md row + docs/horaire.md say it. To tell Rayan.
 ## 8 (minor) quick vector ranks differently with the box — FIXED for the stated symptom (same commit)
 Reproduced (fix/r8.js): r77-153 same end, different schedule. Fix: gridThirds only when inRowAim > ideal (second search). 70 randoms: 36 fit, 0 differ.
 LEFT: grid cells with 3 in a row at aim 2 in unchecked builds (packTape) not traced; changing it re-ranks every unchecked build (spec: identical for maxPlay<=2).
+
+## 9 (minor) jWhy's own « in a row » — FIXED (busyBook.rowAfter, the match itself left out). 10, 11 (nits) — FIXED (maxPlay(ev) everywhere, text without a number that can be 1).

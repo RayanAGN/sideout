@@ -1,0 +1,102 @@
+{
+ "findings": [
+  {
+   "severity": "major",
+   "where": "js/sched/objective.js:49 (OBJ_KEYS); comments at objective.js:28-34, contract.js:133-136, build.js step comment; CLAUDE.md (« Which of two schedules is better », path of a build); docs/horaire.md priority list items 2-3; tests/unit/objective.test.js:22 and :39",
+   "what": "The term `thirds` sits after `lateN`. The spec as corrected (section B, 26 Dec. 14:50 UTC) puts it right after `lateMin` and BEFORE `lateN`. As built, a third match in a row is used to lower the NUMBER of matches after closing while the day ends at the same minute. That is not a last resort. No test pins the position: the order test filters `lateN` out of OBJ_KEYS, so it passes with either order.",
+   "evidence": "Random builds, box off against box on. Of 20 tournaments that used thirds with the box checked, 9 ended at the same minute: e.g. [9,5] teams, 5 courts, slot 50, close 17:00: v `0,100,4,0,580` off, `0,100,3,2,580` on; [7,10,4], 8 courts, close 15:00: `0,45,3,0,416` then `0,45,2,4,416`; [9,7,8], 7 courts: `0,360,28,0,622/607` then 4 thirds. Bench-style r77-92: 11 thirds, 1220 min late both ways (lateN 63 to 60), and the last end is later (2150 to 2720 for the `end` term, which holds net time).",
+   "verified": true,
+   "fix": "Order: hard, lateMin, thirds, lateN, end... Correct the three comments and the two docs. Make the order test compare the full OBJ_KEYS, and add better({lateMin:30,lateN:5},{lateMin:30,lateN:1,thirds:1}). objTerm and objVec read by name, so no index needs changing."
+  },
+  {
+   "severity": "major",
+   "where": "js/organizer.js:549 (takeWay returns as soon as matches exist), js/justify.js:183-192 and jTry, js/tournament.js:366 (fitLevers), js/click-sched.js:278",
+   "what": "F2 is not met on the owner's most ordinary tournaments. Once a schedule exists, neither « Pourquoi cet horaire » nor ticking the box and rebuilding gains anything, because the pools chosen for « 2 max » are kept. The same box ticked before the first Generate saves a whole hour. An organizer who sees « 60 min après fermeture » and ticks the box gets the same late day, and the option is never shown to him.",
+   "evidence": "takeWay + buildEvent with maxPlay 2, then jTry of the lever, then maxPlay=3 + takeWay + buildEvent (the real button path), default settings, 09:00-18:00. 8 teams/3 courts: box first 18:00, off 19:00, lever gain 0 and not shown, box ticked afterwards 19:00. 9/4: 18:00, 18:25, gain 0, 18:25. 8+8+6/8 courts: 18:00, 19:00, gain 0, 19:00. 8+8/6 courts: 18:00, 19:00, gain 0, 19:00.",
+   "verified": true,
+   "fix": "With « Whichever ends first » and pools the organizer did not choose himself, let the maxPlay option (its apply, and the rebuild after row3) choose the way again: try both ways inside jTry and fitProbe, and apply the winning minMode with makePools. Do this only when nothing is played. Add the check F2 asked for."
+  },
+  {
+   "severity": "major",
+   "where": "js/justify.js:586-615 (jReasons: `home(o)`), option kinds ['rest','order'] at js/justify.js:187",
+   "what": "Even when « Autoriser 3 matchs de suite » does gain time, it is hidden unless a visible empty space has the reason « rest » or « order ». An option whose kinds match no reason on screen has no home and is dropped without a word, although « Essayer tous les gains » counts it. The spec says it MUST be offered whenever the box is unchecked and it helps.",
+   "evidence": "16 men on 6 courts (default settings, 19:00 for a gym closing at 18:00): reasons on screen `busy,wait`; x.res.maxPlay gain 60 min and jUseful lists `maxPlay`, but the HTML of justifyCard does not contain « Allow 3 matches in a row ». Ticking it by hand gives 18:00.",
+   "verified": true,
+   "fix": "Give this option a fallback place: `home` returns the first reason on screen for a useful option that matches none (or add 'busy','wait','few','ref' to its kinds). Test it on this tournament."
+  },
+  {
+   "severity": "major",
+   "where": "js/sched/edits.js:129, 292, 368 (busyBook at maxPlay); hint text in js/organizer.js row3Tog; CLAUDE.md known debt line",
+   "what": "With the box checked, redoing a category or marking a team absent creates third matches in a row about half the time on days that end well inside the hours. The spec (D) accepted this as debt, but the size of it does not fit « ça ne devrait JAMAIS ARRIVER ». It also makes the box's own text false (« seulement si la journée finirait autrement après la fermeture »).",
+   "evidence": "108 two-category tournaments, box checked, closing 22:00, built with 0 thirds and on time. relayApply on the first category with NO setting changed: 50 of 108 now hold third matches in a row, still ending before closing. absentTeam: 55 of 108.",
+   "verified": true,
+   "fix": "The mechanism exists: busyBook(ev, frozen, idealInRow(ev)) first in placeFree, adjustPlan and canStandIn; retry with maxPlay only when the result ends after closing or is refused. If that is left for later, tell Rayan the figure."
+  },
+  {
+   "severity": "major",
+   "where": "js/organizer.js:535-541 (capStatusNow compares the ways with the lite build), js/sched/build.js:881-886 (second pass also in lite)",
+   "what": "Checking the box can make the day end LATER than leaving it unchecked. The quick trial (lite) finds the two ways equal and keeps the pools-only way; the real build then ends an hour later than forecast. The forecast is also wrong the other way: the status bar says 19:00, the build gives 18:00.",
+   "evidence": "8+4+5 teams, 5 courts, 09:00-18:00, six random draws of the teams, takeWay then buildEvent. Draw 4: unchecked forecast 19:00, end 19:00; checked forecast 19:00, end 20:00, pools 8/4/5 « pool » way. Draws 3 and 5, checked: forecast 19:00, end 18:00. Unchecked, forecast and end agree in all six.",
+   "verified": true,
+   "fix": "When the box is checked and a lite trial still ends late, widen the second lite search (the `completed` and `tighten` numbers of SEARCH), or confirm the way with the full build in takeWay. At the least, never keep a way that ends later than the unchecked result."
+  },
+  {
+   "severity": "minor",
+   "where": "js/sched/build.js pauseAt (tryMove counts only schedViolations), called by keepSchedule after the judge",
+   "what": "« Pause before a net change » moves matches earlier after the judge has chosen, and only refuses a move that breaks a HARD rule. With the box checked it can close a team's rest and create a third match in a row on a day that ends within hours. Nothing compares the result afterwards.",
+   "evidence": "Hand-made day, 1 court, slot 30: a team plays 09:00, 09:30, 10:30, women at 11:00, closing 20:00. pauseBeforeNets with maxPlay 2: the match stays at 10:30, 0 thirds. With maxPlay 3: moved to 10:00, thirds 0 to 1. Not reached in 220 whole random builds with netPause on (201 on time, 0 with a third).",
+   "verified": true,
+   "fix": "In tryMove, also refuse a move that raises thirdsInRow(P.ev, P.ms).length."
+  },
+  {
+   "severity": "minor",
+   "where": "js/sched/place-pools.js retimeInOrder, js/sched/ledger.js:149 (rowAfter)",
+   "what": "With the box checked, third matches are not always back to back: they can start 5, 10, 15 or 25 minutes after the second. Rayan: « Pas 10 minutes, juste met les back to back ». Seen where matches have different lengths (own lengths, plans), not on a uniform grid.",
+   "evidence": "r77-209: 09:40-10:00, 10:00-10:20, then 10:30-10:50. r77-213: 14:00-14:25, then 14:40-15:05. r77-216: gaps 20 and 25 min. On tournaments with one length, the only gaps seen (10 min) were the organizer's own 12:00-12:10 pause.",
+   "verified": true,
+   "fix": "In the second search, prefer a third that starts exactly at the end of the second, or count a non-contiguous one as two in `thirds`. Otherwise state the limit in the docs and to Rayan."
+  },
+  {
+   "severity": "minor",
+   "where": "js/sched/objective.js:377-381 (quickScore: hard = netOut only, thirds only when allowed); place-pools.js packTape",
+   "what": "The pool placers do put 3 matches in a row on the slot grid with the aim at 2. The quick vector counts that only when the box is checked, so the two settings rank the layouts differently in the FIRST search. « Box checked on a day that fits gives the same schedule as unchecked » is therefore not always true, and unchecked builds spend completions on layouts that retimePools must repair.",
+   "evidence": "r77-153 (19 teams, 7 courts, slot 45): 38 of 157 quick vectors had thirds > 0 with the aim at 2, e.g. a team at 08:30, 09:15 and 10:00. The day fits both ways (18:40), but the kept schedules differ (team court changes 184 unchecked, 179 checked; repeatable). It was the only difference among 149 days that fit in two random runs.",
+   "verified": true,
+   "fix": "Count grid cells past the ideal in quickScore whatever the setting (as `thirds`, or in `hard` when unchecked), then run the bench. Find which branch of packTape ignores `mp`."
+  },
+  {
+   "severity": "minor",
+   "where": "tests/unit, tests/regression.py",
+   "what": "F2 asked for one unit or regression check that the lever appears on a day too full and applies. There is none: no test names jOptions, justifyCard or fitLevers with maxPlay. Also untested: the row3 click (2/3, schedStale), old data holding 1 or 4, the tools with the box checked, takeWay with the box checked.",
+   "evidence": "grep for `maxPlay|Allow 3|fitLevers|jOptions` over tests/regression.py and tests/unit returns only build, chris, contract, edits and ledger tests of the generator. The two F2 defects above pass every existing check.",
+   "verified": true,
+   "fix": "Add a regression step: 8 teams on 3 courts late, option shown with its gain, apply, end time, undo. Add a unit test that relay and absent leave 0 thirds on a day that fits."
+  },
+  {
+   "severity": "minor",
+   "where": "js/justify.js:106-117 (run inside jWhy)",
+   "what": "A second, older definition of « in a row »: matches less than 5 minutes apart, pauses ignored. The hard rule is now one whole match or a pause. When a court is off the hour, a team that must still rest is judged rested, and the empty space gets the reason « order » instead of « rest », which also decides which options appear under it.",
+   "evidence": "`u - mEnd(x) < 5 * MIN` against restedAt in js/sched/ledger.js. The diff changed the limit passed to this function but not its predicate. Read, not run.",
+   "verified": false,
+   "fix": "Use the ledger: busyBook(ev, pool matches, row).rowAfter(team, t, t + len) === 0."
+  },
+  {
+   "severity": "nit",
+   "where": "js/organizer.js:2881 and :2979, js/grid.js:394 and :401",
+   "what": "Raw reads of rules.maxPlay remain where the reader maxPlay(ev) exists. CLAUDE.md debt line 14 had its mention of raw `rules.maxPlay` removed as if none were left. seqWarn also carries its own fallback `|| 2`.",
+   "evidence": "grep -rn maxPlay js.",
+   "verified": true,
+   "fix": "Use maxPlay(ev) in the four places, or keep them listed in the debt."
+  },
+  {
+   "severity": "nit",
+   "where": "CLAUDE.md « Max matches in a row » row; js/organizer.js row3Tog",
+   "what": "The row still says the pool placers (inRowSlots) and the referee assigner ask `backToBack`; both now ask `rightAfter`. For a tournament that holds 1, the Off text reads « jamais plus de 1 matchs de suite », and clicking the box on then off moves it from 1 to 2 for good.",
+   "evidence": "Read in js/sched/ledger.js:65-71, js/sched/referees.js:179-181 and the French string « jamais plus de {0} matchs de suite » filled with idealInRow = 1.",
+   "verified": false,
+   "fix": "Name rightAfter in the row. Word the sentence without a number that can be 1."
+  }
+ ],
+ "ran": "STANDARD CHECKS\n- tests/structure.py: 12 files, 7426 lines, 0 wrong-way calls, headers true, nothing dead.\n- tests/pages.py: 246 -> 246, 27 -> 27, 21 -> 21.\n- node --test tests/unit/: 144 tests, 143 pass, 0 fail, 1 todo, 61 s.\n- Bench with --validate --no-ops on 12 scenarios (a-15t-maxplay3, a-allow3-full, a-allow3-fits, a-maxplay1, e-maxplay4, r1-10 to 13, r1-33, r1-62, r1-144): 0 hard-rule failures, « schedViolations() vs this checker: the same counts everywhere », BENCH OK. 8 of 10 schedules differ from the committed baseline, which predates the base commit of this branch.\n\nMY OWN HARNESS (scripts in /tmp/claude-0/s/044065882602/scratchpad/v153/review/: h.js, t1.js to t6.js; its own rest checker, separate from the app and the bench)\n\nBox unchecked, nothing found:\n- 110 random tournaments (pauses, own lengths, plans, start times, court hours) and 150 more (pauses off the slot, overlapping pauses, 1 or 2 days, slots 20 to 60, nets, netPause). No run of 3, no hard rule broken, no pool match off the grid where neither a pause nor netPause was set.\n- On the 110, after relay (10 min longer), absent team, 3-set pool, adjust once started, and Swiss sync: no run of 3, either by my checker or by MAX_IN_ROW. Only 1 of them had a Swiss pool.\n\nBox checked: the same tournaments; no hard rule broken, no third match in a row on any of the 149 days that fit.\n\nTwo-pass build: 1 in 4 of the 110 was built twice with the same result; BUILD was null after every build.\n\nVector readers: every one goes through OBJ_KEYS, objTerm or objCmp. No numeric index found; the bench fingerprint does not hold the vector.\n\nPages: pRules rendered in FR, ES and EN with maxPlay 1, 2, 3 and 4. The box is unchecked at 1 and 2, checked at 3 and 4. The guaranteed-matches card folds, open at first, and its texts are translated.\n\nAlso run: the ten default tournaments through takeWay, build, lever and rebuild; 220 builds with netPause; 108 builds followed by tools with the box checked.",
+ "notCovered": "- The whole bench, regression.py --ui and --selftest: not run, so the implementer's « wayFirst is BROKEN on the base too » and « REF_OVERCAP is missed on the base too » are not checked.\n- The new tests were not run against the base code.\n- Swiss pools: 1 tournament only. Rebuilding the playoffs alone was not run, and adjust was not tried with the box checked.\n- Build time of the capacity trials was not compared with the base. From reading, lastResort can only run a second pass when the box is checked.\n- simulate() leaving no trace: read, not tested.\n- fitLevers in js/tournament.js was read, not driven. jApply and « Annuler » were not clicked, nor the row3 click in a browser; the card was read as HTML, not looked at on a phone screen.\n- The cause of the first-pass layouts with 3 in a row on the grid (r77-153) was not traced to a line, nor whether the base makes them too.\n- The server, a real phone and a real account: not tested.\n- The owner's other question, the PC sidebar on the phone, is not addressed by this branch."
+}
