@@ -30,7 +30,18 @@ const DIV_HUE = [
   [275, 52],
   [22, 85],
   [186, 65],
-  [330, 62]
+  [330, 62],
+  /* from the 9th category (review of the legend, 26 Dec. 2026): the first colour came back, and one band colour meant two categories.
+     Each of these was picked as far as possible from all the others, in the pale and the strong cells, light and dark theme: no pair
+     is closer than two of the eight above already are. After the 16th they start again */
+  [240, 90],
+  [300, 90],
+  [90, 90],
+  [54, 25],
+  [270, 90],
+  [354, 25],
+  [60, 90],
+  [168, 90]
 ];
 /* written once (it was in capGrid, courtTable, jGrid and the cells of the big grid): the legend must show the very colour of the cells */
 const catHue = i => {
@@ -84,10 +95,11 @@ function bandRuns(halves) {
 /* ============ 2. The names, and the room each one takes ============ */
 
 /* « Masculin 4×4 Intermédiaire » → « Masc. 4×4 Int. »: a word of more than 6 letters keeps its first letters, cut on a consonant
-   and closed by a period (never a name cut without one). Works on a name the organizer typed, in any of the three languages. */
+   and closed by a period (never a name cut without one). Works on a name the organizer typed, in any of the three languages: a word
+   is letters and digits, so « Masculin (Avancés) » keeps its closing sign, and the period of a word already shortened is not doubled. */
 const LG_VOWELS = /[aeiouyàâäéèêëîïôöùûü]+$/i;
 const lgWord = w => (w.length > 6 && !/\d/.test(w) ? (w.slice(0, 4).replace(LG_VOWELS, '') || w.slice(0, 4)) + '.' : w);
-const lgAbbr = name => String(name || '').replace(/[^\s/–-]+/g, lgWord);
+const lgAbbr = name => String(name || '').replace(/[\p{L}\p{M}\d'’]+\.?/gu, lgWord);
 
 /* The three forms of each category's name, the longest first, without the ones that repeat the form before: the full name, the
    same with its long words shortened, and the words that tell it from the others (divShort, as on the match cards) shortened.
