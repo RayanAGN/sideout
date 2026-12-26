@@ -1,0 +1,5 @@
+// ten default tournaments, box off/on, 3 at a time
+const {execFile}=require('child_process');const fs=require('fs');const SP='/tmp/claude-0/s/044065882602/scratchpad';const repo=process.argv[2];
+const L=fs.readFileSync(SP+'/tmp/specs.txt','utf8').trim().split('\n').flatMap((l,i)=>[2,3].map(mp=>{const s=JSON.parse(l);s.ev={rules:{maxPlay:mp}};return {i,mp,s}}));const R={};
+const one=j=>new Promise(r=>execFile('node',[SP+'/audit/gen.js',JSON.stringify(j.s),'--repo',repo],{env:{...process.env,TZ:'America/Toronto'},maxBuffer:1e8},(e,o)=>{o=String(o);const v=((o.match(/^REPORT.* v=\[([^\]]*)\]/m)||[])[1]||'').split(',');R[j.i+'/'+j.mp]=[(o.match(/^END (\S+)/m)||[])[1],'late'+v[1],'t'+v[2],(o.match(/HARD RULES BROKEN: (.{0,20})/)||[])[1],(o.match(/build=(\d+)ms/)||[])[1]+'ms',(o.match(/^FORECAST.{0,60}/m)||[''])[0].slice(0,50)].join(' ');r()}));
+(async()=>{const q=L.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await one(q.shift())}));L.filter(j=>j.mp===2).forEach(j=>console.log(j.i+1,j.s.courts+'c',j.s.cats.map(c=>c.gender[0]+c.n).join('+'),'|',R[j.i+'/2'],'|',R[j.i+'/3']))})();

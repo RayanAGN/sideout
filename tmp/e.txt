@@ -1,1 +1,154 @@
 TAP version 13
+# Subtest: the playoffs rebuilt alone are the playoffs of the build, referees included
+ok 1 - the playoffs rebuilt alone are the playoffs of the build, referees included
+  ---
+  duration_ms: 1212.347453
+  type: 'test'
+  ...
+# Subtest: the playoffs rebuilt alone name the referees of the build, where the pool duties were shared out after the playoffs had theirs
+ok 2 - the playoffs rebuilt alone name the referees of the build, where the pool duties were shared out after the playoffs had theirs
+  ---
+  duration_ms: 9263.315134
+  type: 'test'
+  ...
+# Subtest: a category redone on its own: the referees break no hard rule, and a match left without one had no team of its category free
+ok 3 - a category redone on its own: the referees break no hard rule, and a match left without one had no team of its category free
+  ---
+  duration_ms: 689.623425
+  type: 'test'
+  ...
+# Subtest: a team that leaves: its referee duties go to teams that are free then
+ok 4 - a team that leaves: its referee duties go to teams that are free then
+  ---
+  duration_ms: 1062.19922
+  type: 'test'
+  ...
+# Subtest: a category redone with longer matches keeps the hours of each court, the start times and the rule of matches in a row
+ok 5 - a category redone with longer matches keeps the hours of each court, the start times and the rule of matches in a row
+  ---
+  duration_ms: 1882.865837
+  type: 'test'
+  ...
+# Subtest: « Allow 3 matches in a row », a day that fits: a category redone plays no third match in a row
+ok 6 - « Allow 3 matches in a row », a day that fits: a category redone plays no third match in a row
+  ---
+  duration_ms: 2977.372009
+  type: 'test'
+  ...
+# Subtest: « Allow 3 matches in a row », a day that fits: the team that replaces an absent one plays no third match in a row
+ok 7 - « Allow 3 matches in a row », a day that fits: the team that replaces an absent one plays no third match in a row
+  ---
+  duration_ms: 2328.576929
+  type: 'test'
+  ...
+# Subtest: « Allow 3 matches in a row », a day too full: a category redone plays a third in a row only when the day then ends less late
+not ok 8 - « Allow 3 matches in a row », a day too full: a category redone plays a third in a row only when the day then ends less late
+  ---
+  duration_ms: 6810.067996
+  type: 'test'
+  location: '/home/user/v153/tests/unit/edits.test.js:116:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    checked, and the day would end no earlier
+    + actual - expected
+    
+      [
+        '16:20',
+    +   1
+    -   0
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '16:20'
+    1: 0
+  actual:
+    0: '16:20'
+    1: 1
+  operator: 'deepStrictEqual'
+  stack: |-
+    same (/home/user/v153/tests/unit/load.js:83:45)
+    TestContext.<anonymous> (/home/user/v153/tests/unit/edits.test.js:131:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: adjust once started, with longer matches and a pause: what stays and what moves keeps every hard rule
+ok 9 - adjust once started, with longer matches and a pause: what stays and what moves keeps every hard rule
+  ---
+  duration_ms: 1025.547588
+  type: 'test'
+  ...
+# Subtest: the team that replaces an absent one is never in two places and never plays one match too many in a row
+ok 10 - the team that replaces an absent one is never in two places and never plays one match too many in a row
+  ---
+  duration_ms: 1595.38606
+  type: 'test'
+  ...
+# Subtest: a team that leaves before the playoffs: the brackets are redrawn with the length of each round, no court twice at once
+ok 11 - a team that leaves before the playoffs: the brackets are redrawn with the length of each round, no court twice at once
+  ---
+  duration_ms: 318.528146
+  type: 'test'
+  ...
+# Subtest: a team that leaves once its playoff match is set: the match is a forfeit, recorded by the tool itself
+ok 12 - a team that leaves once its playoff match is set: the match is a forfeit, recorded by the tool itself
+  ---
+  duration_ms: 1166.225286
+  type: 'test'
+  ...
+# Subtest: the safety net: a change that would break a hard rule the schedule did not break changes nothing and names the rule
+ok 13 - the safety net: a change that would break a hard rule the schedule did not break changes nothing and names the rule
+  ---
+  duration_ms: 985.640679
+  type: 'test'
+  ...
+# Subtest: a Swiss round paired on its slots: a pair goes where it fits, even when the first slot could take either pair
+ok 14 - a Swiss round paired on its slots: a pair goes where it fits, even when the first slot could take either pair
+  ---
+  duration_ms: 0.692947
+  type: 'test'
+  ...
+# Subtest: « Never change nets »: a category redone with longer matches never goes to a court of the other net height
+ok 15 - « Never change nets »: a category redone with longer matches never goes to a court of the other net height
+  ---
+  duration_ms: 4104.477766
+  type: 'test'
+  ...
+# Subtest: « Never change nets »: a team that leaves is not refused for matches that did not move
+ok 16 - « Never change nets »: a team that leaves is not refused for matches that did not move
+  ---
+  duration_ms: 2495.768343
+  type: 'test'
+  ...
+# Subtest: the playoffs rebuilt: a team that may play a playoff match is not left refereeing a pool match at that time
+ok 17 - the playoffs rebuilt: a team that may play a playoff match is not left refereeing a pool match at that time
+  ---
+  duration_ms: 1469.653536
+  type: 'test'
+  ...
+# Subtest: a team that arrives later: only a few matches move, nothing before its time, no hard rule broken (lateRepair, 18.147)
+ok 18 - a team that arrives later: only a few matches move, nothing before its time, no hard rule broken (lateRepair, 18.147)
+  ---
+  duration_ms: 706.175398
+  type: 'test'
+  ...
+# Subtest: « Pause before a net change »: no court changes net with no time to change it, no hard rule broken, never after closing (18.149)
+ok 19 - « Pause before a net change »: no court changes net with no time to change it, no hard rule broken, never after closing (18.149)
+  ---
+  duration_ms: 2497.046486
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 18
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42781.786245

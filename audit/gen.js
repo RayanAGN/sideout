@@ -46,7 +46,7 @@ function pageRun(spec){
   /* the status bar's forecast, then the real button path */
   let fc = null; try { fc = capStatusNow(ev); } catch (e) { P('FORECAST threw: ' + e.message); }
   if (!spec.opt.bench) { try { takeWay(ev); } catch (e) { P('takeWay threw: ' + e.message); } }
-  const t0 = performance.now(); buildEvent(ev); const ms0 = Math.round(performance.now() - t0);
+  const t0 = performance.now(); (typeof generate === 'function' && !spec.opt.bench ? generate : buildEvent)(ev); const ms0 = Math.round(performance.now() - t0);
   const ms = S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
   const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   P('SETTINGS courts=' + ev.dayCfg.map(c => c.courts).join('/') + ' hours=' + ev.dayCfg.map(c => c.start + '-' + c.end).join(' , ') + ' slot=' + ev.slot + ' days=' + ev.days + ' poDay=' + ev.poDay +

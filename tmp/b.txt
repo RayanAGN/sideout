@@ -1,1 +1,236 @@
 TAP version 13
+# Subtest: a category of 5 teams alone: every pool match has a referee, the free team covers the two courts side by side
+ok 1 - a category of 5 teams alone: every pool match has a referee, the free team covers the two courts side by side
+  ---
+  duration_ms: 967.978614
+  type: 'test'
+  ...
+# Subtest: « courts one referee team covers at once » changes the schedule: with 1 no team referees two courts at once
+ok 2 - « courts one referee team covers at once » changes the schedule: with 1 no team referees two courts at once
+  ---
+  duration_ms: 3252.240515
+  type: 'test'
+  ...
+# Subtest: a category that is one pool of 5 plays 2 matches at once when a referee team covers 2 courts (it no longer ends the day)
+ok 3 - a category that is one pool of 5 plays 2 matches at once when a referee team covers 2 courts (it no longer ends the day)
+  ---
+  duration_ms: 3080.041064
+  type: 'test'
+  ...
+# Subtest: playoffs of a category of 5: the two semi-finals start together, no match waits for a referee beside a free court
+ok 4 - playoffs of a category of 5: the two semi-finals start together, no match waits for a referee beside a free court
+  ---
+  duration_ms: 431.140535
+  type: 'test'
+  ...
+# Subtest: every team in the bracket, default settings: the quarter-finals start together and the final is over by closing time
+ok 5 - every team in the bracket, default settings: the quarter-finals start together and the final is over by closing time
+  ---
+  duration_ms: 576.979864
+  type: 'test'
+  ...
+# Subtest: net changes not limited: a quarter-final never waits a whole time slot beside a free court, whatever its net height
+ok 6 - net changes not limited: a quarter-final never waits a whole time slot beside a free court, whatever its net height
+  ---
+  duration_ms: 3037.088881
+  type: 'test'
+  ...
+# Subtest: « each team takes 2 courts »: the referee duties stay even
+ok 7 - « each team takes 2 courts »: the referee duties stay even
+  ---
+  duration_ms: 1111.3159
+  type: 'test'
+  ...
+# Subtest: « teams with 2 breaks in a row referee first » changes who referees
+ok 8 - « teams with 2 breaks in a row referee first » changes who referees
+  ---
+  duration_ms: 570.853573
+  type: 'test'
+  ...
+# Subtest: a team that may still be playing never referees: Swiss rounds not paired yet
+ok 9 - a team that may still be playing never referees: Swiss rounds not paired yet
+  ---
+  duration_ms: 358.627656
+  type: 'test'
+  ...
+# Subtest: every hard rule holds after a build with two categories and playoffs
+ok 10 - every hard rule holds after a build with two categories and playoffs
+  ---
+  duration_ms: 2027.602487
+  type: 'test'
+  ...
+# Subtest: a pool with longer matches: no match on a court that has closed, nor 3 in a row, once given its real times
+ok 11 - a pool with longer matches: no match on a court that has closed, nor 3 in a row, once given its real times
+  ---
+  duration_ms: 869.591712
+  type: 'test'
+  ...
+# Subtest: box unchecked: never 3 matches in a row, a whole match of rest after 2, and no pool match off the hour to call a wait a rest
+not ok 12 - box unchecked: never 3 matches in a row, a whole match of rest after 2, and no pool match off the hour to call a wait a rest
+  ---
+  duration_ms: 247.52767
+  type: 'test'
+  location: '/home/user/v153/tests/unit/build.test.js:136:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the day this tournament has without a third match in a row
+    
+    '18:00' !== '19:00'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '19:00'
+  actual: '18:00'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/v153/tests/unit/build.test.js:148:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: box checked on a day that fits: no third match in a row at all, the same schedule as with the box unchecked
+ok 13 - box checked on a day that fits: no third match in a row at all, the same schedule as with the box unchecked
+  ---
+  duration_ms: 453.765018
+  type: 'test'
+  ...
+# Subtest: box checked on a day that does not fit: third matches in a row, back to back on the grid, and the day ends less late
+not ok 14 - box checked on a day that does not fit: third matches in a row, back to back on the grid, and the day ends less late
+  ---
+  duration_ms: 176.357825
+  type: 'test'
+  location: '/home/user/v153/tests/unit/build.test.js:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/v153/tests/unit/build.test.js:163:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an option offered to the organizer never breaks a hard rule the schedule kept does not break
+ok 15 - an option offered to the organizer never breaks a hard rule the schedule kept does not break
+  ---
+  duration_ms: 707.688804
+  type: 'test'
+  ...
+# Subtest: while every schedule completed breaks a hard rule, the next layouts are completed too, until one breaks none
+ok 16 - while every schedule completed breaks a hard rule, the next layouts are completed too, until one breaks none
+  ---
+  duration_ms: 0.550794
+  type: 'test'
+  ...
+# Subtest: the schedule kept is the one the report describes: its end, its matches without a referee
+ok 17 - the schedule kept is the one the report describes: its end, its matches without a referee
+  ---
+  duration_ms: 2311.377619
+  type: 'test'
+  ...
+# Subtest: a layout that keeps the categories on their courts better than every layout ranked before it is completed too
+ok 18 - a layout that keeps the categories on their courts better than every layout ranked before it is completed too
+  ---
+  duration_ms: 0.41528
+  type: 'test'
+  ...
+# Subtest: a category with longer matches: none of them runs past the closing of its court (courts 3 and 4 close at 13:00)
+ok 19 - a category with longer matches: none of them runs past the closing of its court (courts 3 and 4 close at 13:00)
+  ---
+  duration_ms: 2129.392326
+  type: 'test'
+  ...
+# Subtest: two days: pool matches longer than the slot that do not fit in day 1 go to day 2, not after day 1 closes
+ok 20 - two days: pool matches longer than the slot that do not fit in day 1 go to day 2, not after day 1 closes
+  ---
+  duration_ms: 3271.349703
+  type: 'test'
+  ...
+# Subtest: a pool with longer matches: the playoffs rebuilt alone are the playoffs of the build
+ok 21 - a pool with longer matches: the playoffs rebuilt alone are the playoffs of the build
+  ---
+  duration_ms: 1293.465534
+  type: 'test'
+  ...
+# Subtest: a Swiss pool: round 1 not before the start time of its category, and round 2 never right after a round that ends a team's run
+ok 22 - a Swiss pool: round 1 not before the start time of its category, and round 2 never right after a round that ends a team's run
+  ---
+  duration_ms: 16.079042
+  type: 'test'
+  ...
+# Subtest: a Swiss pool with matches longer than the slot: once given their real times, no round right after the one before
+ok 23 - a Swiss pool with matches longer than the slot: once given their real times, no round right after the one before
+  ---
+  duration_ms: 45.709737
+  type: 'test'
+  ...
+# Subtest: the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end by closing time
+ok 24 - the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end by closing time
+  ---
+  duration_ms: 550.178583
+  type: 'test'
+  ...
+# Subtest: 8 courts, 8 + 8 + 6 teams of 6x6 from 9:00 to 18:00: the day ends by closing time and every match starts on the hour
+ok 25 - 8 courts, 8 + 8 + 6 teams of 6x6 from 9:00 to 18:00: the day ends by closing time and every match starts on the hour
+  ---
+  duration_ms: 3505.209838
+  type: 'test'
+  ...
+# Subtest: pool matches shorter than the slot use the time they free: a pool of 4 in 30-minute matches on a grid of 1 hour
+ok 26 - pool matches shorter than the slot use the time they free: a pool of 4 in 30-minute matches on a grid of 1 hour
+  ---
+  duration_ms: 58.237738
+  type: 'test'
+  ...
+# Subtest: a start time between two slots is kept to the minute
+ok 27 - a start time between two slots is kept to the minute
+  ---
+  duration_ms: 992.422586
+  type: 'test'
+  ...
+# Subtest: every team gets the pool matches promised, and the same tournament always gives the same schedule
+ok 28 - every team gets the pool matches promised, and the same tournament always gives the same schedule
+  ---
+  duration_ms: 594.181076
+  type: 'test'
+  ...
+# Subtest: an order typed by the organizer and Chris's order for a pool of 4 are played in that order
+ok 29 - an order typed by the organizer and Chris's order for a pool of 4 are played in that order
+  ---
+  duration_ms: 306.576146
+  type: 'test'
+  ...
+# Subtest: « Pause before a net change » never makes a third match in a row
+ok 30 - « Pause before a net change » never makes a third match in a row
+  ---
+  duration_ms: 2.485878
+  type: 'test'
+  ...
+# Subtest: the checker of the hard rules names each fault put into a correct schedule
+ok 31 - the checker of the hard rules names each fault put into a correct schedule
+  ---
+  duration_ms: 765.21319
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 29
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34131.648609
