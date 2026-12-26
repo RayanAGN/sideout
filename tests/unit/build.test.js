@@ -363,3 +363,15 @@ test('the checker of the hard rules names each fault put into a correct schedule
   has(with1(pool[0], { start: app.at(app.dayTs(ev, 0), '07:00') }), 'COURT_CLOSED');
   has(ms.filter(m => m !== pool[0]), 'POOL_MISSING');
 });
+
+test('one crossed pool of 8 on 4 courts: 6 rounds, not 7, and 1 vs 2 still plays in the last one', () => {
+  const ev = tournament(app, { courts: 4, slot: 45, set: { minGames: 4 }, cats: [{ gender: 'Men', type: '4x4', n: 8 }] });
+  app.buildEvent(ev);
+  const d = ev.divs[0];
+  const pool = app.run('S.matches').filter(m => m.ev === ev.id && m.stage === 'pool');
+  const rounds = [...new Set(pool.map(m => m.start))].sort((a, b) => a - b);
+  assert.equal(rounds.length, 6);
+  const [one, two] = d.pools[0].teams;
+  const big = pool.find(m => [m.home, m.away].includes(one) && [m.home, m.away].includes(two));
+  assert.equal(big.start, rounds[5]);
+});

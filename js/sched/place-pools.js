@@ -378,8 +378,10 @@ function tapeJobs(K) {
 /* Where the last round of a pool starts in its matches gp (poolMatches): the matches kept for the end. One of Chris's orders ends on
    a round of his own, its last matches that share no team (2 vs 3 alone in a pool of 4 with two qualifiers, four matches in the
    crossed pool of 8); any other pool keeps its big matches (gp.tail: 1 vs 2 and the match that decides who qualifies). Never the
-   whole pool. Read by the columns (tapeJobs) and by tighten. */
-function lastRoundAt(d, p, gp) {
+   whole pool. Read by the columns (tapeJobs) and by tighten, which gives atOnce, the matches the category can play at once: four
+   last matches with teams to play and referee only three at a time are not one round, the last three are (18.153: 8 teams in one
+   crossed pool ended 45 minutes later with 1 vs 2 alone in a round of its own). */
+function lastRoundAt(d, p, gp, atOnce = Infinity) {
   let tl = gp.tail || 0;
   if (gp.ord && !poolSpec(d, p).seq) {
     const seen = new Set();
@@ -391,6 +393,7 @@ function lastRoundAt(d, p, gp) {
       seen.add(b);
       tl++;
     }
+    tl = Math.min(tl, atOnce);
   }
   return gp.length - Math.min(tl, Math.max(0, gp.length - 1));
 }
@@ -1584,7 +1587,7 @@ function tightPool(ev, divs, slots, L, P, budget, keep) {
   const G = tightGrid(ev, divs, slots, L, P);
   const s0 = Math.min(...P.map(x => x.s));
   const sEnd = Math.max(...P.map(x => x.s));
-  const { order, from } = tightOrder(divs, P, keep, s0);
+  const { order, rounds } = tightOrder(divs, P, keep, s0, G.room);
   let plays = {};
   let cnt = {};
   let cell = new Set();
@@ -1599,7 +1602,7 @@ function tightPool(ev, divs, slots, L, P, budget, keep) {
     if (i === order.length) return true;
     if (++nodes > TIGHT_NODES || --budget.left < 0) return false;
     const x = order[i];
-    for (let s = from(i, put); s <= end; s++) {
+    for (const s of rounds(i, put, end)) {
       if (slots[s].day !== slots[s0].day || !fits(x, s)) continue;
       const c = G.courts(s).find(y => !cell.has(s + ':' + y));
       if (c === undefined) continue;
@@ -1660,28 +1663,34 @@ function tightGrid(ev, divs, slots, L, P) {
   return { room: refRoom(teamsOf(group(P[0])), rc), others: s => atOnce[s] || 0, courts };
 }
 
-/* tightPool, the matches of the pool in the order they are placed again, and from(i, put): the first round match i may take once
-   the matches before it are in (put: their round and court). keep 'all': each match in its place of the order, never in a round
-   before the match ahead of it (the same round is in order, as the placers). keep 'last': the matches of its last round
-   (lastRoundAt) after every other match of the pool, in their order; the others from the pool's first round s0, as every match of a
-   pool whose order is not kept. */
-function tightOrder(divs, P, keep, s0) {
+/* tightPool, the matches of the pool in the order they are placed again, and rounds(i, put, end): the rounds match i may take, in
+   the order they are tried, once the matches before it are in (put: their round and court; end: the last round allowed).
+     keep 'all'   each match in its place of the order, never in a round before the match ahead of it (the same round is in order,
+                  as the placers);
+     keep 'last'  the matches of its last round (lastRoundAt, with room at once) first, from the last one back and from the end
+                  back, then the others before all of them. 18.153: placed last, they made the search run out of steps on a pool of
+                  8 (6 rounds were there to take, found in 2000 steps this way and in none with 20 000 the other way);
+     keep ''      every match from the pool's first round s0. */
+function tightOrder(divs, P, keep, s0, room) {
   const order = P.slice().sort((a, b) => (keep ? a.si - b.si : 0) || a.s - b.s || a.c - b.c);
+  const upTo = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k);
+  if (keep === 'all') return { order, rounds: (i, put, end) => upTo(i ? put[i - 1][0] : s0, end) };
+  if (!keep) return { order, rounds: (i, put, end) => upTo(s0, end) };
   const d = divs.find(x => x.id === P[0].div);
   const p = d.pools.find(x => x.id === P[0].pool);
-  const lastAt = keep === 'last' ? order.findIndex(x => x.si >= lastRoundAt(d, p, poolMatches(d, p))) : -1;
-  const from = (i, put) => {
-    if (keep === 'all') return i ? put[i - 1][0] : s0;
-    if (lastAt < 0 || i < lastAt) return s0;
-    return i > lastAt ? put[i - 1][0] : Math.max(...put.slice(0, i).map(x => x[0])) + 1;
+  const lastAt = lastRoundAt(d, p, poolMatches(d, p), room);
+  const tail = order.filter(x => x.si >= lastAt).reverse();
+  const rounds = (i, put, end) => {
+    if (i < tail.length) return upTo(s0, i ? put[i - 1][0] : end).reverse();
+    return upTo(s0, tail.length ? put[tail.length - 1][0] - 1 : end);
   };
-  return { order, from };
+  return { order: tail.concat(order.filter(x => x.si < lastAt)), rounds };
 }
 
 /* tightPool, the last round of the shortest pool worth a search (never past sEnd, its last round now). 18.153: the lengths started
    at « its matches at room per round », 3 rounds for the 16 matches of a pool of 8 in a category of 16, and each length that
    cannot be cost a whole search (TIGHT_NODES): the steps of a call (TIGHT_BUDGET) were spent before the length that can. Two counts
-   no schedule escapes: the team with the most matches plays at most maxPlay rounds in a row, then rests one; and a round holds no
+   no schedule escapes: the team with the most matches plays at most inRowAim rounds in a row, then rests one; and a round holds no
    more matches than the room and the courts the others leave, nor than half the pool's teams. */
 function tightFloor(G, slots, mp, order, s0, sEnd) {
   const need = {};
