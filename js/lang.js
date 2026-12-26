@@ -982,6 +982,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "Menu": "Menú",
   "During the tournament": "Durante el torneo",
   "A team will not come": "Un equipo no vendrá",
   "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Toque « Ausente » al lado: el horario se ajusta moviendo los menos partidos posibles.",
