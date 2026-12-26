@@ -1,0 +1,3 @@
+const {load,tournament}=require('/home/user/v153/tests/unit/load.js');const app=load('js/sched/build.js');
+app.run(`{const f=keepOrders;keepOrders=function(ev,divs,full){const d=divs[0],p=d.pools[0];globalThis.__log=(globalThis.__log||[]).concat('lastAt '+lastRoundOf(ev,divs,d,p),full.map(x=>hm(x.m.end)+' '+x.r.placed.slice().sort((a,b)=>a.si-b.si).map(y=>y.s).join(',')+' '+x.v.slice(0,11).map(v=>Math.round(v)).join('/')));const r=f(ev,divs,full);__log.push('kept '+full.length);return r}}`);
+const ev=tournament(app,{courts:4,slot:45,set:{minGames:4},cats:[{gender:'Men',type:'4x4',n:8}]});app.buildEvent(ev);console.log(app.run('globalThis.__log').join('\n'));
