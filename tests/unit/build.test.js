@@ -395,3 +395,15 @@ test("keepOrders: a schedule that changes one of Chris's orders is kept only for
   assert.equal(kept(lastKept, { end: 0 }), 2, 'a day that ends sooner: worth it');
   assert.equal(kept(lastMoved, { end: 0 }), 1, 'the last match of the pool never moves for that');
 });
+
+test('« Up to 4 matches without a referee » lets a pool end a round earlier, with no more than 4 of them', () => {
+  /* 7 teams on 3 courts: the box changed nothing, the day ended an hour after closing time as without it */
+  const endOf = noRefOk => {
+    const cats = [{ gender: 'Men', type: '6x6', n: 7, set: { advAll: 8 } }];
+    const ev = tournament(app, { courts: 3, slot: 60, end: '17:00', rules: { noRefOk }, set: { minGames: 4 }, cats });
+    app.buildEvent(ev);
+    const ms = app.S.matches.filter(m => m.ev === ev.id);
+    return [app.hm(Math.max(...ms.map(app.mEnd))), ms.filter(m => m.stage === 'pool' && !m.ref).length <= 4];
+  };
+  same([endOf(''), endOf('few')], [['18:00', true], ['17:00', true]]);
+});

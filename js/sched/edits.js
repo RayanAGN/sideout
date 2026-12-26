@@ -12,12 +12,13 @@
              a row first, the organizer's maximum only when they would otherwise end after closing time (placeOnce, holdMatches,
              lateBy).
              keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, slotMin, thirdsAllowed), pools-model.js (ensurePlan, poolFmt, poolLen,
-             scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit,
-             courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js
-             (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor,
-             refHolds), place-playoffs.js (placePlayoffs), build.js (buildEvent0, simulate), utils.js (hm, midnight, MIN), lang.js
-             (cName, fTime), model.js (F, fkey, LET, markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, refPair, slotMin, thirdsAllowed), pools-model.js (ensurePlan,
+             poolFmt, poolLen, scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey,
+             roundMin), calendar.js (courtFit, courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen,
+             netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js
+             (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js (placePlayoffs), build.js (buildEvent0,
+             simulate), utils.js (hm, midnight, MIN), lang.js (cName, fTime), model.js (F, fkey, LET, markBuilt, markForfeit,
+             noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -87,8 +88,11 @@ function waitsUntil(ev, m, D) {
   return Math.max(D.pools[m.div] || 0, open, ...feeders(m).map(id => D.id[id] || 0));
 }
 
-/* The order a list is placed in: the pool matches first, then each playoff match after the matches of the list that feed its seats
-   (how many rounds of the list come before it), so that a match always knows when its seats are decided. */
+/* A match that stays where it is once the tournament has started, for every tool (Rayan, 10 Dec. 2026): it is played, under way, or
+   its time has passed. */
+const settled = m => played(m) || !!m.live || m.start < Date.now();
+
+/* How many rounds of the list come before each match (0: a pool match). */
 function feedDepth(list) {
   const byId = new Map(list.map(m => [m.id, m]));
   const memo = new Map();
@@ -98,6 +102,26 @@ function feedDepth(list) {
     return memo.get(m);
   };
   return depth;
+}
+
+/* Sorts a list in the order it is placed: the pool matches first, then the playoff matches in the order the schedule plays them,
+   each after the matches of the list that feed its seats, so that a match always knows when its seats are decided. By time, not by
+   round of the bracket: a consolation final has no match before it, so it was placed ahead of the semi-finals, took a semi-final's
+   court, and the day ended an hour later with nothing changed (18.157). A bracket just drawn has one time for all its matches: its
+   rounds decide. */
+function inPlayOrder(list) {
+  const byId = new Map(list.map(m => [m.id, m]));
+  const depth = feedDepth(list);
+  const memo = new Map();
+  const turn = m => {
+    if (!memo.has(m)) {
+      const before = feeders(m).map(id => (byId.has(id) ? turn(byId.get(id)) : 0));
+      memo.set(m, Math.max(isFinite(m.start) ? m.start : 0, ...before));
+    }
+    return memo.get(m);
+  };
+  const phase = m => (m.stage === 'pool' ? 0 : 1);
+  return list.sort((a, b) => phase(a) - phase(b) || turn(a) - turn(b) || depth(a) - depth(b) || courtNo(a.court, 0) - courtNo(b.court, 0));
 }
 
 /* The courts a match of category d may take, in order of preference: its own court, the courts its category asked for, the courts
@@ -159,8 +183,7 @@ function placeFree(ev, d, list, frozen, o) {
    matches a team plays in a row. A pool match whose referee is no longer free gets another from the one assigner (refFor,
    referees.js); a match never waits for a referee (Rayan, 13 Dec. 2026). */
 function placeOnce(ev, d, list, frozen, o, inRow) {
-  const depth = feedDepth(list);
-  list.sort((a, b) => depth(a) - depth(b) || a.start - b.start || courtNo(a.court, 0) - courtNo(b.court, 0));
+  inPlayOrder(list);
   const from = Math.max(o.from || 0, ev.started ? nowUp() : 0);
   const book = busyBook(ev, frozen, inRow);
   const D = endsOf(frozen);
@@ -203,13 +226,16 @@ function placeOnce(ev, d, list, frozen, o, inRow) {
 /* 18.39 (Chris: "change one category and freeze the others, so it optimizes a new schedule without touching the rest... you can
    see it before accepting"). The matches of one category are placed again in the court time left free by everything else:
    - nothing played yet in the category: its matches are made again from its current settings (pools, formats, lengths, playoffs);
-   - something is played: the matches to come keep their teams and are placed again from now on.
+   - something is played, under way or its time has passed (relayKeeps): those matches stay, the matches to come keep their teams,
+     take the length set now and are placed again from now on (18.157: a match under way was moved, and a category under way with no
+     score entered yet was drawn again).
    Every other match of the day is an obstacle that does not move. Returns the plan without changing anything.
    18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER »): the plan is made with the ideal number of
    matches in a row; only when the organizer allows more and the day then ends after closing time is it made again with his
    maximum, and that one kept when the day ends less late. */
 function relayPlan(ev, d) {
-  const others = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || played(m)));
+  const stays = relayKeeps(ev, d);
+  const others = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || stays(m)));
   const late = p => lateBy(ev, others.concat(p.placed));
   const rested = relayOnce(ev, d, idealInRow(ev));
   if (!rested || !thirdsAllowed(ev) || !late(rested)) return rested;
@@ -217,16 +243,30 @@ function relayPlan(ev, d) {
   return allowed && late(allowed) < late(rested) ? allowed : rested;
 }
 
+/* The matches of the category that « redo this category » leaves alone. Before the start, only one that has a score; once started,
+   every match settled. One exception: a team that joined during the first round has no match in the schedule. While no match of the
+   category is played, marked under way or over, the category is made again with it, as before the start; otherwise that team would
+   stay without a match and nothing would say so. */
+function relayKeeps(ev, d) {
+  if (!ev.started) return played;
+  const mine = S.matches.filter(m => m.ev === ev.id && m.div === d.id);
+  const left = d.teams.some(t => !mine.some(m => m.home === t || m.away === t));
+  return left && !mine.some(m => played(m) || m.live || mEnd(m) <= Date.now()) ? played : settled;
+}
+
 /* relayPlan, with at most inRow pool matches in a row for a team: the category alone is built so, then placed so. */
 function relayOnce(ev, d, inRow) {
+  const stays = relayKeeps(ev, d);
   const mine0 = S.matches.filter(m => m.ev === ev.id && m.div === d.id);
-  const anyPlayed = mine0.some(played);
-  const frozen = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || (anyPlayed && played(m))));
+  const begun = mine0.some(stays);
+  const frozen = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || stays(m)));
   let list;
   let pools = null;
   let plan = null;
-  if (anyPlayed) list = JSON.parse(JSON.stringify(mine0.filter(m => !played(m))));
-  else {
+  if (begun) {
+    list = JSON.parse(JSON.stringify(mine0.filter(m => !stays(m))));
+    list.forEach(m => newLength(ev, d, m));
+  } else {
     const sc = JSON.parse(JSON.stringify(ev));
     sc.id = ev.id + 'rl';
     sc.divs = sc.divs.filter(x => x.id === d.id);
@@ -257,12 +297,12 @@ function relayOnce(ev, d, inRow) {
   const endA = l => (l.length ? Math.max(...l.map(mEnd)) : 0);
   const closeT = lastClosing(ev);
   const key = m => [m.home, m.away, m.hs, m.as, m.label].join('|');
-  const was = new Map(mine0.filter(m => !played(m)).map(m => [key(m), m]));
+  const was = new Map(mine0.filter(m => !stays(m)).map(m => [key(m), m]));
   return {
     placed,
     pools,
     plan,
-    anyPlayed,
+    begun,
     frozen: frozen.length,
     poolEnd: endP(placed),
     end: endA(placed),
@@ -274,7 +314,7 @@ function relayOnce(ev, d, inRow) {
       return !o || o.start !== m.start || o.court !== m.court;
     }).length,
     n: placed.length,
-    nWas: mine0.filter(m => !played(m)).length
+    nWas: mine0.filter(m => !stays(m)).length
   };
 }
 
@@ -282,7 +322,8 @@ function relayApply(ev, d) {
   return keepRules(ev, () => {
     const p = relayPlan(ev, d);
     if (!p) return null;
-    S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && (!p.anyPlayed || !played(m)))).concat(p.placed);
+    const stays = relayKeeps(ev, d);
+    S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && !stays(m))).concat(p.placed);
     if (p.pools) {
       d.pools = p.pools;
       if (p.plan) d.plan = p.plan;
@@ -330,23 +371,63 @@ function stillWorks(ev, m, book, D, moved) {
 /* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
    hours, the courts, a pause) once the tournament has started. Played matches, matches under way and matches whose time has passed
    stay. Each match to come takes its new length and keeps its court and time while they still work with the new settings
-   (stillWorks); only the others are placed again in the free court time (placeFree). Returns the plan without changing anything. */
+   (stillWorks); only the others are placed again in the free court time (placeFree). When a day then ends later than before, the
+   whole schedule to come is also tried shifted, and kept when the tournament ends earlier, or at the same time with days that end
+   earlier. Returns the plan without changing anything. */
 function adjustPlan(ev) {
-  const now = Date.now();
   const all = S.matches.filter(m => m.ev === ev.id);
-  const fixed = m => played(m) || !!m.live || m.start < now;
-  const frozen = all.filter(fixed);
-  const todo = JSON.parse(JSON.stringify(all.filter(m => !fixed(m)))).sort((a, b) => a.start - b.start);
-  if (!todo.length) return null;
-  const was = new Map(todo.map(m => [m.id, m.start + '|' + m.court + '|' + mLen(m)]));
+  const frozen = all.filter(settled);
+  const toCome = all.filter(m => !settled(m)).sort((a, b) => a.start - b.start);
+  if (!toCome.length) return null;
+  const ends = l => Math.max(...l.map(mEnd));
+  const endWas = ends(all);
+  /* how long each day lasts: with the finals on day 2, day 1 alone ended later and the last end did not show it (18.157) */
+  const daysOf = l =>
+    Array.from({ length: ev.days }, (_, i) =>
+      Math.max(0, ...l.filter(m => schedDay(ev, m.start) === i).map(m => mEnd(m) - dayOpens(ev, i)))
+    );
+  const sum = l => daysOf(l).reduce((a, x) => a + x, 0);
+  const fresh = () => {
+    const l = JSON.parse(JSON.stringify(toCome));
+    l.forEach(m => {
+      const d = ev.divs.find(x => x.id === m.div);
+      if (d) newLength(ev, d, m);
+    });
+    return l;
+  };
+  let list = adjustKeep(ev, frozen, fresh());
+  const dayWas = daysOf(all);
+  if (daysOf(frozen.concat(list)).some((x, i) => x > dayWas[i])) {
+    const kept = frozen.concat(list);
+    const shifted = adjustShift(ev, frozen, fresh());
+    const all2 = frozen.concat(shifted);
+    const gain = ends(kept) - ends(all2) || sum(kept) - sum(all2);
+    if (gain > 0 && schedViolations(ev, all2).length <= schedViolations(ev, kept).length) list = shifted;
+  }
+  const at = m => m.start + '|' + m.court + '|' + mLen(m);
+  const was = new Map(toCome.map(m => [m.id, at(m)]));
+  const changed = list.filter(m => was.get(m.id) !== at(m));
+  return {
+    at: Date.now(),
+    list,
+    n: list.length,
+    moved: changed.length,
+    frozen: frozen.length,
+    end: ends(frozen.concat(list)),
+    endWas,
+    closeT: lastClosing(ev),
+    divs: [...new Set(changed.map(m => m.div))]
+  };
+}
+
+/* First way to adjust: each match to come keeps its court and time while they still work, the others are placed around them. */
+function adjustKeep(ev, frozen, todo) {
   const book = busyBook(ev, frozen);
   const D = endsOf(frozen);
   const kept = frozen.slice();
   const moved = { ids: new Set(), pools: new Set(), swiss: new Set() };
   for (const m of todo) {
-    const d = ev.divs.find(x => x.id === m.div);
-    if (d) newLength(ev, d, m);
-    if (d && stillWorks(ev, m, book, D, moved)) {
+    if (stillWorks(ev, m, book, D, moved)) {
       if (m.ref && !book.teamFree(m.ref, m.start, mEnd(m))) m.ref = null; /* fillMissingRefs gives it another */
       kept.push(m);
       book.add(m);
@@ -364,19 +445,21 @@ function adjustPlan(ev) {
     placeFree(ev, d, mine, kept.concat(placed));
     placed.push(...mine);
   });
-  const ends = l => (l.length ? Math.max(...l.map(mEnd)) : 0);
-  const changed = todo.filter(m => was.get(m.id) !== m.start + '|' + m.court + '|' + mLen(m));
-  return {
-    at: now,
-    list: todo,
-    n: todo.length,
-    moved: changed.length,
-    frozen: frozen.length,
-    end: ends(frozen.concat(todo)),
-    endWas: ends(all),
-    closeT: lastClosing(ev),
-    divs: [...new Set(changed.map(m => m.div))]
-  };
+  return todo;
+}
+
+/* Second way (18.157), tried when the first one ends a day later than before: every match to come, in the order of the schedule (todo
+   comes by time), starts as soon as it can but never before its time. With longer matches, one round out of two « still works » where
+   it was and the rounds between them went to the end of the day: 10 minutes more per match ended a day of 18:00 at 20:40, 18:40 this
+   way. */
+function adjustShift(ev, frozen, todo) {
+  const done = frozen.slice();
+  todo.forEach(m => {
+    const d = ev.divs.find(x => x.id === m.div);
+    if (d) placeFree(ev, d, [m], done, { from: m.start });
+    done.push(m);
+  });
+  return todo;
 }
 
 /* p: the plan the organizer saw; worked out again when a match it placed has started or been played since (18.81) */
@@ -384,7 +467,7 @@ function adjustApply(ev, p) {
   const cur = id => S.matches.find(m => m.id === id);
   const stale = q => {
     const m = cur(q.id);
-    return !m || played(m) || m.live || m.start < Date.now();
+    return !m || settled(m);
   };
   if (!p || p.list.some(stale)) p = adjustPlan(ev);
   if (!p) {
@@ -536,7 +619,7 @@ function lateRepair(ev, t) {
     nb: T0.notBefore,
     moved: new Set(),
     mine: () => S.matches.filter(m => m.ev === ev.id),
-    free: m => !played(m) && !m.live && m.start >= Date.now()
+    free: m => !settled(m)
   };
   L.early = (m, ref) => L.free(m) && hm(m.start) < L.nb && (ref ? m.ref === t : m.home === t || m.away === t);
   const endOf = () => Math.max(...L.mine().map(mEnd));
@@ -648,6 +731,11 @@ function dropTeam(ev, div, X) {
   const pool = div.pools.find(p => p.teams.includes(X));
   const changes = standIns(ev, div, X);
   const hisRefs = all().filter(m => m.ref === X && !played(m));
+  const wasDouble = new Set(
+    all()
+      .filter(m => m.refDouble)
+      .map(m => m.id)
+  );
   hisRefs.forEach(m => {
     m.ref = null;
     m.refSpec = null;
@@ -665,8 +753,9 @@ function dropTeam(ev, div, X) {
   ev.schedStale = false;
   markBuilt(ev);
   const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m)); /* its referee duties that no free team could take */
-  /* covered, but by a team that already referees another court at that time */
-  const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);
+  /* covered, but by a team that already referees another court at that time, which it did not do before; with « each team takes 2
+     courts » that is how the organizer wants it (18.157: every normal pair of courts was listed under « No free team ») */
+  const doubled = refPair(ev) ? [] : all().filter(m => !played(m) && m.ref && m.refDouble && !wasDouble.has(m.id));
   return {
     changes,
     bracket,

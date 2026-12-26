@@ -12,7 +12,7 @@
              pairs of a pool and their order: autoPairs (Chris's orders, the tables SEQ_DEF and SEQ_4G), else poolPairs, crossPairs
              for a crossed pool; swissStand; the shares: quotas, poolQ.
    Uses:     contract.js (BUILD, catLen, consSeats, evOfDiv, mainSeats, MATCH_LEN, matchLen, minOf, minWayOf, poOverall), utils.js (clamp,
-             rng), model.js (F, LET, played, res).
+             rng, shuffled), model.js (F, LET, played, res).
    Does not: know the courts, the hours or the day. Nothing here gives a match a time, a court or a referee.
    The order of the pairs is made here. A pool has a FIXED order (poolOrd answers true) when the organizer typed one (the plan row's
    seq) or when autoPairs finds one of Chris's: SEQ_DEF for a whole round robin of 4 or 5 teams, SEQ_4G when every team plays 4
@@ -125,7 +125,7 @@ function autoPlan(ev, d, n) {
 }
 
 function makePools(div) {
-  const teams = div.teams.slice();
+  let teams = div.teams.slice();
   const n = teams.length;
   if (n < 2) {
     div.pools = [];
@@ -159,13 +159,7 @@ function makePools(div) {
   let P = plan ? plan.length : div.poolCount > 0 ? div.poolCount : Math.max(1, Math.round(n / (div.poolSize || 4)));
   if (!plan) P = clamp(P, 1, Math.floor(n / 2));
   div.pools = Array.from({ length: P }, (_, i) => ({ id: LET[i], teams: [] }));
-  if (div.drawMode === 'random') {
-    const R = rng(Date.now() % 1e9);
-    for (let i = teams.length - 1; i > 0; i--) {
-      const j = Math.floor(R() * (i + 1));
-      [teams[i], teams[j]] = [teams[j], teams[i]];
-    }
-  }
+  if (div.drawMode === 'random') teams = shuffled(teams, rng(Date.now() % 1e9));
   div.manual = false;
   if (plan) {
     const capOf = k => +plan[k].size;

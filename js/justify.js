@@ -328,7 +328,10 @@ function jFewerCourts(ev, d, i) {
     id: 'courts:' + d.id,
     kinds: ['rest', 'order'],
     page: 'cats',
-    say: T('{0}: {1} courts instead of {2} (courts {3})', esc(d.name), keep.length, used.length, keep.map(c => c + 1).join(', ')),
+    say:
+      keep.length === 1
+        ? T('{0}: 1 court instead of {1} (court {2})', esc(d.name), used.length, keep[0] + 1)
+        : T('{0}: {1} courts instead of {2} (courts {3})', esc(d.name), keep.length, used.length, keep.map(c => c + 1).join(', ')),
     cost: () => T('{0} plays longer on fewer courts', esc(d.name)),
     apply: e => {
       e.divs[i].prefCourts = keep;

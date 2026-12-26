@@ -795,17 +795,33 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
     alts,
     slot: slotMin(ev),
     layout: tape ? 'tape' : 'pools',
-    pri: tape && tape.pri && !tape.back ? divs.filter((d, i) => tape.pri[i] > 0).map(d => d.id) : [],
+    /* these two lists are read by the page as facts (18.157: « starts later, at 9:00 » for a category that starts at opening, « in
+       waves » for four quarter-finals at once): the plan of the layout, and only when the schedule really does it */
+    pri: tape && tape.pri && !tape.back ? divs.filter((d, i) => tape.pri[i] > 0 && inWaves(d, ms)).map(d => d.id) : [],
     /* 18.126: the categories that start later than asked, the day being read backward from its end (tapeBackward, backStarts) */
-    late: tape && tape.from ? divs.filter((d, i) => tape.from[i] > startSlot(slots, d)).map(d => d.id) : [],
+    late: tape && tape.from ? divs.filter((d, i) => tape.from[i] > startSlot(slots, d) && startsLate(slots, d, ms)).map(d => d.id) : [],
     opt: tape ? { T: tape.T, dir: tape.dir, big: tape.big, fill: tape.fill, w: tape.w, oi: tape.oi } : null
   };
+}
+
+/* Is the first round of the main bracket of a category played at more than one time? */
+function inWaves(d, ms) {
+  const main = ms.filter(m => m.div === d.id && m.stage === 'main');
+  const first = Math.min(...main.map(m => m.round));
+  return new Set(main.filter(m => m.round === first).map(m => m.start)).size > 1;
+}
+
+/* Does a category play its first pool match after the time it could start at? */
+function startsLate(slots, d, ms) {
+  const pool = ms.filter(m => m.div === d.id && m.stage === 'pool');
+  return pool.length > 0 && Math.min(...pool.map(m => m.start)) > slots[startSlot(slots, d)].t;
 }
 
 /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best n schedules so far, each pool in the fewest rounds it can
    (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits).
    18.153: and the best court-per-pool schedule, whatever its rank. Each pool sits alone on its courts there, in its order: the
-   layout tighten gains the most rounds on (6 courts, 16 teams in two pools of 8: 18:00 that way, 19:00 without). */
+   layout tighten gains the most rounds on (6 courts, 16 teams in two pools of 8: 18:00 that way, 19:00 without).
+   18.157: with « Up to 4 matches without a referee », each layout is also tightened up to that number. */
 function tightenBest(ev, divs, slots, pools, full, n, tryFull) {
   const ranked = full.slice().sort((a, b) => objCmp(a.v, b.v));
   const perPool = ranked.filter(f => pools.includes(f.r)).slice(0, 1);
@@ -815,8 +831,9 @@ function tightenBest(ev, divs, slots, pools, full, n, tryFull) {
       .concat(perPool)
       .map(f => f.r)
   );
+  const some = isFinite(noRefMax(ev)) ? noRefMax(ev) : 0;
   [...layouts]
-    .map(r => tighten(ev, divs, slots, r))
+    .flatMap(r => [tighten(ev, divs, slots, r), some ? tighten(ev, divs, slots, r, some) : null])
     .filter(Boolean)
     .forEach(tryFull);
 }

@@ -27,8 +27,8 @@
              slotMin, startAtOf, thirdPlace),
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
-             startSlot, tooEarly), objective.js (objCmp, quickScore: regroup and tighten only), ledger.js (backToBack, busyBook,
-             earliestOn, inRowSlots, pausesOf, restedAt), utils.js (midnight, rng).
+             startSlot, tooEarly), objective.js (objCmp, quickScore, refShort: regroup and tighten only), ledger.js (backToBack, busyBook,
+             earliestOn, inRowSlots, pausesOf, restedAt), utils.js (midnight, rng, shuffled).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1046,7 +1046,7 @@ function tapeOrders(divs, Ts, pickOrders) {
     else {
       const R2 = rng(TAPE_ORDERS.seed + divs.length);
       pool = [];
-      for (let k = 0; k < TAPE_ORDERS.draws; k++) pool.push(idx.slice().sort(() => R2() - 0.5));
+      for (let k = 0; k < TAPE_ORDERS.draws; k++) pool.push(shuffled(idx, R2));
     }
     orders.push(
       ...pickOrders(
@@ -1541,11 +1541,14 @@ function regroup(ev, divs, slots, r) {
    teams on 16 courts took 8 times longer to build without it). A pool on two days is left alone; a pool with a fixed order keeps
    of it what the owner's rule says (orderKept). Returns a new layout, or null when no pool got shorter; build.js completes it as
    one more candidate, so the judge keeps it only when the whole schedule is better, and keepOrders only when an order changed
-   for a real gain. Inside: orderKept, tightPool. */
+   for a real gain. unref: the number of matches the organizer lets go without a referee (« Up to 4 »): the pools are then placed
+   without counting the free teams, and a pool is put back when the layout has more matches than that without a referee. 18.157: only
+   « Any number » shortened a pool this way, and « Up to 4 » changed nothing (7 teams on 3 courts ended at 19:00 for a closing at
+   18:00, when 3 pool matches without a referee end it at 18:00). Inside: orderKept, tightPool. */
 const TIGHT_NODES = 20000; /* a guard: a pool of 8 found its 6 rounds in about 600 steps; set by hand */
 const TIGHT_BUDGET = 60000; /* the steps of one whole call of tighten, every pool together; set by hand on the bench */
 
-function tighten(ev, divs, slots, r) {
+function tighten(ev, divs, slots, r, unref = 0) {
   const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
   const byPool = {};
   t.placed.forEach(x => (byPool[x.div + '|' + x.pool] = byPool[x.div + '|' + x.pool] || []).push(x));
@@ -1554,11 +1557,15 @@ function tighten(ev, divs, slots, r) {
     .filter(P => P.length > 1 && new Set(P.map(x => slots[x.s].day)).size === 1)
     .sort((a, b) => last(b) - last(a));
   let gained = false;
-  const budget = { left: TIGHT_BUDGET };
+  const budget = { left: TIGHT_BUDGET, unref };
+  const tooFew = () => unref > 0 && refShort(t.placed, divs, refCap(ev), refWide(ev)) > unref;
   pools.forEach(P => {
     const keeps = orderKept(ev, divs, P);
     keeps.forEach(keep => {
-      if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget, keep)) gained = true;
+      const was = P.map(x => [x, x.s, x.c]);
+      if (budget.left <= 0 || !tightPool(ev, divs, slots, t.placed, P, budget, keep)) return;
+      if (tooFew()) was.forEach(([x, s, c]) => Object.assign(x, { s, c }));
+      else gained = true;
     });
   });
   if (!gained) return null;
@@ -1589,11 +1596,12 @@ function orderKept(ev, divs, P) {
   return P.some(x => x.tl || x.sw) ? ['last'] : [''];
 }
 
-/* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left; keep: what stays of its order,
+/* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call
+   has left, budget.unref as in tighten; keep: what stays of its order,
    orderKept): the fewest rounds from its first one, or nothing changed. True when shorter. */
 function tightPool(ev, divs, slots, L, P, budget, keep) {
   const mp = inRowAim(ev);
-  const G = tightGrid(ev, divs, slots, L, P);
+  const G = tightGrid(ev, divs, slots, L, P, budget.unref > 0);
   const s0 = Math.min(...P.map(x => x.s));
   const sEnd = Math.max(...P.map(x => x.s));
   const { order, rounds } = tightOrder(ev, divs, P, keep, s0);
@@ -1649,8 +1657,8 @@ function tightPool(ev, divs, slots, L, P, budget, keep) {
 
 /* tightPool, what the other matches of the layout L leave to the pool P: room (the matches its category can play at once and still
    referee, refRoom as the placers), others(s) (those the rest of the category already plays in round s) and courts(s) (the courts
-   free in round s, of its net with « Never change nets », its own first). */
-function tightGrid(ev, divs, slots, L, P) {
+   free in round s, of its net with « Never change nets », its own first). anyRoom: the referees are not counted here. */
+function tightGrid(ev, divs, slots, L, P, anyRoom) {
   const wide = refWide(ev);
   const group = x => (wide ? '' : x.div);
   const NA = (netAllow(ev) || {})[P[0].div];
@@ -1667,7 +1675,7 @@ function tightGrid(ev, divs, slots, L, P) {
     const av = slots[s].avail.filter(c => !used.has(s + ':' + c) && (!NA || NA.has(c)));
     return own.filter(c => av.includes(c)).concat(av.filter(c => !own.includes(c)));
   };
-  return { room: roomOf(ev, divs, P[0].div), others: s => atOnce[s] || 0, courts };
+  return { room: anyRoom ? Infinity : roomOf(ev, divs, P[0].div), others: s => atOnce[s] || 0, courts };
 }
 
 /* tightPool, the matches of the pool in the order they are placed again, and rounds(i, put, end): the rounds match i may take, in

@@ -133,3 +133,23 @@ test('the seat that will play the winner of a match referees it only when no oth
   assert.equal(few[1].refSpec, 'W:sf2');
   assert.equal(few[1].refCoi, true);
 });
+
+/* The referee seats of one category built alone: label of the playoff match -> its referee. */
+const playoffRefs = (courts, n) => {
+  const built = load('js/sched/build.js');
+  const ev = tournament(built, { courts, slot: 60, start: '09:00', end: '19:00', set: { minGames: 4 }, cats: [{ gender: 'Women', type: '6x6', n, set: { advAll: 8 } }] });
+  built.buildEvent(ev);
+  return Object.fromEntries(built.S.matches.filter(m => m.ev === ev.id && m.stage === 'main').map(m => [m.label, m.refSpec]));
+};
+
+test('two free teams referee four quarter-finals: each takes two courts side by side, no match is left without a referee', () => {
+  /* 10 teams on 4 courts: the first team took court 1, the second courts 2 and 3, and court 4 had nobody */
+  const by = playoffRefs(4, 10);
+  same([by.QF1 === by.QF2, by.QF3 === by.QF4, !!by.QF1 && !!by.QF3], [true, true, true]);
+});
+
+test('the semi-finals and the final are refereed by the teams that just lost, not by teams out since the pools', () => {
+  /* 15 teams in 3 pools of 5: seven teams are out after the pools; three of them had to stay until the semi-finals and the final */
+  const by = playoffRefs(6, 15);
+  same([by.SF1, by.SF2, by.F].map(r => String(r).slice(0, 2)), ['L:', 'L:', 'L:']);
+});

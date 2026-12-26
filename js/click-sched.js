@@ -32,7 +32,7 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
       modal(
         `${head(T('New schedule of {0}', esc(d.name)))}
         <p style="margin:0">` +
-          `${p.anyPlayed ? T('The {0} matches to come are placed again from now on. Played matches stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)}` +
+          `${p.begun ? T('The {0} matches to come are placed again from now on. Matches played or under way stay.', p.n) : T('The {0} matches of the category are made again from its current settings.', p.n)}` +
           ` ${T('The {0} other matches of the tournament do not move.', p.frozen)}</p>
         <div class="banner ` +
           `${late ? 'bad' : worse ? 'warn' : ''}"><span class="grow">` +

@@ -315,3 +315,151 @@ test('« Pause before a net change »: no court changes net with no time to chan
   assert.ok(Math.max(...ms.map(app.mEnd)) <= app.lastClosing(ev));
   assert.equal(ev.report.me.end, Math.max(...ms.map(app.mEnd)));
 });
+
+/* The tests below play a tournament of 9 January 2027 at a given time of that day. */
+const setClock = (app, h) =>
+  app.run(`Date.now = () => ${app.at(new Date(2027, 0, 9).getTime(), h)}`);
+const women2x2 = {
+  courts: 2,
+  slot: 45,
+  start: '08:30',
+  end: '19:00',
+  set: { b3Min: 60 },
+  cats: [{ gender: 'Women', type: '2x2', n: 8, set: { advAll: 6, rfmt: { f: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', cons: 'b3-21-15' } } }]
+};
+
+test('« Redo this category » once started: a match under way or whose time has passed does not move, score entered or not', () => {
+  const app = load('js/sched/edits.js');
+  for (const scored of [true, false]) {
+    const ev = tournament(app, women2x2);
+    app.buildEvent(ev);
+    const ms = app.S.matches.filter(m => m.ev === ev.id).sort((a, b) => a.start - b.start);
+    const first = ms[0].start;
+    ev.started = true;
+    setClock(app, '09:30');
+    if (scored) ms.filter(m => m.start === first).forEach(m => Object.assign(m, { status: 'posted', sets: [[21, 10], [21, 12]] }));
+    const now = app.run('Date.now()');
+    const begun = () => app.S.matches.filter(m => m.ev === ev.id && m.start < now).map(m => [m.id, m.start, m.court].join('|')).sort();
+    const was = begun();
+    assert.ok(was.length > 2);
+    assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+    same(begun(), was);
+  }
+});
+
+test('« Redo this category » when only the clock says it began: a team that just joined gets its matches', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, women2x2);
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '08:35');
+  const d = ev.divs[0];
+  app.S.teams.late = Object.assign({}, app.S.teams[d.teams[0]], { id: 'late', name: 'Nouvelle' });
+  d.teams.push('late');
+  d.pools[0].teams.push('late');
+  assert.ok(!app.relayApply(ev, d).refused);
+  assert.ok(app.S.matches.some(m => m.home === 'late' || m.away === 'late'));
+  /* later, with nothing new, nothing under way moves */
+  setClock(app, '10:20');
+  const begun = () => app.S.matches.filter(m => m.start < app.run('Date.now()')).map(m => [m.id, m.start, m.court].join('|')).sort();
+  const was = begun();
+  app.relayApply(ev, d);
+  same(begun(), was);
+});
+
+test('« Redo this category » once started: a change in another category does not move a match under way', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, cats: [{ n: 8 }, { n: 8 }] });
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '09:10');
+  ev.divs[1].teams.pop();
+  ev.schedStale = true;
+  const now = app.run('Date.now()');
+  const begun = () => app.S.matches.filter(m => m.div === 'c1' && m.start < now).map(m => [m.id, m.start, m.court].join('|')).sort();
+  const was = begun();
+  assert.ok(was.length > 0);
+  app.relayApply(ev, ev.divs[0]);
+  same(begun(), was);
+});
+
+test('« Redo this category » once started: the matches to come take the new length of the category', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, cats: [{ n: 8 }] });
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '09:05');
+  ev.divs[0].mlen = 40;
+  assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+  const later = app.S.matches.filter(m => m.stage === 'pool' && m.start > app.run('Date.now()'));
+  assert.ok(later.length > 0 && later.every(m => app.mLen(m) === 40 * 60000));
+});
+
+test('« Redo this category » with nothing changed ends no later: the consolation final never takes a semi-final\'s court', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, women2x2);
+  app.buildEvent(ev);
+  const end = () => Math.max(...app.S.matches.filter(m => m.ev === ev.id).map(app.mEnd));
+  const was = end();
+  ev.started = true;
+  setClock(app, '08:35');
+  assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+  assert.equal(app.hm(end()), app.hm(was));
+});
+
+test('« Adjust » with matches that last longer: the day shifts by what the matches gained, no round goes to the end of the day', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, slot: 60, end: '19:00', cats: [{ type: '6x6', n: 12 }] });
+  app.buildEvent(ev);
+  const ms = () => app.S.matches.filter(m => m.ev === ev.id);
+  const end = () => Math.max(...ms().map(app.mEnd));
+  const was = end();
+  const order = () => ms().filter(m => m.stage === 'pool').sort((a, b) => a.start - b.start || app.courtNo(a.court) - app.courtNo(b.court)).map(m => m.id);
+  const first = order();
+  ev.started = true;
+  setClock(app, '10:30');
+  ms().filter(m => m.start < app.run('Date.now()')).forEach(m => (m.dur = 60));
+  ev.slot = 70;
+  app.syncDays(ev);
+  const p = app.adjustApply(ev);
+  assert.ok(p && !p.refused);
+  assert.ok(end() - was <= 40 * app.MIN, 'ends at ' + app.hm(end()) + ', before: ' + app.hm(was));
+  same(order(), first);
+  same(app.schedViolations(ev, ms()), []);
+});
+
+test('a team that leaves: with « each team takes 2 courts » its normal pairs are not said to be a lack of teams', () => {
+  const app = load('js/sched/edits.js');
+  const cats = [{ gender: 'Men', type: '6x6', n: 10 }];
+  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true, refCourts: 2 }, set: { minGames: 4 }, cats });
+  app.buildEvent(ev);
+  assert.ok(app.S.matches.some(m => m.refDouble), 'some teams referee two courts');
+  same(app.absentTeam(ev, ev.divs[0], ev.divs[0].teams[9]).doubled, []);
+});
+
+test('« Adjust » over two days: longer matches shift day 1 too, although the finals of day 2 do not move', () => {
+  const app = load('js/sched/edits.js');
+  const cats = [{ gender: 'Men', type: '6x6', n: 12 }];
+  const ev = tournament(app, { courts: 4, start: '09:00', end: '19:00', days: 2, slot: 60, set: { poDay: 1, minGames: 4 }, cats });
+  app.buildEvent(ev);
+  const ms = () => app.S.matches.filter(m => m.ev === ev.id);
+  const day1 = () => ms().filter(m => app.schedDay(ev, m.start) === 0).sort((a, b) => a.start - b.start);
+  const rounds = new Set(day1().map(m => m.start)).size;
+  const was = Math.max(...day1().map(app.mEnd));
+  ev.started = true;
+  setClock(app, '08:30');
+  ev.slot = 70;
+  assert.ok(!app.adjustApply(ev).refused);
+  const grew = (Math.max(...day1().map(app.mEnd)) - was) / 60000;
+  assert.ok(grew <= rounds * 10, `day 1 ends ${grew} minutes later for ${rounds} rounds of 10 more minutes`);
+});
+
+test('« Adjust » leaves alone the matches of a category that was removed', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, slot: 60, cats: [{ n: 6 }, { n: 6 }] });
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '08:00');
+  ev.divs.pop();
+  assert.ok(app.adjustPlan(ev));
+});
