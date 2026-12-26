@@ -55,7 +55,7 @@ T1 and T2 keep the 'pool' way (46 matches) because both ways end at 19:00: see l
   hour earlier, 24 come back within closing, 0 end later, 0 hard rule broken, matches without referee 221 -> 200 in total.
   Chris's own order for 1 qualifier (SEQ_DEF[4][1]: 1-3, 2-4, 1-4, 2-3, 3-4, 1-2) gives exactly the same ends on the 105 but
   changes the last match. A variant that does not open with the big match (1-3, 2-4, 1-2, 3-4, 1-4, 2-3) has the same shapes
-  and gives T1 18:00 and T4 18:00 (the other three and the sweep not run).
+  and the same end as N on each of the 105 (0 hard rule broken, 200 without referee); of the five, T1 and T4 run: 18:00.
   Diff: /tmp/claude-0/s/044065882602/scratchpad/diag/multi-cat-proposal-pool4-order.diff (data only, 6 lines).
 
 ### B. The order the categories take the playoff courts (1 tournament of 105: 8 + 4 + 5 on 6 courts, 19:00 for 18:00)

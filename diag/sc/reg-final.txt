@@ -1,0 +1,19 @@
+DIFFERENT: absent 
+  reference: {"matches": 132, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 715, "gamesPerTeam": "4", "sig": "98376983408b"} 
+  now:       {"matches": 132, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 675, "gamesPerTeam": "4", "sig": "2e90ec4a5f16"}
+DIFFERENT: absent3Sets 
+  reference: {"matches": 128, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 675, "where": "1/1", "format": "f3-21-15", "minutes": 60, "placed": 6, "sig": "60e6bb31b724"} 
+  now:       {"matches": 128, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 675, "where": "1/1", "format": "f3-21-15", "minutes": 60, "placed": 6, "sig": "3f693fe70ef0"}
+DIFFERENT: adjustStarted 
+  reference: {"matches": 132, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 1065, "n": 92, "moved": 92, "frozenUntouched": true, "overCourts": 0, "sig": "1ee657c95ff2"} 
+  now:       {"matches": 132, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 1055, "n": 92, "moved": 92, "frozenUntouched": true, "overCourts": 0, "sig": "7478244e37e7"}
+DIFFERENT: pastMidnight 
+  reference: {"matches": 57, "afterMidnight": 2, "inGrid": 57} 
+  now:       {"matches": 57, "afterMidnight": 1, "inGrid": 57}
+DIFFERENT: redoCategory 
+  reference: {"matches": 134, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 715, "placed": 53, "othersUntouched": true, "sig": "4d86e50985ca"} 
+  now:       {"matches": 134, "courtClash": 0, "teamClash": 0, "poolNoRef": 0, "endMin": 675, "placed": 53, "othersUntouched": true, "sig": "c61ab6022121"}
+DIFFERENT: wayFirst 
+  reference: {"end": "16 h 00", "poolEnd": "16 h 30", "earlier": true, "way": ["po", "po"], "before": ["pool", "pool"], "after": ["po", "po"]} 
+  now:       {"end": "15 h 45", "poolEnd": "17 h 15", "earlier": true, "way": ["po", "po"], "before": ["pool", "pool"], "after": ["po", "po"]}
+version 18.152 | 6 difference(s) | no error
