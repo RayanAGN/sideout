@@ -14,17 +14,24 @@
    Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX_MIN,
              strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
-             schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort.
-   Uses:     contract.js (consSeats, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin), brackets-model.js
-             (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS, lastClosing, mEnd,
-             netOf, slotCourts, startSlot), ledger.js (netOut, overHours, schedViolations), utils.js (MIN), model.js (dayIndex, S,
-             schedDay).
+             schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort, gridThirds (the third matches in a row of a pool
+             layout).
+   Uses:     contract.js (consSeats, idealInRow, inRowAim, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin),
+             brackets-model.js (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS,
+             lastClosing, mEnd, netOf, slotCourts, startSlot), ledger.js (inRowSlots, netOut, overHours, schedViolations,
+             thirdsInRow), utils.js (MIN), model.js (dayIndex, S, schedDay).
    Does not: place, move or build anything, and holds no option: one order for every tournament (Rayan, 15 Dec. 2026). */
 
 /* THE ORDER (Rayan, 13 Dec. 2026). A schedule is a vector of these terms, lower is better, compared term by term (objCmp):
      hard     hard rules broken (ledger.js), and matches off their net's courts with « Never change nets »;
      lateMin  minutes the last day ends after its closing time;
-     lateN    matches after hours: only looked at when the minutes are equal (never a reason to end later);
+     thirds   pool matches that are a team's third match in a row or more, with « Allow 3 matches in a row » (18.153, Rayan,
+              26 Dec. 2026: « ça ne devrait JAMAIS ARRIVER »): a last resort, kept only when the day would otherwise end more
+              minutes after closing time; never to end earlier inside the hours, and never for the number of matches after
+              closing (the review of 18.153: placed after lateN, 4 of them bought 2 late matches instead of 3 with the same 60
+              minutes after closing). Always 0 while the box is unchecked (thirdsInRow);
+     lateN    matches after hours: only looked at when the minutes and the third matches in a row are equal (never a reason to
+              end later);
      end      when the day ends. With « Limit net changes », each net height change on a court counts as NET_FEW time slots more
               (below), and each pool match played away from its category's block of courts as STRAY of a slot (18.127): the one place
               where measures share a term, because both were chosen as an amount of time;
@@ -42,7 +49,22 @@
      breaks   long breaks: a team that waits more rounds in a row than the tournament's maximum, refereeing included (Chris);
      minor    tie-breakers, added up with the small weights of MINOR.
    Times are minutes after the first day opens. */
-const OBJ_KEYS = ['hard', 'lateMin', 'lateN', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net', 'breaks', 'minor'];
+const OBJ_KEYS = [
+  'hard',
+  'lateMin',
+  'thirds',
+  'lateN',
+  'end',
+  'finMax',
+  'finSum',
+  'pref',
+  'noRef',
+  'catChg',
+  'teamChg',
+  'net',
+  'breaks',
+  'minor'
+];
 
 /* « Limit net changes » ('few', 18.59, Rayan; 15 Dec. 2026: the setting keeps the strength it had). A net height change on a court is
    worth this many time slots of the day: a schedule with one more is kept only when the day then ends more than that sooner, and
@@ -244,6 +266,21 @@ function refShort(placed, divs, cap, wide) {
   return short;
 }
 
+/* The cells of a pool layout that are a team's third match in a row or more, on the slot grid: the count thirdsInRow (ledger.js)
+   makes on real times, as far as it can be told before the pools have them. A cell is past the ideal when the run of one of its
+   teams up to its slot is (inRowSlots on the slots played so far). Only in the search that aims at more than the ideal (inRowAim:
+   the last resort of build.js). The first search aims at the ideal and every pool then gets its rest on the real times
+   (retimePools), so a layout is ranked there as with the box unchecked: counted there too, a day that fits got another schedule
+   with the box checked than unchecked (review of 18.153: 19 teams on 7 courts, the same end, 179 court changes against 184). */
+function gridThirds(ev, placed, slots) {
+  const ideal = idealInRow(ev);
+  if (inRowAim(ev) <= ideal) return 0;
+  const at = {};
+  placed.forEach(x => [x.h, x.a].forEach(t => (at[t] = at[t] || new Set()).add(x.s)));
+  const upTo = (t, s) => ({ has: k => k <= s && at[t].has(k) });
+  return placed.filter(x => [x.h, x.a].some(t => inRowSlots(upTo(t, x.s), x.s, slots) > ideal)).length;
+}
+
 /* Quick estimate of when each category ends: its playoff rounds placed one after the other on the courts left free,
    the categories whose pools end first served first (used to rank the layouts before building them for real). A round looks for
    free courts no further than the length of the slot grid (GRID_SLOTS, calendar.js) after the round before it. */
@@ -347,6 +384,7 @@ function quickScore(ev, divs, slots, r) {
   r.q = objVec({
     hard: netOut(ev, r.placed, x => x.c),
     lateMin: ovS >= 0 ? Math.max(0, end - ovS) * len : 0,
+    thirds: gridThirds(ev, r.placed, slots),
     end: end * len,
     finMax: end * len,
     finSum: endD.reduce((a, x) => a + x, 0) * len,
@@ -442,6 +480,7 @@ function objective(ev, ms, more = 0) {
   const oh = overHours(ev, ms);
   o.hard = schedViolations(ev, ms).length + netOut(ev, ms, m => courtNo(m.court) - 1);
   o.lateN = oh ? oh.n : 0;
+  o.thirds = thirdsInRow(ev, ms).length;
   o.noRef = ms.filter(m => !m.ref && !m.refSpec && !(m.swiss && !m.home)).length;
   const duty = {};
   ms.slice()

@@ -85,6 +85,52 @@ test('a category redone with longer matches keeps the hours of each court, the s
   same(ownRules(ev, was), []);
 });
 
+/* 18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER »; review: with the box checked, a category
+   redone or a team marked absent played third matches in a row on about half of the days that end well inside the hours) */
+const allow3 = () => ({
+  courts: 5,
+  slot: 45,
+  end: '22:00',
+  rules: { maxPlay: 3 },
+  set: { minGames: 4 },
+  cats: [{ gender: 'Men', type: '6x6', n: 8 }, { gender: 'Women', type: '6x6', n: 6 }]
+});
+const thirds = ev => app.thirdsInRow(ev, mine(ev)).length;
+const onTime = ev => Math.max(...mine(ev).map(app.mEnd)) <= app.lastClosing(ev);
+
+test('« Allow 3 matches in a row », a day that fits: a category redone plays no third match in a row', () => {
+  const ev = tournament(app, allow3());
+  app.buildEvent(ev);
+  same([thirds(ev), onTime(ev)], [0, true], 'the build');
+  assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+  same([thirds(ev), onTime(ev)], [0, true], 'the category redone');
+});
+
+test('« Allow 3 matches in a row », a day that fits: the team that replaces an absent one plays no third match in a row', () => {
+  const ev = tournament(app, allow3());
+  app.buildEvent(ev);
+  assert.ok(!app.absentTeam(ev, ev.divs[0], ev.divs[0].teams[1]).refused);
+  same([thirds(ev), onTime(ev)], [0, true]);
+});
+
+test('« Allow 3 matches in a row », a day too full: a category redone plays a third in a row only when the day then ends less late', () => {
+  const redo = (mp, more) => {
+    const o = { courts: 4, slot: 60, end: '13:00', rules: { maxPlay: mp }, set: { minGames: 3 } };
+    const cats = [{ gender: 'Men', type: '6x6', n: 8 }, { gender: 'Women', type: '6x6', n: 6 }];
+    const ev = tournament(app, Object.assign(o, { cats }, more));
+    app.buildEvent(ev);
+    assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+    same(app.schedViolations(ev, mine(ev)), []);
+    return [app.hm(Math.max(...mine(ev).map(app.mEnd))), thirds(ev)];
+  };
+  same(redo(2), ['17:20', 0], 'box unchecked');
+  same(redo(3), ['16:20', 2], 'checked: an hour less late');
+  /* the men end earlier with a third match in a row, but the women still end the day at 14:50: no third match in a row for that */
+  const other = { courts: 5, slot: 45, end: '14:00', set: { minGames: 0 }, cats: [{ gender: 'Men', type: '6x6', n: 8 }] };
+  other.cats.push({ gender: 'Women', type: '6x6', n: 5 });
+  same(redo(3, other), ['14:50', 0], 'checked, and the day would end no earlier');
+});
+
 test('adjust once started, with longer matches and a pause: what stays and what moves keeps every hard rule', () => {
   const ev = tournament(app, spec);
   app.buildEvent(ev);
@@ -171,8 +217,9 @@ test('a Swiss round paired on its slots: a pair goes where it fits, even when th
   const mk = (home, away, hhmm, dur, court) => ({ id: home + hhmm, ev: ev.id, div: ev.divs[0].id, stage: 'pool', home, away, start: t(hhmm), dur, court });
   const s1 = mk(null, null, '10:00', 20, 'Court 1');
   const s2 = mk(null, null, '11:00', 30, 'Court 1');
-  /* C plays 10:35-10:58: free for the first slot (a 15-minute rest after it, IN_ROW_GAP), not for the second (2 minutes before it) */
-  app.run('S.matches').push(mk(C, X, '10:35', 23, 'Court 2'), s1, s2);
+  /* C plays 10:40-10:58: free for the first slot (it rests 20 minutes after it, one whole match), not for the second (2 minutes
+     before it) */
+  app.run('S.matches').push(mk(C, X, '10:40', 18, 'Court 2'), s1, s2);
   same(app.pairsToSlots(ev, [s1, s2], [[A, B], [C, D]]), [[C, D], [A, B]]);
 });
 

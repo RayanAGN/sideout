@@ -90,3 +90,51 @@ test('18.151 tighten: a pool of 8 placed in 8 rounds is placed again in the 6 it
   assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
   assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 16, 'one match per cell');
 });
+
+/* two pools of 4 of one category, each on its court for 6 rounds, 2 courts free beside them; 8 teams and 2 courts per referee
+   team: 3 matches at once. plan: the rows of the category (a typed order goes there) */
+const twoPoolsOf4 = plan => {
+  const cat = { type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]] };
+  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true }, cats: [plan ? Object.assign(cat, { plan }) : cat] });
+  const d = ev.divs[0];
+  const pk = p => d.id + '/' + p.id;
+  const placed = d.pools.flatMap((p, c) => app.poolMatches(d, p).map(([h, a], si) => ({ pk: pk(p), div: d.id, pool: p.id, h, a, s: si, c, si })));
+  const slots = app.slotsOf(ev);
+  const t = app.tighten(ev, ev.divs, slots, { placed, ordKeys: new Set(d.pools.map(pk)) });
+  /* the round of each match of a pool, in the order of the pool */
+  const rounds = p => t.placed.filter(x => x.pk === pk(p)).sort((x, y) => x.si - y.si).map(x => x.s);
+  return { d, slots, t, rounds };
+};
+const inOrder = l => l.every((s, i) => !i || s >= l[i - 1]);
+
+test("18.153 tighten: two pools of 4 in Chris's order: one gets shorter in its order, the other by keeping its last round only", () => {
+  /* the order of a pool of 4 plays two matches at once in its 2nd and 4th rounds, and the category only 3 at once: both pools in
+     their order cannot both end in round 5. Rayan, 13 Dec. 2026: a default order may change when that removes a round and keeps
+     the same last round (2 vs 3, alone and after every other match) */
+  const { d, slots, t, rounds } = twoPoolsOf4();
+  assert.ok(t, 'a pool got shorter');
+  const [A, B] = d.pools.map(rounds);
+  assert.ok(inOrder(A) && Math.max(...A) === 4, 'pool A in its order, 5 rounds: ' + A);
+  assert.equal(Math.max(...B), 4, 'pool B in 5 rounds too: ' + B);
+  assert.ok(B.slice(0, 5).every(s => s < B[5]), 'pool B ends on its last match, alone: ' + B);
+  assert.ok(!inOrder(B), 'pool B changed its order: ' + B);
+  const at = {};
+  t.placed.forEach(x => [x.h, x.a].forEach(tm => (at[tm] = at[tm] || new Set()).add(x.s)));
+  Object.values(at).forEach(A => {
+    assert.equal(A.size, 3, 'never twice in a round');
+    A.forEach(s => assert.ok(app.inRowSlots(A, s, slots) <= 2, 'never 3 in a row'));
+  });
+  const perRound = {};
+  t.placed.forEach(x => (perRound[x.s] = (perRound[x.s] || 0) + 1));
+  assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
+  assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 12, 'one match per cell');
+});
+
+test('18.153 tighten: an order the organizer typed is never changed, even where that would remove a round', () => {
+  /* the same two pools, the second with the same order typed by the organizer: it stays in its 6 rounds */
+  const typed = [[1, 4], [1, 3], [2, 4], [1, 2], [3, 4], [2, 3]];
+  const { d, t, rounds } = twoPoolsOf4([{ size: 4 }, { size: 4, seq: typed }]);
+  assert.ok(t, 'the other pool got shorter');
+  d.pools.forEach(p => assert.ok(inOrder(rounds(p)), 'pool ' + p.id + ' plays its matches in rounds ' + rounds(p)));
+  assert.equal(Math.max(...rounds(d.pools[1])), 5, 'the typed pool keeps its 6 rounds');
+});

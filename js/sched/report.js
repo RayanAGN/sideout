@@ -5,30 +5,49 @@
              advice the app looks for by itself: a category that would do better starting later.
    Offers:   the warnings: fairness (teams that play too many in a row, referee too much or too little, wait too long), netShort
              (« Never change nets » asked with more net heights than courts), netOff (how many matches are on a court of another
-             net height all the same), prefOut (matches off the courts their category asked for). The advice of a later start:
+             net height all the same), prefOut (matches off the courts their category asked for); thirdRuns (the teams that play
+             3 matches in a row because the organizer allowed it: said, not warned). The advice of a later start:
              findDelays (the search, in the background of the page, only when the organizer asks for it since 18.126), delayTries
              (the starts it will try), probeStart (one try, which leaves no trace), delayRun (the search running now).
-   Uses:     contract.js (allStart, maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches), calendar.js
-             (courtNo, evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (courtChanges,
-             OBJ_MAIN, objCmp), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById, played, S).
+   Inside:   longestRuns (each team's longest run of a day), keptVector (what a later start is compared with).
+   Uses:     contract.js (allStart, idealInRow, maxPlay, netMode, prefOf, refCap, slotMin, startAtOf), pools-model.js (poolMatches),
+             calendar.js (courtNo, evCourts, hmMin, minHm, netOf, overlap), ledger.js (netOut, poolRuns), objective.js (courtChanges,
+             OBJ_KEYS, OBJ_MAIN, objCmp, objective), build.js (buildEvent0, simulate), utils.js (midnight), model.js (dayCfg, evById,
+             played, S).
    Does not: change a schedule, and writes no text: the pages (js/tournament.js, js/organizer.js) turn these lists into sentences. A
              later start is only tried and measured here; the organizer applies it from the page (js/actions.js), which builds again.
    Kept between calls: delayRun (so that a page shows « searching » only while a search really runs, and a newer build cancels an
    older search). */
 
+/* Each team's longest run of pool matches in a row on each day, the hard rule's own count (poolRuns, ledger.js: the next pool
+   match starts before the team has rested after the previous one ends): [{ t, day (its midnight), n }], runs of 2 or more. */
+function longestRuns(ev, all) {
+  const by = {};
+  poolRuns(ev, all).forEach(r => {
+    const k = r.t + '|' + midnight(r.ms[0].start);
+    by[k] = Math.max(by[k] || 0, r.ms.length);
+  });
+  return Object.entries(by).map(([k, n]) => ({ t: k.split('|')[0], day: +k.split('|')[1], n }));
+}
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER. Si ça
+   arrive… l'option doit être cochée »). The teams that play more pool matches in a row than the ideal on a day, within what the
+   organizer allowed: [{ t, day, n }]. No rule is broken, so they are not in fairness: the page says it in one plain sentence. */
+const thirdRuns = ev =>
+  longestRuns(
+    ev,
+    S.matches.filter(m => m.ev === ev.id)
+  ).filter(x => x.n > idealInRow(ev) && x.n <= maxPlay(ev));
+
 /* Rule check on the actual schedule (after manual moves too). A break = a time slot where the team neither plays nor referees.
-   « Too many in a row » is the hard rule's own count (poolRuns, ledger.js: the next pool match starts less than restGap after
-   the previous one ends), so the warning and the hard rule never disagree: two matches on each side of a pause, or with an empty
-   time slot between them, are not in a row. One warning per team and day, with its longest run. */
+   « Too many in a row » is the hard rule's own count (longestRuns), so the warning and the hard rule never disagree: two matches
+   on each side of a pause, or with an empty time slot between them, are not in a row. One warning per team and day, with its
+   longest run. */
 function fairness(ev) {
   const out = [];
   const cap = refCap(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
-  const longest = {};
-  poolRuns(all).forEach(r => {
-    const k = r.t + '|' + midnight(r.ms[0].start);
-    longest[k] = Math.max(longest[k] || 0, r.ms.length);
-  });
+  const longest = Object.fromEntries(longestRuns(ev, all).map(x => [x.t + '|' + x.day, x.n]));
   ev.divs.forEach(d =>
     d.teams.forEach(t => {
       const refs = all.filter(m => m.ref === t);
@@ -153,6 +172,18 @@ function delayTries(ev) {
   return out.slice(0, DELAY_TRIES);
 }
 
+/* The vector of the schedule kept, which a later start is compared with. 18.153 added a term to the judge's vector (thirds): a
+   schedule built by an earlier version holds a vector in the older order, which cannot be compared term by term with a new one.
+   Such a schedule is measured again as it stands. */
+function keptVector(ev) {
+  const v = ev.report.v;
+  if (v && v.length === OBJ_KEYS.length) return v;
+  return objective(
+    ev,
+    S.matches.filter(m => m.ev === ev.id)
+  ).v;
+}
+
 let delayRun = null; /* the search running now (a 'busy' state saved in a report is only shown while it really runs) */
 
 function findDelays(ev, doneFor) {
@@ -171,7 +202,8 @@ function findDelays(ev, doneFor) {
   delayRun = { id: ev.id, stamp };
   /* a later start is suggested when the judge ranks its schedule before the one kept, for one of the priorities (never for a
      tie-breaker); among several, the best schedule first, then the shortest delay */
-  const ok = x => !!x && !!r.v && objCmp(x.v, r.v, OBJ_MAIN) < 0;
+  const kept = keptVector(ev);
+  const ok = x => !!x && objCmp(x.v, kept, OBJ_MAIN) < 0;
   const byGain = (a, b) => objCmp(a.v, b.v, OBJ_MAIN) || a.k - b.k;
   const alive = () => evById(ev.id) === ev && ev.builtAt === stamp && ev.report === r;
   let i = 0;

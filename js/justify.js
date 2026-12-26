@@ -23,8 +23,9 @@
                           card in place, without a full render), and the buttons
              4. APPLIQUER jSays, jApply
              5. CAPACITÉ  jOnCap, jOrCap, jCapRun (the example's context), jCapCard, jCapApply
-   Uses:     js/sched (simulate, buildEvent, buildEvent0, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, refCap, refWide, noRefMax,
-             NOREF_FEW, netMode, slotMin), tournament.js (evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
+   Uses:     js/sched (simulate, buildEvent0, busyBook, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
+             thirdsAllowed, ALLOWED_IN_ROW, thirdsInRow, refCap, refWide, noRefMax, NOREF_FEW, netMode, slotMin),
+             tournament.js (generate, waySay, evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
              applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST),
              legend.js (catHue, legendOf), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
@@ -45,6 +46,11 @@
 const J_KINDS = ['busy', 'rest', 'ref', 'wait', 'net', 'few', 'order'];
 
 const jTeams = m => [m.home, m.away].filter(Boolean);
+/* How many pool matches in a row the schedule on screen keeps a team to. 18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne
+   devrait JAMAIS ARRIVER »): even with « Allow 3 matches in a row » checked, the generator rests a team after 2 unless the day
+   would end after closing time. So the reason « the teams are resting » counts with the ideal, unless these matches do play a
+   third in a row (thirdsInRow, js/sched/ledger.js). */
+const jInRow = (ev, ms) => (thirdsInRow(ev, ms).length ? maxPlay(ev) : idealInRow(ev));
 const jDiv = (ev, id) => ev.divs.find(d => d.id === id);
 
 /* A court free for less than half a pool match, or 15 minutes, is not an empty space worth a reason (Rayan, 18 Dec. 2026: the thin
@@ -63,6 +69,7 @@ function jGaps(ev, ms) {
     const t1 = Math.max(...dm.map(mEnd));
     const nC = Math.max(dayCfg(ev, d).courts || 1, ...dm.map(m => courtNo(m.court)));
     const pz = pausesOn(ev, d).map(p => [p.s, p.e]);
+    const row = jInRow(ev, ms);
     const gaps = [];
     for (let c = 0; c < nC; c++) {
       const w = courtWin(ev, d, c);
@@ -77,7 +84,7 @@ function jGaps(ev, ms) {
       for (const [s, e] of busy) {
         if (t >= close) break;
         const g = Math.min(s, close);
-        if (g - t >= jMinGap(ev)) gaps.push(Object.assign({ c, s: t, e: g }, jWhy(ev, dm, c, t)));
+        if (g - t >= jMinGap(ev)) gaps.push(Object.assign({ c, s: t, e: g }, jWhy(ev, dm, c, t, row)));
         t = Math.max(t, e);
       }
     }
@@ -85,8 +92,9 @@ function jGaps(ev, ms) {
   });
 }
 
-/* The reason of the empty space that starts at t on court c (index from 0), from the matches of that day (dm). */
-function jWhy(ev, dm, c, t) {
+/* The reason of the empty space that starts at t on court c (index from 0), from the matches of that day (dm). row: how many
+   matches in a row the schedule keeps a team to (jInRow). */
+function jWhy(ev, dm, c, t, row) {
   const onC = dm.filter(m => courtNo(m.court) - 1 === c).sort((a, b) => a.start - b.start);
   const net = netMode(ev) === 'never' && onC.length ? netOf(jDiv(ev, onC[0].div)) : null;
   const later = dm.filter(m => m.start > t);
@@ -99,16 +107,18 @@ function jWhy(ev, dm, c, t) {
   const len = m => mEnd(m) - m.start;
   const plays = (tm, s, e) => dm.some(x => jTeams(x).includes(tm) && x.start < e && mEnd(x) > s);
   const refs = (tm, s, e) => dm.filter(x => x.ref === tm && x.start < e && mEnd(x) > s).length;
-  /* the matches a team plays in a row with one at [s, e): the ones that end right before it and start right after it */
-  const run = (tm, s, e) => {
-    const mine = dm.filter(x => jTeams(x).includes(tm));
-    let k = 1;
-    for (let u = s, p; (p = mine.find(x => mEnd(x) <= u && u - mEnd(x) < 5 * MIN)); u = p.start) k++;
-    for (let u = e, p; (p = mine.find(x => x.start >= u && x.start - u < 5 * MIN)); u = mEnd(p)) k++;
-    return k;
-  };
   const free = pool.filter(m => jTeams(m).every(tm => !plays(tm, t, t + len(m))));
-  const rested = free.filter(m => jTeams(m).every(tm => run(tm, t, t + len(m)) <= maxPlay(ev)));
+  /* « In a row » is the ledger's (18.153: one whole match of rest, or a pause). m leaves its own time to come here, so it is not one
+     of the matches it would be in a row with. */
+  const rests = m => {
+    const book = busyBook(
+      ev,
+      dm.filter(x => x !== m),
+      row
+    );
+    return jTeams(m).every(tm => !book.rowAfter(tm, t, t + len(m)));
+  };
+  const rested = free.filter(rests);
   if (!free.length) return { kind: 'busy', div: pool[0].div };
   if (!rested.length) return { kind: 'rest', div: free[0].div };
   /* a referee: a team of the category (of any category with referees from anywhere) that does not play then and still has a court */
@@ -126,7 +136,7 @@ function jText(ev, kind, gaps, ms) {
   const d = top && jDiv(ev, top[0]);
   const n = d ? d.teams.length : 0;
   const nC = d ? new Set(ms.filter(m => m.div === d.id && m.stage === 'pool').map(m => m.court)).size : 0;
-  const k = maxPlay(ev);
+  const k = jInRow(ev, ms);
   /* the most pool matches the category plays at once today */
   const pm = d ? ms.filter(m => m.div === d.id && m.stage === 'pool') : [];
   const most = Math.max(0, ...pm.map(m => pm.filter(x => x.start <= m.start && mEnd(x) > m.start).length));
@@ -174,13 +184,13 @@ function jText(ev, kind, gaps, ms) {
    r), its change (apply, on any copy of the tournament) and its group (g). */
 const J_OPTS = [
   ev =>
-    maxPlay(ev) < 3 && {
+    !thirdsAllowed(ev) && {
       id: 'maxPlay',
       kinds: ['rest', 'order'],
       page: 'rules',
       say: T('Allow 3 matches in a row'),
       cost: () => T('A team may play 3 matches in a row'),
-      apply: e => void (e.rules.maxPlay = 3)
+      apply: e => void (e.rules.maxPlay = ALLOWED_IN_ROW)
     },
   ev =>
     !refWide(ev) && {
@@ -330,7 +340,8 @@ function jSum(ev, ms) {
 }
 
 /* The generator on the tournament with the options ids set, inside simulate(): the settings and the matches come back after.
-   buildEvent is the very build « Appliquer » runs (same settings, same seed: the same schedule). null if the build failed. */
+   generate (tournament.js) is the very build « Appliquer » runs (same settings, same seed: the same schedule; with « Allow 3
+   matches in a row », the pools of the way that ends first). null if the build failed. */
 function jTry(ev, ids, opts) {
   const L = opts.filter(o => ids.includes(o.id));
   const mutate = () => {
@@ -343,7 +354,7 @@ function jTry(ev, ids, opts) {
     try {
       if (jOnCap(ev.id))
         buildEvent0(ev, undefined, null, true); /* the Capacity example: the quick build of its options, so the ends compare */
-      else buildEvent(ev);
+      else generate(ev);
       return jSum(
         ev,
         S.matches.filter(m => m.ev === ev.id)
@@ -579,11 +590,14 @@ function jLeft(ev, x, fr, num, two, best) {
 }
 
 /* The reasons, numbered, each with its options. An option sits under the first of its reasons on screen; one that gains nothing
-   once tried is left out (unless it is ticked), and a reason with no option left says so. */
+   once tried is left out (unless it is ticked), and a reason with no option left says so. An option that gains time and has none
+   of its reasons on screen sits under the first reason (review of 18.153: 16 teams on 6 courts, reasons « every team plays
+   already » and « the playoffs wait »: « Allow 3 matches in a row » gained an hour, was counted by « Essayer tous les gains » and
+   was shown nowhere; Rayan, 26 Dec. 2026: the option must be offered whenever it helps). */
 function jReasons(ev, x, kinds, num) {
   const allGaps = x.days.flatMap(dy => (dy ? dy.gaps : []));
   const ms = S.matches.filter(m => m.ev === ev.id);
-  const home = o => kinds.find(k => o.kinds.includes(k));
+  const home = o => kinds.find(k => o.kinds.includes(k)) || (jUseful(x, o) ? kinds[0] : undefined);
   const keep = o => !(o.id in x.res) || jUseful(x, o) || x.on.includes(o.id);
   const reason = k => {
     const [title, line] = jText(
@@ -701,10 +715,11 @@ function jApply(ev) {
   const go = () => {
     const L = x.opts.filter(o => x.on.includes(o.id));
     const was = chgBefore(ev);
+    let moved;
     try {
       L.forEach(o => o.apply(ev));
       ev.divs.forEach(d => applyFormats(ev, d));
-      buildEvent(ev);
+      moved = generate(ev);
     } catch (e) {
       console.warn('justify apply', e);
       was.restore();
@@ -716,7 +731,7 @@ function jApply(ev) {
     ui.jx = null;
     /* 18.141 (Rayan: « voir le avant et après, après le changement… pouvoir undo »): the same banner as every change the app
        suggests (chgKeep, actions.js): the settings changed with a link to each, the end before and after, the moved matches marked */
-    const says = jSays(L);
+    const says = jSays(L).concat(moved.length ? waySay(moved) : []);
     chgKeep(ev, chgDiff(ev, was), [...says, ...chgSays(ev, was)], T('New schedule applied. Settings changed:'));
     save();
     render();

@@ -8,14 +8,16 @@
              absent3Plan, rebuildPlayoffs, syncSwiss (takes the function that tells the teams of a round just paired), applyFormats.
    Inside:   lateTrade and lateReplace (the two steps of lateRepair). placeFree, the one placer of these tools: each match takes
              the earliest time when a court can take it by the hard rules (earliestOn of ledger.js: the court's hours, the start
-             times, who is busy, matches in a row) after the matches it waits for (waitsUntil).
+             times, who is busy, matches in a row) after the matches it waits for (waitsUntil); with the ideal number of matches in
+             a row first, the organizer's maximum only when they would otherwise end after closing time (placeOnce, holdMatches,
+             lateBy).
              keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js (maxPlay, poDayOf, prefOf, slotMin), pools-model.js (ensurePlan, poolFmt, poolLen, scaleLen, swissPair,
-             syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit, courtName, courtNo,
-             dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn,
-             netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js
-             (placePlayoffs), build.js (buildEvent0, simulate), utils.js (hm, midnight, MIN), lang.js (cName, fTime),
-             model.js (F, fkey, LET, markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, slotMin, thirdsAllowed), pools-model.js (ensurePlan, poolFmt, poolLen,
+             scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit,
+             courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js
+             (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor,
+             refHolds), place-playoffs.js (placePlayoffs), build.js (buildEvent0, simulate), utils.js (hm, midnight, MIN), lang.js
+             (cName, fTime), model.js (F, fkey, LET, markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.
@@ -115,18 +117,52 @@ function courtsFor(ev, d, list, o) {
   return m => [...new Set([m.court, ...pref, ...byUse, ...all])].filter(ok);
 }
 
+/* The matches of a list as they are now; call the result to put them back (placeFree places them two ways). */
+function holdMatches(list) {
+  const was = list.map(m => [m, Object.assign({}, m)]);
+  return () =>
+    was.forEach(([m, x]) => {
+      Object.keys(m).forEach(k => {
+        if (!(k in x)) delete m[k];
+      });
+      Object.assign(m, x);
+    });
+}
+
+/* How long after the last closing time the last match of a list ends. */
+const lateBy = (ev, list) => (list.length ? Math.max(0, Math.max(...list.map(mEnd)) - lastClosing(ev)) : 0);
+
 /* The one placer behind « redo this category », « adjust the schedule », « play this pool in 3 sets » and the brackets redrawn for an
-   absent team: each match of the list, in order (pool matches first), takes the earliest time when a court can take it
-   (earliestOn, ledger.js), on its day or later. frozen: the matches that do not move. o.from: not before; o.courts: only these courts;
-   o.until: must end by then (returns false when one does not fit); o.pools: the pools the referees come from. A pool match whose
-   referee is no longer free gets another from the one assigner (refFor, referees.js); a match never waits for a referee (Rayan,
-   13 Dec. 2026). */
+   absent team (placeOnce, below, does the placing). 18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS
+   ARRIVER »; review: with « Allow 3 matches in a row » checked, a category redone played third matches in a row on half of the
+   days that ended well inside the hours). The matches are placed with the ideal number of matches in a row (idealInRow); only
+   when the organizer allows more and the day then ends after closing time, or they do not fit the window asked (o.until), are
+   they placed again with his maximum, kept when the day (the matches that stay included) then ends less late. With the maximum,
+   the tool does not look for the fewest third matches in a row as a build does (the known debt). */
 function placeFree(ev, d, list, frozen, o) {
-  o = o || {};
+  const day = () => lateBy(ev, frozen.concat(list));
+  const first = holdMatches(list);
+  const rested = placeOnce(ev, d, list, frozen, o || {}, idealInRow(ev));
+  if (!thirdsAllowed(ev) || (rested && !day())) return rested;
+  const late = rested ? day() : Infinity;
+  const ideal = holdMatches(list);
+  first();
+  const fits = placeOnce(ev, d, list, frozen, o || {}, maxPlay(ev));
+  if (fits && day() < late) return fits;
+  ideal();
+  return rested;
+}
+
+/* Each match of the list, in order (pool matches first), takes the earliest time when a court can take it (earliestOn,
+   ledger.js), on its day or later. frozen: the matches that do not move. o.from: not before; o.courts: only these courts;
+   o.until: must end by then (returns false when one does not fit); o.pools: the pools the referees come from. inRow: the most pool
+   matches a team plays in a row. A pool match whose referee is no longer free gets another from the one assigner (refFor,
+   referees.js); a match never waits for a referee (Rayan, 13 Dec. 2026). */
+function placeOnce(ev, d, list, frozen, o, inRow) {
   const depth = feedDepth(list);
   list.sort((a, b) => depth(a) - depth(b) || a.start - b.start || courtNo(a.court, 0) - courtNo(b.court, 0));
   const from = Math.max(o.from || 0, ev.started ? nowUp() : 0);
-  const book = busyBook(frozen);
+  const book = busyBook(ev, frozen, inRow);
   const D = endsOf(frozen);
   const courts = courtsFor(ev, d, list, o);
   const allCourts = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
@@ -168,8 +204,21 @@ function placeFree(ev, d, list, frozen, o) {
    see it before accepting"). The matches of one category are placed again in the court time left free by everything else:
    - nothing played yet in the category: its matches are made again from its current settings (pools, formats, lengths, playoffs);
    - something is played: the matches to come keep their teams and are placed again from now on.
-   Every other match of the day is an obstacle that does not move. Returns the plan without changing anything. */
+   Every other match of the day is an obstacle that does not move. Returns the plan without changing anything.
+   18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER »): the plan is made with the ideal number of
+   matches in a row; only when the organizer allows more and the day then ends after closing time is it made again with his
+   maximum, and that one kept when the day ends less late. */
 function relayPlan(ev, d) {
+  const others = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || played(m)));
+  const late = p => lateBy(ev, others.concat(p.placed));
+  const rested = relayOnce(ev, d, idealInRow(ev));
+  if (!rested || !thirdsAllowed(ev) || !late(rested)) return rested;
+  const allowed = relayOnce(ev, d, maxPlay(ev));
+  return allowed && late(allowed) < late(rested) ? allowed : rested;
+}
+
+/* relayPlan, with at most inRow pool matches in a row for a team: the category alone is built so, then placed so. */
+function relayOnce(ev, d, inRow) {
   const mine0 = S.matches.filter(m => m.ev === ev.id && m.div === d.id);
   const anyPlayed = mine0.some(played);
   const frozen = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || (anyPlayed && played(m))));
@@ -181,6 +230,7 @@ function relayPlan(ev, d) {
     const sc = JSON.parse(JSON.stringify(ev));
     sc.id = ev.id + 'rl';
     sc.divs = sc.divs.filter(x => x.id === d.id);
+    sc.rules = Object.assign({}, sc.rules, { maxPlay: inRow });
     const got = simulate({ events: S.events.concat(sc) }, () => {
       try {
         syncDays(sc);
@@ -198,7 +248,7 @@ function relayPlan(ev, d) {
   }
   if (!list.length) return null;
   const isPool = m => m.stage === 'pool';
-  placeFree(ev, d, list, frozen, { pools: pools || d.pools });
+  placeOnce(ev, d, list, frozen, { pools: pools || d.pools }, inRow);
   const placed = list;
   const endP = l => {
     const x = l.filter(isPool);
@@ -274,7 +324,7 @@ function stillWorks(ev, m, book, D, moved) {
   if (feeders(m).some(id => moved.ids.has(id)) || (m.stage !== 'pool' && moved.pools.has(m.div))) return false;
   if (m.swiss > 1 && moved.swiss.has(swissKey(m, m.swiss - 1))) return false;
   if (book.busyUntil(m.court, [m.home, m.away], s, e)) return false;
-  return m.stage !== 'pool' || ![m.home, m.away].some(t => book.rowAfter(t, s, e, maxPlay(ev)));
+  return m.stage !== 'pool' || ![m.home, m.away].some(t => book.rowAfter(t, s, e));
 }
 
 /* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
@@ -289,7 +339,7 @@ function adjustPlan(ev) {
   const todo = JSON.parse(JSON.stringify(all.filter(m => !fixed(m)))).sort((a, b) => a.start - b.start);
   if (!todo.length) return null;
   const was = new Map(todo.map(m => [m.id, m.start + '|' + m.court + '|' + mLen(m)]));
-  const book = busyBook(frozen);
+  const book = busyBook(ev, frozen);
   const D = endsOf(frozen);
   const kept = frozen.slice();
   const moved = { ids: new Set(), pools: new Set(), swiss: new Set() };
@@ -363,13 +413,19 @@ function adjustApply(ev, p) {
 
 /* Can team P play match m (in place of the absent team) without being in two places or playing one match too many in a row (Rayan,
    13 Dec. 2026: the team that replaces an absent one never breaks max in a row), nor before its own start time? skip: a match of P that
-   goes away. Its referee duties at that time are given to others (fillMissingRefs). */
+   goes away. Its referee duties at that time are given to others (fillMissingRefs). 18.153: one match too many is counted from the
+   ideal (idealInRow), whatever the organizer allows: a third match in a row is only for a day that would end after closing time
+   (Rayan, 26 Dec. 2026), and a stand-in never changes when the day ends. */
 function canStandIn(ev, P, m, skip) {
-  const book = busyBook(S.matches.filter(x => x.ev === ev.id && x !== skip && x !== m));
+  const book = busyBook(
+    ev,
+    S.matches.filter(x => x.ev === ev.id && x !== skip && x !== m),
+    idealInRow(ev)
+  );
   const s = m.start;
   const e = mEnd(m);
   const as = Object.assign({}, m, { home: P, away: null });
-  return !book.playsDuring(P, s, e) && !book.rowAfter(P, s, e, maxPlay(ev)) && startFloor(ev, as, s) === s;
+  return !book.playsDuring(P, s, e) && !book.rowAfter(P, s, e) && startFloor(ev, as, s) === s;
 }
 
 /* Team P takes the place of the absent team X in match m: its referee duties that overlap the match are given up. */
@@ -741,12 +797,26 @@ function rebuildPlayoffs(ev) {
    many in a row (busyBook: the hard rules of the ledger). The pairs of one round share no team, so whether a pair fits a slot does not
    depend on the other slots: a matching, slot by slot, each taking the first pair that fits and moving an earlier slot to another pair
    when none is left (the first slot taking the first pair that fits could leave a later slot with none: a team 2 in a row, max 1).
-   A slot no pair fits takes a pair left over. */
+   A slot no pair fits takes a pair left over. 18.153: « too many in a row » is counted from the ideal first (idealInRow); only when
+   a pair then fits no slot, and the organizer allows more, from his maximum (the slots of a build's last resort need it). */
 function pairsToSlots(ev, slots, pairs) {
-  const book = busyBook(S.matches.filter(m => m.ev === ev.id && !slots.includes(m)));
-  const fits = slots.map(m =>
-    pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m), maxPlay(ev))))
+  const rested = slotsOfPairs(ev, slots, pairs, idealInRow(ev));
+  const slotOf = rested.includes(-1) && thirdsAllowed(ev) ? slotsOfPairs(ev, slots, pairs, maxPlay(ev)) : rested;
+  const left = pairs.filter((_, j) => slotOf[j] < 0);
+  return slots.map((_, i) => {
+    const j = slotOf.indexOf(i);
+    return j >= 0 ? pairs[j] : left.shift() || null;
+  });
+}
+
+/* pairsToSlots: the slot of each pair (-1: none fits), a team playing at most inRow pool matches in a row. */
+function slotsOfPairs(ev, slots, pairs, inRow) {
+  const book = busyBook(
+    ev,
+    S.matches.filter(m => m.ev === ev.id && !slots.includes(m)),
+    inRow
   );
+  const fits = slots.map(m => pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m)))));
   const slotOf = pairs.map(() => -1);
   const take = (i, seen) =>
     pairs.some((_, j) => {
@@ -757,11 +827,7 @@ function pairsToSlots(ev, slots, pairs) {
       return true;
     });
   slots.forEach((_, i) => take(i, new Set()));
-  const left = pairs.filter((_, j) => slotOf[j] < 0);
-  return slots.map((_, i) => {
-    const j = slotOf.indexOf(i);
-    return j >= 0 ? pairs[j] : left.shift() || null;
-  });
+  return slotOf;
 }
 
 let swissBusy = false;

@@ -174,7 +174,8 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         }
       }
       if (S.matches.some(m => m.ev === ev.id)) {
-        buildEvent(ev);
+        const moved = generate(ev);
+        if (moved.length) says.push(waySay(moved));
         const o = overHours(ev);
         if (o) toast(T('Applied, but {0} matches still end after closing time.', o.n));
       }
@@ -287,9 +288,9 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
         /* 18.137: a rebuild keeps what was there before; the Schedule page then shows what changed, marked match by match, with
            « Undo change » (chgBanner) */
         const was = has && chgBefore(ev);
-        buildEvent(ev);
+        const moved = generate(ev);
         if (was) {
-          chgKeep(ev, chgDiff(ev, was), chgSays(ev, was), T('Schedule rebuilt'));
+          chgKeep(ev, chgDiff(ev, was), chgSays(ev, was).concat(moved.length ? waySay(moved) : []), T('Schedule rebuilt'));
           ui.op = 'schedule';
           navStep(before);
           window.scrollTo(0, 0);
@@ -306,7 +307,7 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
                 T('Switch to 2 courts'),
                 () => {
                   ev.rules.refCourts = 2;
-                  buildEvent(ev);
+                  generate(ev);
                   toast(T('Schedule built · every match has a referee'));
                   render();
                 },

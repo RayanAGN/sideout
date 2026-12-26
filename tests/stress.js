@@ -183,6 +183,14 @@ A('a-seq-custom', 'custom sequence for a pool of 4', Object.assign({ preset: 'be
 A('a-15t-refs-1', '15 teams 6 courts, one referee court per team', { preset: 'beach2', courts: 6, rules: { refCourts: 1 } }, [C('Men', '2x2', 15)]);
 A('a-15t-refs-3', '15 teams 6 courts, 3 referee courts per team', { preset: 'beach2', courts: 6, rules: { refCourts: 3 } }, [C('Men', '2x2', 15)]);
 A('a-15t-maxplay3', '15 teams 6 courts, max 3 in a row', { preset: 'beach2', courts: 6, rules: { maxPlay: 3 } }, [C('Men', '2x2', 15)]);
+/* 18.153 (Rayan, 26 Dec. 2026: « Autoriser 3 matchs de suite… ça ne devrait JAMAIS ARRIVER »): the box checked on a day too full
+   (8 teams, 3 courts, closing at 18:00: a third match in a row is the last resort that ends the day on time) and on a day that
+   fits (the same tournament closing at 20:00: not one third match in a row) */
+const REST8 = { courts: 3, slot: 60, b3Min: 60, minGames: 0, rules: { maxPlay: 3 } };
+const REST8_B3 = { early: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', f: 'b3-21-15', cons: 'b3-21-15' };
+const REST8_CAT = [C('Men', '6x6', 8, { advAll: 8, rfmt: REST8_B3 }, { pools: [[0, 1, 2, 3], [4, 5, 6, 7]] })];
+A('a-allow3-full', 'box « Allow 3 matches in a row » checked, a day too full: 8 teams, 3 courts, 09:00-18:00', Object.assign({ end: '18:00' }, REST8), REST8_CAT);
+A('a-allow3-fits', 'box « Allow 3 matches in a row » checked, a day that fits: 8 teams, 3 courts, 09:00-20:00', Object.assign({ end: '20:00' }, REST8), REST8_CAT);
 A('a-maxplay1', '12 teams, max 1 in a row', { preset: 'beach2', courts: 6, rules: { maxPlay: 1 } }, [C('Coed', '2x2', 12)]);
 A('a-single5', 'single category of 5 on 4 courts', { preset: 'beach2', courts: 4 }, [C('Women', '2x2', 5)]);
 A('a-single5-refpair', 'single category of 5, refPair', { preset: 'beach2', courts: 4, rules: { refPair: true } }, [C('Women', '2x2', 5)]);
@@ -435,10 +443,12 @@ function pageBench(){
       if (/^SW/.test(spec)){ const p = d.pools.find(q => q.id === m.pool); return p ? p.teams : d.teams; } if (spec[0] === '#' || spec[0] === '@') return d.teams; const p = d.pools.find(q => q.id === spec[0]); return p ? p.teams : d.teams; };
     const seatMs = ok.filter(m => (m.hs || m.as || m.refSpec) && dOf[m.div]).map(m => { const d = dOf[m.div]; return { m, who: new Set([m.hs, m.as, m.refSpec].flatMap(sp => poss(d, m, sp, 0))) }; });
     Object.entries(uses).forEach(([t, l]) => { const d = teamDiv[t]; if (!d) return; seatMs.forEach(x => { if (x.m.div !== d.id || !x.who.has(t)) return; const u = l.find(u => u.m !== x.m && ov(u.m, x.m)); if (u) fail('TEAM_MAYBE', tName0(t) + ' ' + (u.k === 'R' ? 'refs ' : 'plays ') + lab(u.m) + ' while it may be in ' + lab(x.m)); }); });
-    /* ---- max matches in a row (pool play, real time: next match within 5 minutes of the end of the previous one) */
+    /* ---- max matches in a row (pool play, real time: the team has not rested since the previous match: one whole match, or a pause of the day that leaves it 15 minutes) */
+    const PZ = []; for (let dy = 0; dy < ev.days; dy++) (((ev.dayCfg || [])[dy] || {}).pauses || []).forEach(z => { if (z && z.start < z.end) PZ.push([at(dayTs(ev, dy), z.start), at(dayTs(ev, dy), z.end)]); });
     Object.entries(uses).forEach(([t, l]) => { const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m); let run = 1;
-      for (let i = 1; i < p.length; i++){ const same = schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start), g = p[i].start - E(p[i - 1]);
-        if (same && g < 5 * MN){ run++; if (run > mp){ fail('MAX_IN_ROW', tName0(t) + ' ' + run + ' in a row ending ' + lab(p[i]) + ' (max ' + mp + ')'); } } else run = 1; } });
+      for (let i = 1; i < p.length; i++){ const same = schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start), e0 = E(p[i - 1]), len = e0 - p[i - 1].start, st = p[i].start;
+        const rested = st - e0 >= len || PZ.some(([zs, ze]) => zs >= e0 && ze <= st && ze - e0 >= Math.min(15 * MN, len));
+        if (same && !rested){ run++; if (run > mp){ fail('MAX_IN_ROW', tName0(t) + ' ' + run + ' in a row ending ' + lab(p[i]) + ' (max ' + mp + ')'); } } else run = 1; } });
     /* ---- Swiss rounds in order */
     divs.forEach(d => d.pools.forEach(p => { if (!isSwiss(d, p)) return; const l = ok.filter(m => m.div === d.id && m.pool === p.id && m.swiss); const R = Math.max(0, ...l.map(m => m.swiss));
       for (let r = 2; r <= R; r++){ const a = l.filter(m => m.swiss === r - 1), b = l.filter(m => m.swiss === r); if (a.length && b.length && Math.min(...b.map(m => m.start)) < Math.max(...a.map(E))) fail('SWISS_ORDER', 'cat ' + ev.divs.indexOf(d) + ' pool ' + p.id + ' round ' + r); } }));

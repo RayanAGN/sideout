@@ -113,3 +113,20 @@ test('a consolation longer than the main bracket keeps its own rounds: only a co
   assert.equal(wait(3, 3), true, 'as long: counted back from the final');
   assert.equal(app.bracketPlace(ev, ev.divs[0], [{ stage: 'main', round: 3 }], C).waitsMain('main'), false);
 });
+
+test('a consolation round does not wait for the main round before it beside an idle court when the day then ends sooner', () => {
+  /* the audit of the playoff placer, note PO-1 (18.153): 10 teams on 3 courts, 6 to the main bracket and 4 to the consolation. The two
+     quarter-finals left court 3 empty while the four consolation teams waited for them to end; the round after then had 4 matches
+     for 3 courts, and the consolation final was played alone an hour after the main final. The first consolation semi-final goes
+     beside the quarter-finals: one round less, and the two finals still start together (Chris) */
+  const { ev, po } = build({ courts: 3, cats: [cat('Coed', 10, { advAll: 6, consAll: 4 })] });
+  const l = po(ev.divs[0]);
+  const qf = l.filter(m => /^QF/.test(m.label));
+  const fin = st => l.find(m => m.stage === st && m.label === 'F');
+  const t0 = Math.min(...l.map(m => m.start));
+  assert.equal(qf.length, 2);
+  assert.ok(qf.every(m => m.start === t0), 'quarter-finals at ' + starts(qf));
+  assert.equal(l.filter(m => m.stage === 'cons' && m.start === t0).length, 1, 'a consolation semi-final beside the quarter-finals');
+  assert.equal(hm(fin('cons').start), hm(fin('main').start));
+  assert.equal((Math.max(...l.map(m => app.mEnd(m))) - t0) / 60000, 180, 'the bracket takes 3 rounds of 60 minutes');
+});

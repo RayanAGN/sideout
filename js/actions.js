@@ -146,7 +146,7 @@ function startEv(ev) {
     return;
   }
   takeWay(ev); /* issue #8: a start with no schedule yet builds it here */
-  if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) buildEvent(ev);
+  if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) generate(ev);
   else if (ev.poStale) rebuildPlayoffs(ev);
   ev.started = true;
   ev.published = true;
@@ -478,7 +478,7 @@ function stepField(k, dv, exact) {
     if (f === 'refCourts') {
       ev.rules.refSet = true;
       ev.rules.refCourts = clamp(refCap(ev) + dv, ev.rules.refPair ? 2 : 1, 3);
-    } else ev.rules[f] = clamp((+ev.rules[f] || 1) + dv, 1, 6);
+    }
     structural();
     return;
   }
@@ -1088,7 +1088,7 @@ function setField(t) {
             ),
             T('Regenerate now'),
             () => {
-              buildEvent(ev0);
+              generate(ev0);
               toast(T('Schedule regenerated.'));
               render();
             },

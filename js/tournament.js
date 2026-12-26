@@ -171,6 +171,62 @@ function poShortage(ev) {
   return { matches, late, courts: Math.max(1, courts), cut: cands[0], other: cands[1] || null };
 }
 
+/* ============ « Whichever ends first », for real (18.153) ============ */
+/* With « Whichever ends first » the app chooses how each category keeps the promised matches (4 pool matches, or 3 and every team
+   in a bracket): before the first schedule, on a quick trial of the two ways (capStatusNow and takeWay, js/organizer.js). */
+
+/* The other way for each category whose way the app chooses (pools nobody chose, a promise to keep), by category rank; null when
+   the organizer chose one way for all, when no category is free, or once the tournament has started. */
+function otherWay(ev) {
+  if (minWayOf(ev) || ev.started) return null;
+  const way = ev.divs.map(d => (!ownPools(d) && (minOf(ev, d) || 0) > 2 ? (d.minMode === 'po' ? 'pool' : 'po') : undefined));
+  return way.some(Boolean) ? way : null;
+}
+/* The categories take the way given (by rank; none for a category that keeps its own): their pools are made again that way */
+function setWay(ev, way) {
+  ev.divs.forEach((d, i) => {
+    if (!way[i]) return;
+    d.minMode = way[i];
+    if (d.teams.length >= 2) makePools(d);
+  });
+}
+const waySay = names =>
+  T('« Whichever ends first »: the pools and brackets of {0} now follow the way that ends earliest.', names.join(', '));
+
+/* 18.153, review of the box « Allow 3 matches in a row » (Rayan, 26 Dec. 2026: « Oublie pas de rajouter l'option des 3 matchs de
+   suite pour faire marcher l'horaire pour les modifications »; a third match in a row « ne devrait JAMAIS ARRIVER »). The way
+   chosen before the first schedule stayed for good, and the box changes which way ends first: 8 teams on 3 courts ended at 19:00
+   whatever the box once their pools were made, and at 18:00 with the box checked before the first « Generate ». The quick trial
+   was wrong too with the box checked (8 + 4 + 5 teams on 5 courts: announced 19:00, built 20:00). So, as a last resort like the
+   second search of a build: when the schedule just built ends after closing time (Rayan: « Jamais après fermeture ») or plays a
+   third match in a row, the other way is built for real (build) and kept when the judge ranks it first, up to the end of the day.
+   Never once a match is played. Returns the names of the categories whose pools changed. */
+function wayAgain(ev, build) {
+  const way = otherWay(ev);
+  const v = ev.report && ev.report.v;
+  if (!way || !v || S.matches.some(m => m.ev === ev.id && played(m))) return [];
+  if (!objTerm(v, 'lateMin') && !objTerm(v, 'thirds')) return [];
+  const back = evSnap(ev);
+  const names = ev.divs.filter((d, i) => way[i]).map(d => d.name);
+  let better = false;
+  try {
+    better = simulate({ ev, keep: x => x }, () => {
+      setWay(ev, way);
+      build();
+      return objCmp(ev.report.v, v, OBJ_KEYS.indexOf('end') + 1) < 0;
+    });
+  } finally {
+    if (!better) back();
+  }
+  return better ? names : [];
+}
+/* « Generate », as every button of the organizer runs it: the build, then the other way as a last resort (wayAgain). Returns the
+   names of the categories whose pools changed with it. */
+function generate(ev) {
+  buildEvent(ev);
+  return wayAgain(ev, () => buildEvent(ev));
+}
+
 /* 18.25 (Chris, 2 Dec.: "no schedule may end after closing time"; Muse, 18.24: "a warning only, nothing helps").
    18.61 (Rayan: « l'app dit juste de mettre les matchs de poule à 30 minutes, MAIS C'EST PAS ÇA QUI SE PASSE EN VRAI VIE »; Test 5 ended late
    because of an 8-team consolation, and the only offer was shorter pool matches). Every setting an organizer really changes to make a
@@ -181,7 +237,9 @@ function probeWith(ev, mutate, lite) {
   const base = ev.report ? ev.report.base : undefined;
   return simulate({ ev, mutate }, () => {
     try {
-      buildEvent0(ev, base, null, lite);
+      const build = () => buildEvent0(ev, base, null, lite);
+      build();
+      wayAgain(ev, build);
       const ms = S.matches.filter(m => m.ev === ev.id),
         o = overHours(ev);
       return {
@@ -361,13 +419,15 @@ function fitLevers(ev) {
         e.rules.refOther = true;
       }
     }); /* 18.67: costs the teams nothing, before shorter matches */
-  if ((R.maxPlay || 2) < 3)
+  /* 18.153: one more match in a row IS the box « Allow 3 matches in a row » of the Schedule rules (row3Tog), offered while it
+     is unchecked; the generator then plays a third match in a row only where the day would end after closing time */
+  if (!thirdsAllowed(ev))
     L.push({
       g: 'maxPlay',
       cost: 3,
-      say: () => T('Up to {0} matches in a row instead of {1}', 3, R.maxPlay || 2),
+      say: () => T('Allow 3 matches in a row'),
       apply: e => {
-        e.rules.maxPlay = 3;
+        e.rules.maxPlay = ALLOWED_IN_ROW;
       }
     });
   if ((R.refCourts || 1) < 2)

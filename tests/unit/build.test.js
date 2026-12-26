@@ -120,6 +120,56 @@ test('a pool with longer matches: no match on a court that has closed, nor 3 in 
   same(broken(ev, ms), []);
 });
 
+/* 18.153 (Rayan, 26 Dec. 2026: « Pourquoi il y aurait un 15 min de pause ? … juste met les back to back »; « Ajoute une option
+   d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). 8 teams of 6x6 in two pools of 4 on 3 courts, matches and
+   playoff rounds of 1 hour, every team in the bracket: 12 pool matches and 7 playoff matches. Resting after 2 matches, the day
+   ends at 19:00; with a third match in a row for 4 teams it ends at 18:00. */
+const rest8 = more => {
+  const cats = [{ gender: 'Men', type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]], set: { advAll: 8, rfmt: B3 } }];
+  return Object.assign({ courts: 3, slot: 60, set: { b3Min: 60 }, cats }, more);
+};
+const longestRun = (ev, ms) => Math.max(1, ...app.poolRuns(ev, ms).map(r => r.ms.length));
+const offGrid = (ev, pool) => pool.filter(m => (m.start - app.dayOpens(ev, 0)) % (ev.slot * app.MIN)).map(m => hm(m.start));
+/* a schedule as a person reads it (a playoff seat holds the random id of the match it comes from: its label stands for it) */
+const sched = ms => ms.map(m => [m.label || m.pool, m.home, m.away, hm(m.start), m.court, m.ref].join()).sort();
+
+test('box unchecked: never 3 matches in a row, a whole match of rest after 2, and no pool match off the hour to call a wait a rest', () => {
+  const { ev, ms, pool } = build(rest8({ end: '17:00' }));
+  assert.equal(longestRun(ev, ms), 2);
+  same(offGrid(ev, pool), [], 'pool matches off the grid');
+  ev.divs[0].teams.forEach(t => {
+    const mine = pool.filter(m => m.home === t || m.away === t).sort((a, b) => a.start - b.start);
+    for (let i = 2; i < mine.length; i++) {
+      const two = mine[i - 1].start === app.mEnd(mine[i - 2]);
+      if (two) assert.ok(mine[i].start - app.mEnd(mine[i - 1]) >= app.mLen(mine[i - 1]), t + ' plays again at ' + hm(mine[i].start));
+    }
+  });
+  assert.equal(app.objTerm(ev.report.v, 'thirds'), 0);
+  assert.equal(end(ms), '18:00', 'the day this tournament has without a third match in a row');
+  same(broken(ev, ms), []);
+});
+
+test('box checked on a day that fits: no third match in a row at all, the same schedule as with the box unchecked', () => {
+  const off = build(rest8({ end: '18:00' }));
+  const kept = sched(off.ms);
+  const on = build(rest8({ end: '18:00', rules: { maxPlay: 3 } }));
+  assert.equal(longestRun(on.ev, on.ms), 2);
+  assert.equal(app.objTerm(on.ev.report.v, 'thirds'), 0);
+  same(sched(on.ms), kept);
+});
+
+test('box checked on a day that does not fit: third matches in a row, back to back on the grid, and the day ends less late', () => {
+  const { ev, ms, pool } = build(rest8({ end: '17:00', rules: { maxPlay: 3 } }));
+  assert.equal(longestRun(ev, ms), 3);
+  assert.ok(app.objTerm(ev.report.v, 'thirds') > 0);
+  same(offGrid(ev, pool), [], 'back to back: every pool match on the hour');
+  assert.equal(end(ms), '17:00', 'an hour sooner than with the box unchecked, and by closing time');
+  assert.equal(app.objTerm(ev.report.v, 'lateMin'), 0);
+  same(broken(ev, ms), []);
+  /* the schedule on screen is the one the report describes, made again the way it was found */
+  assert.equal(app.thirdsInRow(ev, ms).length, app.objTerm(ev.report.v, 'thirds'));
+});
+
 test('an option offered to the organizer never breaks a hard rule the schedule kept does not break', () => {
   /* the same tournament: a schedule that ended sooner by playing on a closed court was offered as « ends earlier » */
   const byCourt = [{ start: '09:00', end: '18:00' }, { start: '09:00', end: '12:00' }, { start: '09:00', end: '12:00' }];
@@ -223,6 +273,21 @@ test('the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end
   same(broken(ev, ms), []);
 });
 
+test('8 courts, 8 + 8 + 6 teams of 6x6 from 9:00 to 18:00: the day ends by closing time and every match starts on the hour', () => {
+  /* 18.153 (the audit of Rayan's vacation; « Jamais après fermeture »): this day ended at 18:15, with pool matches at 11:15 and
+     12:15 beside matches at 11:00 and 12:00. With every pool on the hour it ended at 19:00: the category of 6 ended its pools
+     first and played its semi-finals beside the quarter-finals of the two others, so two of those waited an hour. Its semi-finals
+     now go after them, in the hour its courts were left idle (courtStart, place-playoffs.js) */
+  const B25 = { early: 'b3-25-15', qf: 'b3-25-15', sf: 'b3-25-15', f: 'b3-25-15', cons: 'b3-25-15' };
+  /* as the creation window makes them: a main bracket of 8, and with 4 matches promised every team in it (pools of 4, 4 and 6) */
+  const cat = (gender, n) => ({ gender, type: '6x6', n, set: { fmt: 'f2-25', minMode: 'po', advAll: 8, rfmt: B25 } });
+  const spec = { courts: 8, slot: 60, rules: { refPair: true }, set: { minGames: 4, b3Min: 60 }, cats: [cat('Men', 8), cat('Women', 8), cat('Coed', 6)] };
+  const { ev, ms } = build(spec);
+  assert.ok(end(ms) <= '18:00', 'the day ends at ' + end(ms));
+  same(starts(ms).filter(t => !t.endsWith(':00')), [], 'starts off the hour');
+  same(broken(ev, ms), []);
+});
+
 test('pool matches shorter than the slot use the time they free: a pool of 4 in 30-minute matches on a grid of 1 hour', () => {
   const { ev, ms, pool } = build({ courts: 1, slot: 60, set: { minGames: 3 }, cats: [{ type: '2x2', n: 4, set: { mlen: 30 } }] });
   assert.ok(end(pool) <= '12:30', 'the pool ends at ' + end(pool));
@@ -262,6 +327,24 @@ test("an order typed by the organizer and Chris's order for a pool of 4 are play
   same(app.poolMatches(d, d.pools[0]).map(([a, b]) => [d.pools[0].teams.indexOf(a) + 1, d.pools[0].teams.indexOf(b) + 1]), typed);
 });
 
+/* 18.153 (review): « Pause before a net change » moves matches after the judge has chosen, and only refused a move that broke a
+   hard rule: with « Allow 3 matches in a row » it closed a team's rest on a day that ends well inside the hours */
+test('« Pause before a net change » never makes a third match in a row', () => {
+  const day = maxPlay => {
+    const cats = [{ gender: 'Men', type: '6x6', n: 6 }, { gender: 'Women', type: '6x6', n: 6 }];
+    const ev = tournament(app, { courts: 1, slot: 30, end: '20:00', rules: { maxPlay }, cats });
+    const [M, W] = ev.divs;
+    const at = (d, h, a, t) => ({ ev: ev.id, div: d.id, pool: 'A', stage: 'pool', home: d.teams[h], away: d.teams[a], court: 'Court 1', t });
+    const list = [at(M, 0, 1, '09:00'), at(M, 0, 2, '09:30'), at(M, 0, 3, '10:30'), at(W, 0, 1, '11:00')];
+    const made = app.run('(function (j, ev) { return JSON.parse(j).map(m => mkMatch(Object.assign(m, { start: at(dayTs(ev, 0), m.t) }))); })');
+    const ms = made(JSON.stringify(list), ev);
+    app.pauseBeforeNets(ev, ms);
+    return [ms.map(m => hm(m.start)), app.thirdsInRow(ev, ms).length];
+  };
+  same(day(3), [['09:00', '09:30', '10:30', '11:10'], 0], 'the men keep their rest: the pause is taken after them');
+  same(day(2), day(3), 'as with the box unchecked');
+});
+
 test('the checker of the hard rules names each fault put into a correct schedule', () => {
   const { ev, ms } = build(beach(4, [{ type: '2x2', n: 8, set: { advAll: 4, startAt: '09:45' } }]));
   same(broken(ev, ms), []);
@@ -279,4 +362,36 @@ test('the checker of the hard rules names each fault put into a correct schedule
   has(with1(pool[0], { start: pool[0].start - 60 * 60000 }), 'START_AT');
   has(with1(pool[0], { start: app.at(app.dayTs(ev, 0), '07:00') }), 'COURT_CLOSED');
   has(ms.filter(m => m !== pool[0]), 'POOL_MISSING');
+});
+
+test('one crossed pool of 8 on 4 courts: 6 rounds, not 7, and 1 vs 2 still plays in the last one', () => {
+  const ev = tournament(app, { courts: 4, slot: 45, set: { minGames: 4 }, cats: [{ gender: 'Men', type: '4x4', n: 8 }] });
+  app.buildEvent(ev);
+  const d = ev.divs[0];
+  const pool = app.run('S.matches').filter(m => m.ev === ev.id && m.stage === 'pool');
+  const rounds = [...new Set(pool.map(m => m.start))].sort((a, b) => a - b);
+  assert.equal(rounds.length, 6);
+  const [one, two] = d.pools[0].teams;
+  const big = pool.find(m => [m.home, m.away].includes(one) && [m.home, m.away].includes(two));
+  assert.equal(big.start, rounds[5]);
+});
+
+test("keepOrders: a schedule that changes one of Chris's orders is kept only for a day, a final or a referee, never for team courts", () => {
+  const ev = tournament(app, { courts: 2, cats: [{ gender: 'Men', type: '6x6', n: 4 }] });
+  app.makePools(ev.divs[0]);
+  const pk = ev.divs[0].id + '/' + ev.divs[0].pools[0].id;
+  const layout = rounds => ({ placed: rounds.map((s, si) => ({ pk, s, si })) });
+  const kept = (changed, more) => {
+    const full = [
+      { r: layout([0, 1, 2, 3, 4, 5]), v: app.objVec({ end: 60, teamChg: 9 }) },
+      { r: layout(changed), v: app.objVec(Object.assign({ end: 60, teamChg: 9 }, more)) }
+    ];
+    app.keepOrders(ev, ev.divs, full);
+    return full.length;
+  };
+  const lastKept = [1, 0, 2, 3, 4, 5];
+  const lastMoved = [5, 1, 2, 3, 4, 0];
+  assert.equal(kept(lastKept, { teamChg: 0 }), 1, 'fewer court changes of the teams: the order stays');
+  assert.equal(kept(lastKept, { end: 0 }), 2, 'a day that ends sooner: worth it');
+  assert.equal(kept(lastMoved, { end: 0 }), 1, 'the last match of the pool never moves for that');
 });

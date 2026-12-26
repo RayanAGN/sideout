@@ -158,6 +158,14 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
       render();
       break;
     }
+    case 'row3': {
+      /* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite »): the box is rules.maxPlay, 2 or 3 */
+      const ev = OEV();
+      ev.rules.maxPlay = a.checked ? ALLOWED_IN_ROW : DEF_RULES.maxPlay;
+      if (S.matches.some(m => m.ev === ev.id)) ev.schedStale = true;
+      render();
+      break;
+    }
     case 'allStart': {
       /* 18.126 (Chris, 18 Dec. 2026: « une option qui oblige de tous commencer au début du tournoi ») */
       const ev = OEV();
