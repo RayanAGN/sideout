@@ -142,9 +142,12 @@ Quand toutes les règles ne peuvent pas être respectées en même temps, le jug
 Dans l'horaire :
 
 - Les textes disent « 3 pauses de suite » même si le réglage du nombre de pauses a une autre valeur (aucun écran ne le change).
-- Avec « Autoriser 3 matchs de suite » coché, les outils qui replacent un match après la génération (Ajuster, équipe absente,
-  rondes suisses) placent selon la règle stricte (3 de suite permis) : pour eux, un 3e match de suite n'est pas encore un
-  dernier recours. La page Horaire dit quand une équipe joue 3 matchs de suite.
+- Avec « Autoriser 3 matchs de suite » coché, les outils qui replacent un match après la génération (refaire une catégorie,
+  Ajuster, équipe absente, rondes suisses) placent d'abord avec 2 matchs de suite au plus, et avec 3 seulement si la journée
+  finirait autrement après la fermeture ; l'équipe qui remplace une équipe absente ne joue jamais un 3e match de suite. Quand
+  ils passent à 3, ils placent chaque match le plus tôt possible : ils ne cherchent pas le moins de 3es matchs de suite, comme
+  le fait le juge à la génération. « Ajuster » garde à son heure un match qui respecte la règle stricte (le moins de
+  changements une fois commencé). La page Horaire dit quand une équipe joue 3 matchs de suite.
 - Les placeurs de poules comptent les arbitres en équipes, alors qu'une équipe ne couvre que des terrains côte à côte : quelques
   matchs de poule restent sans arbitre dans de gros tournois (moins depuis la 18.107 : une équipe qui arbitre au même moment
   peut prendre le match si l'autre match trouve quelqu'un d'autre).
