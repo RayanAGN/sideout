@@ -1,0 +1,467 @@
+diff --git a/index.html b/index.html
+index 0051e4e..e8f0fa2 100644
+--- a/index.html
++++ b/index.html
+@@ -991,6 +991,38 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
+ .jbar{position:sticky;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:#1b2433;color:#fff;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+ .jbar .btn:not(.primary){background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+ @media (max-width:640px){.jcols.two{grid-template-columns:1fr}.jtabs{display:flex}.jcols.two[data-tab=now] .jnew,.jcols.two[data-tab=new] .jnow{display:none}}
++/* PROTOTYPE js/legend.js (Rayan, 26 Dec. 2026: « je sais pas c'est quelle couleur par catégorie »): the chips, the band above the
++   courts, the list under the grid. A name too long for its place gives way to its short form by width alone (no script). */
++.lg{container-type:inline-size;font-size:12px;line-height:1.3}
++.lg.under{margin-top:8px}.lg.under .lgnote,.lg.under .lgrows:last-child{margin-bottom:0}
++.lgchips{display:flex;flex-wrap:wrap}
++.lgchip{display:inline-flex;align-items:center;margin:0 12px 6px 0;white-space:nowrap;font-weight:600;color:var(--ink)}
++.lgchip i{flex:none;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--pc)}
++.lgn{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom}
++.lgchip .l{max-width:calc((100cqw - var(--lgw)) * 9999)}
++.lgchip .s{max-width:calc((var(--lgw) + 1px - 100cqw) * 9999)}
++/* look 2: the chip of a category whose band is too narrow for a name, only while it is */
++.lgchip.if{--on:calc((var(--lgn) - 100cqw) * 9999);max-width:clamp(0px,var(--on),100cqw);max-height:clamp(0px,var(--on),3em);margin-right:clamp(0px,var(--on),12px);margin-bottom:clamp(0px,var(--on),6px);overflow:hidden}
++.lgnote{display:flex;flex-wrap:wrap;gap:2px 12px;margin-bottom:6px;font-size:11.5px;color:var(--muted)}
++.lgnote span{display:inline-flex;align-items:center;white-space:nowrap}
++.lgnote i{width:10px;height:10px;border-radius:3px;margin-right:5px}
++.lgnote i.p{background:color-mix(in srgb,var(--muted) 24%,var(--surface))}.lgnote i.d{background:color-mix(in srgb,var(--muted) 62%,var(--surface))}
++.lgband{container-type:inline-size;display:grid}
++.lgb{--on:calc((var(--w) - var(--wt) - 4px) * 9999);grid-row:1;box-sizing:border-box;min-width:0;max-height:clamp(0px,var(--on),20px);margin-bottom:clamp(0px,var(--on),3px);padding:0 2px;overflow:clip;border-radius:6px 6px 2px 2px;border-bottom:solid var(--pc);border-bottom-width:clamp(0px,var(--on),3px);background:color-mix(in srgb,var(--pc) 22%,var(--surface));color:var(--ink);font:700 11px/17px var(--body);text-align:center;white-space:nowrap}
++.lgb .l{max-width:calc((var(--w) - 4px - var(--wl)) * 9999)}
++.lgb .s{max-width:min(calc((var(--wl) + 5px - var(--w)) * 9999),calc((var(--w) - 4px - var(--ws)) * 9999))}
++.lgb .t{max-width:min(calc((var(--ws) + 5px - var(--w)) * 9999),calc((var(--w) - 4px - var(--wt)) * 9999))}
++.sgrid>.lgband{grid-row:1;grid-column:1 / -1;background:var(--soft)}.sgrid>.lgband .lgb{margin-top:clamp(0px,var(--on),4px);margin-bottom:0}
++.sgrid>.gh.lgcorner{grid-row:1;grid-column:1;padding:0;border:0}
++.lgband.scroll .lgb{text-align:left}.lgband.scroll .lgn{position:sticky;left:calc(var(--gtw,58px) + 6px)}
++.lgrows{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
++.lgrow{display:flex;align-items:stretch;gap:8px;min-width:0;padding:3px 0;border:0;border-radius:8px;background:none;font:inherit;color:inherit;text-align:left}
++button.lgrow{cursor:pointer;margin:0 -6px;padding:5px 6px;transition:background-color .15s,opacity .15s}
++.lgrow i{flex:none;width:4px;border-radius:2px;background:var(--pc)}
++.lgt{display:flex;flex-direction:column;min-width:0;font-size:13px;line-height:1.35}
++@container (min-width:520px){.lgt{flex-direction:row;align-items:baseline;column-gap:10px}}
++.lgi{font-size:12px;color:var(--muted)}
++.lgrow[aria-pressed=true]{background:var(--accent-soft)}.lgrow.off{opacity:.55}
+ </style>
+ </head>
+ <body>
+@@ -1026,6 +1058,7 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
+ <script src="js/organizer.js?v=18.152"></script>
+ <script src="js/formats.js?v=18.152"></script>
+ <script src="js/grid.js?v=18.152"></script>
++<script src="js/legend.js?v=18.152"></script>
+ <script src="js/justify.js?v=18.152"></script>
+ <script src="js/account.js?v=18.152"></script>
+ <script src="js/cloud.js?v=18.152"></script>
+diff --git a/js/click-sched.js b/js/click-sched.js
+index 225f233..6d538c0 100644
+--- a/js/click-sched.js
++++ b/js/click-sched.js
+@@ -206,6 +206,11 @@ function clickSched(e, g, a0, a, act, id, m, OEV, ODIV) {
+       ui.hlTeam = a.dataset.t && ui.hlTeam !== a.dataset.t ? a.dataset.t : null;
+       render();
+       break;
++    /* PROTOTYPE (js/legend.js, look 3): a tap on a category of the legend shows it alone, a second tap shows them all again */
++    case 'legendDiv':
++      ui.schedDiv = ui.schedDiv === a.dataset.d ? '' : a.dataset.d;
++      render();
++      break;
+     case 'dndCancel':
+       dndEnd();
+       toast(T('Move cancelled'));
+diff --git a/js/grid.js b/js/grid.js
+index 220858b..f93a991 100644
+--- a/js/grid.js
++++ b/js/grid.js
+@@ -148,7 +148,18 @@ function gridHtml(ev, divId, ro) {
+     const U = 5 * MIN,
+       t0 = times[0],
+       tEnd = Math.max(times[times.length - 1] + extra, ...dm.map(mEnd), ...[...pzAt.values()].map(p => p.e)),
+-      line = t => Math.round((t - t0) / U) + 2 /* the grid line at time t: line 1 is above the court names */,
++      /* PROTOTYPE (js/legend.js): which colour is which category, above, in and under the grid; the day's matches of every
++         category, so that the list of look 3 stays whole when the page shows one category */
++      LG = legendOf(
++        gridCells(
++          ev.divs,
++          S.matches.filter(m => m.ev === ev.id && schedDay(ev, m.start) === d)
++        ),
++        legendCats(ev),
++        { gut: fit ? '44px' : 'var(--gtw, 58px)', n: C, colW, inset: 2, l: 3, r: 3, tap: true, on: divId }
++      ),
++      /* the grid line at time t: line 1 is above the court names (the legend's band, when it has one, takes a line above them) */
++      line = t => Math.round((t - t0) / U) + 2 + LG.row,
+       shortest = Math.min(slotMin(ev), ...dm.map(m => (mEnd(m) - m.start) / MIN)),
+       rowPx = Math.min(fit ? 20 : 32, Math.max(fit ? 6 : 10, Math.ceil((fit ? 56 : 116) / Math.max(1, shortest / 5)))),
+       nRows = Math.max(1, line(tEnd) - 2),
+@@ -176,12 +187,14 @@ function gridHtml(ev, divId, ro) {
+       ]
+         .map(([v, l]) => `<button data-act="gridZoom" data-v="${v}" aria-pressed="${Z === v}">${l}</button>`)
+         .join('')}` +
+-      `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ` +
++      `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}` +
++      `${LEGEND_KIND ? '<div class="lgwrap">' : ''}${LG.top}<div class="gscroll ` +
+       `${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"` +
+       `${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}>` +
+-      `<div class="sgrid" style="grid-template-rows:auto repeat(${nRows}, ${rowPx}px)` +
++      `<div class="sgrid" style="grid-template-rows:${LG.row ? 'auto ' : ''}auto repeat(${nRows}, ${rowPx}px)` +
+       `;grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ` +
+-      `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
++      `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})">` +
++      `${LG.row ? LG.band + '<div class="gh gsticky lgcorner"></div>' : ''}<div class="gh gsticky"></div>`;
+     for (let c = 1; c <= C; c++)
+       g +=
+         `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}` +
+@@ -238,7 +251,7 @@ function gridHtml(ev, divId, ro) {
+           `</span></button></div></div>`;
+       }
+     });
+-    h += g + `</div></div>`;
++    h += g + `</div></div>${LG.bottom}${LEGEND_KIND ? '</div>' : ''}`;
+   }
+   return h;
+ }
+diff --git a/js/justify.js b/js/justify.js
+index a13a4a3..5dc00c9 100644
+--- a/js/justify.js
++++ b/js/justify.js
+@@ -324,7 +324,8 @@ function jSum(ev, ms) {
+     s: m.start,
+     e: mEnd(m),
+     pool: m.stage === 'pool' ? m.pool : '',
+-    label: m.label || ''
++    label: m.label || '',
++    cons: m.stage === 'cons'
+   }));
+   return { ends, noRef: ms.filter(noRefM).length, netCh, cells };
+ }
+@@ -440,8 +441,14 @@ function jGrid(ev, fr, cells, gaps, num, moved) {
+   for (let t = Math.ceil(fr.t0 / HOUR) * HOUR; t <= fr.t1; t += HOUR) hrs.push(t);
+   const di = id => ev.divs.findIndex(d => d.id === id);
+   const box = (s, e) => `top:${y(s).toFixed(1)}px;height:${Math.max(6, y(e) - y(s) - 2).toFixed(1)}px`;
++  /* PROTOTYPE (js/legend.js; Rayan, 26 Dec. 2026: this grid had no word on which colour is which category) */
++  const LG = legendOf(
++    cells.map(m => Object.assign({ di: di(m.div) }, m)),
++    legendCats(ev),
++    { gut: '30px', n: fr.nC, inset: 19 }
++  );
+   return (
+-    `<div class="capg jg"><div class="capg-h"><span></span>` +
++    `${LG.top}<div class="capg jg">${LG.band}<div class="capg-h"><span></span>` +
+     Array.from({ length: fr.nC }, (_, i) => `<span>${i + 1}</span>`).join('') +
+     `</div><div class="capg-b" style="height:${H + 16}px">` +
+     hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t).replace(/ h 00$|:00$/, ' h')}</em></i>`).join('') +
+@@ -462,7 +469,7 @@ function jGrid(ev, fr, cells, gaps, num, moved) {
+         );
+       })
+       .join('') +
+-    `</div></div>`
++    `</div></div>${LG.bottom}`
+   );
+ }
+ 
+diff --git a/js/lang-fr.js b/js/lang-fr.js
+index dc8c1c4..e0822e0 100644
+--- a/js/lang-fr.js
++++ b/js/lang-fr.js
+@@ -1008,6 +1008,14 @@ const FR = {
+   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
+   "Pick a referee": "Choisir un arbitre",
+   "Upcoming": "À venir",
++  "Pale: pools": "Pâle : poules",
++  "Dark: playoffs": "Foncé : éliminatoires",
++  "Colours of the categories": "Couleurs des catégories",
++  "court {0}": "terrain {0}",
++  "courts {0}": "terrains {0}",
++  "1 team": "1 équipe",
++  "final at {0}": "finale à {0}",
++  "ends at {0}": "fin à {0}",
+   "During the tournament": "Pendant le tournoi",
+   "A team will not come": "Une équipe ne viendra pas",
+   "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Touchez « Absente » à côté d’elle : l’horaire s’ajuste en bougeant le moins de matchs possible.",
+diff --git a/js/lang.js b/js/lang.js
+index e15e8b5..4b7f883 100644
+--- a/js/lang.js
++++ b/js/lang.js
+@@ -982,6 +982,14 @@ const ES = {
+   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
+   "Pick a referee": "Elegir un árbitro",
+   "Upcoming": "Próximos",
++  "Pale: pools": "Claro: grupos",
++  "Dark: playoffs": "Oscuro: eliminatorias",
++  "Colours of the categories": "Colores de las categorías",
++  "court {0}": "cancha {0}",
++  "courts {0}": "canchas {0}",
++  "1 team": "1 equipo",
++  "final at {0}": "final a las {0}",
++  "ends at {0}": "termina a las {0}",
+   "During the tournament": "Durante el torneo",
+   "A team will not come": "Un equipo no vendrá",
+   "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Toque « Ausente » al lado: el horario se ajusta moviendo los menos partidos posibles.",
+diff --git a/js/organizer.js b/js/organizer.js
+index e0aac11..fbee499 100644
+--- a/js/organizer.js
++++ b/js/organizer.js
+@@ -1681,7 +1681,8 @@ const gridCells = (divs, ms) =>
+     s: m.start,
+     e: mEnd(m),
+     pool: m.stage === 'pool' ? m.pool : '',
+-    label: m.label || ''
++    label: m.label || '',
++    cons: m.stage === 'cons' /* the legend names the final of the main bracket, not the consolation's (js/legend.js) */
+   }));
+ function pCourts(ev) {
+   return (
+@@ -1799,7 +1800,16 @@ function pSchedule(ev) {
+             `${explain(T('Pick a referee team in each row to change it by hand. “Busy” means that team plays or refs at the same time.'))}${
+               /* Rayan, 11 Dec.: the team chips of the grid in the list too, as on the public page (16.9) */ (() => {
+                 const t = hlTeamOf(ev, false);
+-                return teamLegend(ev, ui.schedDiv, t, true) + schedHtml(ev, true, ui.schedDiv, t && team(t) ? t : null);
++                /* PROTOTYPE (js/legend.js): the cards of this list carry the colour of their category too */
++                const LG = legendOf(
++                  gridCells(
++                    ev.divs,
++                    S.matches.filter(m => m.ev === ev.id)
++                  ),
++                  legendCats(ev),
++                  { list: true, on: ui.schedDiv }
++                );
++                return teamLegend(ev, ui.schedDiv, t, true) + LG.top + schedHtml(ev, true, ui.schedDiv, t && team(t) ? t : null);
+               })()
+             }`
+       }` +
+@@ -2557,9 +2567,14 @@ function capGrid(r, names) {
+           y = t => (((t - t0) / MIN) * H) / mins;
+         const hrs = [];
+         for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
++        const LG = legendOf(
++          cells,
++          names.map((name, i) => ({ name, n: (r.pools[i] || []).reduce((a, n) => a + n, 0) })),
++          { gut: '46px', n: nC, inset: 19 }
++        );
+         return (
+-          `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg">` +
+-          `<div class="capg-h"><span></span>` +
++          `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}${LG.top}<div class="capg">` +
++          `${LG.band}<div class="capg-h"><span></span>` +
+           `${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}` +
+           `</div>
+       <div class="capg-b" style="height:${H + 16}px;--n:${nC}">` +
+@@ -2578,13 +2593,16 @@ function capGrid(r, names) {
+               );
+             })
+             .join('')}` +
+-          `</div></div>`
++          `</div></div>${LG.bottom}`
+         );
+       })
+       .join('') +
+-    (`<div class="capg-k">` +
+-      `${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}` +
+-      `<span class="muted">${T('1, 2, 3: courts. A, B, C: pools. Darker: playoffs.')}</span></div>`)
++    /* PROTOTYPE: the legend kept replaces this key, which only this preview had (its styles .capg-k and its text leave with it) */
++    (LEGEND_KIND
++      ? ''
++      : `<div class="capg-k">` +
++        `${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}` +
++        `<span class="muted">${T('1, 2, 3: courts. A, B, C: pools. Darker: playoffs.')}</span></div>`)
+   );
+ }
+ /* 18.54 (Rayan: « quand ça fait n'importe quoi comme ça, pourquoi pas juste dire impossible »). With a promise too high for the day, the best
+diff --git a/js/legend.js b/js/legend.js
+new file mode 100644
+index 0000000..956435a
+--- /dev/null
++++ b/js/legend.js
+@@ -0,0 +1,196 @@
++/* Sideout · js/legend.js
++   PROTOTYPE, not shipped. Rayan, 26 Dec. 2026, on the small grid of « Pourquoi cet horaire »: « Visuellement, je sais pas c'est quelle
++   couleur par catégorie, peux-tu rajouter une légende partout où il y a un code de couleur comme ceci ? Dans tous les horaires,
++   propose-moi 3 légendes et je décide laquelle mettre ».
++
++   For:      saying which colour is which category on every grid that colours its matches by category, through ONE helper. Three
++             looks while Rayan chooses, picked by the address (index.html?legend=1, 2 or 3; nothing without it):
++               1  « Pastilles »: a row of chips (colour + name) above the grid, then « pâle : poules, foncé : éliminatoires »;
++               2  « Bandeau »: above the court numbers, a band per category over the courts that are mainly its own, its name
++                  inside; a category without courts of its own gets a chip as in 1;
++               3  « Liste »: under the grid, a line per category: its colour, its full name, its courts, its teams, its final.
++             The two looks not kept leave with the switch (LEGEND_KIND and the kinds of legendOf).
++   Offers:   legendOf(cells, cats, geo) → { top, band, bottom, row }: the pieces a grid puts above itself, right above its court
++             numbers, and under itself (row: 1 when the band takes a row of its own in a CSS grid); legendCats(ev); catHue(i).
++   Uses:     grid.js (DIV_HUE), organizer.js (fmtCourts), lang.js (T, fTime), utils.js (esc).
++   Used by:  jGrid (justify.js: « Pourquoi cet horaire », on the Schedule page and on the Capacity example), capGrid (organizer.js:
++             the plain capacity preview), gridHtml (grid.js: the organizer's grid and the players'), and the organizer's list.
++   Does not: know how a grid is drawn. A grid gives its cells as gridCells makes them ({ di, c, s, e, pool, label, cons }) and its
++             geometry (geo: the width of the hours' column, the number of courts, a fixed column width if it has one). */
++
++const LEGEND_KIND = (k => ([1, 2, 3].includes(k) ? k : 0))(+new URLSearchParams(location.search).get('legend'));
++
++/* the colour of the category of rank i, as the cells are tinted (the same expression is written four times today: capGrid,
++   courtTable, jHue, cellTint; the legend kept should replace them by this one) */
++const catHue = i => `hsl(${DIV_HUE[i % DIV_HUE.length][0]} ${DIV_HUE[i % DIV_HUE.length][1]}% 45%)`;
++
++/* A court is « mainly » a category's when that category plays this share of the pool time on it: the band of look 2 covers those
++   courts. Not asked by anyone: 60 % keeps a band off a court two categories really share. */
++const LG_OWN = 0.6;
++
++/* « Masculin 4x4 Intermédiaire » → « Masc. 4x4 Int. »: a word of more than 6 letters keeps its first letters, cut on a consonant.
++   Works on a name the organizer typed, in any of the three languages. */
++const LG_VOWELS = /[aeiouyàâäéèêëîïôöùûü]+$/i;
++const lgWord = w => (w.length > 6 && !/\d/.test(w) ? (w.slice(0, 4).replace(LG_VOWELS, '') || w.slice(0, 4)) + '.' : w);
++const lgShort = name =>
++  String(name || '')
++    .split(/\s+/)
++    .map(lgWord)
++    .join(' ');
++/* the first words of a short name that no other category starts with: « Masc. », or « Masc. 4x4 » beside « Masc. 6x6 » */
++function lgTiny(short, all) {
++  const w = short.split(' ');
++  for (let k = 1; k < w.length; k++) {
++    const p = w.slice(0, k).join(' ');
++    if (all.filter(s => (s + ' ').startsWith(p + ' ')).length === 1) return p;
++  }
++  return short;
++}
++/* the width of a text in the app's font, to choose between the full and the short name without drawing first */
++function lgPx(s, size) {
++  const c = lgPx.c || (lgPx.c = document.createElement('canvas').getContext('2d'));
++  c.font = `600 ${size}px Inter, system-ui, sans-serif`;
++  return Math.ceil(c.measureText(s).width) + 2;
++}
++
++const legendCats = ev => ev.divs.map(d => ({ id: d.id, name: d.name, n: d.teams.length }));
++
++/* What the legend says of each category that has a cell: its names, its colour, its courts (of its pool matches; of all its
++   matches when it has no pool), the block of courts that are mainly its own (null when it has none or they are apart), its final. */
++function legendFacts(cells, cats) {
++  const used = [...new Set(cells.map(x => x.di))].filter(i => cats[i]).sort((a, b) => a - b);
++  const shorts = used.map(i => lgShort(cats[i].name));
++  const pools = cells.some(x => x.pool) ? cells.filter(x => x.pool) : cells;
++  const time = {};
++  pools.forEach(x => {
++    const t = time[x.c] || (time[x.c] = {});
++    t[x.di] = (t[x.di] || 0) + x.e - x.s;
++  });
++  const owns = (i, c) => (time[c][i] || 0) >= LG_OWN * Object.values(time[c]).reduce((a, v) => a + v, 0);
++  return used.map((i, k) => {
++    const mine = cells.filter(x => x.di === i);
++    const where = mine.some(x => x.pool) ? mine.filter(x => x.pool) : mine;
++    const courts = [...new Set(where.map(x => x.c))].sort((a, b) => a - b);
++    const own = courts.filter(c => time[c] && owns(i, c));
++    const final = mine.find(x => x.label === 'F' && !x.cons);
++    return {
++      i,
++      id: cats[i].id,
++      name: cats[i].name,
++      short: shorts[k],
++      tiny: lgTiny(shorts[k], shorts),
++      n: cats[i].n,
++      color: catHue(i),
++      courts,
++      block: own.length && own[own.length - 1] - own[0] === own.length - 1 ? { c0: own[0], k: own.length } : null,
++      final: final ? final.s : 0,
++      end: Math.max(...mine.map(x => x.e))
++    };
++  });
++}
++
++/* « pâle : poules, foncé : éliminatoires », one discreet line; nothing on a grid that has only one of the two */
++const lgNote = cells =>
++  cells.some(x => x.pool) && cells.some(x => !x.pool)
++    ? `<div class="lgnote"><span><i class="p"></i>${T('Pale: pools')}</span><span><i class="d"></i>${T('Dark: playoffs')}</span></div>`
++    : '';
++
++/* A chip: the colour and the name, written in full when every chip fits on one line, else in its short form (the row then wraps).
++   need (px): the chip only shows while the row is narrower than that (look 2: the band above the courts has no room for a name). */
++function lgChip(f, lineW, need) {
++  const cond = need ? ` if" style="--pc:${f.color};--lgw:${lineW}px;--lgn:${need}px` : `" style="--pc:${f.color};--lgw:${lineW}px`;
++  return (
++    `<span class="lgchip${cond}"><i></i><span class="lgn l">${esc(f.name)}</span>` +
++    `<span class="lgn s" aria-hidden="true">${esc(f.short)}</span></span>`
++  );
++}
++function lgChips(list, need) {
++  /* the width of the row with every name in full: 16 px of colour square and gap, 12 px between two chips */
++  const lineW = list.reduce((a, f) => a + lgPx(f.name, 12) + 28, 0);
++  return list.map(f => lgChip(f, lineW, need && need(f))).join('');
++}
++
++/* the room a band keeps around its name (px): 2 of padding on each side (index.html, .lgb) */
++const LG_BAND_PAD = 4;
++/* Look 2. A band over the block of each category, with the longest of its three names that fits; a band too narrow for the
++   shortest one is not drawn (index.html, .lgb), and its category gets a chip (lgBandNeed). geo.colW: the columns have that width in
++   px (the grid scrolls sideways); else they share the width left by the hours' column (geo.gut). */
++function lgBand(F, geo) {
++  const W = geo.colW ? `${geo.colW}px` : `(100cqw - ${geo.gut}) / ${geo.n}`;
++  const l = geo.l || 0,
++    r = geo.r === undefined ? 3 : geo.r;
++  const one = f =>
++    `<b class="lgb" title="${esc(f.name)}" style="--pc:${f.color};grid-column:${f.block.c0 + 2} / span ${f.block.k};` +
++    `margin-left:${l}px;margin-right:${r}px;--w:calc(${f.block.k} * ${W} - ${l + r}px);` +
++    `--wl:${lgPx(f.name, 11)}px;--ws:${lgPx(f.short, 11)}px;--wt:${lgPx(f.tiny, 11)}px">` +
++    `<span class="lgn l">${esc(f.name)}</span><span class="lgn s" aria-hidden="true">${esc(f.short)}</span>` +
++    `<span class="lgn t" aria-hidden="true">${esc(f.tiny)}</span></b>`;
++  const cols = `${geo.gut} repeat(${geo.n}, ${geo.colW ? geo.colW + 'px' : 'minmax(0, 1fr)'})`;
++  return (
++    `<div class="lgband${geo.colW ? ' scroll' : ''}" style="grid-template-columns:${cols}">` +
++    `${F.filter(f => f.block)
++      .map(one)
++      .join('')}</div>`
++  );
++}
++/* the width of the legend (px) under which the band of f has no room for its shortest name: its chip shows then. 0: never. */
++function lgBandNeed(f, geo) {
++  const tiny = lgPx(f.tiny, 11) + LG_BAND_PAD + (geo.l || 0) + (geo.r === undefined ? 3 : geo.r);
++  if (geo.colW) return f.block.k * geo.colW < tiny ? 1e6 : 0;
++  return Math.ceil((geo.inset || 0) + parseFloat(geo.gut) + (tiny * geo.n) / f.block.k);
++}
++
++/* Look 3. A line per category: « terrains 1-2 · 8 équipes · finale à 16 h 30 ». geo.tap: a tap shows that category alone on the
++   grid (the category filter the page already has, ui.schedDiv; geo.on: the one shown). */
++function lgList(F, geo) {
++  const info = f =>
++    [
++      f.courts.length ? T(f.courts.length === 1 ? 'court {0}' : 'courts {0}', fmtCourts(f.courts)) : '',
++      f.n ? (f.n === 1 ? T('1 team') : T('{0} teams', f.n)) : '',
++      f.final ? T('final at {0}', fTime(f.final)) : T('ends at {0}', fTime(f.end))
++    ]
++      .filter(Boolean)
++      .join(' · ');
++  const body = f => `<i></i><span class="lgt"><b>${esc(f.name)}</b><span class="lgi">${info(f)}</span></span>`;
++  const row = f =>
++    geo.tap && f.id
++      ? `<button class="lgrow${geo.on && geo.on !== f.id ? ' off' : ''}" style="--pc:${f.color}" data-act="legendDiv" data-d="${f.id}" ` +
++        `aria-pressed="${geo.on === f.id}">${body(f)}</button>`
++      : `<div class="lgrow" style="--pc:${f.color}">${body(f)}</div>`;
++  return `<div class="lgrows">${F.map(row).join('')}</div>`;
++}
++
++const lgWrap = (h, cls) =>
++  h ? `<div class="lg${cls ? ' ' + cls : ''}" role="group" aria-label="${T('Colours of the categories')}">${h}</div>` : '';
++
++/* THE legend of a grid. cells: its matches (gridCells); cats: the categories by rank ({ id, name, n teams }); geo: { gut (the hours'
++   column, a CSS length), n (courts), inset (px between the legend's width and the columns' area), colW (px, fixed columns), l and r
++   (px a cell stands inside its column), tap, on (the category the page shows alone), list (no grid: the list of matches) }. */
++function legendOf(cells, cats, geo) {
++  const out = { top: '', band: '', bottom: '', row: 0 };
++  const all = cells.filter(x => cats[x.di]);
++  const shown = geo.on ? all.filter(x => cats[x.di].id === geo.on) : all;
++  if (!LEGEND_KIND || !shown.length) return out;
++  const kind = geo.list ? 1 : LEGEND_KIND;
++  const note = geo.list ? '' : lgNote(shown);
++  /* one category: no colour to tell apart, only the pale and the dark */
++  if (cats.filter(Boolean).length < 2) return Object.assign(out, kind === 1 ? { top: lgWrap(note) } : { bottom: lgWrap(note, 'under') });
++  if (kind === 1) {
++    out.top = lgWrap(`<div class="lgchips">${lgChips(legendFacts(shown, cats))}</div>${note}`);
++  } else if (kind === 2) {
++    const F = legendFacts(shown, cats);
++    const loose = lgChips(
++      F.filter(f => !f.block || lgBandNeed(f, geo)),
++      f => (f.block ? lgBandNeed(f, geo) : 0)
++    );
++    if (F.some(f => f.block)) {
++      out.band = lgBand(F, geo);
++      out.row = 1;
++    }
++    out.top = lgWrap(loose ? `<div class="lgchips">${loose}</div>` : '');
++    out.bottom = lgWrap(note, 'under');
++  } else {
++    out.bottom = lgWrap(lgList(legendFacts(all, cats), geo) + note, 'under');
++  }
++  return out;
++}
