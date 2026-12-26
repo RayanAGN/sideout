@@ -7,7 +7,7 @@ h(()=>{ const out=[]; const C=[];
     let changed=[], lastBad=[], big=[];
     ev.divs.forEach((d,i)=>d.pools.forEach((p,k)=>{ if(isSwiss(d,p)) return; const gp=poolMatches(d,p); const l=ms.filter(m=>m.div===d.id&&m.stage==='pool'&&m.pool===p.id);
       const at=gp.map(([a,b])=>(l.find(m=>(m.home===a&&m.away===b)||(m.home===b&&m.away===a))||{}).start);
-      const inO=at.every((s,j)=>!j||s>=at[j-1]); if(!inO){ changed.push(i+p.id+(poolOrd(d,p,gp)?'F':'-')+p.teams.length); const la=lastRoundAt?.call? null:null; }
+      const inO=at.every((s,j)=>!j||s>=at[j-1]); if(!inO){ changed.push(i+p.id+(poolOrd(d,p,gp)?'F':'-')+p.teams.length); }
       const tail=gp.tail||0; if(gp.length && at[gp.length-1]<Math.max(...at)) big.push(i+p.id+(poolOrd(d,p,gp)?'F':'-')+p.teams.length);
     }));
     out.push([courts+':'+ns.join('+'),END(ev),objTerm(ev.report.v,'lateMin'),ms.filter(m=>!m.ref).length,schedViolations(ev,ms).map(v=>v.rule).join()||'-','reord='+changed.join(),'lastNotLast='+big.join()].join(' | '));
