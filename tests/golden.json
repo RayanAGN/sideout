@@ -1,5 +1,5 @@
 {
- "version": "18.155",
+ "version": "18.156",
  "pages": {
   "organize/home": "ok",
   "organize/info": "ok",
@@ -276,6 +276,33 @@
     "rest"
    ]
   },
+  "errors": []
+ },
+ "smallerMain": {
+  "before": "17:30",
+  "promised": 4,
+  "asked": false,
+  "gain": 60,
+  "after": "16:30",
+  "kept": 4,
+  "main": [
+   4,
+   4,
+   4
+  ],
+  "cons": [
+   4,
+   4,
+   4
+  ],
+  "hard": 0,
+  "undone": [
+   "17:30",
+   8,
+   8,
+   8
+  ],
+  "shown": true,
   "errors": []
  },
  "schedule": {

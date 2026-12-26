@@ -351,6 +351,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
 | Platform admin (Rayan, 18.85) | `private.super_admins` (`supabase/009_admin_de_la_plateforme.sql`): private schema, RLS on, no policy, no grant, so no app account can read or write it; a row is added by SQL only (user_id from `auth.users`, email confirmed, a note). `private.is_org_admin` is also true for such an account, so every existing rule opens for it (every tournament, organization edits, solo players' phones). The app asks `am_super()` in `cloudPull` (`SUPER`, never saved, reset on sign-out); `isAdmin` shows the tools everywhere, `runsEv(ev)` limits the automatic jobs and `cloudPush` to his own tournaments and the ones he opened as organizer (`SUPER_EV`) |
 | Ask once to turn notifications on | `showPushBar()` in `js/cloud.js`; a no (button, ✕ or the phone's prompt) is kept in `S.pushNo` and never asked again |
 | Try something without leaving a trace | `simulate(o, run)` in `js/sched/build.js`: `S.matches`, `S.events` and the event come back as they were (used by `capProbe`, `probeWith`, `probeStart`, `refMissing`, `schedPreview`, `relayPlan`, `absent3Plan`, and by `keepRules`, the safety net of the tools) |
+| A smaller main bracket (8 → 4, 6 → 4) | `smallerMain(ev, d)` and `applySmallerMain` in `js/tournament.js` (18.154; Rayan: the size of the brackets is decided at the capacity step, with its real end time, so the window « The playoffs lack courts » after Generate is gone): the next full size, never one team less; when the promise is kept by a bracket for every team, the others go to the consolation. Used by « Make the day fit » (`fitLevers`) and « Why this schedule » (`jSmallerMains`, `js/justify.js`: per category and all at once) |
 | Suggest a later start for a category | `findDelays(ev, done)` in `js/sched/report.js`, in the background after a build: `delayTries` lists the starts worth trying, `probeStart` builds one without leaving a trace and returns its vector; a later start is suggested when `objCmp` ranks it before the schedule kept on one of the priorities (never for a tie-breaker). The search runs whenever the schedule kept has a compromise, ending after closing time included |
 
 ## Testing
@@ -462,8 +463,7 @@ responsibility, a structure check, this map, no change of behaviour):
     `consSeats`, `startAtOf`, `minWayOf`, `b3Of`, `thirdPlace`, `refWide`, `refPair`, `courtName`; page cleanup step 2).
     Still raw, because no reader gives the same value: `d.prefCourts` (the chips show the list as stored), `ev.poDay` in
     signatures, and `'Court ' + n` in `js/model.js` (loaded before `js/sched`).
-15. The trial builders live in the page files (`capProbe`, `schedPreview`, `refMissing`, `probeWith`, `fitLevers`,
-    `poShortage`), each with its own set-up around `simulate`; `syncSwiss` runs on every redraw of every page.
+15. The trial builders live in the page files (`capProbe`, `schedPreview`, `refMissing`, `probeWith`, `fitLevers`), each with its own set-up around `simulate`; `syncSwiss` runs on every redraw of every page.
 16. The click files (js/click-*.js) still hold long `case` bodies: a long one should become a named function next to its screen.
 17. The three answers to an absent team are offered in two different places: one window for all three.
 18. No explicit lock on a category or a match; no time-proportional schedule grid; no cross-pool when a pool loses a team.

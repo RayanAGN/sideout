@@ -11,7 +11,7 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = ROOT / 'tests' / 'pages-baseline.json'
 DECL = re.compile(r'^(?:async )?function (\w+)|^const (\w+) = (?:async )?(?:\([^)]*\)|\w+) *=>')
-RAW = re.compile(r"\.advAll\b|\.consAll\b|'Court ' *\+")
+RAW = re.compile(r"\.(?:advAll|consAll)\b(?! *=(?!=))|'Court ' *\+")   # writing the setting is no raw read
 
 def count(path):
     lines = path.read_text(encoding='utf8').split('\n'); fns, start, name = [], None, ''
