@@ -1,0 +1,21 @@
+SETTINGS courts=5 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1286ms
+FORECAST (status bar before Generate): end 18:00 way=["po","po","po"]
+CAT A Men 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,4
+CAT B Women 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2,5
+CAT C Coed 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2,3,4
+END 18:00 closing 18:00
+GRID (rows = start times, columns = courts 1..5; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |B:PA       |C:PA       |C:PA       |B:PA       
+    10:00 A:PA       |B:PA       |C:PA       |C:PA       |B:PA       
+    11:00 A:PA       |B:PA       |C:PA       |A:PA       |           
+    12:00 A:PA       |B:PA       |C:PA       |A:PA       |B:PA       
+    13:00 A:PA       |B:PA       |C:PA       |C:PA       |B:PA       
+    14:00 A:PA       |B:QF1      |C:PA       |A:PA       |B:QF2      
+    15:00 A:QF1      |C:QF1      |C:QF2      |A:QF2      |B:SF1      
+    16:00 A:SF1      |C:SF1      |C:SF2      |A:SF2      |B:SF2      
+    17:00 A:F        |           |C:F        |           |B:F        
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 42 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,540,540,1620,0,0,4,31,0,0,46] me={"end":1799535600000,"late":0,"changes":4,"noRef":0,"prefOver":0,"netChg":4,"strays":0,"poolChg":3,"apart":4} late=[] alts=0

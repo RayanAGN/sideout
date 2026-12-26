@@ -42,13 +42,15 @@ T1 and T2 keep the 'pool' way (46 matches) because both ways end at 19:00: see l
   courts the day ends at 19:00. T1: 8 quarter-finals, 6 courts. T4 (grid, copy): 15:00 holds 10 of the 18 first-round matches,
   31 playoff matches for 30 cells before 18:00. The 'pool' way is no escape: a pool of 8 with 4 matches each is 16 matches at 3 at
   once = 6 rounds; a pool of 5 cannot be played in 5 rounds (enumerated: no shape), 6 at least.
-- T2 and T3 are bound by count whatever the order: T3 has 66 matches for 63 cells; T2 'pool' has 46 matches for 45 cells, T2 'po'
-  ends every pool at 15:00 (the pool of 5 needs 6 rounds, the lone pool of 4 plays 1 at once) and its next round needs 7 courts
-  (4 quarter-finals, 1 quarter-final, 2 semi-finals) for 5.
+- T3 is bound by count whatever the order: 66 matches for 63 cells. T2 is bound under the current order: 'pool' has 46 matches
+  for 45 cells, 'po' ends every pool at 15:00 (the pool of 5 needs 6 rounds, the lone pool of 4 plays 1 at once) and its next
+  round needs 7 courts (4 quarter-finals, 1 quarter-final, 2 semi-finals) for 5.
 - Measured lever (NOT applied: an order of Chris's may change only « when that removes a round and keeps the same last round »,
   the owner's call, and tighten's order policy is another agent's). Order N = 1-2, 3-4, 1-3, 2-4, 1-4, 2-3: same last match
   (2 v 3), no team 3 in a row on one court, 4 rounds on 2 courts, and a category of 2 to 6 pools ends in 5 rounds instead of 6
   (enumerated). Experiment exp-ordN: T1 18:00, T2 19:00, T3 19:00, T4 18:00, T5 18:00, no hard rule broken, referees unchanged.
+  T2 forced to the 'po' way with N ends at 18:00 (the 8 end their pools at 14:00; 2 of 42 matches without a referee, both
+  playoffs), but « Generate » keeps 'pool' at 19:00 because the forecast says 19:00 for both ways (see section 4).
   Sweep of 105 default tournaments (2 to 4 categories, mc/sweep.js): 56 end after closing in the copy, 32 with N; 37 end one
   hour earlier, 24 come back within closing, 0 end later, 0 hard rule broken, matches without referee 221 -> 200 in total.
   Chris's own order for 1 qualifier (SEQ_DEF[4][1]: 1-3, 2-4, 1-4, 2-3, 3-4, 1-2) gives exactly the same ends on the 105 but
@@ -108,14 +110,16 @@ Three unit tests fail with it by design (they pin Chris's order: tests 109, 113,
 - Forcing B's priority in 10 + 6 on 5 courts: 19:00 again.
 - The extra playoff order on the five: no change (it only moves 8 + 4 + 5 on 6 courts).
 - With order N the forecast (the light search) says 19:00 for two tournaments that the full build ends at 18:00 (16 + 8 on 7
-  courts, 16 + 12 + 8 on 10 = T4): a mismatch the copy does not have (0 of 105), to settle before N is published.
+  courts, 16 + 12 + 8 on 10 = T4), and for T2 in the 'po' way, which is why T2 stays at 19:00 with N: a mismatch the copy
+  does not have (0 of 105), to settle before N is published.
 
 ## 5. What I did not verify
 
 - The whole bench, `tests/regression.py` (with or without --ui), the tools after generation (--no-ops everywhere): not run.
 - Build times: the machine was shared, the +50 % of proposal A is one noisy run.
-- The sweep's bound is the cheap one (cells, and the longest category alone); 33 of 105 sit 60 min above it. I proved the
-  true bound for T1 to T5 only; of the other 28 I checked two (B and C above) and did not go through the rest one by one.
+- The sweep's bound is the cheap one (cells, and the longest category alone); 72 of 105 are on it, 33 sit 60 min above it.
+  I proved the true bound for T1 to T5 only. Of the 33, T1, T4 and the two cases B and C are explained above; the other 29
+  show the pattern of A in the sweep's columns (every category ends its pools at 15:00 or later) but I did not count each.
 - 10 + 6 on 5 courts at 18:00: counted, not built.
 - Whether Chris accepts 2 v 3 last after 1 v 4 (N), or wants 1 v 2 away from the first round: a product question.
 - Nothing on the server, a phone or a real account: all of this is the generator run in Node on fictional teams.

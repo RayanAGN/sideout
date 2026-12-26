@@ -1,0 +1,21 @@
+SETTINGS courts=7 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1619ms
+FORECAST (status bar before Generate): end 18:00 way=["po","po","po"]
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:00 end=17:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Women 6x6 Intermediate n=8 fmt=f2-25 minMode=po pools=[4,4] poolMatches=12 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=14:00 firstPlayoff=14:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=3,6,7
+CAT C Coed 6x6 Intermediate n=6 fmt=f2-25 minMode=po pools=[6] poolMatches=9 playoffMatches=5 main=6 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=4,5
+END 18:00 closing 18:00
+GRID (rows = start times, columns = courts 1..7; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PB       |B:PA       |A:PA       |C:PA       |B:PA       |B:PB       
+    10:00 A:PA       |A:PB       |B:PA       |C:PA       |C:PA       |B:PA       |B:PB       
+    11:00 A:PA       |A:PB       |A:PB       |C:PA       |C:PA       |B:PB       |B:PB       
+    12:00 A:PA       |A:PA       |           |C:PA       |           |B:PA       |B:PA       
+    13:00 A:PB       |A:PB       |           |C:PA       |C:PA       |B:PB       |B:PB       
+    14:00 A:QF1      |A:QF2      |A:QF3      |A:QF4      |C:PA       |B:QF1      |B:QF2      
+    15:00 A:SF1      |A:SF2      |           |C:QF1      |C:QF2      |B:QF3      |B:QF4      
+    16:00 A:F        |           |           |C:SF1      |C:SF2      |B:SF1      |B:SF2      
+    17:00            |           |           |           |C:F        |B:F        |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 52 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,547.5,540,1560,0,0,4,54,0,0,149] me={"end":1799535600000,"late":0,"changes":4,"noRef":0,"prefOver":0,"netChg":4,"strays":1,"poolChg":2,"apart":2} late=["t55g9w5edxp7x94c"] alts=0
