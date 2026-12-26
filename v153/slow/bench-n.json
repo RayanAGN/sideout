@@ -1,0 +1,426 @@
+{
+ "label": "n",
+ "fpv": 2,
+ "at": "2026-12-26T16:43:09.365Z",
+ "git": {
+  "head": "81363c5",
+  "dirty": []
+ },
+ "args": {
+  "n": 300,
+  "seed": 1,
+  "only": "r1-174,r1-250,r1-95",
+  "workers": 4
+ },
+ "wallSec": 176,
+ "bootErrors": [],
+ "summary": {
+  "scenarios": 3,
+  "failed": 3,
+  "byRule": {
+   "SLOW": {
+    "scenarios": 3,
+    "n": 3
+   }
+  },
+  "gapSum": 403,
+  "gapMed": 90,
+  "gapP90": 225,
+  "gapRefSum": 375,
+  "finGapSum": 5200,
+  "finApart": 0,
+  "lateScen": 3,
+  "lateMin": 1415,
+  "noRefPool": 0,
+  "noRefPO": 4,
+  "noRefAvoid": 0,
+  "refUneven": 17,
+  "idlePool": 1095,
+  "idlePO": 445,
+  "poWaits": 27,
+  "poWaitsWave": 9,
+  "poWaitsTogether": 12,
+  "poWaitsAligned": 0,
+  "teamChg": 733,
+  "catChg": 146,
+  "netChg": 36,
+  "breaks": 295,
+  "prefOver": 0,
+  "netOut": 0,
+  "buildMsSum": 360295,
+  "buildMsMax": 164841,
+  "buildMsP90": 164841,
+  "opsFailed": 0,
+  "buildFailed": 3,
+  "ops": {
+   "notes": {
+    "poRebuildDiffers": 0,
+    "nondeterministic": 0
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "r1-95",
+   "fails": [
+    {
+     "rule": "SLOW",
+     "detail": "110309 ms"
+    }
+   ],
+   "counts": {
+    "SLOW": 1
+   },
+   "buildMs": 110309,
+   "teams": 76,
+   "cats": 4,
+   "matches": 215,
+   "courts": 16,
+   "days": 1,
+   "m": {
+    "end": "19:20",
+    "endW": 680,
+    "lb": 593,
+    "lbCourt": 593,
+    "gap": 88,
+    "gapRef": 60,
+    "poolEndW": 540,
+    "poolLB": 458,
+    "poolGap": 82,
+    "poSlack": 25,
+    "finGap": 1080,
+    "fin": "0:19:20(+135) 1:19:20(+205) 2:18:45(+405) 3:19:20(+335)",
+    "lateN": 25,
+    "lateMin": 140,
+    "close": "17:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 27,
+      "end": 680,
+      "lb": 545,
+      "poolEnd": 450,
+      "poolLB": 315,
+      "fin": 680,
+      "finLB": 545,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 22,
+      "end": 680,
+      "lb": 475,
+      "poolEnd": 450,
+      "poolLB": 270,
+      "fin": 680,
+      "finLB": 475,
+      "poSlack": 25
+     },
+     {
+      "di": 2,
+      "n": 18,
+      "end": 645,
+      "lb": 240,
+      "poolEnd": 540,
+      "poolLB": 135,
+      "fin": 645,
+      "finLB": 240,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 8,
+      "end": 680,
+      "lb": 345,
+      "poolEnd": 495,
+      "poolLB": 165,
+      "fin": 680,
+      "finLB": 345,
+      "poSlack": 5
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 3,
+    "noRefSwiss": 0,
+    "refOutPool": 22,
+    "refOtherCat": 7,
+    "refSpread": 1,
+    "refUneven": 3,
+    "noRefAvoid": 0,
+    "teamChg": 157,
+    "teamChgMax": 5,
+    "catChg": 14,
+    "netChg": 4,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 4,
+    "maxWait": 270,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "215:6e3692488d7e9ee8"
+   },
+   "desc": "4x4:27,4x4:22,4x4:18,4x4:8,4x4:1 C16 D1 08:00-17:00 min5 mp2 rc1 noPair rfmt rdur third overall poolCount plan x-one x-mp4",
+   "order": 0,
+   "wallMs": 110414
+  },
+  {
+   "id": "r1-174",
+   "fails": [
+    {
+     "rule": "SLOW",
+     "detail": "164841 ms"
+    }
+   ],
+   "counts": {
+    "SLOW": 1
+   },
+   "buildMs": 164841,
+   "teams": 51,
+   "cats": 4,
+   "matches": 243,
+   "courts": 11,
+   "days": 1,
+   "m": {
+    "end": "d2 05:15",
+    "endW": 1215,
+    "lb": 1125,
+    "lbCourt": 943,
+    "gap": 90,
+    "gapRef": 90,
+    "poolEndW": 1125,
+    "poolLB": 1035,
+    "poolGap": 90,
+    "poSlack": 280,
+    "finGap": 1690,
+    "fin": "0:d2 05:15(+90) 1:18:00(+405) 2:21:45(+495) 3:d2 01:15(+700)",
+    "lateN": 116,
+    "lateMin": 675,
+    "close": "18:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 19,
+      "end": 1215,
+      "lb": 1125,
+      "poolEnd": 1125,
+      "poolLB": 1035,
+      "fin": 1215,
+      "finLB": 1125,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 6,
+      "end": 630,
+      "lb": 180,
+      "poolEnd": 495,
+      "poolLB": 90,
+      "fin": 540,
+      "finLB": 135,
+      "poSlack": 45
+     },
+     {
+      "di": 2,
+      "n": 8,
+      "end": 765,
+      "lb": 270,
+      "poolEnd": 495,
+      "poolLB": 135,
+      "fin": 765,
+      "finLB": 270,
+      "poSlack": 135
+     },
+     {
+      "di": 3,
+      "n": 18,
+      "end": 975,
+      "lb": 275,
+      "poolEnd": 510,
+      "poolLB": 90,
+      "fin": 975,
+      "finLB": 275,
+      "poSlack": 280
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 13,
+    "refOtherCat": 76,
+    "refSpread": 6,
+    "refUneven": 10,
+    "noRefAvoid": 0,
+    "teamChg": 300,
+    "teamChgMax": 16,
+    "catChg": 47,
+    "netChg": 32,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 79,
+    "maxWait": 150,
+    "idlePool": 160,
+    "idlePO": 325,
+    "poWaitMax": 280,
+    "poWaits": 16,
+    "poWaitsWave": 5,
+    "poWaitsTogether": 6,
+    "poWaitWho": [
+     "1:cons SF1 17:30 on Court 11, court 1 free at 17:15 (other)",
+     "2:main QF1 18:45 on Court 10, court 1 free at 17:15 (other)",
+     "2:main QF3 19:30 on Court 10, court 1 free at 17:15 (wave)",
+     "2:main QF4 19:30 on Court 11, court 1 free at 17:15 (together)",
+     "2:main QF2 19:30 on Court 9, court 1 free at 17:15 (together)",
+     "3:main R32-1 18:15 on Court 11, court 1 free at 17:30 (other)",
+     "3:main R32-2 20:15 on Court 9, court 1 free at 17:30 (other)",
+     "3:main R16-2 21:00 on Court 11, court 1 free at 17:30 (together)",
+     "3:main R16-1 21:00 on Court 9, court 1 free at 17:30 (together)",
+     "3:main R16-4 21:25 on Court 11, court 1 free at 17:30 (wave)",
+     "3:main R16-5 21:45 on Court 10, court 8 free at 18:45 (other)",
+     "3:main R16-3 21:25 on Court 9, court 1 free at 17:30 (wave)",
+     "3:main R16-7 21:50 on Court 11, court 1 free at 17:30 (wave)",
+     "3:main R16-8 22:10 on Court 10, court 1 free at 17:30 (wave)",
+     "3:main QF2 22:15 on Court 11, court 8 free at 21:45 (together)",
+     "3:main SF1 23:45 on Court 10, court 7 free at 23:20 (together)"
+    ]
+   },
+   "fp": {
+    "build": "243:71d3f33034126b3b"
+   },
+   "desc": "4x4:19,2x2:6,2x2:8,2x2:18 C11 D1 09:00-18:00 b3Min45 min3 mp3 rc1 refOther netH poolCount rfmt cons third mlen",
+   "order": 1,
+   "wallMs": 164923
+  },
+  {
+   "id": "r1-250",
+   "fails": [
+    {
+     "rule": "SLOW",
+     "detail": "85145 ms"
+    }
+   ],
+   "counts": {
+    "SLOW": 1
+   },
+   "buildMs": 85145,
+   "teams": 61,
+   "cats": 4,
+   "matches": 243,
+   "courts": 12,
+   "days": 1,
+   "m": {
+    "end": "d2 07:00",
+    "endW": 1260,
+    "lb": 1035,
+    "lbCourt": 1025,
+    "gap": 225,
+    "gapRef": 225,
+    "poolEndW": 1020,
+    "poolLB": 834,
+    "poolGap": 186,
+    "poSlack": 130,
+    "finGap": 2430,
+    "fin": "0:d2 07:00(+730) 1:d2 04:00(+225) 2:d2 05:50(+720) 3:d2 07:00(+755)",
+    "lateN": 93,
+    "lateMin": 600,
+    "close": "21:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 18,
+      "end": 1260,
+      "lb": 530,
+      "poolEnd": 900,
+      "poolLB": 300,
+      "fin": 1260,
+      "finLB": 530,
+      "poSlack": 130
+     },
+     {
+      "di": 1,
+      "n": 23,
+      "end": 1260,
+      "lb": 1035,
+      "poolEnd": 1020,
+      "poolLB": 795,
+      "fin": 1080,
+      "finLB": 855,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 9,
+      "end": 1190,
+      "lb": 470,
+      "poolEnd": 900,
+      "poolLB": 300,
+      "fin": 1190,
+      "finLB": 470,
+      "poSlack": 120
+     },
+     {
+      "di": 3,
+      "n": 11,
+      "end": 1260,
+      "lb": 505,
+      "poolEnd": 1020,
+      "poolLB": 300,
+      "fin": 1260,
+      "finLB": 505,
+      "poSlack": 35
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 1,
+    "noRefSwiss": 0,
+    "refOutPool": 53,
+    "refOtherCat": 12,
+    "refSpread": 1,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 276,
+    "teamChgMax": 10,
+    "catChg": 85,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 212,
+    "maxWait": 375,
+    "idlePool": 935,
+    "idlePO": 120,
+    "poWaitMax": 85,
+    "poWaits": 11,
+    "poWaitsWave": 4,
+    "poWaitsTogether": 6,
+    "poWaitWho": [
+     "0:main R32-2 d2 01:25 on Court 10, court 5 free at d2 01:00 (wave)",
+     "0:main R16-3 d2 02:00 on Court 11, court 5 free at d2 01:00 (together)",
+     "0:main R16-4 d2 02:00 on Court 12, court 5 free at d2 01:00 (together)",
+     "0:main R16-1 d2 02:00 on Court 9, court 5 free at d2 01:25 (together)",
+     "0:main R16-5 d2 02:15 on Court 2, court 5 free at d2 01:00 (other)",
+     "0:main R16-6 d2 02:25 on Court 10, court 5 free at d2 01:00 (wave)",
+     "0:main R16-7 d2 02:25 on Court 11, court 5 free at d2 01:00 (wave)",
+     "2:main QF2 d2 02:00 on Court 1, court 5 free at d2 01:00 (wave)",
+     "3:main QF2 d2 04:00 on Court 8, court 8 free at d2 03:25 (together)",
+     "3:main QF3 d2 04:00 on Court 9, court 9 free at d2 03:25 (together)",
+     "3:main QF4 d2 04:00 on Court 12, court 12 free at d2 03:25 (together)"
+    ]
+   },
+   "fp": {
+    "build": "243:de5bf8c5eeca2748"
+   },
+   "desc": "6x6:18,6x6:23,6x6:9,6x6:11 C12 D1 10:00-21:00 way-po net-never mp2 rc2 late mlen rfmt rdur cons overall minOwn poolCount netH",
+   "order": 2,
+   "wallMs": 85279
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+const {load,tournament}=require('/home/user/v153/tests/unit/load.js');const app=load('js/sched/build.js');
+const ev=tournament(app,{courts:4,slot:45,set:{minGames:4},cats:[{gender:'Men',type:'4x4',n:8}]});app.buildEvent(ev);const d=ev.divs[0],gp=app.poolMatches(d,d.pools[0]);console.log(d.pools.length,gp.ord,gp.tail,app.lastRoundAt(d,d.pools[0],gp),gp.map(([a,b])=>(d.pools[0].teams.indexOf(a)+1)+'-'+(d.pools[0].teams.indexOf(b)+1)).join(' '))

@@ -1,0 +1,258 @@
+bench-rest.json -> bench-pack.json: 78 better, 63 worse, 278 same (first difference in: hard fails, minutes after closing, matches after closing, end, finals, referees, changes, breaks)
+
+WORSE
+  r1-62                    [fails] fails+1  build +3.6s
+  r1-174                   [fails] fails+1 lateMin-675 lateN-108 end+999998785 finGap-1210 changes-366 breaks-19  build -58.1s
+  r1-250                   [fails] fails+1 lateMin-600 lateN-96 end+999998740 finGap-2290 changes-351 breaks-215  build -49.2s
+  r1-45                    [lateMin] lateMin+5 end+5 finGap+5 noRef+3 changes+2 breaks+1  build +5.2s
+  r1-230                   [lateMin] lateMin+65 lateN+3 end+150 finGap+150 changes-4 breaks+8
+  r1-19                    [lateN] lateN+5 finGap+95 noRef-1 changes-55 breaks-93  build +22.0s
+  r1-68                    [lateN] lateN+8 finGap+45 changes+3 breaks-19  build +20.9s
+  r1-177                   [lateN] lateN+4 finGap+60 changes+10 breaks+29  build +12.8s
+  r1-253                   [lateN] lateN+1 changes+3
+  n-8t-4c-4x4              [end] end+45 finGap+45 changes-5
+  r1-27                    [end] end+45 finGap+45 changes+2 breaks+1
+  r1-48                    [end] end+45 finGap+75 changes-19 breaks-34
+  r1-78                    [end] end+100 finGap+100 changes+1 breaks+3
+  r1-91                    [end] end+60 finGap+60 noRef-1 changes+7 breaks+1
+  r1-105                   [end] end+25 finGap+10 changes-2 breaks-4
+  r1-106                   [end] end+60 finGap+60 changes-6
+  r1-108                   [end] end+10 finGap+10 changes-3
+  r1-126                   [end] end+135 finGap+135 changes-27 breaks-1
+  r1-142                   [end] end+25 finGap+75 noRef+6 changes+61 breaks+26  build +2.2s
+  r1-146                   [end] end+75 finGap+75
+  r1-155                   [end] end+40 finGap+60 changes+1 breaks+4  build +2.6s
+  r1-158                   [end] end+45 finGap+45 changes-4
+  r1-159                   [end] end+90 finGap+90 changes-12 breaks-1
+  r1-193                   [end] end+40 finGap+35 changes-9 breaks-5
+  r1-197                   [end] end+25 finGap+45 changes+6 breaks+3
+  r1-231                   [end] end+60 finGap+60 changes+3
+  r1-234                   [end] end+5 finGap+65 changes+4 breaks+8  build +5.5s
+  r1-244                   [end] end+15 finGap+90 noRef-2 changes+5 breaks+4  build +5.9s
+  r1-87                    [finGap] finGap+15 changes+3 breaks-3
+  r1-118                   [finGap] finGap+120 changes-10
+  r1-119                   [finGap] finGap+45 changes+33 breaks+7
+  r1-147                   [finGap] finGap+50 changes+12  build +13.0s
+  r1-163                   [finGap] finGap+60 changes-23 breaks+4  build +4.5s
+  r1-299                   [finGap] finGap+85 breaks-3  build +4.5s
+  r1-72                    [noRef] noRef+2 changes-3 breaks-1
+  a-15t-maxplay3           [changes] changes+1
+  a-7t-refs-3              [changes] changes+1
+  n-16t-6c-2x2             [changes] changes+4
+  e-maxplay4               [changes] changes+3
+  r1-11                    [changes] changes+6 breaks-2
+  r1-12                    [changes] changes+6 breaks+14
+  r1-16                    [changes] changes+2
+  r1-37                    [changes] changes+12 breaks+2
+  r1-53                    [changes] changes+20 breaks+31  build -7.3s
+  r1-65                    [changes] changes+2 breaks-6
+  r1-88                    [changes] changes+6 breaks-2
+  r1-95                    [changes] changes+16 breaks+2  build -30.7s
+  r1-99                    [changes] changes+2
+  r1-102                   [changes] changes+5
+  r1-121                   [changes] changes+2
+  r1-145                   [changes] changes+2
+  r1-154                   [changes] changes+2 breaks-2
+  r1-166                   [changes] changes+6 breaks+3
+  r1-167                   [changes] changes+21 breaks+5
+  r1-168                   [changes] changes+3
+  r1-171                   [changes] changes+48
+  r1-207                   [changes] changes+1 breaks-9
+  r1-208                   [changes] changes+2
+  r1-209                   [changes] changes+7
+  r1-223                   [changes] changes+6 breaks-2
+  r1-235                   [changes] changes+4 breaks+1
+  r1-260                   [changes] changes+1
+  r1-276                   [changes] changes+6
+
+BETTER
+  r1-0                     [fails] fails-1 lateMin-35 lateN+1 end-35 finGap+125 changes-13 breaks+5  build -42.2s
+  r1-21                    [fails] fails-1  build -34.0s
+  r1-30                    [fails] fails-1  build -30.4s
+  r1-89                    [fails] fails-1 finGap+160 noRef-1 changes-27 breaks-49  build -47.6s
+  r1-94                    [fails] fails-1 lateN-1 finGap-185 changes-6 breaks+5  build -22.0s
+  r1-152                   [fails] fails-1 lateMin-290 lateN-5 end-405 finGap-405 changes+28 breaks-8  build -39.3s
+  r1-225                   [fails] fails-1 finGap-150 changes+11 breaks-3  build -69.5s
+  r1-267                   [fails] fails-1 finGap-30 changes-2 breaks-1  build -65.0s
+  n-16+10+6t-5c-6x6        [lateMin] lateMin-60 end-60 finGap+60 changes+1 breaks-1
+  r1-33                    [lateMin] lateMin-20 lateN-42 end-20 finGap-2005 noRef+29 changes+4 breaks+2  build -3.1s
+  r1-38                    [lateMin] lateMin-45 lateN+2 end-45 finGap-30 changes+14 breaks-29  build +10.7s
+  r1-42                    [lateMin] lateMin-10 end-10 finGap-5 changes-40 breaks-60  build +4.6s
+  r1-66                    [lateMin] lateMin-45 lateN-3 end-45 finGap-45 changes+6
+  r1-81                    [lateMin] lateMin-10 lateN+3 end-10 finGap+185 changes+69 breaks+111  build -3.6s
+  r1-90                    [lateMin] lateMin-5 lateN-2 end-5 finGap-10 changes+9 breaks-1  build +5.2s
+  r1-129                   [lateMin] lateMin-55 lateN-4 end-55 finGap-15 changes+14 breaks-10  build -12.0s
+  r1-131                   [lateMin] lateMin-15 lateN+2 end-15 finGap+90 noRef+2 changes+24 breaks-11  build +7.2s
+  r1-164                   [lateMin] lateMin-15 lateN-3 end-15 finGap+15 changes-36 breaks-20  build +2.9s
+  r1-170                   [lateMin] lateMin-15 end-15 finGap-45 changes+3 breaks-2
+  r1-178                   [lateMin] lateMin-105 lateN+5 end-105 finGap-20 changes+19 breaks+4  build +10.2s
+  r1-190                   [lateMin] lateMin-5 lateN-3 end-5 finGap-60 changes-28 breaks-28
+  r1-195                   [lateMin] lateMin-10 lateN-1 end-20 finGap+40 changes+3 breaks+6  build -14.2s
+  r1-206                   [lateMin] lateMin-30 lateN-1 end-30 finGap+65 noRef-4 changes+11 breaks-4  build -5.5s
+  r1-216                   [lateMin] lateMin-5 lateN-3 end-5 finGap+20 noRef-3 changes+22 breaks+11
+  r1-238                   [lateMin] lateMin-10 lateN-1 end-45 finGap-45 changes+8
+  r1-243                   [lateMin] lateMin-10 end-10 finGap-55 noRef+1 changes+2 breaks-6
+  r1-281                   [lateMin] lateMin-20 end-20 finGap-40 changes+1 breaks+2
+  a-5cats-8c               [lateN] lateN-1 finGap-45 changes+11 breaks+1
+  a-5cats-8c-few           [lateN] lateN-2 finGap-75 noRef-1 changes+32 breaks-8
+  e-manual-pools           [lateN] lateN-2 finGap-45 changes-6
+  r1-25                    [lateN] lateN-1 finGap-30 changes+9 breaks+33  build +9.3s
+  r1-60                    [lateN] lateN-1 finGap-30 changes-8 breaks+2  build +4.0s
+  r1-150                   [lateN] lateN-1 changes+9 breaks+1  build +5.2s
+  a-men8-coed12-6x6        [end] end-60 finGap-60 noRef-4 changes+14
+  a-adv24-12c              [end] end-60 finGap-60 changes+18
+  a-pause-playoffs         [end] end-60 finGap-60 changes+12
+  a-plan-mismatch          [end] end-45 finGap-45 changes+17
+  e-refpair-rc1            [end] end-45 finGap-45 changes+5
+  r1-15                    [end] end-30 finGap-20 breaks-6
+  r1-26                    [end] end-10 finGap-10 changes-4 breaks-4
+  r1-61                    [end] end-45 finGap-45 changes+6
+  r1-114                   [end] end-15 finGap+10 changes+4 breaks+2
+  r1-211                   [end] end-15 changes-5
+  r1-219                   [end] end-40 finGap-45 noRef+3 changes+6 breaks-1
+  r1-280                   [end] end-25 changes+1  build +12.2s
+  a-2days-spill            [finGap] finGap-60 changes+11
+  a-2days-longcat          [finGap] finGap-30 changes+13 breaks-1
+  r1-2                     [finGap] finGap-110 changes-2 breaks-2
+  r1-20                    [finGap] finGap-110
+  r1-22                    [finGap] finGap-115 changes-5 breaks+9  build -4.2s
+  r1-34                    [finGap] finGap-5 changes+2 breaks+2  build +4.6s
+  r1-47                    [finGap] finGap-35
+  r1-54                    [finGap] finGap-20 changes+3 breaks+36  build +5.8s
+  r1-56                    [finGap] finGap-25 changes-10 breaks-4
+  r1-117                   [finGap] finGap-25 changes+1  build +3.5s
+  r1-139                   [finGap] finGap-5 changes+2
+  r1-160                   [finGap] finGap-40 changes+2
+  r1-233                   [finGap] finGap-25 changes+4  build -2.1s
+  r1-259                   [finGap] finGap-55 changes+6
+  r1-285                   [finGap] finGap-50 changes+4  build -18.9s
+  r1-287                   [finGap] finGap-30 changes-2  build +7.5s
+  r1-291                   [finGap] finGap-10 noRef-4 changes-10 breaks-8  build +7.1s
+  r1-10                    [noRef] noRef-1 changes+6
+  vrs-test1                [changes] changes-13 breaks-2  build +2.6s
+  r1-3                     [changes] changes-1
+  r1-9                     [changes] changes-10
+  r1-14                    [changes] changes-1
+  r1-28                    [changes] changes-1
+  r1-46                    [changes] changes-1
+  r1-70                    [changes] changes-7
+  r1-104                   [changes] changes-6
+  r1-140                   [changes] changes-4
+  r1-200                   [changes] changes-2 breaks-1  build -14.7s
+  r1-254                   [changes] changes-13 breaks+14  build +2.2s
+  r1-296                   [changes] changes-6
+  r1-297                   [changes] changes-24 breaks+10  build +4.5s
+  r1-270                   [breaks] breaks-3
+  r1-271                   [breaks] breaks-1
+
+419 scenarios in both runs (the totals below count only those)
+
+totals: failed 9->4, gapSum 36341->35701, gapMed 63->60, gapP90 178->178, finGapSum 198029->192699, finApart 1675->1595, lateScen 158->154, lateMin 75385->73365, noRefPool 39->82, noRefPO 127->108, noRefAvoid 1->0, refUneven 1028->1040, idlePool 78135->73010, idlePO 15810->14205, poWaits 705->590, poWaitsWave 202->181, poWaitsTogether 430->347, poWaitsAligned 28->25, teamChg 21039->20625, catChg 2871->2893, netChg 1643->1673, breaks 8146->7864, prefOver 1481->1453, buildMsSum 2150498->1935239, buildMsMax 99999->69292
+hard rules (scenarios): SLOW 9->1, OP:adjust:REFUSED 0->1, TIMEOUT 0->2
+hard-rule counts: 3 scenarios differ
+  r1-62 [OP:adjust:REFUSED 0->1]
+  r1-174 [TIMEOUT 0->1]
+  r1-250 [TIMEOUT 0->1]
+measures: 142 scenarios differ
+  vrs-test1 [refOtherCat, refUneven, teamChg, catChg, netChg, breaks, maxWait, idlePool]
+  a-men8-coed12-6x6 [end, endW, gap, gapRef, finGap, fin, cats, noRefPO]
+  a-adv24-12c [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  a-5cats-8c [poolEndW, poolGap, finGap, fin, lateN, cats, refOutPool, refUneven]
+  a-5cats-8c-few [poSlack, finGap, fin, lateN, cats, noRefPO, refOtherCat, refSpread]
+  a-pause-playoffs [end, endW, gap, gapRef, poolEndW, poolGap, poSlack, finGap]
+  a-2days-spill [finGap, fin, cats, refOtherCat, catChg, netChg, poWaitMax]
+  a-15t-maxplay3 [refOutPool, teamChg, idlePool]
+  a-plan-mismatch [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  a-7t-refs-3 [teamChg, teamChgMax, idlePool]
+  a-2days-longcat [poolEndW, poolGap, poSlack, finGap, fin, cats, refOutPool, teamChg]
+  n-8t-4c-4x4 [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  n-16t-6c-2x2 [refOutPool, refSpread, refUneven, teamChg, maxWait, idlePool]
+  n-16+10+6t-5c-6x6 [end, endW, gap, gapRef, poSlack, finGap, fin, lateMin]
+  e-manual-pools [finGap, fin, lateN, cats, refOutPool, refSpread, refUneven, teamChg]
+  e-maxplay4 [refOutPool, teamChg]
+  e-refpair-rc1 [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  r1-0 [end, endW, gap, gapRef, poSlack, finGap, fin, lateN]
+  r1-2 [poSlack, finGap, fin, cats, refOtherCat, teamChg, teamChgMax, breaks]
+  r1-3 [refOutPool, refOtherCat, refUneven, teamChg, idlePool, poWaitWho]
+  r1-9 [poolEndW, poolGap, cats, refOutPool, refSpread, refUneven, teamChg, catChg]
+  r1-10 [noRefPool, refOutPool, teamChg, prefOver, idlePool]
+  r1-11 [refSpread, refUneven, teamChg, teamChgMax, breaks, maxWait, idlePool]
+  r1-12 [poolEndW, poolGap, cats, refOutPool, refOtherCat, refUneven, teamChg, catChg]
+  r1-14 [refOutPool, teamChg]
+  r1-15 [end, endW, gap, gapRef, poolEndW, poolGap, poSlack, finGap]
+  r1-16 [teamChg]
+  r1-19 [poSlack, finGap, fin, lateN, cats, noRefPO, refOutPool, refOtherCat]
+  r1-20 [poSlack, finGap, fin, cats, finApart, idlePool, idlePO, poWaitMax]
+  r1-22 [poSlack, finGap, fin, cats, refOutPool, teamChg, teamChgMax, catChg]
+  r1-25 [poSlack, finGap, fin, lateN, cats, refOutPool, refOtherCat, refSpread]
+  r1-26 [end, endW, gap, gapRef, poSlack, finGap, fin, cats]
+  r1-27 [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  r1-28 [refOutPool, refSpread, refUneven, teamChg, teamChgMax]
+  r1-33 [end, endW, gap, gapRef, poolEndW, poolGap, poSlack, finGap]
+  r1-34 [poSlack, finGap, fin, cats, refOtherCat, refSpread, refUneven, teamChg]
+  r1-37 [refOutPool, teamChg, breaks, maxWait, idlePool]
+  r1-38 [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+  r1-42 [end, endW, gap, gapRef, poolEndW, poolGap, poSlack, finGap]
+  r1-45 [end, endW, gap, gapRef, poolEndW, poolGap, finGap, fin]
+fingerprints: 417 of 417 scenarios differ (build = the schedule as generated, else the operation)
+  vrs-test1 [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  vrs-testx [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  vrs-facile1 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  vrs-1218a [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  vrs-1218b [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  fx-big-10-courts [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  fx-sequences-45-min [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pool6-4g-4c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pool6-4g-x2-6c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pool6-4g-6x6-3c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-14t-4c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-14t-6c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-14t-8c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-20t-5c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-7+7-6c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men-coed-nets-6x6 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men-coed-nets-few [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men-coed-nets-never [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men8-coed12-6x6 [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men-women-2x2-nets [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-men6-women20 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-cons-shorter [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-cons-8-8-third [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-2x16-cons-8c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-all-bracket-4c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-all-bracket-po-15 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-adv12-byes-6c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-adv24-12c [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-overall-10 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-single-set-rounds [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-20+5-6c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-20+5-refother [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-20+5-pref [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-5cats-8c [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-5cats-8c-few [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-late-cat-12h [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-3cats-late [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-lunch [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pause-1215 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pause-playoffs [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-courts-open-12 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-courts-close-14 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-courts-close-1530-po [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-2days-poday1 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-2days-poday0 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-2days-day2-3c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-2days-spill [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-overflow-24-4c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-perpool-b3 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-perpool-len60 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-short-cat-30-on-60 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pool-startat [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-startat-0920 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-nets-never-5+5-3c [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-pool6-4g-12t-default [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-swiss [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-seq-custom [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-15t-refs-1 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-15t-refs-3 [det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+  a-15t-maxplay3 [build, det, pick, lite, delays, po, relay, fill, absent, absent3, adjust, swiss]
+build time: total 2150.5->1935.2 s (-10.0 %) | vrs-test1 4.76->7.36 s, vrs-testx 4.67->6.72 s, vrs-facile1 2.50->2.18 s
