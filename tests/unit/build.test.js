@@ -375,3 +375,23 @@ test('one crossed pool of 8 on 4 courts: 6 rounds, not 7, and 1 vs 2 still plays
   const big = pool.find(m => [m.home, m.away].includes(one) && [m.home, m.away].includes(two));
   assert.equal(big.start, rounds[5]);
 });
+
+test("keepOrders: a schedule that changes one of Chris's orders is kept only for a day, a final or a referee, never for team courts", () => {
+  const ev = tournament(app, { courts: 2, cats: [{ gender: 'Men', type: '6x6', n: 4 }] });
+  app.makePools(ev.divs[0]);
+  const pk = ev.divs[0].id + '/' + ev.divs[0].pools[0].id;
+  const layout = rounds => ({ placed: rounds.map((s, si) => ({ pk, s, si })) });
+  const kept = (changed, more) => {
+    const full = [
+      { r: layout([0, 1, 2, 3, 4, 5]), v: app.objVec({ end: 60, teamChg: 9 }) },
+      { r: layout(changed), v: app.objVec(Object.assign({ end: 60, teamChg: 9 }, more)) }
+    ];
+    app.keepOrders(ev, ev.divs, full);
+    return full.length;
+  };
+  const lastKept = [1, 0, 2, 3, 4, 5];
+  const lastMoved = [5, 1, 2, 3, 4, 0];
+  assert.equal(kept(lastKept, { teamChg: 0 }), 1, 'fewer court changes of the teams: the order stays');
+  assert.equal(kept(lastKept, { end: 0 }), 2, 'a day that ends sooner: worth it');
+  assert.equal(kept(lastMoved, { end: 0 }), 1, 'the last match of the pool never moves for that');
+});

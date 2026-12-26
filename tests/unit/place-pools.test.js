@@ -117,7 +117,7 @@ test("18.153 tighten: two pools of 4 in Chris's order: one gets shorter in its o
   assert.ok(inOrder(A) && Math.max(...A) === 4, 'pool A in its order, 5 rounds: ' + A);
   assert.equal(Math.max(...B), 4, 'pool B in 5 rounds too: ' + B);
   assert.ok(B.slice(0, 5).every(s => s < B[5]), 'pool B ends on its last match, alone: ' + B);
-  assert.ok(!inOrder(B) && t.reordered, 'pool B changed its order, and the layout says so: ' + B);
+  assert.ok(!inOrder(B), 'pool B changed its order: ' + B);
   const at = {};
   t.placed.forEach(x => [x.h, x.a].forEach(tm => (at[tm] = at[tm] || new Set()).add(x.s)));
   Object.values(at).forEach(A => {
@@ -137,5 +137,4 @@ test('18.153 tighten: an order the organizer typed is never changed, even where 
   assert.ok(t, 'the other pool got shorter');
   d.pools.forEach(p => assert.ok(inOrder(rounds(p)), 'pool ' + p.id + ' plays its matches in rounds ' + rounds(p)));
   assert.equal(Math.max(...rounds(d.pools[1])), 5, 'the typed pool keeps its 6 rounds');
-  assert.ok(!t.reordered, 'no order changed');
 });

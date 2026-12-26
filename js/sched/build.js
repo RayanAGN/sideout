@@ -28,10 +28,11 @@
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, inRowAim, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin, thirdsAllowed),
              pools-model.js (isSwiss,
-             makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
+             makePools, poolFmt, poolMatches,
+             poolOrd, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations, thirdsInRow), objective.js (OBJ_KEYS,
-             OBJ_MAIN, objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
-             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
+             objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
+             referees.js (assignRefs), place-pools.js (autoSplit, backStarts, lastRoundOf, packPools, packTape, pairSplits, polish, regroup,
              retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
              model.js (S, schedDay, sig, syncDays, markBuilt).
    Does not: change a schedule once it exists (edits.js), look for a later start that would help (report.js: advice to the organizer,
@@ -814,18 +815,42 @@ function tightenBest(ev, divs, slots, pools, full, n, tryFull) {
       .concat(perPool)
       .map(f => f.r)
   );
-  const tight = [...layouts].map(r => tighten(ev, divs, slots, r)).filter(Boolean);
-  tight.filter(g => !g.reordered).forEach(tryFull);
-  /* Rayan, 13 Dec. 2026: one of Chris's orders may change only when that removes a round. The ones tighten re-ordered come last,
-     and one is dropped unless it beats on a priority the best schedule that keeps every order (never for a tie-breaker) */
-  const inOrder = bestOf(full);
-  tight
-    .filter(g => g.reordered)
-    .forEach(g => {
-      const before = full.length;
-      tryFull(g);
-      if (full.length > before && inOrder && objCmp(full[before].v, inOrder.v, OBJ_MAIN) >= 0) full.splice(before, 1);
-    });
+  [...layouts]
+    .map(r => tighten(ev, divs, slots, r))
+    .filter(Boolean)
+    .forEach(tryFull);
+}
+
+/* Rayan, 13 Dec. 2026: a default order of matches (Chris's) may change only when that removes a round and keeps the same last round.
+   Every schedule of full that plays one out of its order is dropped, unless it beats the best schedule that keeps them all:
+     - its pools still end on their last round: on the hard rules, the day, a final, the courts asked for, the referees or the
+       categories' courts, never for fewer court changes of the teams or a tie-breaker;
+     - a pool plays its last round earlier: on the hard rules or the minutes after closing time only.
+   18.153, the review: 6, 5 and 4 teams on 3 courts played the last match of a pool of 5 first, for fewer court changes of the
+   teams. A typed order is never changed by any placer. */
+const ORDER_WORTH = { lastKept: OBJ_KEYS.indexOf('teamChg'), lastMoved: OBJ_KEYS.indexOf('thirds') };
+
+function keepOrders(ev, divs, full) {
+  const pools = divs.flatMap(d =>
+    d.pools.filter(p => poolOrd(d, p, poolMatches(d, p))).map(p => ({ pk: d.id + '/' + p.id, lastAt: lastRoundOf(ev, divs, d, p) }))
+  );
+  /* how many terms of the judge a layout may change the orders for; 0: it changes none */
+  const worth = r => {
+    let terms = 0;
+    for (const { pk, lastAt } of pools) {
+      const l = r.placed.filter(x => x.pk === pk).sort((a, b) => a.si - b.si);
+      if (l.every((x, i) => !i || x.s >= l[i - 1].s)) continue;
+      const before = Math.max(...l.filter(x => x.si < lastAt).map(x => x.s));
+      if (l.some(x => x.si >= lastAt && x.s < before)) return ORDER_WORTH.lastMoved;
+      terms = ORDER_WORTH.lastKept;
+    }
+    return terms;
+  };
+  const all = full.map(f => ({ f, terms: worth(f.r) }));
+  const best = bestOf(all.filter(x => !x.terms).map(x => x.f));
+  if (!best) return;
+  const kept = all.filter(x => !x.terms || objCmp(x.f.v, best.v, x.terms) < 0).map(x => x.f);
+  full.splice(0, full.length, ...kept);
 }
 
 /* Steps 1 to 3 of a build: every whole schedule worth judging, added to full. The pool placers aim at inRowAim (contract.js): the
@@ -873,6 +898,7 @@ function searchSchedules(ev, divs, slots, base, lite, full) {
     });
   tightenBest(ev, divs, slots, pools, full, SEARCH.tighten[mode], tryFull);
   completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
+  keepOrders(ev, divs, full);
 }
 
 /* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER. Si ça arrive…
