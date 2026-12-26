@@ -1,0 +1,386 @@
+diff --git a/js/sched/build.js b/js/sched/build.js
+index 04b3679..b5a0f31 100644
+--- a/js/sched/build.js
++++ b/js/sched/build.js
+@@ -26,8 +26,8 @@
+              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
+    Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
+              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
+-             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, objCmp,
+-             objective, objTerm, quickScore, STRAY_MAX_MIN),
++             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, OBJ_MAIN,
++             objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
+              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
+              retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
+              model.js (S, schedDay, sig, syncDays, markBuilt).
+@@ -843,14 +843,25 @@ function buildEvent0(ev, seedNum, pick, lite) {
+         if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
+       });
+     /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best schedules so far, each pool in the fewest rounds it
+-       can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits) */
+-    full
+-      .slice()
+-      .sort((a, b) => objCmp(a.v, b.v))
+-      .slice(0, SEARCH.tighten[mode])
+-      .forEach(f => {
+-        const g = tighten(ev, divs, slots, f.r);
+-        if (g) tryFull(g);
++       can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits).
++       18.153: and the best court-per-pool schedule, whatever its rank. Each pool sits alone on its courts there, in its order:
++       the layout tighten gains the most rounds on (6 courts, 16 teams in two pools of 8: 18:00 that way on 18.152, where one
++       happened to rank among the best 3; 19:00 without) */
++    const ranked = full.slice().sort((a, b) => objCmp(a.v, b.v));
++    const best = ranked.slice(0, SEARCH.tighten[mode]);
++    const tight = [...new Set(best.concat(ranked.filter(f => pools.includes(f.r)).slice(0, 1)).map(f => f.r))]
++      .map(r => tighten(ev, divs, slots, r))
++      .filter(Boolean);
++    tight.filter(g => !g.reordered).forEach(tryFull);
++    /* Rayan, 13 Dec. 2026: one of Chris's orders may change only when that removes a round. The ones tighten re-ordered come
++       last, and one is dropped unless it beats on a priority the best schedule that keeps every order (never for a tie-breaker) */
++    const inOrder = bestOf(full);
++    tight
++      .filter(g => g.reordered)
++      .forEach(g => {
++        const n = full.length;
++        tryFull(g);
++        if (full.length > n && inOrder && objCmp(full[n].v, inOrder.v, OBJ_MAIN) >= 0) full.splice(n, 1);
+       });
+     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
+     /* 4. the best one, or the option the organizer picked */
+diff --git a/js/sched/place-pools.js b/js/sched/place-pools.js
+index c8d7201..78c78ee 100644
+--- a/js/sched/place-pools.js
++++ b/js/sched/place-pools.js
+@@ -143,10 +143,9 @@ function packPools(ev, divs, slots, early, cap) {
+     const k0 = Math.min(room, refRoom(p.teams.length, cap));
+     const gp = poolMatches(d, p);
+     const ord = poolOrd(d, p, gp);
+-    /* the orders that every later step keeps match for match (regroup, tighten), as the columns do: Chris's up to 4 teams, a typed
+-       one whatever the size. A bigger pool with one of his orders may lose a round there (18.151: 16 matches of a pool of 8 in 6
+-       rounds, not 7) */
+-    if (ord && (p.teams.length <= STRICT_ORDER_UPTO || poolSpec(d, p).seq)) ordKeys.add(d.id + '/' + p.id);
++    /* the orders this layout plays match for match, every fixed one here: regroup moves none of their matches (it removes no round),
++       and tighten says what it keeps of each (orderKept: a typed one whole, one of Chris's whole or at least its last round) */
++    if (ord) ordKeys.add(d.id + '/' + p.id);
+     const best = poolCourts(ev, { nC, free, lastNet, lastDiv, divCourts, NETW, target }, { d, p, M, st, ok, k0, ord });
+     const W = best.W;
+     const J = { d, p, ord, ok, W, s0: best.s0, pend: gp.map(([h, a], si) => ({ h, a, si })), at: {} };
+@@ -370,24 +369,32 @@ function tapeJobs(K) {
+       j.soft = j.sq && !!o.soft;
+       j.ord = false;
+     }
+-    let tl = j.gp.tail || 0;
+-    if (j.gp.ord && !poolSpec(j.d, j.p).seq) {
+-      const seen = new Set();
+-      tl = 0;
+-      for (let i = j.gp.length - 1; i >= 0; i--) {
+-        const [a, b] = j.gp[i];
+-        if (seen.has(a) || seen.has(b)) break;
+-        seen.add(a);
+-        seen.add(b);
+-        tl++;
+-      }
+-    }
+-    j.tailAt = j.gp.length - Math.min(tl, Math.max(0, j.gp.length - 1));
++    j.tailAt = lastRoundAt(j.d, j.p, j.gp);
+     j.tailFrom = o.soft ? j.tailAt : j.gp.length;
+   });
+   return jobs;
+ }
+ 
++/* Where the last round of a pool starts in its matches gp (poolMatches): the matches kept for the end. One of Chris's orders ends on
++   a round of his own, its last matches that share no team (2 vs 3 alone in a pool of 4 with two qualifiers, four matches in the
++   crossed pool of 8); any other pool keeps its big matches (gp.tail: 1 vs 2 and the match that decides who qualifies). Never the
++   whole pool. Read by the columns (tapeJobs) and by tighten. */
++function lastRoundAt(d, p, gp) {
++  let tl = gp.tail || 0;
++  if (gp.ord && !poolSpec(d, p).seq) {
++    const seen = new Set();
++    tl = 0;
++    for (let i = gp.length - 1; i >= 0; i--) {
++      const [a, b] = gp[i];
++      if (seen.has(a) || seen.has(b)) break;
++      seen.add(a);
++      seen.add(b);
++      tl++;
++    }
++  }
++  return gp.length - Math.min(tl, Math.max(0, gp.length - 1));
++}
++
+ /* packTape, step 2: each pool sets aside its cells (j.cells): preferred courts first (their own snake), then the shared tape; with
+    o.rect, Chris's blocks (tapeBlocks). */
+ function tapeReserve(K, jobs) {
+@@ -1513,28 +1520,34 @@ function regroup(ev, divs, slots, r) {
+    other matches leave free (its own courts first), its matches in their order, never a team twice in a round, never one match
+    too many in a row (inRowSlots), never before a team's start time (tooEarly), and no more matches at once than its category can
+    referee (refRoom, as the placers: the whole tournament with « referees from another pool », any number with « Matchs sans
+-   arbitre permis »). The lengths are tried by halves (the shortest the pool could be, up to one round less than now), each a
+-   search of TIGHT_NODES steps at most, and a whole call stops after TIGHT_BUDGET steps (the bench: a tournament of 52 teams on
+-   16 courts took 8 times longer to build without it); a pool on two days or with a fixed order (Chris's orders,
+-   sequences, the big matches at the end, Swiss rounds) is left alone. Returns a new layout, or null when no pool got shorter;
+-   build.js completes it as one more candidate, so the judge keeps it only when the whole schedule is better. Inside: tightPool. */
++   arbitre permis »). The lengths are tried by halves (from the shortest the pool could be, tightFloor, up to one round less than
++   now), each a search of TIGHT_NODES steps at most, and a whole call stops after TIGHT_BUDGET steps (the bench: a tournament of 52
++   teams on 16 courts took 8 times longer to build without it). A pool on two days is left alone; a pool with a fixed order keeps
++   of it what the owner's rule says (orderKept). Returns a new layout, or null when no pool got shorter; build.js completes it as
++   one more candidate, so the judge keeps it only when the whole schedule is better; reordered says that one of Chris's orders
++   was changed for it. Inside: orderKept, tightPool. */
+ const TIGHT_NODES = 20000; /* a guard: a pool of 8 found its 6 rounds in about 600 steps; set by hand */
+ const TIGHT_BUDGET = 60000; /* the steps of one whole call of tighten, every pool together; set by hand on the bench */
+ 
+ function tighten(ev, divs, slots, r) {
+   const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
+-  const strict = P => !!r.ordKeys && r.ordKeys.has(P[0].pk);
+-  const fixed = P => !strict(P) && P.some(x => x.tl || x.sw);
+   const byPool = {};
+   t.placed.forEach(x => (byPool[x.div + '|' + x.pool] = byPool[x.div + '|' + x.pool] || []).push(x));
+   const last = P => Math.max(...P.map(x => x.s));
+   const pools = Object.values(byPool)
+-    .filter(P => P.length > 1 && !fixed(P) && new Set(P.map(x => slots[x.s].day)).size === 1)
++    .filter(P => P.length > 1 && new Set(P.map(x => slots[x.s].day)).size === 1)
+     .sort((a, b) => last(b) - last(a));
+   let gained = false;
+   const budget = { left: TIGHT_BUDGET };
++  const inOrder = P => P.every(x => P.every(y => y.si <= x.si || y.s >= x.s));
+   pools.forEach(P => {
+-    if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget, strict(P))) gained = true;
++    const keeps = orderKept(divs, P);
++    const was = keeps[0] === 'all' && inOrder(P);
++    keeps.forEach(keep => {
++      if (budget.left > 0 && tightPool(ev, divs, slots, t.placed, P, budget, keep)) gained = true;
++    });
++    /* one of Chris's orders the layout played match for match, now only its last round: build.js keeps it only for a gain */
++    if (was && !inOrder(P)) t.reordered = true;
+   });
+   if (!gained) return null;
+   quickScore(ev, divs, slots, t);
+@@ -1542,51 +1555,53 @@ function tighten(ev, divs, slots, r) {
+   return t;
+ }
+ 
+-/* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left): the fewest rounds from its first
+-   one, or nothing changed. True when shorter. */
+-function tightPool(ev, divs, slots, L, P, budget, strict) {
++/* What tighten keeps of a pool's order (P: its matches in the layout): one search after the other, each kept only when it makes
++   the pool shorter. Rayan, 13 Dec. 2026: a default order may change only when that removes a round and keeps the same last round;
++   an order the organizer typed never changes. 18.153, the audit of Rayan's vacation: 8 teams in two pools of 4 on 3 courts ended
++   at 19:00 for a closing at 18:00 with both orders kept match for match (6 rounds: only one pool finds two courts in its 2nd and
++   4th rounds), and at 18:00 with the second pool re-ordered, 2 vs 3 still last and alone (5 rounds).
++     'all'   every match in its order: all that is tried for an order the organizer typed, and the first try for one of Chris's;
++     'last'  only its last round, after every other match of the pool (lastRoundAt), so the pool ends on the same matches: the
++             second try for one of Chris's orders, and the one try for a pool whose big matches the columns keep for the end
++             (tl, sw);
++     ''      its matches are free: a pool with no order, and one of Chris's that the layout does not end on its last round (the
++             columns above STRICT_ORDER_UPTO teams, tapeJobs): tighten never breaks what a layout keeps, and keeps no more. */
++function orderKept(divs, P) {
++  const d = divs.find(x => x.id === P[0].div);
++  const p = d.pools.find(x => x.id === P[0].pool);
++  if (poolSpec(d, p).seq) return ['all'];
++  const gp = poolMatches(d, p);
++  const lastAt = lastRoundAt(d, p, gp);
++  const before = Math.max(...P.filter(x => x.si < lastAt).map(x => x.s));
++  if (gp.ord && P.every(x => x.si < lastAt || x.s > before)) return ['all', 'last'];
++  return P.some(x => x.tl || x.sw) ? ['last'] : [''];
++}
++
++/* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left; keep: what stays of its order,
++   orderKept): the fewest rounds from its first one, or nothing changed. True when shorter. */
++function tightPool(ev, divs, slots, L, P, budget, keep) {
+   const mp = maxPlay(ev);
+-  const wide = refWide(ev);
+-  const rc = noRefMax(ev) === Infinity ? Infinity : refCap(ev);
+-  const group = x => (wide ? '' : x.div);
+-  const teamsOf = g => divs.filter(d => wide || d.id === g).reduce((a, d) => a + d.teams.length, 0);
+-  const room = refRoom(teamsOf(group(P[0])), rc);
+-  const NA = (netAllow(ev) || {})[P[0].div];
+-  const mine = new Set(P);
+-  const used = new Set();
+-  const atOnce = {};
+-  L.forEach(x => {
+-    if (mine.has(x)) return;
+-    used.add(x.s + ':' + x.c);
+-    if (group(x) === group(P[0])) atOnce[x.s] = (atOnce[x.s] || 0) + 1;
+-  });
+-  const order = P.slice().sort((a, b) => (strict ? a.si - b.si : 0) || a.s - b.s || a.c - b.c);
+-  const s0 = order[0].s;
++  const G = tightGrid(ev, divs, slots, L, P);
++  const s0 = Math.min(...P.map(x => x.s));
+   const sEnd = Math.max(...P.map(x => x.s));
+-  const own = [...new Set(P.map(x => x.c))];
++  const { order, from } = tightOrder(divs, P, keep, s0);
+   let plays = {};
+   let cnt = {};
+   let cell = new Set();
+   const put = [];
+   let nodes = 0;
+   const fits = (x, s) => {
+-    if ((atOnce[s] || 0) + (cnt[s] || 0) >= room) return false;
++    if (G.others(s) + (cnt[s] || 0) >= G.room) return false;
+     if (tooEarly(x.h, slots[s].t) || tooEarly(x.a, slots[s].t)) return false;
+     return [x.h, x.a].every(tm => !(plays[tm] && plays[tm].has(s)));
+   };
+-  const courtsAt = s => {
+-    const free = c => !used.has(s + ':' + c) && !cell.has(s + ':' + c) && (!NA || NA.has(c));
+-    const av = slots[s].avail.filter(free);
+-    return own.filter(c => av.includes(c)).concat(av.filter(c => !own.includes(c)));
+-  };
+   const go = (i, end) => {
+     if (i === order.length) return true;
+     if (++nodes > TIGHT_NODES || --budget.left < 0) return false;
+     const x = order[i];
+-    /* a strict order: never in a round before the match that comes before it (the same round is in order, as the placers) */
+-    for (let s = strict && i ? put[i - 1][0] : s0; s <= end; s++) {
++    for (let s = from(i, put); s <= end; s++) {
+       if (slots[s].day !== slots[s0].day || !fits(x, s)) continue;
+-      const c = courtsAt(s)[0];
++      const c = G.courts(s).find(y => !cell.has(s + ':' + y));
+       if (c === undefined) continue;
+       [x.h, x.a].forEach(tm => (plays[tm] = plays[tm] || new Set()).add(s));
+       const ok = [x.h, x.a].every(tm => inRowSlots(plays[tm], s, slots) <= mp);
+@@ -1602,8 +1617,8 @@ function tightPool(ev, divs, slots, L, P, budget, strict) {
+     }
+     return false;
+   };
+-  /* the lengths by halves: the shortest the pool's matches allow at room per round, up to one round less than now */
+-  let lo = Math.min(sEnd, s0 + Math.ceil(order.length / room) - 1);
++  /* the lengths by halves: from the shortest the pool could be, up to one round less than now */
++  let lo = tightFloor(G, slots, mp, order, s0, sEnd);
+   let hi = sEnd - 1;
+   let best = null;
+   while (lo <= hi && budget.left > 0) {
+@@ -1619,6 +1634,73 @@ function tightPool(ev, divs, slots, L, P, budget, strict) {
+   order.forEach((x, i) => ([x.s, x.c] = best[i]));
+   return true;
+ }
++
++/* tightPool, what the other matches of the layout L leave to the pool P: room (the matches its category can play at once and still
++   referee, refRoom as the placers), others(s) (those the rest of the category already plays in round s) and courts(s) (the courts
++   free in round s, of its net with « Never change nets », its own first). */
++function tightGrid(ev, divs, slots, L, P) {
++  const wide = refWide(ev);
++  const rc = noRefMax(ev) === Infinity ? Infinity : refCap(ev);
++  const group = x => (wide ? '' : x.div);
++  const teamsOf = g => divs.filter(d => wide || d.id === g).reduce((a, d) => a + d.teams.length, 0);
++  const NA = (netAllow(ev) || {})[P[0].div];
++  const mine = new Set(P);
++  const used = new Set();
++  const atOnce = {};
++  L.forEach(x => {
++    if (mine.has(x)) return;
++    used.add(x.s + ':' + x.c);
++    if (group(x) === group(P[0])) atOnce[x.s] = (atOnce[x.s] || 0) + 1;
++  });
++  const own = [...new Set(P.map(x => x.c))];
++  const courts = s => {
++    const av = slots[s].avail.filter(c => !used.has(s + ':' + c) && (!NA || NA.has(c)));
++    return own.filter(c => av.includes(c)).concat(av.filter(c => !own.includes(c)));
++  };
++  return { room: refRoom(teamsOf(group(P[0])), rc), others: s => atOnce[s] || 0, courts };
++}
++
++/* tightPool, the matches of the pool in the order they are placed again, and from(i, put): the first round match i may take once
++   the matches before it are in (put: their round and court). keep 'all': each match in its place of the order, never in a round
++   before the match ahead of it (the same round is in order, as the placers). keep 'last': the matches of its last round
++   (lastRoundAt) after every other match of the pool, in their order; the others from the pool's first round s0, as every match of a
++   pool whose order is not kept. */
++function tightOrder(divs, P, keep, s0) {
++  const order = P.slice().sort((a, b) => (keep ? a.si - b.si : 0) || a.s - b.s || a.c - b.c);
++  const d = divs.find(x => x.id === P[0].div);
++  const p = d.pools.find(x => x.id === P[0].pool);
++  const lastAt = keep === 'last' ? order.findIndex(x => x.si >= lastRoundAt(d, p, poolMatches(d, p))) : -1;
++  const from = (i, put) => {
++    if (keep === 'all') return i ? put[i - 1][0] : s0;
++    if (lastAt < 0 || i < lastAt) return s0;
++    return i > lastAt ? put[i - 1][0] : Math.max(...put.slice(0, i).map(x => x[0])) + 1;
++  };
++  return { order, from };
++}
++
++/* tightPool, the last round of the shortest pool worth a search (never past sEnd, its last round now). 18.153: the lengths started
++   at « its matches at room per round », 3 rounds for the 16 matches of a pool of 8 in a category of 16, and each length that
++   cannot be cost a whole search (TIGHT_NODES): the steps of a call (TIGHT_BUDGET) were spent before the length that can. Two counts
++   no schedule escapes: the team with the most matches plays at most maxPlay rounds in a row, then rests one; and a round holds no
++   more matches than the room and the courts the others leave, nor than half the pool's teams. */
++function tightFloor(G, slots, mp, order, s0, sEnd) {
++  const need = {};
++  order.forEach(x => [x.h, x.a].forEach(tm => (need[tm] = (need[tm] || 0) + 1)));
++  const most = Math.max(...Object.values(need));
++  const half = Object.keys(need).length >> 1;
++  let played = 0;
++  let run = 0;
++  let held = 0;
++  for (let s = s0; s < sEnd; s++) {
++    if (s > s0 && inRowSlots(new Set([s - 1, s]), s, slots) < 2) run = 0;
++    run = run < mp ? run + 1 : 0;
++    if (run) played++;
++    held += Math.max(0, Math.min(G.room - G.others(s), G.courts(s).length, half));
++    if (played >= most && held >= order.length) return s;
++  }
++  return sEnd;
++}
++
+ /* Pool matches are packed on one grid (the tournament's length): the grid gives them their order and their court, not their time.
+    Each match then starts at the earliest time the hard rules allow (earliestOn, ledger.js, on the one table of who is busy,
+    busyBook), in the order of the grid, never before the match its pool played before it nor on an earlier day: its court open for
+diff --git a/tests/unit/place-pools.test.js b/tests/unit/place-pools.test.js
+index 24e29e7..3ba4bc9 100644
+--- a/tests/unit/place-pools.test.js
++++ b/tests/unit/place-pools.test.js
+@@ -91,20 +91,33 @@ test('18.151 tighten: a pool of 8 placed in 8 rounds is placed again in the 6 it
+   assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 16, 'one match per cell');
+ });
+ 
+-test("18.153 tighten: a pool of 4 in Chris's order gets shorter too, and is still played in that order", () => {
+-  /* two pools of 4 of one category, each on its court for 6 rounds, 2 courts free beside them; 8 teams and 2 courts per referee
+-     team: 3 matches at once. The order of a pool of 4 has its first two matches share a team, so 5 rounds is the fewest */
+-  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true }, cats: [{ type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]] }] });
++/* two pools of 4 of one category, each on its court for 6 rounds, 2 courts free beside them; 8 teams and 2 courts per referee
++   team: 3 matches at once. plan: the rows of the category (a typed order goes there) */
++const twoPoolsOf4 = plan => {
++  const cat = { type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]] };
++  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true }, cats: [plan ? Object.assign(cat, { plan }) : cat] });
+   const d = ev.divs[0];
+   const pk = p => d.id + '/' + p.id;
+   const placed = d.pools.flatMap((p, c) => app.poolMatches(d, p).map(([h, a], si) => ({ pk: pk(p), div: d.id, pool: p.id, h, a, s: si, c, si })));
+-  const r = { placed, ordKeys: new Set(d.pools.map(pk)) };
+   const slots = app.slotsOf(ev);
+-  const t = app.tighten(ev, ev.divs, slots, r);
+-  assert.ok(t, 'a pool got shorter');
++  const t = app.tighten(ev, ev.divs, slots, { placed, ordKeys: new Set(d.pools.map(pk)) });
++  /* the round of each match of a pool, in the order of the pool */
+   const rounds = p => t.placed.filter(x => x.pk === pk(p)).sort((x, y) => x.si - y.si).map(x => x.s);
+-  assert.equal(Math.min(...d.pools.map(p => Math.max(...rounds(p)))), 4, 'the shorter pool ends in round 5');
+-  d.pools.forEach(p => rounds(p).forEach((s, i, l) => i && assert.ok(s >= l[i - 1], 'pool ' + p.id + ' plays its matches in rounds ' + l)));
++  return { d, slots, t, rounds };
++};
++const inOrder = l => l.every((s, i) => !i || s >= l[i - 1]);
++
++test("18.153 tighten: two pools of 4 in Chris's order: one gets shorter in its order, the other by keeping its last round only", () => {
++  /* the order of a pool of 4 plays two matches at once in its 2nd and 4th rounds, and the category only 3 at once: both pools in
++     their order cannot both end in round 5. Rayan, 13 Dec. 2026: a default order may change when that removes a round and keeps
++     the same last round (2 vs 3, alone and after every other match) */
++  const { d, slots, t, rounds } = twoPoolsOf4();
++  assert.ok(t, 'a pool got shorter');
++  const [A, B] = d.pools.map(rounds);
++  assert.ok(inOrder(A) && Math.max(...A) === 4, 'pool A in its order, 5 rounds: ' + A);
++  assert.equal(Math.max(...B), 4, 'pool B in 5 rounds too: ' + B);
++  assert.ok(B.slice(0, 5).every(s => s < B[5]), 'pool B ends on its last match, alone: ' + B);
++  assert.ok(!inOrder(B) && t.reordered, 'pool B changed its order, and the layout says so: ' + B);
+   const at = {};
+   t.placed.forEach(x => [x.h, x.a].forEach(tm => (at[tm] = at[tm] || new Set()).add(x.s)));
+   Object.values(at).forEach(A => {
+@@ -116,3 +129,13 @@ test("18.153 tighten: a pool of 4 in Chris's order gets shorter too, and is stil
+   assert.ok(Object.values(perRound).every(k => k <= 3), 'never more at once than the free teams can referee');
+   assert.equal(new Set(t.placed.map(x => x.s + ':' + x.c)).size, 12, 'one match per cell');
+ });
++
++test('18.153 tighten: an order the organizer typed is never changed, even where that would remove a round', () => {
++  /* the same two pools, the second with the same order typed by the organizer: it stays in its 6 rounds */
++  const typed = [[1, 4], [1, 3], [2, 4], [1, 2], [3, 4], [2, 3]];
++  const { d, t, rounds } = twoPoolsOf4([{ size: 4 }, { size: 4, seq: typed }]);
++  assert.ok(t, 'the other pool got shorter');
++  d.pools.forEach(p => assert.ok(inOrder(rounds(p)), 'pool ' + p.id + ' plays its matches in rounds ' + rounds(p)));
++  assert.equal(Math.max(...rounds(d.pools[1])), 5, 'the typed pool keeps its 6 rounds');
++  assert.ok(!t.reordered, 'no order changed');
++});
