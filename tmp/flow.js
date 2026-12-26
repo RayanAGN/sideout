@@ -1,0 +1,12 @@
+const {chromium,devices}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch();
+for(const [name,courts,ns,end] of [['a',6,[8,8,8],'17:00'],['b',5,[8,4,5],'18:00'],['c',4,[12],'18:00']]){
+const c=await b.newContext({...devices['iPhone 13'],locale:'fr-CA',timezoneId:'America/Toronto'});const p=await c.newPage();p.on('pageerror',e=>console.log(name,'ERR',e.message));await p.goto('file:///home/user/sideout/index.html');await p.waitForTimeout(400);
+await p.evaluate(a=>{S.me='u1';S.orgMode={u1:true};S.lang='fr';const G=['Men','Women','Coed'];const ev=neBuild({from:'',name:'Tournoi essai',date:'2027-03-06',start:'09:00',end:a.end,courts:a.courts,days:1,preset:'',city:'',venue:'',naming:'name',cats:a.ns.map((n,i)=>({type:'6x6',level:'Intermediate',gender:G[i],max:n}))});syncDays(ev);S.events.push(ev);ui.orgEv=ev.id;ui.odiv=ev.divs[0].id;ui.op='cap';go('organize')},{courts,ns,end});
+await p.waitForTimeout(9000);const text=()=>p.evaluate(()=>document.querySelector('#app').innerText);
+console.log(name,'CAP',(await text()).replace(/\n+/g,' / ').slice(0,900));if(name==='a')await p.screenshot({path:O+'/cap-a.png',fullPage:true});
+await p.evaluate(()=>{const ev=evById(ui.orgEv);ev.divs.forEach((d,i)=>genTest(ev,d,d.max,i+1));ui.op='schedule';go('organize')});await p.waitForTimeout(500);
+await p.click('[data-act=build]');await p.waitForTimeout(1500);const m=await p.evaluate(()=>document.querySelector('#modal').innerText);if(m)console.log(name,'MODAL',m.replace(/\n+/g,' / ').slice(0,500));
+const yes=await p.$('#modal .btn.primary');if(yes&&m){await yes.click();await p.waitForTimeout(3000)}await p.waitForTimeout(6000);
+if(await p.evaluate(()=>ui.op)!=='schedule'){console.log(name,'landed on',await p.evaluate(()=>ui.op),'matches',await p.evaluate(()=>S.matches.filter(m=>m.ev===ui.orgEv).length));await p.evaluate(()=>{ui.op='schedule';go('organize')});await p.waitForTimeout(1500);const g=await p.$('[data-act=build]');if(!await p.evaluate(()=>S.matches.some(m=>m.ev===ui.orgEv))&&g){await g.click();await p.waitForTimeout(8000)}}
+console.log(name,'SCHED',(await text()).replace(/\n+/g,' / ').slice(0,900));console.log(name,await p.evaluate(()=>{const ev=evById(ui.orgEv),ms=S.matches.filter(m=>m.ev===ev.id);return {end:hm(Math.max(...ms.map(mEnd))),hard:schedViolations(ev,ms).length,noRef:ms.filter(m=>noRefM&&noRefM(m)).length,low:ev.divs.map(d=>guarantee(d).low),wide:document.documentElement.scrollWidth}}));
+await p.screenshot({path:O+'/sched-'+name+'.png',fullPage:true});await c.close()}await b.close()})()
