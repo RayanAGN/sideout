@@ -183,6 +183,14 @@ A('a-seq-custom', 'custom sequence for a pool of 4', Object.assign({ preset: 'be
 A('a-15t-refs-1', '15 teams 6 courts, one referee court per team', { preset: 'beach2', courts: 6, rules: { refCourts: 1 } }, [C('Men', '2x2', 15)]);
 A('a-15t-refs-3', '15 teams 6 courts, 3 referee courts per team', { preset: 'beach2', courts: 6, rules: { refCourts: 3 } }, [C('Men', '2x2', 15)]);
 A('a-15t-maxplay3', '15 teams 6 courts, max 3 in a row', { preset: 'beach2', courts: 6, rules: { maxPlay: 3 } }, [C('Men', '2x2', 15)]);
+/* 18.153 (Rayan, 26 Dec. 2026: « Autoriser 3 matchs de suite… ça ne devrait JAMAIS ARRIVER »): the box checked on a day too full
+   (8 teams, 3 courts, closing at 18:00: a third match in a row is the last resort that ends the day on time) and on a day that
+   fits (the same tournament closing at 20:00: not one third match in a row) */
+const REST8 = { courts: 3, slot: 60, b3Min: 60, minGames: 0, rules: { maxPlay: 3 } };
+const REST8_B3 = { early: 'b3-21-15', qf: 'b3-21-15', sf: 'b3-21-15', f: 'b3-21-15', cons: 'b3-21-15' };
+const REST8_CAT = [C('Men', '6x6', 8, { advAll: 8, rfmt: REST8_B3 }, { pools: [[0, 1, 2, 3], [4, 5, 6, 7]] })];
+A('a-allow3-full', 'box « Allow 3 matches in a row » checked, a day too full: 8 teams, 3 courts, 09:00-18:00', Object.assign({ end: '18:00' }, REST8), REST8_CAT);
+A('a-allow3-fits', 'box « Allow 3 matches in a row » checked, a day that fits: 8 teams, 3 courts, 09:00-20:00', Object.assign({ end: '20:00' }, REST8), REST8_CAT);
 A('a-maxplay1', '12 teams, max 1 in a row', { preset: 'beach2', courts: 6, rules: { maxPlay: 1 } }, [C('Coed', '2x2', 12)]);
 A('a-single5', 'single category of 5 on 4 courts', { preset: 'beach2', courts: 4 }, [C('Women', '2x2', 5)]);
 A('a-single5-refpair', 'single category of 5, refPair', { preset: 'beach2', courts: 4, rules: { refPair: true } }, [C('Women', '2x2', 5)]);

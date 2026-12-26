@@ -65,6 +65,9 @@ au-dessus (`Uses`), ce qu'il ne fait pas (`Does not`). La vérification de struc
 4. Le juge fait un premier tri rapide de ces propositions (`quickScore`), et les meilleures sont retouchées (`polish`).
 5. Pour les meilleures, on fabrique l'horaire complet : chaque match de poule reçoit sa vraie heure (`retimePools`), les
    éliminatoires sont placées (`placePlayoffs`), puis les arbitres sont nommés (`assignRefs`).
+   Tout cela (étapes 3 à 5, `searchSchedules`) se fait en visant 2 matchs de suite au plus. Seulement si « Autoriser 3 matchs de
+   suite » est coché et que le meilleur horaire finit encore après la fermeture (`lastResort`), la recherche est refaite en
+   visant 3 matchs de suite : c'est le dernier recours.
 6. Le juge compare les horaires complets (`objCmp`) et garde le meilleur (`bestOf`). Les autres bons choix sont offerts à
    l'organisateur dans « Choix faits pour cet horaire ».
 7. Les pages expliquent le résultat (fin après la fermeture, pauses, terrains demandés, filets), et `findDelays` cherche en
@@ -96,6 +99,8 @@ au-dessus (`Uses`), ce qu'il ne fait pas (`Does not`). La vérification de struc
 | Les heures de chaque terrain, les pauses, la fermeture | Chris | `calendar.js` : `courtWin`, `pausesOn`, `courtFit`, `closesLast`, `dayCloses` ; `ledger.js` : `overHours` |
 | Les petites catégories sur les terrains qui ouvrent tard | Chris | `place-pools.js` : `poolJobs` (la catégorie qui commence plus tard choisit en premier et prend les terrains qui ouvrent plus tard) |
 | Les terrains préférés d'une catégorie | Chris | `contract.js` : `prefOf` ; `objective.js` : le terme `pref` ; `report.js` : `prefOut` (ce que l'app dit) |
+| Le repos après 2 matchs de suite (un match entier ou une pause de l'organisateur, jamais une attente de 5, 10 ou 15 minutes) | Rayan, 23 et 26 déc. | `ledger.js` : `restedAt`, `backToBack`, `IN_ROW_GAP` (la règle stricte : `rulesInRow`) |
+| « Autoriser 3 matchs de suite » (la case des Règles de l'horaire ; même cochée, un 3e match de suite est un dernier recours) | Rayan, 26 déc. | `contract.js` : `maxPlay`, `IDEAL_IN_ROW`, `idealInRow`, `thirdsAllowed`, `inRowAim` ; `objective.js` : le terme `thirds` ; `build.js` : `lastResort` ; `report.js` : `thirdRuns` (ce que l'app dit) ; la case : `row3Tog` dans `js/organizer.js` |
 | « Jamais 3 pauses de suite » (arbitrer compte comme une pause) | Chris | `objective.js` : `breakRuns` ; `contract.js` : `maxBreak` ; `report.js` : `fairness` |
 | « Équipes avec 2 pauses de suite arbitrent d'abord » | Rayan | `contract.js` : `refRest` ; `referees.js` : le point `rest` de `REF_RANK` |
 | Équipe absente, poule de 5 en 3 sets, refaire une catégorie, Ajuster, voir le résultat avant d'accepter | Chris | `edits.js` : `absentTeam`, `absent3Plan`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply` ; l'essai sans trace : `simulate` dans `build.js` |
@@ -108,13 +113,16 @@ Quand toutes les règles ne peuvent pas être respectées en même temps, le jug
 
 1. Les règles strictes (jamais 2 matchs sur un terrain, jamais une équipe à 2 endroits, heures, ordres, filets « Jamais »...).
 2. Finir dans les heures : le moins de minutes après la fermeture, puis le moins de matchs après la fermeture.
-3. Finir la journée le plus tôt possible (un changement de filet compte comme du temps quand « Limiter » est choisi, et un match
+3. Le moins de 3es matchs de suite, quand l'organisateur a coché « Autoriser 3 matchs de suite » (Rayan, 26 déc. : « ça ne
+   devrait JAMAIS ARRIVER »). Un 3e match de suite n'est donc gardé que s'il fait finir la journée moins tard après la
+   fermeture ; il est joué tout de suite après le 2e, sans attente. Case décochée, c'est une règle stricte (point 1).
+4. Finir la journée le plus tôt possible (un changement de filet compte comme du temps quand « Limiter » est choisi, et un match
    de poule joué hors du bloc de terrains de sa catégorie aussi : 1/8 de créneau, 30 min au plus en tout, Rayan, 19 déc.).
-4. Les finales de chaque catégorie le plus tôt possible.
-5. Les terrains demandés par une catégorie.
-6. Un arbitre pour chaque match.
-7. Chaque catégorie, puis chaque équipe, sur les mêmes terrains.
-8. Les filets, puis les pauses équitables, puis de petits départages.
+5. Les finales de chaque catégorie le plus tôt possible.
+6. Les terrains demandés par une catégorie.
+7. Un arbitre pour chaque match.
+8. Chaque catégorie, puis chaque équipe, sur les mêmes terrains.
+9. Les filets, puis les pauses équitables, puis de petits départages.
 
 ## Comment vérifier un changement
 
@@ -133,6 +141,9 @@ Quand toutes les règles ne peuvent pas être respectées en même temps, le jug
 Dans l'horaire :
 
 - Les textes disent « 3 pauses de suite » même si le réglage du nombre de pauses a une autre valeur (aucun écran ne le change).
+- Avec « Autoriser 3 matchs de suite » coché, les outils qui replacent un match après la génération (Ajuster, équipe absente,
+  rondes suisses) placent selon la règle stricte (3 de suite permis) : pour eux, un 3e match de suite n'est pas encore un
+  dernier recours. La page Horaire dit quand une équipe joue 3 matchs de suite.
 - Les placeurs de poules comptent les arbitres en équipes, alors qu'une équipe ne couvre que des terrains côte à côte : quelques
   matchs de poule restent sans arbitre dans de gros tournois (moins depuis la 18.107 : une équipe qui arbitre au même moment
   peut prendre le match si l'autre match trouve quelqu'un d'autre).
