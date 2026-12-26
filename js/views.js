@@ -24,7 +24,9 @@ const ICON = {
   up: '<path d="M6 15l6-6 6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const ic = (k, s = 22) =>
   `<svg width="${s}" height="${s}` +
@@ -122,6 +124,12 @@ function navBack() {
     if (NAV.stack.length) navArm();
     return;
   } /* a 2nd back while asked: leave (review of 18.74: no stacked entries) */
+  if (ui.omenu) {
+    /* the organizer's menu open on a phone closes first, as a window does (Rayan, 26 Dec. 2026) */
+    orgMenu(false);
+    if (NAV.stack.length) navArm();
+    return;
+  }
   navPop();
 }
 /* Back to the step before (the back gesture, and the « ‹ » of the organizer pages since 18.121). false: nothing to go back to. */
@@ -2012,7 +2020,8 @@ function render() {
   /* 18.34 (Chris: "the cursor keeps going back to the start: you type Ceg, then ep, and you get epCeg"). The page is redrawn from the
      saved data and the focus was given back without the cursor. Keep the field's text and cursor exactly as they were. */
   const ae = document.activeElement,
-    fid = ae?.id;
+    fid = ae?.id,
+    onMenu = ae?.matches('.omenu');
   let fk = null;
   if (ae && ae.closest && ae.closest('#app') && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== 'checkbox' && ae.type !== 'radio') {
     const dk = ['stpk', 'evf', 'divf', 'dayf', 'pzf', 'rulef', 'cwf', 'catf'].find(k => ae.dataset[k]);
@@ -2026,11 +2035,21 @@ function render() {
     keepView($('#app'), [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|'), () => {
       const app = $('#app'),
         at = [ui.route, ui.id, ui.route === 'ev' ? ui.tab[ui.id] : '', ui.orgEv, ui.op, ui.odiv].join('|');
-      if (render.where === at && !ui.anim) {
-        const was = flipRects(app);
-        morph(app, v());
-        flipPlay(was, app);
-      } else app.innerHTML = v();
+      /* the organizer's phone menu (orgMenu) is open on the page it was opened from only: any other page, reached by a link, the
+         address or a notification, is drawn with it closed */
+      if (render.where !== at) ui.omenu = false;
+      const same = render.where === at && !ui.anim,
+        was = same ? flipRects(app) : null;
+      if (same) morph(app, v());
+      else app.innerHTML = v();
+      /* the sections of the page under its entry of the side menu (18.108) and the menu open on a phone (orgMenu), put back before
+         anything measures the page: measured without them, the open menu jumped back to its top and slid in again */
+      if (ui.route === 'organize') orgSubNav();
+      orgMenuShow();
+      /* a page opened from the phone menu: the focus the menu gave back to « Menu » goes to the button of the new page, else the
+         keyboard and the screen reader start again from the top of the document */
+      if (onMenu) $('.omenu')?.focus({ preventScroll: true });
+      if (same) flipPlay(was, app);
       render.where = at;
     });
   } finally {
@@ -2044,7 +2063,6 @@ function render() {
       showPushBar();
     }, 1500);
   }
-  if (ui.route === 'organize') orgSubNav();
   if ($('#daysm')) daysModal(); /* the courts window (18.90) follows each + / − and typed time */
   if ($('#fmtsm')) fmtSheet(); /* the format window of a phase (18.115) follows each + / − */
   const app = $('#app'),

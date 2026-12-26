@@ -98,13 +98,17 @@ function vOrganize() {
   if (SUPER) SUPER_EV.add(ev.id); /* a platform admin opened it as organizer: his changes to it are saved (runsEv) */
   if (ui.op === 'cat') ui.op = 'cats'; /* 18.117: a category's page became « More options » of its card on Category formats */
   const page = ui.op || 'home';
-  const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}${redoBar(ev)}</div></div>`;
+  /* .oscrim: the dimmed page behind the menu open on a phone, a tap on it closes the menu (orgMenu) */
+  const wrap = body =>
+    `<div class="oshell">${orgSide(ev, page)}<div class="oscrim" data-act="omenu"></div>` +
+    `<div class="omain">${body}${redoBar(ev)}</div></div>`;
   const si = PREP.findIndex(x => x[0] === page),
-    crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
+    step = si >= 0 ? T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
   if (page !== 'home')
     return wrap(
-      `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}` +
-        `</button><span class="muted small">${esc(ev.name)}${crumb}</span></div>` +
+      `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}</button>${menuBtn()}` +
+        `<span class="muted small ocrumb"><span class="ocr-n">${esc(ev.name)}</span>` +
+        `${step ? `<span class="ocr-d"> · </span><span>${step}</span>` : ''}</span></div>` +
         (si >= 0 ? capStrip(ev) : '') +
         (
           {
@@ -135,6 +139,41 @@ function vOrganize() {
     );
   return wrap(manageHome(ev));
 }
+/* Rayan, 26 Dec. 2026, on his phone on « Règles de l'horaire »: « in pc we had a sidebar on the left to see everything, how to
+   incorporate this here? »; of three prototypes he chose « Bouton Menu + tiroir ». Under 980 px the side menu, the same orgSide (only
+   its styles change, index.html), is a drawer over the dimmed page, opened by « Menu » beside « ‹ ». A link tapped in it (onClick),
+   the dimmed page, the ✕, Escape and the back gesture (navBack) close it. The keyboard goes into the drawer when it opens, on the
+   page shown, and back to « Menu » when it closes. */
+const menuBtn = () =>
+  `<button class="btn omenu" data-act="omenu" data-v="open" aria-expanded="false" aria-controls="oside">` +
+  `${ic('menu', 20)}<span>${T('Menu')}</span></button>`;
+function orgMenu(open) {
+  if (ui.omenu === open) return;
+  ui.omenu = open;
+  if (open) navArm();
+  else navAfterClose();
+  orgMenuShow();
+  /* the drawer scrolls to the page shown; the page behind stays where it was when « Menu » gets the focus back */
+  (open ? $('.oside [aria-current]') || $('.os-close') : $('.omenu'))?.focus({ preventScroll: !open });
+}
+/* The page shows what ui.omenu says: vOrganize draws the menu closed, and this sets it open in place, after each redraw (render) and
+   at each tap. Not a redraw of its own: at a quarter of a computer's speed one took 0.3 s and more on « Category formats », and the
+   drawer must follow the finger. Behind the open drawer the page and the top bar take no tap and no keyboard focus. */
+function orgMenuShow() {
+  const shell = $('.oshell'),
+    open = !!shell && ui.omenu;
+  $('.top').inert = open;
+  if (!shell) return;
+  shell.classList.toggle('menu', open);
+  if (open) shell.classList.add('slide'); /* from now on it slides, closing included (index.html) */
+  $('.omain').inert = open;
+  $('.omenu').setAttribute('aria-expanded', open);
+}
+/* a phone turned on its side, a window made wider: from 980 px the side menu is in the page again, nothing is left to close by hand */
+matchMedia('(min-width:980px)').addEventListener('change', () => {
+  orgMenu(false);
+  $('.oshell')?.classList.remove('slide');
+});
 /* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
    section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
    to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
@@ -172,8 +211,9 @@ function orgSide(ev, page) {
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0),
     max = ev.divs.reduce((n, d) => n + d.max, 0);
   return (
-    `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
-    `</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
+    `<aside class="oside" id="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
+    `</span></button><button class="os-close" data-act="omenu" aria-label="${T('Close')}">${ic('x', 20)}</button>` +
+    `<div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
     `<span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
    <nav aria-label="${T('Sections')}">` +
     `${it('home', 'dash', T('Overview'))}
@@ -273,7 +313,7 @@ function manageHome(ev) {
     evMs = S.matches.filter(m => m.ev === ev.id),
     lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
   let h =
-    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>` +
+    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>${menuBtn()}` +
     `<button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button>` +
     `</div>
    <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>` +

@@ -19,7 +19,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
      (Samsung Internet, Chrome's automatic dark mode) did it, half-way, because the page never said it has its own light and
      dark themes. render() narrows this to the theme chosen in the app. -->
 <meta name="color-scheme" content="light dark">
-<meta name="sideout-version" content="18.152">
+<meta name="sideout-version" content="18.153">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -891,7 +891,38 @@ h1{font-size:40px;line-height:1} h2{font-size:28px;line-height:1.05} h3{font-siz
 
 /* Organizer console: a side menu on wide screens; the same pages one by one on a phone */
 .oshell,.omain,.phases{display:flex;flex-direction:column;gap:18px;min-width:0}
-.oside{display:none}
+/* Rayan, 26 Dec. 2026 (« in pc we had a sidebar on the left to see everything, how to incorporate this here? », his choice « Bouton Menu
+   + tiroir »): under 980 px the side menu is a drawer from the left over the dimmed page, opened by « Menu » (orgMenu, js/organizer.js).
+   Closed, it is out of sight and out of reach of the keyboard and of a screen reader (visibility). It sits under a window (.scrim). */
+.omenu,.oscrim,.os-close{display:none}
+@media not all and (min-width:980px){
+  .oside{display:flex;flex-direction:column;gap:12px;position:fixed;inset:0 auto 0 0;z-index:46;width:min(84vw,320px);background:var(--surface);border-right:1px solid var(--line);box-shadow:8px 0 40px rgba(8,14,24,.25);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-104%);visibility:hidden;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+  /* it slides only once « Menu » was used at this width (.slide, orgMenuShow): a tablet turned upright showed it sliding away unasked */
+  .oshell.slide .oside{transition:transform .26s var(--ease-out),visibility 0s .26s}
+  .oshell.menu .oside{transform:none;visibility:visible;transition:transform .26s var(--ease-out)}
+  .oscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(8,14,24,.5);touch-action:none;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+  .oshell.menu .oscrim{opacity:1;visibility:visible;transition:opacity .2s}
+  body:has(.oshell.menu){overflow:hidden}
+  /* the bars « notifications » and « install » lay over the last links of the open menu; hidden, not removed: they do not slide in again */
+  body:has(.oshell.menu) :is(#instbar,#pushbar){visibility:hidden}
+  /* a page arrives (#app.page-in) inside the shell, not with it: a shell that moves would carry the drawer, fixed to the screen, along */
+  #app.page-in>.oshell{animation:none}
+  #app.page-in>.oshell>.omain{animation:inUp .18s var(--ease-out) both}
+  .os-close{display:grid;place-items:center;position:absolute;top:calc(6px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+  /* a finger needs taller rows than a mouse */
+  .oside .os-back,.oside .os-i{min-height:44px}
+  .oside .os-i{font-size:15px}
+  .oside .os-i.add{font-size:14px}
+  .oside .os-s{min-height:40px;font-size:14px}
+  /* « Menu » sits beside « ‹ »; the tournament and its step go on two lines at the right, a long name cut with « … » */
+  .omain>.evtop{gap:8px}
+  .omenu{display:inline-flex;flex:none;gap:8px;margin-right:auto;padding:0 16px 0 13px;border-radius:999px}
+  .ocrumb{display:flex;flex-direction:column;align-items:flex-end;min-width:0;line-height:1.3}
+  .ocr-d{display:none}
+  .ocr-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.oshell.slide .oside,.oshell.menu .oside,.oscrim,.oshell.menu .oscrim{transition:none}}
+}
 @media (min-width:980px){
   main:has(.oshell){max-width:1200px}
   body:has(.oshell) .top-in{max-width:1200px}
@@ -1004,35 +1035,35 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.152"></script>
-<script src="js/lang-fr.js?v=18.152"></script>
-<script src="js/utils.js?v=18.152"></script>
-<script src="js/lang.js?v=18.152"></script>
-<script src="js/model.js?v=18.152"></script>
-<script src="js/sched/contract.js?v=18.152"></script>
-<script src="js/sched/pools-model.js?v=18.152"></script>
-<script src="js/sched/brackets-model.js?v=18.152"></script>
-<script src="js/sched/calendar.js?v=18.152"></script>
-<script src="js/sched/ledger.js?v=18.152"></script>
-<script src="js/sched/objective.js?v=18.152"></script>
-<script src="js/sched/referees.js?v=18.152"></script>
-<script src="js/sched/place-pools.js?v=18.152"></script>
-<script src="js/sched/place-playoffs.js?v=18.152"></script>
-<script src="js/sched/build.js?v=18.152"></script>
-<script src="js/sched/edits.js?v=18.152"></script>
-<script src="js/sched/report.js?v=18.152"></script>
-<script src="js/tournament.js?v=18.152"></script>
-<script src="js/views.js?v=18.152"></script>
-<script src="js/organizer.js?v=18.152"></script>
-<script src="js/formats.js?v=18.152"></script>
-<script src="js/grid.js?v=18.152"></script>
-<script src="js/justify.js?v=18.152"></script>
-<script src="js/account.js?v=18.152"></script>
-<script src="js/cloud.js?v=18.152"></script>
-<script src="js/click-common.js?v=18.152"></script>
-<script src="js/click-player.js?v=18.152"></script>
-<script src="js/click-org.js?v=18.152"></script>
-<script src="js/click-sched.js?v=18.152"></script>
-<script src="js/actions.js?v=18.152"></script>
+<script src="js/version.js?v=18.153"></script>
+<script src="js/lang-fr.js?v=18.153"></script>
+<script src="js/utils.js?v=18.153"></script>
+<script src="js/lang.js?v=18.153"></script>
+<script src="js/model.js?v=18.153"></script>
+<script src="js/sched/contract.js?v=18.153"></script>
+<script src="js/sched/pools-model.js?v=18.153"></script>
+<script src="js/sched/brackets-model.js?v=18.153"></script>
+<script src="js/sched/calendar.js?v=18.153"></script>
+<script src="js/sched/ledger.js?v=18.153"></script>
+<script src="js/sched/objective.js?v=18.153"></script>
+<script src="js/sched/referees.js?v=18.153"></script>
+<script src="js/sched/place-pools.js?v=18.153"></script>
+<script src="js/sched/place-playoffs.js?v=18.153"></script>
+<script src="js/sched/build.js?v=18.153"></script>
+<script src="js/sched/edits.js?v=18.153"></script>
+<script src="js/sched/report.js?v=18.153"></script>
+<script src="js/tournament.js?v=18.153"></script>
+<script src="js/views.js?v=18.153"></script>
+<script src="js/organizer.js?v=18.153"></script>
+<script src="js/formats.js?v=18.153"></script>
+<script src="js/grid.js?v=18.153"></script>
+<script src="js/justify.js?v=18.153"></script>
+<script src="js/account.js?v=18.153"></script>
+<script src="js/cloud.js?v=18.153"></script>
+<script src="js/click-common.js?v=18.153"></script>
+<script src="js/click-player.js?v=18.153"></script>
+<script src="js/click-org.js?v=18.153"></script>
+<script src="js/click-sched.js?v=18.153"></script>
+<script src="js/actions.js?v=18.153"></script>
 </body>
 </html>
