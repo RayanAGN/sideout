@@ -2020,7 +2020,8 @@ function render() {
   /* 18.34 (Chris: "the cursor keeps going back to the start: you type Ceg, then ep, and you get epCeg"). The page is redrawn from the
      saved data and the focus was given back without the cursor. Keep the field's text and cursor exactly as they were. */
   const ae = document.activeElement,
-    fid = ae?.id;
+    fid = ae?.id,
+    onMenu = ae?.matches('.omenu');
   let fk = null;
   if (ae && ae.closest && ae.closest('#app') && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== 'checkbox' && ae.type !== 'radio') {
     const dk = ['stpk', 'evf', 'divf', 'dayf', 'pzf', 'rulef', 'cwf', 'catf'].find(k => ae.dataset[k]);
@@ -2045,6 +2046,9 @@ function render() {
          anything measures the page: measured without them, the open menu jumped back to its top and slid in again */
       if (ui.route === 'organize') orgSubNav();
       orgMenuShow();
+      /* a page opened from the phone menu: the focus the menu gave back to « Menu » goes to the button of the new page, else the
+         keyboard and the screen reader start again from the top of the document */
+      if (onMenu) $('.omenu')?.focus({ preventScroll: true });
       if (same) flipPlay(was, app);
       render.where = at;
     });

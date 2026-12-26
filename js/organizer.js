@@ -165,11 +165,15 @@ function orgMenuShow() {
   $('.top').inert = open;
   if (!shell) return;
   shell.classList.toggle('menu', open);
+  if (open) shell.classList.add('slide'); /* from now on it slides, closing included (index.html) */
   $('.omain').inert = open;
   $('.omenu').setAttribute('aria-expanded', open);
 }
 /* a phone turned on its side, a window made wider: from 980 px the side menu is in the page again, nothing is left to close by hand */
-matchMedia('(min-width:980px)').addEventListener('change', () => orgMenu(false));
+matchMedia('(min-width:980px)').addEventListener('change', () => {
+  orgMenu(false);
+  $('.oshell')?.classList.remove('slide');
+});
 /* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
    section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
    to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
