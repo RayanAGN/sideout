@@ -685,7 +685,7 @@ async function bench(){
   if (!list.length){ console.log('no scenario'); return; }
   const browser = await chromium.launch(), url = 'file://' + path.join(ROOT, 'index.html'), t0 = Date.now();
   const openPage = async () => { const ctx = await browser.newContext(); await ctx.addInitScript(pageFreeze); const p = await ctx.newPage(); p.errs = []; p.on('console', m => { if (/^DBG/.test(m.text())) console.log(m.text()); }); p.on('pageerror', e => p.errs.push(String(e.message || e).slice(0, 300)));
-    await p.goto(url); await p.waitForTimeout(500); p.bootErrs = p.errs.splice(0); await p.evaluate(`globalThis.__NOFILL = ${!!process.env.NOFILL}; (${pageBench.toString()})()`); return { ctx, p }; };
+    await p.goto(url); await p.waitForTimeout(500); p.bootErrs = p.errs.splice(0); await p.evaluate(`globalThis.__NOFILL = ${!!process.env.NOFILL}; globalThis.__N = { tr: 0, pp: 0 }; (${pageBench.toString()})()`); return { ctx, p }; };
   const results = [], queue = list.slice().sort((a, b) => weight(b) - weight(a)); let done = 0, bootErrs = [];
   const worker = async () => { let w = await openPage(); bootErrs.push(...w.p.bootErrs);
     while (queue.length){ const s = queue.shift(), { id, desc, order } = s, spec = Object.assign({}, s); delete spec.desc; let r;
@@ -694,6 +694,7 @@ async function bench(){
       catch (e) { r = { id, fails: [{ rule: /TIMEOUT/.test(e.message) ? 'TIMEOUT' : 'EXCEPTION', detail: String(e.message).slice(0, 300) }], counts: { [/TIMEOUT/.test(e.message) ? 'TIMEOUT' : 'EXCEPTION']: 1 }, m: {} };
         try { await w.ctx.close(); } catch (_) {} w = await openPage(); }
       finally { clearTimeout(timer); }
+      try { const n = await w.p.evaluate(() => { const x = Object.assign({}, globalThis.__N); globalThis.__N = { tr: 0, pp: 0 }; return x; }); console.log('DBG N ' + id + ' ' + JSON.stringify(n)); } catch (_) {}
       if (w.p.errs.length){ r.fails.push({ rule: 'PAGE_ERROR', detail: w.p.errs.slice(0, 3).join(' | ') }); r.counts.PAGE_ERROR = w.p.errs.length; }
       if (r.buildMs > OPT.slowMs){ r.fails.push({ rule: 'SLOW', detail: r.buildMs + ' ms' }); r.counts.SLOW = 1; }
       r.desc = desc; r.order = order; r.wallMs = Date.now() - tt; results.push(r); done++;

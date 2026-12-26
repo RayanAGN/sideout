@@ -195,6 +195,7 @@ function nextMatch(B, T, pend, F, G, done, W, waits, from) {
    until a try is chosen. cost: the end of its last main match and of its last match, each with the wait for its court and the time
    past closing (moreCourts compares them). */
 function tryRound(B, T, M, W, waits, from) {
+  if (globalThis.__N) globalThis.__N.tr++;
   const F = T.free.slice();
   const G = T.holes && T.holes.map(l => l.slice());
   const done = new Map(T.done);
@@ -427,6 +428,7 @@ function placePlayoffs(ev, divs, poolMs) {
       if (judge(play(o, hold, false)).idle) judge(play(o, hold, true));
     })
   );
+  if (globalThis.__N) globalThis.__N.pp++;
   /* the matches hold the times of the try kept */
   best.keep.forEach(([m, st, court]) => {
     Object.assign(m, { start: st, court });
