@@ -1518,11 +1518,7 @@ function netCard(ev) {
   );
 }
 function courtTable(ev) {
-  const nC = courtsOf(ev),
-    hue = i => {
-      const [h, sa] = DIV_HUE[i % DIV_HUE.length];
-      return `hsl(${h} ${sa}% 45%)`;
-    };
+  const nC = courtsOf(ev);
   const any = ev.divs.some(
     d => (d.prefCourts || []).length
   ); /* 18.57 (Rayan: « rajoute un bouton réinitialiser »): clears every category's courts at once */
@@ -1533,7 +1529,7 @@ function courtTable(ev) {
     `${explain(T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.'))}` +
       `
     <div class="cpref">` +
-      `${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">` + `${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + (`${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}` + `</button>`)).join('')}` + `</div></div>`).join('')}` +
+      `${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">` + `${Array.from({ length: nC }, (_, c) => `<button style="--pc:${catHue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + (`${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}` + `</button>`)).join('')}` + `</div></div>`).join('')}` +
       `</div>${netCard(ev)}${prefStale(ev)}${prefClash(ev)
         .map(
           x =>
@@ -2572,56 +2568,52 @@ const capDur = ms => {
   const m = Math.round(ms / MIN);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : '');
 };
-/* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number and the key says what the numbers are. */
+/* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number alone.
+   Rayan, 26 Dec. 2026 (« une légende partout où il y a un code de couleur »): the key this preview had under it (a square and a
+   name per category, « 1, 2, 3 : terrains. A, B, C : poules ») gave way to the legend of every grid (js/legend.js): the numbers sit
+   under the bands and the pools' letters are in the cells. */
 function capGrid(r, names) {
   names = names && names.length === r.names.length ? names : r.names;
-  const hue = i => {
-      const [h, sa] = DIV_HUE[i % DIV_HUE.length];
-      return `hsl(${h} ${sa}% 45%)`;
-    },
-    short = l => (LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l));
-  return (
-    r.days
-      .map((dy, di) => {
-        const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));
-        /* the last day keeps what runs past midnight */ if (!cells.length) return '';
-        const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)),
-          t0 = dy.s,
-          t1 = Math.max(dy.e, ...cells.map(x => x.e)),
-          mins = (t1 - t0) / MIN,
-          H = Math.round(Math.min(460, Math.max(240, mins * 0.56))),
-          y = t => (((t - t0) / MIN) * H) / mins;
-        const hrs = [];
-        for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
-        return (
-          `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg">` +
-          `<div class="capg-h"><span></span>` +
-          `${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}` +
-          `</div>
+  const short = l => (LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l)),
+    cats = names.map(name => ({ name }));
+  return r.days
+    .map((dy, di) => {
+      const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));
+      /* the last day keeps what runs past midnight */ if (!cells.length) return '';
+      const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)),
+        t0 = dy.s,
+        t1 = Math.max(dy.e, ...cells.map(x => x.e)),
+        mins = (t1 - t0) / MIN,
+        H = Math.round(Math.min(460, Math.max(240, mins * 0.56))),
+        y = t => (((t - t0) / MIN) * H) / mins;
+      const hrs = [];
+      for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
+      const LG = legendOf(cells, cats, { n: nC, gut: '46px', inset: 19, l: 0, r: 3 });
+      return (
+        `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="lgw">${LG.top}<div class="capg">` +
+        `${LG.band}<div class="capg-h"><span></span>` +
+        `${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}` +
+        `</div>
       <div class="capg-b" style="height:${H + 16}px;--n:${nC}">` +
-          `${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}` +
-          `
+        `${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}` +
+        `
         ${t1 > dy.e ? `<i class="capg-l bad" style="top:${y(dy.e).toFixed(1)}px"></i>` : ''}
         ` +
-          `${cells
-            .map(x => {
-              const h = Math.max(6, y(x.e) - y(x.s) - 2);
-              return (
-                `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${hue(x.di)};top:${y(x.s).toFixed(1)}px;height:` +
-                `${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC}` +
-                ` - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}` +
-                `">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`
-              );
-            })
-            .join('')}` +
-          `</div></div>`
-        );
-      })
-      .join('') +
-    (`<div class="capg-k">` +
-      `${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}` +
-      `<span class="muted">${T('1, 2, 3: courts. A, B, C: pools. Darker: playoffs.')}</span></div>`)
-  );
+        `${cells
+          .map(x => {
+            const h = Math.max(6, y(x.e) - y(x.s) - 2);
+            return (
+              `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${catHue(x.di)};top:${y(x.s).toFixed(1)}px;height:` +
+              `${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC}` +
+              ` - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}` +
+              `">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`
+            );
+          })
+          .join('')}` +
+        `</div></div>${LG.bottom}</div>`
+      );
+    })
+    .join('');
 }
 /* 18.54 (Rayan: « quand ça fait n'importe quoi comme ça, pourquoi pas juste dire impossible »). With a promise too high for the day, the best
    option was a tiny tournament with most courts empty. When the matches of the best option fill less than 40 % of the court time, the card

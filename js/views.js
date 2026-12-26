@@ -317,7 +317,10 @@ function schedHtml(ev, editable, divId, only) {
       `<div class="banner"><span class="grow">` +
       `${T('Playoffs: from {0} if it qualifies. Its matches appear here once the pools are over.', fDay(maybeAt) + ' ' + fTime(maybeAt))}` +
       `</span></div>`;
-  return `<div class="sched">${h}</div>`;
+  /* Rayan, 26 Dec. 2026 (« une légende partout où il y a un code de couleur »): the organizer's cards carry the colour of their
+     category; a list has no courts across, so the legend of the grids comes as its chips (js/legend.js) */
+  const key = editable ? legendOf(gridCells(ev.divs, ms), ev.divs, { list: true }).top : '';
+  return `${key}<div class="sched">${h}</div>`;
 }
 
 /* Teams that cannot take this match's referee duty: playing at that time, or already refereeing as many courts as one team may cover. */
@@ -906,7 +909,7 @@ function mCardEd(m) {
   const stage = mTag(m);
   return (
     `<div class="mc ed ${noRefM(m) ? 'noref' : ''}" style="--pc:` +
-    `${m.stage === 'pool' ? poolColor(dv, m.pool) : divColor(dv)}` +
+    `${m.stage === 'pool' ? poolColor(dv, m.pool) : catHue(divIdx(dv))}` +
     `">
     <button class="mc-h" data-act="match" data-id="${m.id}"><b>${esc(cName(m.court))}</b>` +
     `<span class="muted">${esc(stage)}</span>` +
