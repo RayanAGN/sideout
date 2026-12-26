@@ -1,4 +1,4 @@
-SETTINGS courts=4 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=652ms
+SETTINGS courts=4 hours=09:00-18:00 slot=45 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=473ms
 FORECAST (status bar before Generate): end 16:30
 CAT A Coed 2x2 Intermediate n=12 fmt=f2-21 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=13:30 firstPlayoff=13:30 end=16:30 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
 END 16:30 closing 18:00
