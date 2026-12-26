@@ -19,7 +19,7 @@ Earlier (23 Dec.): « 5 min, ce n'est pas du repos ». Standing: « Jamais aprè
   unchecked = 2, checked = 3 (one mechanism per job: no second field). Checked: the generator may play a team 3 pool matches truly
   back to back, on the grid. « Ça ne devrait JAMAIS ARRIVER »: even checked, a third match in a row is a LAST RESORT, used only when
   the day would otherwise end later AFTER CLOSING TIME, never just to end earlier inside the hours.
-- So one new term in the judge, right after the minutes and matches after closing time and before the end of the day: the number of
+- So one new term in the judge, right after the minutes after closing time (before the number of late matches and the end of the day): the number of
   pool matches that are a third (or later) match in a row. Rayan's order becomes: hard rules, after closing, « no third match in a
   row », the end of the day, the finals, ...
 - The card « Matchs garantis par équipe » of the Rules page folds like the other cards of that page.
@@ -35,7 +35,12 @@ A. js/sched/ledger.js: review what is there (the predicate, restedAt, the pause 
    Add: IDEAL_IN_ROW = 2 (named, with Rayan's « ça ne devrait JAMAIS ARRIVER »; the ideal is maxPlay when the setting is lower)
    and one function that gives the pool matches of a schedule that are past the ideal in a run (each match once, not once per
    team), built on poolRuns. Read by the judge (B) and the report (E).
-B. js/sched/objective.js: the new term in OBJ_KEYS after lateN and before end, filled for a whole schedule (objective) and, as
+B. (CORRECTED by the lead, 26 Dec. 14:50 UTC, after the implementer's note on default tournament 9: with the term after lateN, 4
+   third matches in a row were used to turn 3 matches after closing into 2 with the SAME 60 minutes after closing. Rayan: « ça ne
+   devrait JAMAIS ARRIVER ». The term goes right after lateMin and BEFORE lateN: a third match in a row is used only when it cuts
+   the minutes after closing time, never for the number of late matches. Whoever reads this after the first implementation moves it,
+   with its tests and docs.)
+   js/sched/objective.js: the new term in OBJ_KEYS after lateMin and before lateN, filled for a whole schedule (objective) and, as
    far as it can be told before the playoffs exist, for the quick vector (quickScore: on the slot grid, inRowSlots). Everything
    that lists or indexes the vector follows (objPlaced, objVec, the readers of report.v in the pages and in build.js
    otherOptions / groupedOf, the bench fingerprint and its --compare, docs). With maxPlay 2 the term is always 0.

@@ -25,3 +25,7 @@ I docs, checks (pages, regression --ui, selftest, named bench compare, ten tourn
   after closing, 3 -> 2 matches after closing, 4 third matches in a row used. The lead's sentence « only when the day would
   otherwise end later after closing time » would want thirds BEFORE lateN. Reported, not changed.
 - lastResort looks at bestOf(full) of the first search (groupedOf never ends later after closing than the best).
+
+## NOTE FROM THE LEAD (14:50 UTC): your remark on « thirds after lateN » is right
+The specification's section B is corrected: the term goes right after lateMin and BEFORE lateN (a third match in a row only when it
+cuts the minutes after closing time). Move it, with its tests and docs.
