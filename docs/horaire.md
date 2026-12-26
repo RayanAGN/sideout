@@ -116,7 +116,8 @@ Quand toutes les règles ne peuvent pas être respectées en même temps, le jug
 3. Le moins de 3es matchs de suite, quand l'organisateur a coché « Autoriser 3 matchs de suite » (Rayan, 26 déc. : « ça ne
    devrait JAMAIS ARRIVER »). Un 3e match de suite n'est donc gardé que s'il enlève des minutes après la fermeture, jamais
    pour avoir seulement moins de matchs après la fermeture (ce nombre ne départage que des horaires égaux jusqu'ici) ; il est
-   joué tout de suite après le 2e, sans attente. Case décochée, c'est une règle stricte (point 1).
+   joué dès qu'un terrain est libre après le 2e, sans pause ajoutée (avec des matchs de durées différentes ou des terrains aux
+   heures différentes, ce peut être quelques minutes après la fin du 2e). Case décochée, c'est une règle stricte (point 1).
 4. Finir la journée le plus tôt possible (un changement de filet compte comme du temps quand « Limiter » est choisi, et un match
    de poule joué hors du bloc de terrains de sa catégorie aussi : 1/8 de créneau, 30 min au plus en tout, Rayan, 19 déc.).
 5. Les finales de chaque catégorie le plus tôt possible.

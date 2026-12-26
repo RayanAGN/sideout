@@ -16,7 +16,7 @@
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
              schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort, gridThirds (the third matches in a row of a pool
              layout).
-   Uses:     contract.js (consSeats, idealInRow, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin, thirdsAllowed),
+   Uses:     contract.js (consSeats, idealInRow, inRowAim, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin),
              brackets-model.js (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS,
              lastClosing, mEnd, netOf, slotCourts, startSlot), ledger.js (inRowSlots, netOut, overHours, schedViolations,
              thirdsInRow), utils.js (MIN), model.js (dayIndex, S, schedDay).
@@ -268,10 +268,13 @@ function refShort(placed, divs, cap, wide) {
 
 /* The cells of a pool layout that are a team's third match in a row or more, on the slot grid: the count thirdsInRow (ledger.js)
    makes on real times, as far as it can be told before the pools have them. A cell is past the ideal when the run of one of its
-   teams up to its slot is (inRowSlots on the slots played so far). 0 while the organizer allows no more than the ideal. */
+   teams up to its slot is (inRowSlots on the slots played so far). Only in the search that aims at more than the ideal (inRowAim:
+   the last resort of build.js). The first search aims at the ideal and every pool then gets its rest on the real times
+   (retimePools), so a layout is ranked there as with the box unchecked: counted there too, a day that fits got another schedule
+   with the box checked than unchecked (review of 18.153: 19 teams on 7 courts, the same end, 179 court changes against 184). */
 function gridThirds(ev, placed, slots) {
-  if (!thirdsAllowed(ev)) return 0;
   const ideal = idealInRow(ev);
+  if (inRowAim(ev) <= ideal) return 0;
   const at = {};
   placed.forEach(x => [x.h, x.a].forEach(t => (at[t] = at[t] || new Set()).add(x.s)));
   const upTo = (t, s) => ({ has: k => k <= s && at[t].has(k) });
