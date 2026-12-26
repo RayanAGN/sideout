@@ -977,6 +977,8 @@ const ES = {
   "Upcoming": "Próximos",
   ", {0} in the consolation": ", {0} en la consolación",
   "Main bracket: one round less in {0} categories": "Cuadro principal: una ronda menos en {0} categorías",
+  "1 fewer team in the playoffs": "1 equipo menos en las eliminatorias",
+  "1 team plays the consolation instead of the main bracket": "1 equipo juega la consolación en lugar del cuadro principal",
   "{0} fewer teams in the playoffs": "{0} equipos menos en las eliminatorias",
   "{0} teams play the consolation instead of the main bracket": "{0} equipos juegan la consolación en lugar del cuadro principal",
   "Off: a team never plays 3 matches in a row. After 2, it rests for one whole match.": "Desactivado: un equipo nunca juega 3 partidos seguidos. Después de 2, descansa un partido entero.",

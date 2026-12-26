@@ -272,21 +272,29 @@ function applyPlayoffsTwoSets(e) {
    « Generate » (« J'ai suivi les réglages de l'application, d'où vient ce problème »). The main bracket goes down to the next full
    size (8 → 4, 6 → 4): one round less; one team less would only move the wait. Used by the levers of « Make the day fit »
    (fitLevers) and of « Why this schedule » (js/justify.js).
-   { from, to, cons }: the teams of the main bracket today and then, and the teams that go to the consolation instead when the
-   promised matches are kept by a bracket for every team (coverAll, pools-model.js): nobody loses a promised match. Null when the
-   bracket is already as small as it gets. n: the teams of the category (its maximum before they register). */
-function smallerMain(d, n = d.teams.length) {
+   { from, to, cons }: the teams of the main bracket today and then, and the size of the consolation when the others must play one:
+   the promised matches count a playoff match for every team, whether the app chose so (coverAll, pools-model.js: advPut) or the
+   organizer did with his own pools. Nobody loses a promised match (review of 18.154: 8 teams, pools chosen by hand, 3 matches
+   instead of 4). Null when the bracket is already as small as it gets. n: the teams of the category (its maximum before they
+   register). */
+function smallerMain(ev, d, n = d.teams.length) {
   const from = Math.min(mainSeats(d), n);
   const to = from > 4 ? Math.pow(2, Math.floor(Math.log2(from - 1))) : from > 2 ? 2 : 0;
-  const cons = d.advPut != null ? n - to : 0;
-  /* a team alone in the consolation would come back to the main bracket (coverAll) */
-  return to && cons !== 1 ? { from, to, cons } : null;
+  if (!to) return null;
+  const low = x => (guarantee(x) || {}).low || 0;
+  const min = minOf(ev, d);
+  const broken = low(d) >= min && low(Object.assign({}, d, { advAll: to })) < min;
+  const cons = d.advPut != null || broken ? n - to : 0;
+  /* a team alone in the consolation would have nobody to play */
+  return cons === 1 ? null : { from, to, cons };
 }
 const smallerMainSay = (d, sm) =>
   T('Main bracket of {0}: {1} teams instead of {2}', esc(d.name), sm.to, sm.from) + (sm.cons ? T(', {0} in the consolation', sm.cons) : '');
 function applySmallerMain(d, sm) {
   d.advAll = sm.to;
-  if (sm.cons) coverAll(d);
+  if (sm.cons) d.consAll = sm.cons;
+  /* the size asked for from now on, when the brackets follow the promise (coverAll reads it at the next draw) */
+  if (d.advPut != null) d.advPut = d.advWant = sm.to;
 }
 /* what the tournament's setting shows while it was never typed: the length its best-of-3 rounds have today */
 const b3Shown = ev =>
@@ -366,7 +374,7 @@ function fitLevers(ev) {
         }
       });
     }
-    const sm = smallerMain(d, n(d));
+    const sm = smallerMain(ev, d, n(d));
     if (sm) L.push({ g: 'adv:' + i, cost: 4, say: () => smallerMainSay(d, sm), apply: e => applySmallerMain(e.divs[i], sm) });
   });
   /* the categories play side by side, so the day ends with the last one: the same change in every category is tried too
@@ -542,7 +550,9 @@ function fitStep() {
   if (f.run) fitStart.t = setTimeout(fitStep, 0);
 }
 /* After the levers alone: combine the ones that helped, cheapest first, adding the next most useful lever until the day fits. */
-const fam = l => l.g.split(':')[0]; /* one change of each kind in a combination */
+/* One change of each kind in a combination. The two sizes of the brackets are one kind: a smaller main bracket may send its teams to
+   the consolation, which « No consolation » removes (review of 18.154: the window listed both). */
+const fam = l => l.g.split(':')[0].replace(/^adv$/, 'cons');
 function fitPlan(f) {
   f.planned = true;
   const base = f.base;

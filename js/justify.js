@@ -277,7 +277,7 @@ const jNoRefCost = r =>
 /* A smaller main bracket for one category (smallerMain, tournament.js), and for all of them at once: the categories play side by
    side, so the day often ends sooner only when each one plays a round less. Never without semifinals (4 teams at least). */
 function jSmallerMains(ev) {
-  const l = ev.divs.map((d, i) => ({ d, i, sm: smallerMain(d) })).filter(x => x.sm && x.sm.to >= 4);
+  const l = ev.divs.map((d, i) => ({ d, i, sm: smallerMain(ev, d) })).filter(x => x.sm && x.sm.to >= 4);
   const option = (id, xs, say) => ({
     id,
     g: 'main',
@@ -296,8 +296,12 @@ function jMainCost(xs) {
   const out = xs.reduce((n, x) => n + (x.sm.cons ? 0 : x.sm.from - x.sm.to), 0);
   const moved = xs.reduce((n, x) => n + (x.sm.cons ? x.sm.from - x.sm.to : 0), 0);
   return [
-    out ? T('{0} fewer teams in the playoffs', out) : '',
-    moved ? T('{0} teams play the consolation instead of the main bracket', moved) : ''
+    out ? (out === 1 ? T('1 fewer team in the playoffs') : T('{0} fewer teams in the playoffs', out)) : '',
+    moved
+      ? moved === 1
+        ? T('1 team plays the consolation instead of the main bracket')
+        : T('{0} teams play the consolation instead of the main bracket', moved)
+      : ''
   ]
     .filter(Boolean)
     .join(' · ');
