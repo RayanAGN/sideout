@@ -16,7 +16,7 @@
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
              schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort, gridThirds (the third matches in a row of a pool
              layout).
-   Uses:     contract.js (consSeats, idealInRow, mainSeats, maxBreak, maxPlay, netMode, prefOf, refCap, refCover, refWide, slotMin),
+   Uses:     contract.js (consSeats, idealInRow, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin, thirdsAllowed),
              brackets-model.js (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS,
              lastClosing, mEnd, netOf, slotCourts, startSlot), ledger.js (inRowSlots, netOut, overHours, schedViolations,
              thirdsInRow), utils.js (MIN), model.js (dayIndex, S, schedDay).
@@ -267,8 +267,8 @@ function refShort(placed, divs, cap, wide) {
    makes on real times, as far as it can be told before the pools have them. A cell is past the ideal when the run of one of its
    teams up to its slot is (inRowSlots on the slots played so far). 0 while the organizer allows no more than the ideal. */
 function gridThirds(ev, placed, slots) {
+  if (!thirdsAllowed(ev)) return 0;
   const ideal = idealInRow(ev);
-  if (maxPlay(ev) <= ideal) return 0;
   const at = {};
   placed.forEach(x => [x.h, x.a].forEach(t => (at[t] = at[t] || new Set()).add(x.s)));
   const upTo = (t, s) => ({ has: k => k <= s && at[t].has(k) });

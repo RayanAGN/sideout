@@ -42,6 +42,34 @@ test('a later start tried gives the measures and the vector the judge compares w
   assert.equal(ev.divs[1].startAt, undefined);
 });
 
+test('a schedule built before 18.153 holds a vector in the older order: a later start is compared with it measured again', () => {
+  const ev = built({ courts: 3, cats: [{ type: '2x2', n: 6 }] });
+  const now = ev.report.v.slice();
+  same(app.keptVector(ev), now);
+  ev.report.v = now.filter((x, i) => i !== app.OBJ_KEYS.indexOf('thirds'));
+  const again = app.keptVector(ev);
+  assert.equal(again.length, app.OBJ_KEYS.length);
+  assert.equal(app.objCmp(again, now, app.OBJ_MAIN), 0, 'the same schedule on every priority');
+});
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite… Si ça arrive… l'option doit être cochée ») */
+test('a team that plays 3 matches in a row while the organizer allows it is named apart: it is no rule broken', () => {
+  const games = [[1, 2, '09:00'], [1, 3, '09:30'], [1, 4, '10:00']];
+  const placed = rules => {
+    const ev = tournament(app, { courts: 2, rules, cats: [{ type: '2x2', n: 4, pools: [[1, 2, 3, 4]] }] });
+    const d = ev.divs[0];
+    const l = games.map(([h, a, hm]) => ({ ev: ev.id, div: d.id, pool: 'A', stage: 'pool', home: d.teams[h - 1], away: d.teams[a - 1], court: 'Court 1', start: app.at(app.dayTs(ev, 0), hm) }));
+    app.run('(function (j) { S.matches.push(...JSON.parse(j).map(mkMatch)); })')(JSON.stringify(l));
+    return ev;
+  };
+  const allowed = placed({ maxPlay: 3 });
+  same(app.thirdRuns(allowed).map(x => [x.t, x.n]), [[allowed.divs[0].teams[0], 3]]);
+  same(app.fairness(allowed).filter(x => x.kind === 'play'), []);
+  const strict = placed({ maxPlay: 2 });
+  same(app.thirdRuns(strict), [], 'box unchecked: it is a rule broken, said by the warning');
+  same(app.fairness(strict).filter(x => x.kind === 'play').map(x => x.n), [3]);
+});
+
 test('with « Never change the net », the matches on a court of another net height are counted on the schedule as it is', () => {
   /* men (high net) and women (low net) on 4 courts: each net height gets its own courts */
   const cats = [

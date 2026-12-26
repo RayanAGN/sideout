@@ -26,7 +26,7 @@
                                      men from court 1 as on Chris's grids, when the judge finds it as good), and with
                                      « Pause before a net change » the free moments moved before them (pauseBeforeNets).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, idealInRow, inRowAim, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin),
+   Uses:     contract.js (BUILD, inRowAim, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin, thirdsAllowed),
              pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, objCmp,
@@ -861,7 +861,7 @@ function searchSchedules(ev, divs, slots, base, lite, full) {
    hours. full: the schedules of the first search. */
 function lastResort(ev, full) {
   const best = bestOf(full);
-  return !!best && maxPlay(ev) > idealInRow(ev) && objTerm(best.v, 'lateMin') > 0;
+  return !!best && thirdsAllowed(ev) && objTerm(best.v, 'lateMin') > 0;
 }
 
 /* One build. seedNum: the draw to use (a rebuild that must give the same schedule),

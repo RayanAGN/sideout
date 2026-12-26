@@ -361,13 +361,15 @@ function fitLevers(ev) {
         e.rules.refOther = true;
       }
     }); /* 18.67: costs the teams nothing, before shorter matches */
-  if ((R.maxPlay || 2) < 3)
+  /* 18.153: one more match in a row IS the box « Allow 3 matches in a row » of the Schedule rules (row3Tog), offered while it
+     is unchecked; the generator then plays a third match in a row only where the day would end after closing time */
+  if (!thirdsAllowed(ev))
     L.push({
       g: 'maxPlay',
       cost: 3,
-      say: () => T('Up to {0} matches in a row instead of {1}', 3, R.maxPlay || 2),
+      say: () => T('Allow 3 matches in a row'),
       apply: e => {
-        e.rules.maxPlay = 3;
+        e.rules.maxPlay = ALLOWED_IN_ROW;
       }
     });
   if ((R.refCourts || 1) < 2)

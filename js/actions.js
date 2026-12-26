@@ -476,7 +476,7 @@ function stepField(k, dv, exact) {
     if (f === 'refCourts') {
       ev.rules.refSet = true;
       ev.rules.refCourts = clamp(refCap(ev) + dv, ev.rules.refPair ? 2 : 1, 3);
-    } else ev.rules[f] = clamp((+ev.rules[f] || 1) + dv, 1, 6);
+    }
     structural();
     return;
   }

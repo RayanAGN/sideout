@@ -387,37 +387,36 @@ function manageHome(ev) {
             : T('Guaranteed matches, consolation, what fits in the day'),
           stepState(ev, 'cap') === 'done' && !!cst && !cst.wait
         );
-  const R = ev.rules,
-    sPlan = sect(
-      stepT(2, T('Schedule and capacity')),
+  const sPlan = sect(
+    stepT(2, T('Schedule and capacity')),
+    orow(
+      'courts',
+      T('Days and courts'),
+      chipRow([
+        T('{0} courts', c0.courts || ev.courts.length),
+        `${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}`,
+        nPz ? (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''
+      ]),
+      true
+    ) +
       orow(
-        'courts',
-        T('Days and courts'),
-        chipRow([
-          T('{0} courts', c0.courts || ev.courts.length),
-          `${fTime(at(dayTs(ev, 0), c0.start))} – ${fTime(at(dayTs(ev, 0), c0.end))}`,
-          nPz ? (nPz === 1 ? T('1 pause') : T('{0} pauses', nPz)) : ''
-        ]),
-        true
+        'cats',
+        T('Category formats'),
+        ev.divs.length === 1 ? T('1 category') : T('{0} categories', ev.divs.length),
+        ev.divs.length > 0
       ) +
-        orow(
-          'cats',
-          T('Category formats'),
-          ev.divs.length === 1 ? T('1 category') : T('{0} categories', ev.divs.length),
-          ev.divs.length > 0
-        ) +
-        ev.divs.map(crow).join('') +
-        `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button></div>` +
-        orow('rules', T('Schedule rules'), chipRow([T('{0} matches in a row max', R.maxPlay)]), true) +
-        capRow +
-        `<div class="ph-act"><button class="btn primary" data-act="build" ` +
-        `${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
-        `${has ? T('Rebuild schedule') : T('Generate schedule')}</button>` +
-        `<button class="btn" data-act="opage" data-v="schedule" ${has ? '' : 'disabled'}>${T('See the schedule')}` +
-        `</button>${has ? `<span class="hint">${T('{0} matches · {1} courts', evMs.length, ev.courts.length)}</span>` : ''}` +
-        `${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`,
-      has && !missing && !stale(ev)
-    );
+      ev.divs.map(crow).join('') +
+      `<div class="ph-act"><button class="btn" data-act="addDiv">+ ${T('Add a category')}</button></div>` +
+      orow('rules', T('Schedule rules'), chipRow([T('{0} matches in a row max', maxPlay(ev))]), true) +
+      capRow +
+      `<div class="ph-act"><button class="btn primary" data-act="build" ` +
+      `${ev.divs.some(d => d.teams.length >= 2) ? '' : 'disabled'}>` +
+      `${has ? T('Rebuild schedule') : T('Generate schedule')}</button>` +
+      `<button class="btn" data-act="opage" data-v="schedule" ${has ? '' : 'disabled'}>${T('See the schedule')}` +
+      `</button>${has ? `<span class="hint">${T('{0} matches · {1} courts', evMs.length, ev.courts.length)}</span>` : ''}` +
+      `${!has && total < 2 ? `<span class="hint">${T('Add teams, or generate test teams in one tap.')}</span>` : ''}</div>`,
+    has && !missing && !stale(ev)
+  );
   const sTeams = sect(
     stepT(3, T('Teams')),
     orow(
@@ -656,23 +655,21 @@ function capStrip(ev) {
 }
 /* The capacity: how many teams fit in the day, with the options that fit. 18.81 put it at the end of the Categories step; 18.116 gives it
    its own page again in section 2, after the rules it tries its options with (Schedule rules). */
+/* The ways the promised matches can be given (ev.minWay), as the Rules page offers them and as its folded card sums them up. */
+const minWays = ev => [
+  ['', T('Whichever ends first')],
+  ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)],
+  ['pool', T('{0} in pools', minOf(ev))]
+];
 /* The guaranteed matches and how they are given. 18.123 (Rayan: « Ça devrait être dans règle d'horaire »): at the top of the
    Schedule rules, set before the capacity tries its options with them; no longer on the Capacity page nor in its window. */
 const capPromise = ev =>
-  `${stp('ev:minGames', minOf(ev) || 2, T('Guaranteed matches per team'), minOf(ev) ? T('Each team plays at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
+  `${stp('ev:minGames', minOf(ev) || 2, T('Number of matches'), minOf(ev) ? T('Each team plays at least this many matches: its pool matches, plus one playoff match when every team goes to a bracket.') : T('Off: at 2, the pools are not set by a number of guaranteed matches. Raise it to 3 or more to turn it on.'))}` +
   `
       ${
         minOf(ev)
           ? `<span class="lbl">${T('How they are guaranteed')}</span>` +
-            `${pick(
-              'minWay',
-              [
-                ['', T('Whichever ends first')],
-                ['po', T('{0} in pools + 1 playoff match', minOf(ev) - 1)],
-                ['pool', T('{0} in pools', minOf(ev))]
-              ],
-              minWayOf(ev)
-            )}${(() => {
+            `${pick('minWay', minWays(ev), minWayOf(ev))}${(() => {
               /* Duo (18.71): the way picked here looked ignored by a category whose pools were chosen on its own page */ const own =
                 ev.divs.filter(ownPools);
               return own.length
@@ -685,6 +682,15 @@ const capPromise = ev =>
   `
       ${ev.divs.length > 1 ? `<details><summary class="small">${T('Advanced: another number for one category')}</summary>` + `<div class="stack" style="margin-top:8px">` + `${ev.divs.map(d => stp('div:' + d.id + ':minOwn', minOf(ev, d) || 2, esc(d.name))).join('')}</div></details>` : ''}` +
   '';
+/* 18.153 (Rayan, 26 Dec. 2026, on his phone: « Where's the arrow in matchs garantis to collapse and expand? »): the card of the
+   guaranteed matches folds like the other cards of the Rules page; folded, it shows the number and the way chosen. */
+const promiseFold = ev =>
+  fold(
+    'rules:min',
+    `<span class="sh">${T('Guaranteed matches per team')}</span>`,
+    capPromise(ev),
+    chipRow(minOf(ev) ? [T('{0} matches guaranteed', minOf(ev)), minWays(ev).find(w => w[0] === minWayOf(ev))[1]] : [T('Off')])
+  );
 function pCap(ev) {
   if (!capShown(ev))
     return (
@@ -1130,6 +1136,16 @@ const noRefOpts = () => [
   ['few', T('A few (up to {0})', NOREF_FEW), T('Up to {0} pool matches without a referee, to end earlier.', NOREF_FEW)],
   ['any', T('As many as needed'), T('The day ends as early as it can; some matches have no referee.')]
 ];
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). The box is
+   the setting rules.maxPlay itself (unchecked 2, checked 3: the click, row3 in click-org.js); it replaced the stepper « Max matches
+   in a row ». A tournament that holds another number shows checked from 3 up and keeps its number until the box is clicked. */
+const row3Tog = ev => {
+  const on = thirdsAllowed(ev);
+  const off = T('Off: a team never plays more than {0} matches in a row, then rests for one whole match.', idealInRow(ev));
+  const more = on ? maxPlay(ev) : ALLOWED_IN_ROW;
+  const says = T('On: a team may play {0} matches in a row, only when the day would otherwise end after closing time.', more);
+  return tog('row3', on, T('Allow 3 matches in a row'), off + ' ' + says);
+};
 function ruleCards(ev) {
   const R = ev.rules,
     /* 18.132 (Rayan: « Faut mettre ça par défaut et en premier »): « Each team takes 2 courts » first, and on in a new tournament */
@@ -1150,10 +1166,9 @@ function ruleCards(ev) {
       'rules:fair',
       `<span class="sh">${T('Fair schedule')}</span>`,
       `
-    ${stp('rules:maxPlay', R.maxPlay, T('Max matches in a row'))}
-    ${explain(T('Breaks are kept as short as possible: never 3 in a row when the schedule allows it. Refereeing counts as a break.'))}
+    ${row3Tog(ev)}
     ${tog('allStart', allStart(ev), T('Every category starts at opening'), T('Off: a category with a short bracket may start later, so that every category ends its day about together.'))}`,
-      chipRow([T('{0} matches in a row max', R.maxPlay), allStart(ev) && T('Every category starts at opening')])
+      chipRow([T('{0} matches in a row max', maxPlay(ev)), allStart(ev) && T('Every category starts at opening')])
     ) +
     fold(
       'rules:ref',
@@ -1703,10 +1718,24 @@ function pRules(ev) {
       : '';
   return (
     pageHead(T('Schedule rules'), T('Referees, matches in a row, the day of the playoffs: what changes the length of the day.')) +
-    `<section class="card stack">${capPromise(ev)}</section>` /* 18.123: first, the matches each team is promised */ +
+    promiseFold(ev) /* 18.123: first, the matches each team is promised */ +
     ruleCards(ev) +
     po
   );
+}
+/* 18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER. Si ça arrive… l'option doit être cochée »).
+   When the schedule does play a team 3 matches in a row (thirdRuns, js/sched/report.js), the Schedule page says so in one plain
+   sentence: the organizer allowed it, so it is not one of the rule breaks above. */
+function thirdsNote(ev) {
+  const runs = thirdRuns(ev);
+  if (!runs.length) return '';
+  const teams = new Set(runs.map(x => x.t)).size;
+  const most = Math.max(...runs.map(x => x.n));
+  const say =
+    teams === 1
+      ? T('1 team plays {0} matches in a row, as you allowed in the schedule rules.', most)
+      : T('{0} teams play up to {1} matches in a row, as you allowed in the schedule rules.', teams, most);
+  return `<div class="banner">${say}</div>`;
 }
 /* 18.120 (Rayan: « montrer à quoi l'horaire ressemblerait… proposer de générer des fausses équipes pour tester »). Before anyone
    registers, one tap fills every category up to its maximum with test teams and builds the schedule: the page then shows it, with why it
@@ -1728,7 +1757,6 @@ function schedTest(ev) {
   );
 }
 function pSchedule(ev) {
-  const R = ev.rules;
   const link = (v, l) => `<button class="btn sm" data-act="opage" data-v="${v}">${l}</button>`;
   let h =
     pageHead(T('Schedule'), T('Each setting that changes the schedule has its page in this section.')) +
@@ -1759,17 +1787,20 @@ function pSchedule(ev) {
      ${(() => {
        const other = issues,
          green = !issues.length && !overHours(ev); /* green only when every limit really holds (closing time has its own banner below) */
-       return other.length
-         ? `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` +
-             `${T('{0} rule breaks', other.length)}</b>` +
-             `${other
-               .slice(0, 6)
-               .map(x => `<span class="issue">${issueText(ev, x)}</span>`)
-               .join('')}` +
-             `</div>`
-         : green
-           ? `<div class="banner good">` + `${T('All teams within limits: max {0} matches in a row.', R.maxPlay)}` + `</div>`
-           : '';
+       /* 18.153: a third match in a row the organizer allowed is said once, in place of « all within limits » when nothing else is wrong */
+       const thirds = thirdsNote(ev);
+       if (other.length)
+         return (
+           `<div class="banner warn" style="flex-direction:column;align-items:flex-start"><b>` +
+           `${T('{0} rule breaks', other.length)}</b>` +
+           `${other
+             .slice(0, 6)
+             .map(x => `<span class="issue">${issueText(ev, x)}</span>`)
+             .join('')}` +
+           `</div>${thirds}`
+         );
+       if (thirds || !green) return thirds;
+       return `<div class="banner good">${T('All teams within limits: max {0} matches in a row.', maxPlay(ev))}</div>`;
      })()}` +
       `
      ${(() => {

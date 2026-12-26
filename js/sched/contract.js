@@ -4,7 +4,8 @@
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
    Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay (with
-             idealInRow and inRowAim: how many matches in a row a team ideally plays, and how many the placers aim at now),
+             idealInRow and inRowAim: how many matches in a row a team ideally plays, and how many the placers aim at now;
+             thirdsAllowed and ALLOWED_IN_ROW: the box « Allow 3 matches in a row »),
              maxBreak, refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode,
              netPause,
              prefOf, poDayOf, poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
@@ -136,6 +137,13 @@ const maxPlay = ev => Math.max(1, +(ev.rules || {}).maxPlay || DEF_RULES.maxPlay
 const IDEAL_IN_ROW = 2;
 
 const idealInRow = ev => Math.min(maxPlay(ev), IDEAL_IN_ROW);
+
+/* The organizer allows more matches in a row than the ideal: « Allow 3 matches in a row » is checked (the box of the Schedule
+   rules shows this, and sets rules.maxPlay to ALLOWED_IN_ROW; a tournament that holds 4 or more from the former stepper counts
+   as checked too). */
+const ALLOWED_IN_ROW = IDEAL_IN_ROW + 1;
+
+const thirdsAllowed = ev => maxPlay(ev) > idealInRow(ev);
 
 /* How many pool matches in a row the placers aim at now: the ideal, or what build.js wrote in the build's memory for its second
    search (BUILD.inRow: the organizer's maximum). The one reader of everything that places a pool match during a build; the hard

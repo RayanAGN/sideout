@@ -18,10 +18,10 @@
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
              finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
              family in that list, or a line in the family it belongs to.
-   Uses:     contract.js (idealInRow, maxPlay, poDayOf, refCap, thirdPlace), pools-model.js (isSwiss, poolMatches, swissRounds),
-             brackets-model.js (bracketShape, consSeeds, poSeeds), calendar.js (closesLast, courtFit, courtNo, courtWin, dayCloses,
-             dayOpens, FIT_TRIES, mEnd, mLen, netAllow, overlap, pausesOn, poolStartHM, startFloor), utils.js (at, hm, midnight,
-             MIN), model.js (dayCfg, dayIndex, dayTs, S, schedDay).
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, refCap, thirdPlace, thirdsAllowed), pools-model.js (isSwiss, poolMatches,
+             swissRounds), brackets-model.js (bracketShape, consSeeds, poSeeds), calendar.js (closesLast, courtFit, courtNo,
+             courtWin, dayCloses, dayOpens, FIT_TRIES, mEnd, mLen, netAllow, overlap, pausesOn, poolStartHM, startFloor), utils.js
+             (at, hm, midnight, MIN), model.js (dayCfg, dayIndex, dayTs, S, schedDay).
    Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/organizer.js, js/grid.js,
              js/actions.js). The pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while
              they build a candidate (CLAUDE.md, Known debt); everything that places a match after them asks busyBook. */
@@ -103,9 +103,8 @@ function poolRuns(ev, ms) {
    match past his maximum is a hard rule broken (rulesInRow), not a last resort. Read by the judge (objective.js) and by what the
    organizer is told (report.js). */
 function thirdsInRow(ev, ms) {
-  const ideal = idealInRow(ev);
-  if (maxPlay(ev) <= ideal) return [];
-  return [...new Set(poolRuns(ev, ms).flatMap(r => r.ms.slice(ideal)))];
+  if (!thirdsAllowed(ev)) return [];
+  return [...new Set(poolRuns(ev, ms).flatMap(r => r.ms.slice(idealInRow(ev))))];
 }
 
 /* Who is busy when: the one table the tools that change a schedule ask before they place a match (Rayan, 14 Dec. 2026: the hard rules
