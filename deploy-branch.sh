@@ -9,7 +9,7 @@ git merge -q --no-ff --no-commit "$REF" || { echo "MERGE FAILED"; exit 1; }
 python3 tools/set_version.py "$V"
 for f in js/*.js js/sched/*.js; do node --check "$f"; done
 python3 tests/structure.py; python3 tests/pages.py | tail -2
-python3 tests/regression.py --update --ui > /tmp/deploy-reg.log 2>&1 & A=$!
+TZ=America/Toronto python3 tests/regression.py --update --ui > /tmp/deploy-reg.log 2>&1 & A=$!
 TZ=America/Toronto node --test tests/unit/ > /tmp/deploy-unit.log 2>&1 & B=$!
 wait $B || { grep "^not ok" /tmp/deploy-unit.log; echo UNIT FAILED; exit 1; }
 wait $A || { tail -20 /tmp/deploy-reg.log; echo REG FAILED; exit 1; }
