@@ -94,7 +94,7 @@ function judge(tag, F, o = {}) {
         const tag = `${cfg.tag} ${w}${dark ? ' dark' : ''}`;
         console.log(tag + ' fit    → ' + judge(tag + ' fit', await p.evaluate(facts), cfg));
         for (const z of ['s', 'm', 'l']) {
-          await p.evaluate(z => { S.gridZoom = z; render(); }, z); await p.waitForTimeout(250);
+          await p.evaluate(z => { S.gridZoom = z; render(); }, z); await p.waitForTimeout(700);
           const F = await p.evaluate(facts); F.legends = F.legends.filter(f => f.kind === 'sgrid');
           console.log(tag + ' zoom ' + z + ' → ' + judge(tag + ' zoom ' + z, F, cfg));
         }

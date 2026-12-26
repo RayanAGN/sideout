@@ -22,3 +22,13 @@ In allow3 step (noReason).
 Reproduced: [8,4,5]/5 seed 7: box first 19:00 t9, unchecked 19:00, tick after 18:00 t2 (lite forecast equal -> pools-only way kept).
 Fix: capStatusNow tie-break on thirds + wayAgain (full build of the other way). fix/r5c.js: 32 draws, 0 checked-later.
 STILL: forecast (status bar, lite) said 19:00 in 4/8 draws of 8+4+5 where the build gave 18:00. Cost: 2nd whole build (2.5-3.1 s vs 0.5 s).
+
+## 4 (major) tools create thirds on days that fit — FIXED (commit "18.153 review 4")
+Reproduced (fix/f4.js): 39 tournaments closing 22:00: 12 relay, 21 absent with thirds. After: 0 / 0.
+Fix: edits.js placeFree = placeOnce(ideal) then placeOnce(max) only if day late and less late; relayPlan = relayOnce twice; canStandIn ideal; pairsToSlots ideal then max.
+Tests: tests/unit/edits.test.js 3 new (2 seen failing first).
+LEFT in debt: at max, tools do not minimise thirds; adjust keeps by hard rule (stillWorks); next-day spill not counted late.
+Not run yet at this point: bench with ops for maxPlay<=2 identity (see final checks).
+
+## 6 (minor) net pause creates a third — FIXED (commit "18.153 review 6")
+Reproduced by unit test (1 court, 09:00 09:30 10:30 + women 11:00): maxPlay 3 moved 10:30 -> 10:00, thirds 1. Fix: tryMove counts thirdsInRow too. Now 11:10 pause after, 0 thirds.
