@@ -21,24 +21,9 @@ const TEAM_COL = [
   '#d48a1e',
   '#6c6c80'
 ];
-/* Chris: one color per division (red, blue, yellow, green…), a different shade for each of its pools, playoffs in the division's color. */
-const DIV_HUE = [
-  [0, 72],
-  [214, 70],
-  [44, 88],
-  [140, 55],
-  [275, 52],
-  [22, 85],
-  [186, 65],
-  [330, 62]
-];
 const divIdx = d => {
   const e = S.events.find(x => x.divs.includes(d));
   return e ? Math.max(0, e.divs.indexOf(d)) : 0;
-};
-const divColor = d => {
-  const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length];
-  return `hsl(${h} ${s}% 40%)`;
 };
 const poolColor = (d, pid) => {
   const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length],
@@ -59,10 +44,7 @@ const poolTint = (d, pid) => {
     );
   return n === 1 ? 26 : Math.round(14 + i * Math.min(12, 30 / (n - 1)));
 };
-const cellTint = (d, m) => {
-  const [h, s] = DIV_HUE[divIdx(d) % DIV_HUE.length];
-  return `--pc:hsl(${h} ${s}% 45%);--pt:${m.stage === 'pool' ? poolTint(d, m.pool) : 54}%`;
-};
+const cellTint = (d, m) => `--pc:${catHue(divIdx(d))};--pt:${m.stage === 'pool' ? poolTint(d, m.pool) : 54}%`;
 const teamColor = t => {
   const T0 = team(t);
   if (!T0) return 'var(--muted)';
@@ -148,10 +130,15 @@ function gridHtml(ev, divId, ro) {
     const U = 5 * MIN,
       t0 = times[0],
       tEnd = Math.max(times[times.length - 1] + extra, ...dm.map(mEnd), ...[...pzAt.values()].map(p => p.e)),
-      line = t => Math.round((t - t0) / U) + 2 /* the grid line at time t: line 1 is above the court names */,
+      gut = fit ? '44px' : 'var(--gtw, 58px)',
+      /* Rayan, 26 Dec. 2026 (« je sais pas c'est quelle couleur par catégorie »): the legend of the day's matches on screen, its
+         band as the grid's first row so that it scrolls sideways with the courts (js/legend.js) */
+      LG = legendOf(gridCells(ev.divs, dm), ev.divs, { n: C, gut, colW, inset: 2, l: fit ? 3 : 5, r: fit ? 2 : 4, shades: true }),
+      /* the grid line at time t: line 1 is above the court names, and under the legend's band when there is one */
+      line = t => Math.round((t - t0) / U) + 2 + LG.row,
       shortest = Math.min(slotMin(ev), ...dm.map(m => (mEnd(m) - m.start) / MIN)),
       rowPx = Math.min(fit ? 20 : 32, Math.max(fit ? 6 : 10, Math.ceil((fit ? 56 : 116) / Math.max(1, shortest / 5)))),
-      nRows = Math.max(1, line(tEnd) - 2),
+      nRows = Math.max(1, line(tEnd) - line(t0)),
       next = t => times.find(x => x > t) ?? t + extra,
       busy = (c, t) => dm.some(m => courtNo(m.court) === c && m.start < t && mEnd(m) > t);
     /* 18.148 (Rayan: an even time scale, « les heures sautées gardent leur place »): the hours down the side at a regular step on
@@ -176,12 +163,14 @@ function gridHtml(ev, divId, ro) {
       ]
         .map(([v, l]) => `<button data-act="gridZoom" data-v="${v}" aria-pressed="${Z === v}">${l}</button>`)
         .join('')}` +
-      `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="gscroll ` +
+      `</div>${fit && C > 4 ? `<span class="hint">${T('1, 2, 3: courts.')}</span>` : ''}<div class="lgw">${LG.top}<div class="gscroll ` +
       `${fit ? 'fit' : 'z-' + Z} ${ro ? 'ro' : ''}" id="gs-${d}"` +
       `${colW ? ` style="--gcw:${colW}px;--gcx:${colW}px;--gtw:48px"` : ''}>` +
-      `<div class="sgrid" style="grid-template-rows:auto repeat(${nRows}, ${rowPx}px)` +
-      `;grid-template-columns:${fit ? '44px' : 'var(--gtw, 58px)'} repeat(${C}, ` +
-      `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})"><div class="gh gsticky"></div>`;
+      `<div class="sgrid" style="grid-template-rows:${LG.row ? 'auto ' : ''}auto repeat(${nRows}, ${rowPx}px)` +
+      `;grid-template-columns:${gut} repeat(${C}, ` +
+      `${fit ? 'minmax(0, 1fr)' : 'minmax(var(--gcw, 158px), var(--gcx, 1fr))'})">` +
+      /* the corner keeps the hours' column covered while the band scrolls sideways under it */
+      `${LG.row ? LG.band + '<div class="gh gsticky lgcorner"></div>' : ''}<div class="gh gsticky"></div>`;
     for (let c = 1; c <= C; c++)
       g +=
         `<div class="gh" title="${esc(cName(courtName(c - 1)))}">${fit && C > 4 ? c : esc(cName(courtName(c - 1)))}` +
@@ -238,7 +227,7 @@ function gridHtml(ev, divId, ro) {
           `</span></button></div></div>`;
       }
     });
-    h += g + `</div></div>`;
+    h += g + `</div></div>${LG.bottom}</div>`;
   }
   return h;
 }

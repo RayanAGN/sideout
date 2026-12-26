@@ -28,8 +28,8 @@
              thirdsAllowed, ALLOWED_IN_ROW, thirdsInRow, refCap, refWide, noRefMax, NOREF_FEW, netMode, slotMin),
              tournament.js (generate, waySay, evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
              applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets; a smaller bracket: smallerMain, smallerMainSay, applySmallerMain),
-             organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
-             DIV_HUE via grid.js), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
+             organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST),
+             legend.js (catHue, legendOf), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
    Does not: change anything before « Appliquer ». The trials run on the tournament itself inside simulate(), which puts back the
              matches and the settings after each one. */
@@ -465,7 +465,6 @@ const jKick = ev => {
 
 /* ============ 3. AFFICHAGE: the two grids, the reasons and their options, the dark bar ============ */
 
-const jHue = i => `hsl(${DIV_HUE[i % DIV_HUE.length][0]} ${DIV_HUE[i % DIV_HUE.length][1]}% 45%)`;
 /* the end of a schedule: one time, or each day's (« J1 12 h 00 · J2 13 h 00 ») over several days */
 const jEnd = r =>
   r.ends.length > 1
@@ -487,8 +486,14 @@ function jGrid(ev, fr, cells, gaps, num, moved) {
   for (let t = Math.ceil(fr.t0 / HOUR) * HOUR; t <= fr.t1; t += HOUR) hrs.push(t);
   const di = id => ev.divs.findIndex(d => d.id === id);
   const box = (s, e) => `top:${y(s).toFixed(1)}px;height:${Math.max(6, y(e) - y(s) - 2).toFixed(1)}px`;
+  /* Rayan, 26 Dec. 2026, on this very grid: « je sais pas c'est quelle couleur par catégorie » (js/legend.js) */
+  const LG = legendOf(
+    cells.map(m => ({ ...m, di: di(m.div) })),
+    ev.divs,
+    { n: fr.nC, gut: '30px', inset: 19, l: 0, r: 3 }
+  );
   return (
-    `<div class="capg jg"><div class="capg-h"><span></span>` +
+    `<div class="lgw">${LG.top}<div class="capg jg">${LG.band}<div class="capg-h"><span></span>` +
     Array.from({ length: fr.nC }, (_, i) => `<span>${i + 1}</span>`).join('') +
     `</div><div class="capg-b" style="height:${H + 16}px">` +
     hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t).replace(/ h 00$|:00$/, ' h')}</em></i>`).join('') +
@@ -504,12 +509,12 @@ function jGrid(ev, fr, cells, gaps, num, moved) {
         const h = y(m.e) - y(m.s);
         return (
           `<b class="capg-c${m.pool ? '' : ' po'}${moved && moved.has(m.k) ? ' mv' : ''}" ` +
-          `style="--pc:${jHue(di(m.div))};${box(m.s, m.e)};` +
+          `style="--pc:${catHue(di(m.div))};${box(m.s, m.e)};` +
           `${x(m.c)}">${h >= 13 ? esc(m.pool || m.label) : ''}</b>`
         );
       })
       .join('') +
-    `</div></div>`
+    `</div></div>${LG.bottom}</div>`
   );
 }
 

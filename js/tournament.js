@@ -730,7 +730,8 @@ const ui = {
   bracket: 'main',
   schedDiv: '',
   onlyNoRef: false,
-  shut: {}
+  shut: {},
+  omenu: false /* the organizer's side menu is open as a drawer on a phone (orgMenu, js/organizer.js) */
 };
 const isOrgUser = () => myOrgs().length > 0;
 
