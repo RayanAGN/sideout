@@ -132,8 +132,9 @@ const maxPlay = ev => Math.max(1, +(ev.rules || {}).maxPlay || DEF_RULES.maxPlay
 /* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). Whatever
    the organizer allows (maxPlay: 3 once « Allow 3 matches in a row » is checked), a team ideally plays no more than this many pool
    matches in a row and then sits one whole match out. A match past it is a last resort: the judge counts each one right after the
-   end after closing time (objective.js, thirds), and a build only looks for them when the day would otherwise end after closing
-   time (build.js). 2 is the number the app always had as its default; the ideal is maxPlay itself when the tournament holds 1. */
+   minutes after closing time and before the number of matches after closing (objective.js, thirds), and a build only looks for
+   them when the day would otherwise end after closing time (build.js). 2 is the number the app always had as its default; the
+   ideal is maxPlay itself when the tournament holds 1. */
 const IDEAL_IN_ROW = 2;
 
 const idealInRow = ev => Math.min(maxPlay(ev), IDEAL_IN_ROW);

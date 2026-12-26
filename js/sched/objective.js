@@ -25,10 +25,13 @@
 /* THE ORDER (Rayan, 13 Dec. 2026). A schedule is a vector of these terms, lower is better, compared term by term (objCmp):
      hard     hard rules broken (ledger.js), and matches off their net's courts with « Never change nets »;
      lateMin  minutes the last day ends after its closing time;
-     lateN    matches after hours: only looked at when the minutes are equal (never a reason to end later);
      thirds   pool matches that are a team's third match in a row or more, with « Allow 3 matches in a row » (18.153, Rayan,
-              26 Dec. 2026: « ça ne devrait JAMAIS ARRIVER »): a last resort, kept only when the day would otherwise end later
-              after closing time, never to end earlier inside the hours. Always 0 while the box is unchecked (thirdsInRow);
+              26 Dec. 2026: « ça ne devrait JAMAIS ARRIVER »): a last resort, kept only when the day would otherwise end more
+              minutes after closing time; never to end earlier inside the hours, and never for the number of matches after
+              closing (the review of 18.153: placed after lateN, 4 of them bought 2 late matches instead of 3 with the same 60
+              minutes after closing). Always 0 while the box is unchecked (thirdsInRow);
+     lateN    matches after hours: only looked at when the minutes and the third matches in a row are equal (never a reason to
+              end later);
      end      when the day ends. With « Limit net changes », each net height change on a court counts as NET_FEW time slots more
               (below), and each pool match played away from its category's block of courts as STRAY of a slot (18.127): the one place
               where measures share a term, because both were chosen as an amount of time;
@@ -49,8 +52,8 @@
 const OBJ_KEYS = [
   'hard',
   'lateMin',
-  'lateN',
   'thirds',
+  'lateN',
   'end',
   'finMax',
   'finSum',

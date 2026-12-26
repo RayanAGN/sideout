@@ -879,7 +879,7 @@ function buildEvent0(ev, seedNum, pick, lite) {
     const full = [];
     searchSchedules(ev, divs, slots, base, lite, full);
     /* 1 to 3 again, as a last resort: the same search with up to the organizer's maximum in a row. The judge then chooses among
-       the schedules of both (fewer minutes after closing time first, then fewer third matches in a row) */
+       the schedules of both (fewer minutes after closing time first, then fewer third matches in a row, before anything else) */
     if (lastResort(ev, full)) {
       BUILD.inRow = maxPlay(ev);
       searchSchedules(ev, divs, slots, base, lite, full);

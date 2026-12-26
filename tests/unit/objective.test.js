@@ -19,11 +19,9 @@ const place = (ev, list) => {
 const pool4 = more => Object.assign({ courts: 2, end: '12:00', cats: [{ type: '2x2', n: 4, pools: [[1, 2, 3, 4]] }] }, more);
 
 test('the order of the priorities: each one wins over everything after it', () => {
-  const order = ['hard', 'lateMin', 'thirds', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net', 'breaks', 'minor'];
-  same(
-    app.OBJ_KEYS.filter(k => k !== 'lateN'),
-    order
-  );
+  const order = ['hard', 'lateMin', 'thirds', 'lateN', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net'];
+  order.push('breaks', 'minor');
+  same(app.OBJ_KEYS, order);
   order.forEach((k, i) => {
     const worseLater = Object.fromEntries(order.slice(i + 1).map(x => [x, 999]));
     assert.ok(better(worseLater, { [k]: 1 }), 'one more of « ' + k + ' » loses to any amount of what comes after it');
@@ -40,6 +38,7 @@ test('a third match in a row is a last resort: it loses to any schedule without 
   assert.ok(better({ end: 600 }, { thirds: 1, end: 480 }), 'inside the hours: never a third match in a row to end earlier');
   assert.ok(better({ lateMin: 15, thirds: 4 }, { lateMin: 30 }), 'fewer minutes after closing time first');
   assert.ok(better({ lateMin: 30, thirds: 1 }, { lateMin: 30, thirds: 2, end: 1 }), 'then as few of them as possible');
+  assert.ok(better({ lateMin: 30, lateN: 5 }, { lateMin: 30, lateN: 1, thirds: 1 }), 'never one to have fewer matches after closing time');
   assert.ok(better({ thirds: 9 }, { hard: 1 }), 'and never a hard rule broken for it');
 });
 

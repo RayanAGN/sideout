@@ -192,7 +192,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
 - Steps 1 to 3 are `searchSchedules`. They run once with the placers aiming at 2 matches in a row (`inRowAim`, `IDEAL_IN_ROW`).
   Only when « Allow 3 matches in a row » is checked and the best schedule still ends after closing time (`lastResort`) do they
   run a second time aiming at 3 (`BUILD.inRow`); the judge then keeps a schedule with third matches in a row only if it is
-  less late (`thirds` comes after the minutes and the matches after closing). Each schedule remembers what it was made with
+  fewer minutes late (`thirds` comes right after the minutes after closing, before the number of matches after closing). Each schedule remembers what it was made with
   (`inRow`), so that `keepSchedule` rebuilds the same one.
 - Before the steps: `startBuild` draws the pools that are not drawn yet (`makePools`); the build's memory opens (`BUILD`);
   `slotsOf` (calendar) turns the days, court hours and pauses into the grid of pool time slots; the seed comes from the
@@ -314,7 +314,7 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
 | Job | The one place |
 |---|---|
 | Build a whole schedule | `buildEvent(ev)` → `buildEvent0` (candidates, the judge) → `schedFrom` → `placePlayoffs` → `assignRefs` |
-| Which of two schedules is better | `objCmp(a, b)` on the vectors of `js/sched/objective.js` (`OBJ_KEYS`, the owner's order of 13 Dec. 2026: hard rules, minutes past closing time, the third matches in a row a team plays where the organizer allowed 3 (`thirds`, Rayan, 26 Dec. 2026: a last resort, so only fewer minutes or matches after closing come before), the end of the day, each category's final, the courts asked for, matches without a referee, court changes of the categories then of the teams, net changes, long breaks; the number of late matches only decides between equal minutes; with « Limit net changes » each net change on a court also counts as `NET_FEW` time slots of the end of the day). No option changes it |
+| Which of two schedules is better | `objCmp(a, b)` on the vectors of `js/sched/objective.js` (`OBJ_KEYS`, the owner's order of 13 Dec. 2026: hard rules, minutes past closing time, the third matches in a row a team plays where the organizer allowed 3 (`thirds`, Rayan, 26 Dec. 2026: a last resort, so only fewer minutes after closing come before), the number of matches after closing, the end of the day, each category's final, the courts asked for, matches without a referee, court changes of the categories then of the teams, net changes, long breaks; the number of late matches only decides between equal minutes and equal third matches in a row; with « Limit net changes » each net change on a court also counts as `NET_FEW` time slots of the end of the day). No option changes it |
 | Length of a pool match | `poolLen(ev, d, pool)`: pool's own length, else the category's, scaled by the pool's format |
 | Length of a playoff match | `roundMin(d, round)`: the round's own length, else the tournament's best-of-3 length, else the format |
 | Format of a playoff round | `rFmt(d, round)` (the round's own, else the final's), read by `fmtForRound` for the matches, by `roundMin` for their length and by `roundPath` (Brackets page: one fold per round with − / + for sets, points and length, keys `rf:` in `stepField`); `setRound` carries a change to the next unplayed rounds that had the same value; `rKey(stage, label)` names the round of a match |
