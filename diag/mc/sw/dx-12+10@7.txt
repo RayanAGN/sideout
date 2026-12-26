@@ -1,0 +1,21 @@
+SETTINGS courts=7 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=3273ms
+FORECAST (status bar before Generate): end 19:00
+CAT A Men 6x6 Intermediate n=12 fmt=f2-25 minMode=pool pools=[6,6] poolMatches=24 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=16:00 firstPlayoff=16:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,5,7
+CAT B Women 6x6 Intermediate n=10 fmt=f2-25 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=3,4,5,6
+END 19:00 closing 18:00  ** AFTER CLOSING by 60 min **
+GRID (rows = start times, columns = courts 1..7; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |A:PA       |B:PA       |B:PA       |B:PB       |B:PB       |A:PB       
+    10:00 A:PA       |A:PB       |B:PA       |B:PB       |B:PB       |B:PA       |A:PB       
+    11:00 A:PA       |A:PB       |B:PA       |B:PB       |A:PA       |           |A:PB       
+    12:00 A:PA       |A:PB       |B:PA       |B:PB       |A:PA       |B:PA       |A:PB       
+    13:00 A:PA       |A:PB       |B:PA       |B:PB       |A:PA       |B:PB       |A:PB       
+    14:00 A:PA       |A:PB       |B:PA       |B:PB       |B:PB       |B:PA       |           
+    15:00 A:PA       |A:PB       |B:QF1      |B:QF2      |A:PA       |B:QF3      |A:PB       
+    16:00 A:QF1      |A:QF2      |B:QF4      |           |A:QF3      |           |A:QF4      
+    17:00 A:SF1      |A:SF2      |B:SF1      |B:SF2      |           |           |           
+    18:00 A:F        |           |B:F        |           |           |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 0 of 58 matches
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,60,2,600,600,1200,0,0,3,79,0,0,126.5] me={"end":1799539200000,"late":60,"changes":3,"noRef":0,"prefOver":0,"netChg":3,"strays":0,"poolChg":3,"apart":3} late=[] alts=0
