@@ -146,7 +146,7 @@ function startEv(ev) {
     return;
   }
   takeWay(ev); /* issue #8: a start with no schedule yet builds it here */
-  if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) buildEvent(ev);
+  if (!S.matches.some(m => m.ev === ev.id) || stale(ev)) generate(ev);
   else if (ev.poStale) rebuildPlayoffs(ev);
   ev.started = true;
   ev.published = true;
@@ -1086,7 +1086,7 @@ function setField(t) {
             ),
             T('Regenerate now'),
             () => {
-              buildEvent(ev0);
+              generate(ev0);
               toast(T('Schedule regenerated.'));
               render();
             },

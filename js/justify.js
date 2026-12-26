@@ -23,9 +23,9 @@
                           card in place, without a full render), and the buttons
              4. APPLIQUER jSays, jApply
              5. CAPACITÉ  jOnCap, jOrCap, jCapRun (the example's context), jCapCard, jCapApply
-   Uses:     js/sched (simulate, buildEvent, buildEvent0, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
+   Uses:     js/sched (simulate, buildEvent0, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
              thirdsAllowed, ALLOWED_IN_ROW, thirdsInRow, refCap, refWide, noRefMax, NOREF_FEW, netMode, slotMin),
-             tournament.js (evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
+             tournament.js (generate, waySay, evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
              applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
              DIV_HUE via grid.js), actions.js (chgBefore, chgDiff, chgSays, chgKeep, OEV0),
              model.js (dayCfg, dayIndex, dayTs, isPub, noRefM, played), views.js (ask, toast).
@@ -338,7 +338,8 @@ function jSum(ev, ms) {
 }
 
 /* The generator on the tournament with the options ids set, inside simulate(): the settings and the matches come back after.
-   buildEvent is the very build « Appliquer » runs (same settings, same seed: the same schedule). null if the build failed. */
+   generate (tournament.js) is the very build « Appliquer » runs (same settings, same seed: the same schedule; with « Allow 3
+   matches in a row », the pools of the way that ends first). null if the build failed. */
 function jTry(ev, ids, opts) {
   const L = opts.filter(o => ids.includes(o.id));
   const mutate = () => {
@@ -351,7 +352,7 @@ function jTry(ev, ids, opts) {
     try {
       if (jOnCap(ev.id))
         buildEvent0(ev, undefined, null, true); /* the Capacity example: the quick build of its options, so the ends compare */
-      else buildEvent(ev);
+      else generate(ev);
       return jSum(
         ev,
         S.matches.filter(m => m.ev === ev.id)
@@ -582,11 +583,14 @@ function jLeft(ev, x, fr, num, two, best) {
 }
 
 /* The reasons, numbered, each with its options. An option sits under the first of its reasons on screen; one that gains nothing
-   once tried is left out (unless it is ticked), and a reason with no option left says so. */
+   once tried is left out (unless it is ticked), and a reason with no option left says so. An option that gains time and has none
+   of its reasons on screen sits under the first reason (review of 18.153: 16 teams on 6 courts, reasons « every team plays
+   already » and « the playoffs wait »: « Allow 3 matches in a row » gained an hour, was counted by « Essayer tous les gains » and
+   was shown nowhere; Rayan, 26 Dec. 2026: the option must be offered whenever it helps). */
 function jReasons(ev, x, kinds, num) {
   const allGaps = x.days.flatMap(dy => (dy ? dy.gaps : []));
   const ms = S.matches.filter(m => m.ev === ev.id);
-  const home = o => kinds.find(k => o.kinds.includes(k));
+  const home = o => kinds.find(k => o.kinds.includes(k)) || (jUseful(x, o) ? kinds[0] : undefined);
   const keep = o => !(o.id in x.res) || jUseful(x, o) || x.on.includes(o.id);
   const reason = k => {
     const [title, line] = jText(
@@ -704,10 +708,11 @@ function jApply(ev) {
   const go = () => {
     const L = x.opts.filter(o => x.on.includes(o.id));
     const was = chgBefore(ev);
+    let moved;
     try {
       L.forEach(o => o.apply(ev));
       ev.divs.forEach(d => applyFormats(ev, d));
-      buildEvent(ev);
+      moved = generate(ev);
     } catch (e) {
       console.warn('justify apply', e);
       was.restore();
@@ -719,7 +724,7 @@ function jApply(ev) {
     ui.jx = null;
     /* 18.141 (Rayan: « voir le avant et après, après le changement… pouvoir undo »): the same banner as every change the app
        suggests (chgKeep, actions.js): the settings changed with a link to each, the end before and after, the moved matches marked */
-    const says = jSays(L);
+    const says = jSays(L).concat(moved.length ? waySay(moved) : []);
     chgKeep(ev, chgDiff(ev, was), [...says, ...chgSays(ev, was)], T('New schedule applied. Settings changed:'));
     save();
     render();

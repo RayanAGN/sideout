@@ -532,11 +532,11 @@ function capStatusNow(ev) {
     /* issue #8 (Duo, 18.70): with « Whichever ends first », 8 + 8 teams ended at 19:00 while 20 + 20 ended at 18:00, because the
        way chosen for an earlier maximum stayed on the categories. The trial also tries the other way for the categories whose
        pools follow the promise, and keeps the earlier end; takeWay applies it when the organizer generates or opens registration. */
-    const free = ev.divs.map(d => !ownPools(d) && (minOf(ev, d) || 0) > 2);
-    if (r && !minWayOf(ev) && free.some(Boolean) && !ev.started && !S.matches.some(m => m.ev === ev.id)) {
-      const way = ev.divs.map((d, i) => (free[i] ? (d.minMode === 'po' ? 'pool' : 'po') : undefined)),
-        r2 = capProbe(src.mk, cur, false, way);
-      if (r2 && r2.end < r.end) r = Object.assign(r2, { way });
+    const way = otherWay(ev);
+    if (r && way && !S.matches.some(m => m.ev === ev.id)) {
+      const r2 = capProbe(src.mk, cur, false, way);
+      /* 18.153: of two ways that end together, the one without a third match in a row (Rayan: « ça ne devrait JAMAIS ARRIVER ») */
+      if (r2 && (r2.end < r.end || (r2.end === r.end && r2.thirds < r.thirds))) r = Object.assign(r2, { way });
     }
     v = r ? Object.assign(r, { cur }) : { none: true, cur };
   }
@@ -549,13 +549,9 @@ function takeWay(ev) {
   if (!v || !v.way || ev.started || S.matches.some(m => m.ev === ev.id)) return;
   const names = ev.divs.filter((d, i) => v.way[i] && d.minMode !== v.way[i]).map(d => d.name);
   if (!names.length) return;
-  ev.divs.forEach((d, i) => {
-    if (!v.way[i]) return;
-    d.minMode = v.way[i];
-    if (d.teams.length >= 2) makePools(d);
-  });
+  setWay(ev, v.way);
   CAPST.key = '';
-  toast(T('« Whichever ends first »: the pools and brackets of {0} now follow the way that ends earliest.', names.join(', ')));
+  toast(waySay(names));
 }
 function capStatus(ev) {
   const key = capStatusKey(ev);
@@ -2248,6 +2244,7 @@ function capProbe(mk, counts, dry, mode, out) {
               return a + (pl.length >= x.courts ? Math.max(0, x.courts - new Set(pl.map(m => m.court)).size) : 0);
             }, 0) /* a day with fewer pool matches than courts (a few left over from the day before) is a playoff day (review of 18.67) */,
             noRef: ms.filter(m => m.stage === 'pool' && !m.ref).length,
+            thirds: thirdsInRow(ev, ms).length,
             ro: refWide(ev),
             /* 18.144: what « Choix faits pour cet horaire » would show (choicesTable, read only on the Capacity page) */
             rep: ev.report && { me: ev.report.me, alts: ev.report.alts || [], picked: false, close: lastClosing(ev) }
