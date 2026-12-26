@@ -1542,7 +1542,7 @@ function regroup(ev, divs, slots, r) {
    of it what the owner's rule says (orderKept). Returns a new layout, or null when no pool got shorter; build.js completes it as
    one more candidate, so the judge keeps it only when the whole schedule is better, and keepOrders only when an order changed
    for a real gain. unref: the number of matches the organizer lets go without a referee (« Up to 4 »): the pools are then placed
-   without counting the free teams, and a pool is put back when the layout has more matches than that without a referee. 18.158: only
+   without counting the free teams, and a pool is put back when the layout has more matches than that without a referee. 18.157: only
    « Any number » shortened a pool this way, and « Up to 4 » changed nothing (7 teams on 3 courts ended at 19:00 for a closing at
    18:00, when 3 pool matches without a referee end it at 18:00). Inside: orderKept, tightPool. */
 const TIGHT_NODES = 20000; /* a guard: a pool of 8 found its 6 rounds in about 600 steps; set by hand */

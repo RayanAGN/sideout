@@ -806,7 +806,7 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
    (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits).
    18.153: and the best court-per-pool schedule, whatever its rank. Each pool sits alone on its courts there, in its order: the
    layout tighten gains the most rounds on (6 courts, 16 teams in two pools of 8: 18:00 that way, 19:00 without).
-   18.158: with « Up to 4 matches without a referee », each layout is also tightened up to that number. */
+   18.157: with « Up to 4 matches without a referee », each layout is also tightened up to that number. */
 function tightenBest(ev, divs, slots, pools, full, n, tryFull) {
   const ranked = full.slice().sort((a, b) => objCmp(a.v, b.v));
   const perPool = ranked.filter(f => pools.includes(f.r)).slice(0, 1);

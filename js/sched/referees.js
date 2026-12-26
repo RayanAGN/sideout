@@ -38,7 +38,7 @@
    playoffs only:
      later    45  less for a seat that still has to play in this round (Chris: it referees only when nobody else can);
      loser    30  a team eliminated (it is free for good);
-     idle      8  less for a team that has been out for longer than the match before (18.158: with as many duties, the loser of the
+     idle      8  less for a team that has been out for longer than the match before (18.157: with as many duties, the loser of the
                   round just played referees, rather than a team out since the pools that would stay for the final);
      bye      50  in the first round, a team that has a bye (it is waiting anyway). */
 const REF_RANK = { duty: 10, rest: 25, stay: 4, run: 2, again: 5, outside: 8, later: 45, loser: 30, idle: 8, bye: 50 };
@@ -482,7 +482,7 @@ function serveOnce(F, wave) {
 
 /* serveOnce, and when a match of the wave stays without a referee, once more with the courts paired first (F.short): two free teams
    for four quarter-finals took courts 1 and 2, the second one court 3 too, and nobody could reach court 4; paired, they take
-   1-2 and 3-4 (18.158). Kept when more matches then have a referee. Returns how many got one. */
+   1-2 and 3-4 (18.157). Kept when more matches then have a referee. Returns how many got one. */
 function serveWave(F, wave) {
   const gave = serveOnce(F, wave);
   if (gave.length === wave.length || F.cap < 2) return gave.length;

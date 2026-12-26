@@ -411,7 +411,7 @@ function netAllow0(ev) {
   const keys = Object.keys(G).sort((a, b) => ((a === 'H' ? 9 : a === 'L' ? 2.24 : +a) < (b === 'H' ? 9 : b === 'L' ? 2.24 : +b) ? 1 : -1));
   const nC = evCourts(ev, true);
   if (keys.length < 2 || keys.length > nC) return null;
-  /* highest net from court 1, unless another order gives more of the courts the categories asked for (18.158: the women asked for
+  /* highest net from court 1, unless another order gives more of the courts the categories asked for (18.157: the women asked for
      courts 1 to 3 and played every match on 4 to 6) */
   const load = {};
   keys.forEach(k => (load[k] = G[k].load));
@@ -432,7 +432,7 @@ function netAllow0(ev) {
 const ordersOf = l => (l.length < 2 ? [l] : l.flatMap((x, i) => ordersOf(l.filter((_, j) => j !== i)).map(o => [x, ...o])));
 
 /* The courts 0 to nC - 1 in groups that keep the same hours every day, so that each net height gets its part of the courts that
-   close early (18.158: one height had both of them, and played its last 5 matches one by one on its only other court, an hour after
+   close early (18.157: one height had both of them, and played its last 5 matches one by one on its only other court, an hour after
    closing time). One group when a group has fewer courts than there are heights. */
 function courtsByHours(ev, nC, heights) {
   const by = {};
