@@ -37,9 +37,11 @@
      outside   8  less before its first match of the day or after its last (it would come early or stay late);
    playoffs only:
      later    45  less for a seat that still has to play in this round (Chris: it referees only when nobody else can);
-     loser    30  a team just eliminated (it is free for good);
+     loser    30  a team eliminated (it is free for good);
+     idle      8  less for a team that has been out for longer than the match before (18.158: with as many duties, the loser of the
+                  round just played referees, rather than a team out since the pools that would stay for the final);
      bye      50  in the first round, a team that has a bye (it is waiting anyway). */
-const REF_RANK = { duty: 10, rest: 25, stay: 4, run: 2, again: 5, outside: 8, later: 45, loser: 30, bye: 50 };
+const REF_RANK = { duty: 10, rest: 25, stay: 4, run: 2, again: 5, outside: 8, later: 45, loser: 30, idle: 8, bye: 50 };
 
 /* How many duties the evening-out may move in one group of teams before it stops: a guard against a loop that never ends. The
    reason for this value was not recorded. */
@@ -48,6 +50,7 @@ const LEVEL_GUARD = 300;
 /* What the assigner needs to know about a schedule (ms: every match of the tournament, placed).
      the facts     byId, plays and duties (the matches each team plays and referees), teamDiv and teamPool, open (the matches played
                    by seats, category by category: a bracket, a Swiss round not paired yet); setRef keeps duties true;
+     short         true while serveWave pairs the courts of a wave that lacks teams;
      the settings  cap (courts per referee team), pair (« each team takes 2 courts »), rest (teams on a break referee first);
      answers kept  who (the teams that may be in a match), free and span (is a team free during a time span), seats (the seats of
                    each bracket): setRef forgets who for the match it changes, and free and span when a seat is named or taken off
@@ -245,7 +248,14 @@ function seatPoints(K, v, m) {
   const R = REF_RANK;
   const gone = v.out || (v.k.startsWith('L:') && !v.plays);
   const later = v.plays && v.plays.round === m.round && v.plays.stage === m.stage;
-  return (gone ? R.loser : 0) + (m.round === 1 && K.byes.has(v.k) ? R.bye : 0) - (later ? R.later : 0) - v.refs.length * R.duty;
+  const idle = gone && m.start - v.born >= restGap(mLen(m));
+  return (
+    (gone ? R.loser : 0) -
+    (idle ? R.idle : 0) +
+    (m.round === 1 && K.byes.has(v.k) ? R.bye : 0) -
+    (later ? R.later : 0) -
+    v.refs.length * R.duty
+  );
 }
 
 /* One choice for the referee of m, or null when it may not: a team by name (tier 0: of the pool, 1: of the category, 2: of another
@@ -253,8 +263,9 @@ function seatPoints(K, v, m) {
 function nameChoice(F, m, t, tier) {
   const st = nameState(F, t, m);
   if (!st) return null;
-  /* « each team takes 2 courts »: in its category, the team that already referees the court beside goes first */
-  return { t, tier, step: F.pair && st === 2 && tier < 2 ? -1 : tier * 2 + st - 1, double: st === 2 };
+  /* « each team takes 2 courts », or a wave short of teams (serveWave): in its category, the team that already referees the court
+     beside goes first */
+  return { t, tier, step: (F.pair || F.short) && st === 2 && tier < 2 ? -1 : tier * 2 + st - 1, double: st === 2 };
 }
 
 /* The seat that will play the winner of this very match would referee its next opponent: it comes after every other seat (two
@@ -263,7 +274,7 @@ function seatChoice(F, m, v) {
   const st = seatState(F, v, m);
   if (!st) return null;
   const coi = F.seats[m.div].nextOpp[m.id] === v.k;
-  return { seat: v, step: st - 1 + (coi ? 2 : 0), double: st === 2, coi };
+  return { seat: v, step: F.short && st === 2 && !coi ? -1 : st - 1 + (coi ? 2 : 0), double: st === 2, coi };
 }
 
 /* Everyone who may referee m. wide: the teams of the other categories, looked at only when nobody of its own category can. */
@@ -440,9 +451,9 @@ function choiceAgain(F, y, got) {
 }
 
 /* The matches that start together are served together, step by step of the order of choice, so that a pool keeps its own free
-   team before another pool or category borrows it. Returns how many got a referee. */
-function serveWave(F, wave) {
-  let n = 0;
+   team before another pool or category borrows it. Returns the choices made: { m, got }. */
+function serveOnce(F, wave) {
+  const gave = [];
   let left = wave.map(m => ({ m, c: refChoices(F, m, false), wide: false }));
   const same = (a, b) => (a.t ? a.t === b.t : a.seat === b.seat);
   while (left.length) {
@@ -456,7 +467,7 @@ function serveWave(F, wave) {
     const x = left.find(y => y.c.some(c => c.step === step));
     const got = bestChoice(F, x.m, x.c);
     setRef(F, x.m, got);
-    n++;
+    gave.push({ m: x.m, got });
     left = left.filter(y => y !== x);
     /* the one just taken is looked at again for every other match: it is no longer free, or it may now take the court beside
        (also a court it could not take a moment ago: the third of three once it has the second) */
@@ -466,7 +477,24 @@ function serveWave(F, wave) {
       if (again) y.c.push(again);
     });
   }
-  return n;
+  return gave;
+}
+
+/* serveOnce, and when a match of the wave stays without a referee, once more with the courts paired first (F.short): two free teams
+   for four quarter-finals took courts 1 and 2, the second one court 3 too, and nobody could reach court 4; paired, they take
+   1-2 and 3-4 (18.158). Kept when more matches then have a referee. Returns how many got one. */
+function serveWave(F, wave) {
+  const gave = serveOnce(F, wave);
+  if (gave.length === wave.length || F.cap < 2) return gave.length;
+  const undo = l => l.forEach(x => setRef(F, x.m, null));
+  undo(gave);
+  F.short = true;
+  const paired = serveOnce(F, wave);
+  F.short = false;
+  if (paired.length > gave.length) return paired.length;
+  undo(paired);
+  gave.forEach(x => setRef(F, x.m, x.got));
+  return gave.length;
 }
 
 /* A pool match the waves left without a referee gets one by a swap (18.107, Rayan: « les arbitres, points 2 et 3 »): a team that
