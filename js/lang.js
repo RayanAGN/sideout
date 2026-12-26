@@ -1200,7 +1200,7 @@ const ES = {
   "Pools end at {0} (now: {1}).": "Los grupos terminan a las {0} (ahora: {1}).",
   "The {0} other matches of the tournament do not move.": "Los otros {0} partidos del torneo no se mueven.",
   "The {0} matches of the category are made again from its current settings.": "Los {0} partidos de la categoría se rehacen con sus ajustes actuales.",
-  "The {0} matches to come are placed again from now on. Played matches stay.": "Los {0} partidos por jugar se recolocan desde ahora. Los jugados se quedan.",
+  "The {0} matches to come are placed again from now on. Matches played or under way stay.": "Los {0} partidos por jugar se recolocan desde ahora. Los jugados o en curso se quedan.",
   "New schedule of {0}": "Nuevo horario de {0}",
   "Nothing to place again in this category.": "Nada que recolocar en esta categoría.",
   "See the new schedule of {0}": "Ver el nuevo horario de {0}",

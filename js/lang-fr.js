@@ -1226,7 +1226,7 @@ const FR = {
   "Pools end at {0} (now: {1}).": "Les poules finissent à {0} (maintenant : {1}).",
   "The {0} other matches of the tournament do not move.": "Les {0} autres matchs du tournoi ne bougent pas.",
   "The {0} matches of the category are made again from its current settings.": "Les {0} matchs de la catégorie sont refaits à partir de ses réglages actuels.",
-  "The {0} matches to come are placed again from now on. Played matches stay.": "Les {0} matchs à venir sont replacés à partir de maintenant. Les matchs joués restent.",
+  "The {0} matches to come are placed again from now on. Matches played or under way stay.": "Les {0} matchs à venir sont replacés à partir de maintenant. Les matchs joués ou en cours restent.",
   "New schedule of {0}": "Nouvel horaire de {0}",
   "Nothing to place again in this category.": "Rien à replacer dans cette catégorie.",
   "See the new schedule of {0}": "Voir le nouvel horaire de {0}",
