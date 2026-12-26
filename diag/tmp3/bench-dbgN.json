@@ -1,0 +1,192 @@
+{
+ "label": "dbgN",
+ "fpv": 2,
+ "at": "2026-12-26T03:48:48.521Z",
+ "git": {
+  "head": "b54d64d",
+  "dirty": [
+   "M js/sched/build.js",
+   " M js/sched/place-playoffs.js"
+  ]
+ },
+ "args": {
+  "n": 300,
+  "seed": 1,
+  "only": "r1-200",
+  "workers": 4
+ },
+ "wallSec": 8,
+ "bootErrors": [],
+ "summary": {
+  "scenarios": 1,
+  "failed": 0,
+  "byRule": {},
+  "gapSum": 333,
+  "gapMed": 333,
+  "gapP90": 333,
+  "gapRefSum": 333,
+  "finGapSum": 1855,
+  "finApart": 0,
+  "lateScen": 1,
+  "lateMin": 420,
+  "noRefPool": 0,
+  "noRefPO": 0,
+  "noRefAvoid": 0,
+  "refUneven": 8,
+  "idlePool": 255,
+  "idlePO": 665,
+  "poWaits": 12,
+  "poWaitsWave": 4,
+  "poWaitsTogether": 5,
+  "poWaitsAligned": 1,
+  "teamChg": 118,
+  "catChg": 21,
+  "netChg": 0,
+  "breaks": 10,
+  "prefOver": 32,
+  "netOut": 0,
+  "buildMsSum": 4835,
+  "buildMsMax": 4835,
+  "buildMsP90": 4835,
+  "opsFailed": 0,
+  "buildFailed": 0,
+  "ops": {
+   "notes": {
+    "poRebuildDiffers": 0,
+    "nondeterministic": 0
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "r1-200",
+   "fails": [],
+   "counts": {},
+   "buildMs": 4835,
+   "teams": 84,
+   "cats": 5,
+   "matches": 201,
+   "courts": 16,
+   "days": 1,
+   "m": {
+    "end": "d2 02:00",
+    "endW": 1080,
+    "lb": 747,
+    "lbCourt": 747,
+    "gap": 333,
+    "gapRef": 333,
+    "poolEndW": 720,
+    "poolLB": 578,
+    "poolGap": 143,
+    "poSlack": 115,
+    "finGap": 1855,
+    "fin": "0:19:00(+240) 1:22:00(+300) 2:23:25(+420) 3:21:20(+475) 4:20:00(+420)",
+    "lateN": 46,
+    "lateMin": 420,
+    "close": "19:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 21,
+      "end": 660,
+      "lb": 420,
+      "poolEnd": 540,
+      "poolLB": 300,
+      "fin": 660,
+      "finLB": 420,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 36,
+      "end": 1080,
+      "lb": 720,
+      "poolEnd": 720,
+      "poolLB": 420,
+      "fin": 840,
+      "finLB": 540,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 9,
+      "end": 925,
+      "lb": 505,
+      "poolEnd": 660,
+      "poolLB": 300,
+      "fin": 925,
+      "finLB": 505,
+      "poSlack": 60
+     },
+     {
+      "di": 3,
+      "n": 6,
+      "end": 800,
+      "lb": 325,
+      "poolEnd": 540,
+      "poolLB": 180,
+      "fin": 800,
+      "finLB": 325,
+      "poSlack": 115
+     },
+     {
+      "di": 4,
+      "n": 12,
+      "end": 720,
+      "lb": 300,
+      "poolEnd": 600,
+      "poolLB": 240,
+      "fin": 720,
+      "finLB": 300,
+      "poSlack": 60
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 2,
+    "refOutPool": 64,
+    "refOtherCat": 10,
+    "refSpread": 2,
+    "refUneven": 8,
+    "noRefAvoid": 0,
+    "teamChg": 118,
+    "teamChgMax": 3,
+    "catChg": 21,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 32,
+    "breaks": 10,
+    "maxWait": 420,
+    "idlePool": 255,
+    "idlePO": 665,
+    "poWaitMax": 115,
+    "poWaits": 12,
+    "poWaitsWave": 4,
+    "poWaitsTogether": 5,
+    "poWaitWho": [
+     "0:cons F 18:00 on Court 13, court 7 free at 17:00 (aligned)",
+     "1:cons R32-6 21:00 on Court 2, court 12 free at 20:00 (together)",
+     "1:cons R32-7 21:00 on Court 3, court 12 free at 20:00 (together)",
+     "1:cons R32-8 21:00 on Court 4, court 12 free at 20:00 (wave)",
+     "1:cons R32-9 21:00 on Court 5, court 12 free at 20:00 (wave)",
+     "1:cons R16-6 22:00 on Court 7, court 8 free at 21:00 (together)",
+     "2:main QF2 19:25 on Court 11, court 5 free at 19:00 (together)",
+     "2:main QF3 20:25 on Court 10, court 5 free at 19:00 (wave)",
+     "2:main SF1 21:25 on Court 10, court 12 free at 20:25 (together)",
+     "3:main QF1 18:00 on Court 9, court 7 free at 17:00 (other)",
+     "3:main QF2 18:55 on Court 9, court 7 free at 17:00 (wave)",
+     "4:main F 19:00 on Court 2, court 3 free at 18:00 (other)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "201:83521070e45e3cd3"
+   },
+   "desc": "6x6:21,6x6:36,6x6:9,6x6:6,6x6:12 C16 D1 08:00-19:00 way-pool net-never mp2 rc2 refOther rdur cons netH mlen third pref catStart rfmt overall plan",
+   "order": 0,
+   "wallMs": 4891
+  }
+ ]
+}

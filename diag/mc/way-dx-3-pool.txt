@@ -1,0 +1,23 @@
+SETTINGS courts=7 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="pool" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=1826ms
+FORECAST (status bar before Generate): end 20:00
+CAT A Men 6x6 Intermediate n=9 fmt=f2-25 minMode=pool pools=[9] poolMatches=18 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=17:00 firstPlayoff=17:00 end=20:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=3,4,5,7
+CAT B Women 6x6 Intermediate n=10 fmt=f2-25 minMode=pool pools=[5,5] poolMatches=20 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=16:00 firstPlayoff=16:00 end=19:00 guarantee={"low":4,"everyoneInPlayoffs":false} courts=1,2,3,4
+CAT C Coed 6x6 Intermediate n=5 fmt=f2-25 minMode=pool pools=[5] poolMatches=10 playoffMatches=4 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=6,7
+END 20:00 closing 18:00  ** AFTER CLOSING by 120 min **
+GRID (rows = start times, columns = courts 1..7; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 B:PA       |B:PB       |B:PB       |A:PA       |A:PA       |C:PA       |C:PA       
+    10:00 B:PA       |B:PB       |B:PB       |A:PA       |A:PA       |C:PA       |C:PA       
+    11:00 B:PA       |B:PB       |B:PA       |A:PA       |A:PA       |C:PA       |A:PA       
+    12:00 B:PA       |B:PB       |B:PB       |A:PA       |A:PA       |C:PA       |C:PA       
+    13:00 B:PA       |B:PB       |B:PA       |A:PA       |A:PA       |C:PA       |A:PA       
+    14:00 B:PA       |B:PB       |B:PB       |A:PA       |A:PA       |C:PA       |C:PA       
+    15:00 B:PA       |B:PA       |A:PA       |A:PA       |A:PA       |C:QF       |           
+    16:00 B:QF1      |B:QF2      |B:QF3      |B:QF4      |A:PA       |C:SF1      |C:SF2      
+    17:00 B:SF1      |B:SF2      |A:QF1      |A:QF2      |A:QF3!     |C:F        |A:QF4!     
+    18:00 B:F        |           |A:SF1      |           |A:SF2      |           |           
+    19:00            |           |           |           |A:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 2 of 66 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,120,4,667.5,660,1800,0,2,10,83,0,0,217.5] me={"end":1799542800000,"late":120,"changes":10,"noRef":2,"prefOver":0,"netChg":10,"strays":1,"poolChg":5,"apart":1} late=[] alts=2 [{},{}]
