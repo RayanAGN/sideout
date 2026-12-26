@@ -120,6 +120,56 @@ test('a pool with longer matches: no match on a court that has closed, nor 3 in 
   same(broken(ev, ms), []);
 });
 
+/* 18.153 (Rayan, 26 Dec. 2026: « Pourquoi il y aurait un 15 min de pause ? … juste met les back to back »; « Ajoute une option
+   d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). 8 teams of 6x6 in two pools of 4 on 3 courts, matches and
+   playoff rounds of 1 hour, every team in the bracket: 12 pool matches and 7 playoff matches. Resting after 2 matches, the day
+   ends at 19:00; with a third match in a row for 4 teams it ends at 18:00. */
+const rest8 = more => {
+  const cats = [{ gender: 'Men', type: '6x6', n: 8, pools: [[1, 2, 3, 4], [5, 6, 7, 8]], set: { advAll: 8, rfmt: B3 } }];
+  return Object.assign({ courts: 3, slot: 60, set: { b3Min: 60 }, cats }, more);
+};
+const longestRun = (ev, ms) => Math.max(1, ...app.poolRuns(ev, ms).map(r => r.ms.length));
+const offGrid = (ev, pool) => pool.filter(m => (m.start - app.dayOpens(ev, 0)) % (ev.slot * app.MIN)).map(m => hm(m.start));
+/* a schedule as a person reads it (a playoff seat holds the random id of the match it comes from: its label stands for it) */
+const sched = ms => ms.map(m => [m.label || m.pool, m.home, m.away, hm(m.start), m.court, m.ref].join()).sort();
+
+test('box unchecked: never 3 matches in a row, a whole match of rest after 2, and no pool match off the hour to call a wait a rest', () => {
+  const { ev, ms, pool } = build(rest8({ end: '18:00' }));
+  assert.equal(longestRun(ev, ms), 2);
+  same(offGrid(ev, pool), [], 'pool matches off the grid');
+  ev.divs[0].teams.forEach(t => {
+    const mine = pool.filter(m => m.home === t || m.away === t).sort((a, b) => a.start - b.start);
+    for (let i = 2; i < mine.length; i++) {
+      const two = mine[i - 1].start === app.mEnd(mine[i - 2]);
+      if (two) assert.ok(mine[i].start - app.mEnd(mine[i - 1]) >= app.mLen(mine[i - 1]), t + ' plays again at ' + hm(mine[i].start));
+    }
+  });
+  assert.equal(app.objTerm(ev.report.v, 'thirds'), 0);
+  assert.equal(end(ms), '19:00', 'the day this tournament has without a third match in a row');
+  same(broken(ev, ms), []);
+});
+
+test('box checked on a day that fits: no third match in a row at all, the same schedule as with the box unchecked', () => {
+  const off = build(rest8({ end: '19:00' }));
+  const kept = sched(off.ms);
+  const on = build(rest8({ end: '19:00', rules: { maxPlay: 3 } }));
+  assert.equal(longestRun(on.ev, on.ms), 2);
+  assert.equal(app.objTerm(on.ev.report.v, 'thirds'), 0);
+  same(sched(on.ms), kept);
+});
+
+test('box checked on a day that does not fit: third matches in a row, back to back on the grid, and the day ends less late', () => {
+  const { ev, ms, pool } = build(rest8({ end: '18:00', rules: { maxPlay: 3 } }));
+  assert.equal(longestRun(ev, ms), 3);
+  assert.ok(app.objTerm(ev.report.v, 'thirds') > 0);
+  same(offGrid(ev, pool), [], 'back to back: every pool match on the hour');
+  assert.equal(end(ms), '18:00', 'an hour sooner than with the box unchecked, and by closing time');
+  assert.equal(app.objTerm(ev.report.v, 'lateMin'), 0);
+  same(broken(ev, ms), []);
+  /* the schedule on screen is the one the report describes, made again the way it was found */
+  assert.equal(app.thirdsInRow(ev, ms).length, app.objTerm(ev.report.v, 'thirds'));
+});
+
 test('an option offered to the organizer never breaks a hard rule the schedule kept does not break', () => {
   /* the same tournament: a schedule that ended sooner by playing on a closed court was offered as « ends earlier » */
   const byCourt = [{ start: '09:00', end: '18:00' }, { start: '09:00', end: '12:00' }, { start: '09:00', end: '12:00' }];
