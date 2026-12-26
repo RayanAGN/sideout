@@ -134,7 +134,7 @@ const offGrid = (ev, pool) => pool.filter(m => (m.start - app.dayOpens(ev, 0)) %
 const sched = ms => ms.map(m => [m.label || m.pool, m.home, m.away, hm(m.start), m.court, m.ref].join()).sort();
 
 test('box unchecked: never 3 matches in a row, a whole match of rest after 2, and no pool match off the hour to call a wait a rest', () => {
-  const { ev, ms, pool } = build(rest8({ end: '18:00' }));
+  const { ev, ms, pool } = build(rest8({ end: '17:00' }));
   assert.equal(longestRun(ev, ms), 2);
   same(offGrid(ev, pool), [], 'pool matches off the grid');
   ev.divs[0].teams.forEach(t => {
@@ -145,25 +145,25 @@ test('box unchecked: never 3 matches in a row, a whole match of rest after 2, an
     }
   });
   assert.equal(app.objTerm(ev.report.v, 'thirds'), 0);
-  assert.equal(end(ms), '19:00', 'the day this tournament has without a third match in a row');
+  assert.equal(end(ms), '18:00', 'the day this tournament has without a third match in a row');
   same(broken(ev, ms), []);
 });
 
 test('box checked on a day that fits: no third match in a row at all, the same schedule as with the box unchecked', () => {
-  const off = build(rest8({ end: '19:00' }));
+  const off = build(rest8({ end: '18:00' }));
   const kept = sched(off.ms);
-  const on = build(rest8({ end: '19:00', rules: { maxPlay: 3 } }));
+  const on = build(rest8({ end: '18:00', rules: { maxPlay: 3 } }));
   assert.equal(longestRun(on.ev, on.ms), 2);
   assert.equal(app.objTerm(on.ev.report.v, 'thirds'), 0);
   same(sched(on.ms), kept);
 });
 
 test('box checked on a day that does not fit: third matches in a row, back to back on the grid, and the day ends less late', () => {
-  const { ev, ms, pool } = build(rest8({ end: '18:00', rules: { maxPlay: 3 } }));
+  const { ev, ms, pool } = build(rest8({ end: '17:00', rules: { maxPlay: 3 } }));
   assert.equal(longestRun(ev, ms), 3);
   assert.ok(app.objTerm(ev.report.v, 'thirds') > 0);
   same(offGrid(ev, pool), [], 'back to back: every pool match on the hour');
-  assert.equal(end(ms), '18:00', 'an hour sooner than with the box unchecked, and by closing time');
+  assert.equal(end(ms), '17:00', 'an hour sooner than with the box unchecked, and by closing time');
   assert.equal(app.objTerm(ev.report.v, 'lateMin'), 0);
   same(broken(ev, ms), []);
   /* the schedule on screen is the one the report describes, made again the way it was found */
@@ -270,6 +270,21 @@ test('the default tournament: 12 teams of 6x6 on 4 courts from 9:00 to 18:00 end
   const cat = { gender: 'Coed', type: '6x6', n: 12, set: { fmt: 'f2-25', advAll: 8, rfmt: B25 } };
   const { ev, ms } = build({ courts: 4, slot: 60, set: { minGames: 4 }, cats: [cat] });
   assert.ok(end(ms) <= '18:00', 'the day ends at ' + end(ms));
+  same(broken(ev, ms), []);
+});
+
+test('8 courts, 8 + 8 + 6 teams of 6x6 from 9:00 to 18:00: the day ends by closing time and every match starts on the hour', () => {
+  /* 18.153 (the audit of Rayan's vacation; « Jamais après fermeture »): this day ended at 18:15, with pool matches at 11:15 and
+     12:15 beside matches at 11:00 and 12:00. With every pool on the hour it ended at 19:00: the category of 6 ended its pools
+     first and played its semi-finals beside the quarter-finals of the two others, so two of those waited an hour. Its semi-finals
+     now go after them, in the hour its courts were left idle (courtStart, place-playoffs.js) */
+  const B25 = { early: 'b3-25-15', qf: 'b3-25-15', sf: 'b3-25-15', f: 'b3-25-15', cons: 'b3-25-15' };
+  /* as the creation window makes them: a main bracket of 8, and with 4 matches promised every team in it (pools of 4, 4 and 6) */
+  const cat = (gender, n) => ({ gender, type: '6x6', n, set: { fmt: 'f2-25', minMode: 'po', advAll: 8, rfmt: B25 } });
+  const spec = { courts: 8, slot: 60, rules: { refPair: true }, set: { minGames: 4, b3Min: 60 }, cats: [cat('Men', 8), cat('Women', 8), cat('Coed', 6)] };
+  const { ev, ms } = build(spec);
+  assert.ok(end(ms) <= '18:00', 'the day ends at ' + end(ms));
+  same(starts(ms).filter(t => !t.endsWith(':00')), [], 'starts off the hour');
   same(broken(ev, ms), []);
 });
 

@@ -30,7 +30,7 @@
              pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations, thirdsInRow), objective.js (OBJ_KEYS,
-             objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
+             OBJ_MAIN, objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
              retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
              model.js (S, schedDay, sig, syncDays, markBuilt).
@@ -801,6 +801,33 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   };
 }
 
+/* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best n schedules so far, each pool in the fewest rounds it can
+   (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits).
+   18.153: and the best court-per-pool schedule, whatever its rank. Each pool sits alone on its courts there, in its order: the
+   layout tighten gains the most rounds on (6 courts, 16 teams in two pools of 8: 18:00 that way, 19:00 without). */
+function tightenBest(ev, divs, slots, pools, full, n, tryFull) {
+  const ranked = full.slice().sort((a, b) => objCmp(a.v, b.v));
+  const perPool = ranked.filter(f => pools.includes(f.r)).slice(0, 1);
+  const layouts = new Set(
+    ranked
+      .slice(0, n)
+      .concat(perPool)
+      .map(f => f.r)
+  );
+  const tight = [...layouts].map(r => tighten(ev, divs, slots, r)).filter(Boolean);
+  tight.filter(g => !g.reordered).forEach(tryFull);
+  /* Rayan, 13 Dec. 2026: one of Chris's orders may change only when that removes a round. The ones tighten re-ordered come last,
+     and one is dropped unless it beats on a priority the best schedule that keeps every order (never for a tie-breaker) */
+  const inOrder = bestOf(full);
+  tight
+    .filter(g => g.reordered)
+    .forEach(g => {
+      const before = full.length;
+      tryFull(g);
+      if (full.length > before && inOrder && objCmp(full[before].v, inOrder.v, OBJ_MAIN) >= 0) full.splice(before, 1);
+    });
+}
+
 /* Steps 1 to 3 of a build: every whole schedule worth judging, added to full. The pool placers aim at inRowAim (contract.js): the
    ideal number of matches in a row, or the organizer's maximum when buildEvent0 searches a second time (lastResort). */
 function searchSchedules(ev, divs, slots, base, lite, full) {
@@ -844,16 +871,7 @@ function searchSchedules(ev, divs, slots, base, lite, full) {
       tryFull(g);
       if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
     });
-  /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best schedules so far, each pool in the fewest rounds it
-     can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits) */
-  full
-    .slice()
-    .sort((a, b) => objCmp(a.v, b.v))
-    .slice(0, SEARCH.tighten[mode])
-    .forEach(f => {
-      const g = tighten(ev, divs, slots, f.r);
-      if (g) tryFull(g);
-    });
+  tightenBest(ev, divs, slots, pools, full, SEARCH.tighten[mode], tryFull);
   completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
 }
 

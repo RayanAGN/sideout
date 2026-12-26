@@ -198,16 +198,14 @@ const waySay = names =>
    chosen before the first schedule stayed for good, and the box changes which way ends first: 8 teams on 3 courts ended at 19:00
    whatever the box once their pools were made, and at 18:00 with the box checked before the first « Generate ». The quick trial
    was wrong too with the box checked (8 + 4 + 5 teams on 5 courts: announced 19:00, built 20:00). So, as a last resort like the
-   second search of a build: when the box is checked and the schedule just built still ends after closing time or plays a third
-   match in a row, the other way is built for real (build) and kept when the judge ranks it first, up to the end of the day. The
-   same once the box is unchecked again (unticked: the schedule replaced played third matches in a row) and the day ends after
-   closing time. Never once a match is played. Returns the names of the categories whose pools changed. */
-function wayAgain(ev, build, unticked) {
+   second search of a build: when the schedule just built ends after closing time (Rayan: « Jamais après fermeture ») or plays a
+   third match in a row, the other way is built for real (build) and kept when the judge ranks it first, up to the end of the day.
+   Never once a match is played. Returns the names of the categories whose pools changed. */
+function wayAgain(ev, build) {
   const way = otherWay(ev);
   const v = ev.report && ev.report.v;
   if (!way || !v || S.matches.some(m => m.ev === ev.id && played(m))) return [];
-  const late = objTerm(v, 'lateMin') > 0;
-  if (!(thirdsAllowed(ev) ? late || objTerm(v, 'thirds') > 0 : unticked && late)) return [];
+  if (!objTerm(v, 'lateMin') && !objTerm(v, 'thirds')) return [];
   const back = evSnap(ev);
   const names = ev.divs.filter((d, i) => way[i]).map(d => d.name);
   let better = false;
@@ -225,10 +223,8 @@ function wayAgain(ev, build, unticked) {
 /* « Generate », as every button of the organizer runs it: the build, then the other way as a last resort (wayAgain). Returns the
    names of the categories whose pools changed with it. */
 function generate(ev) {
-  const v0 = S.matches.some(m => m.ev === ev.id) && ev.report && ev.report.v;
-  const unticked = !thirdsAllowed(ev) && !!v0 && v0.length === OBJ_KEYS.length && objTerm(v0, 'thirds') > 0;
   buildEvent(ev);
-  return wayAgain(ev, () => buildEvent(ev), unticked);
+  return wayAgain(ev, () => buildEvent(ev));
 }
 
 /* 18.25 (Chris, 2 Dec.: "no schedule may end after closing time"; Muse, 18.24: "a warning only, nothing helps").

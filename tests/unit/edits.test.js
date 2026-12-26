@@ -125,10 +125,10 @@ test('« Allow 3 matches in a row », a day too full: a category redone plays a 
   };
   same(redo(2), ['17:20', 0], 'box unchecked');
   same(redo(3), ['16:20', 2], 'checked: an hour less late');
-  /* the men end earlier with a third match in a row, but the women still end the day at 16:20: no third match in a row for that */
-  const other = { courts: 3, slot: 45, end: '14:00', set: { minGames: 0 }, cats: [{ gender: 'Men', type: '6x6', n: 8 }] };
+  /* the men end earlier with a third match in a row, but the women still end the day at 14:50: no third match in a row for that */
+  const other = { courts: 5, slot: 45, end: '14:00', set: { minGames: 0 }, cats: [{ gender: 'Men', type: '6x6', n: 8 }] };
   other.cats.push({ gender: 'Women', type: '6x6', n: 5 });
-  same(redo(3, other), ['16:20', 0], 'checked, and the day would end no earlier');
+  same(redo(3, other), ['14:50', 0], 'checked, and the day would end no earlier');
 });
 
 test('adjust once started, with longer matches and a pause: what stays and what moves keeps every hard rule', () => {
