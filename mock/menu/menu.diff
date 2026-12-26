@@ -1,0 +1,299 @@
+diff --git a/index.html b/index.html
+index 0051e4e..99eae5f 100644
+--- a/index.html
++++ b/index.html
+@@ -974,6 +974,65 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
+ .os-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 6px;margin:-6px 0 -4px;border:0;border-radius:10px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+ .os-back:hover{background:var(--soft);color:var(--ink)}
+ .os-back svg{width:16px;height:16px;flex:none}
++/* PROTOTYPE of the phone menu (?menu=a, b or c; MENU in js/organizer.js): how the organizer reaches his pages under 980 px, where the
++   side menu is hidden. Rayan picks one; it stays without the html[data-menu] switch and the two others leave. */
++.omenu,.oscrim,.os-close,.oband,.tabs.obar{display:none}
++@media (max-width:979px){
++  /* a and c: the side menu of the PC itself over the dimmed page, a drawer from the left (a) or a sheet from the bottom (c) */
++  html:is([data-menu="a"],[data-menu="c"]) .oside{display:flex;flex-direction:column;gap:12px;position:fixed;z-index:61;background:var(--surface);overflow-y:auto;overscroll-behavior:contain;visibility:hidden;transition:transform .26s var(--ease-out),visibility 0s .26s}
++  html[data-menu="a"] .oside{inset:0 auto 0 0;width:min(84vw,320px);padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));box-shadow:8px 0 40px rgba(8,14,24,.25);transform:translateX(-104%)}
++  html[data-menu="c"] .oside{inset:auto 0 calc(58px + env(safe-area-inset-bottom,0px)) 0;max-height:calc(100dvh - 58px - 64px - env(safe-area-inset-bottom,0px));padding:26px 16px 14px;border-radius:20px 20px 0 0;box-shadow:0 -8px 40px rgba(8,14,24,.25);transform:translateY(calc(100% + 70px))}
++  html[data-menu="c"] .oside::before{content:"";position:absolute;top:9px;left:calc(50% - 20px);width:40px;height:4px;border-radius:4px;background:var(--line)}
++  html[data-menu] .oshell.menu .oside{transform:none;visibility:visible;transition:transform .26s var(--ease-out)}
++  html[data-menu] .oscrim{display:block;position:fixed;inset:0;z-index:60;border:0;padding:0;background:rgba(8,14,24,.5);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
++  html[data-menu] .oshell.menu .oscrim{opacity:1;visibility:visible;transition:opacity .2s}
++  body:has(.oshell.menu){overflow:hidden}
++  html[data-menu] .os-close{display:grid;place-items:center;position:absolute;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
++  html[data-menu="a"] .os-close{top:calc(6px + env(safe-area-inset-top,0px))}
++  html[data-menu="c"] .os-close{top:18px}
++  html[data-menu] .oside .os-back{min-height:44px}
++  html[data-menu] .oside .os-i{min-height:44px;font-size:15px}
++  html[data-menu] .oside .os-i.add{font-size:14px}
++  html[data-menu] .oside .os-s{min-height:40px;font-size:14px}
++  html[data-menu] .oside .os-g{padding-top:12px}
++  html[data-menu="c"] .oside :is(.os-sub,.os-ev){display:none}
++  /* a: « Menu » sits beside « ‹ »; the tournament and the step go on two lines at the right so both fit 360 px */
++  html[data-menu="a"] .evtop{gap:8px}
++  html[data-menu="a"] .omenu{display:inline-flex;flex:none;gap:8px;margin-right:auto;padding:0 16px 0 13px;border-radius:999px}
++  html[data-menu="a"] .ocrumb{display:flex;flex-direction:column;align-items:flex-end;min-width:0;line-height:1.3}
++  html[data-menu="a"] .ocr-d{display:none}
++  html[data-menu="a"] .ocr-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
++  /* b: the band stays under the top bar while the page scrolls; the sections as pills, the pages of the open one as tabs */
++  .oband{display:flex;flex-direction:column;position:sticky;top:calc(60px + env(safe-area-inset-top,0px));z-index:5;margin:0 -16px;padding-top:10px;background:var(--bg);border-bottom:1px solid var(--line)}
++  .oband :is(.fchips,.utabs){-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
++  .oband .fchips{flex-wrap:nowrap;overflow-x:auto;padding:0 16px 10px}
++  .oband .fchip{height:40px;white-space:nowrap}
++  .oband .fchip::after{content:"";position:absolute;inset:-4px 0}
++  .oband .fchip .stepn{width:20px;height:20px;margin-right:7px;font-size:11px}
++  .oband .fchip.on .stepn{background:var(--lime);color:var(--navy)}
++  .oband .fchip svg{margin-left:6px;color:var(--good)}
++  .oband .fchip.on svg{color:var(--lime)}
++  .ob-w{margin-left:7px;color:var(--warn)}
++  .oband .fchip.off{border-style:dashed;background:none;color:var(--muted)}
++  .oband .utabs{gap:22px;justify-content:flex-start;padding:0 16px;border-bottom:0}
++  .oband .utabs button{min-height:44px;padding:10px 0 9px;white-space:nowrap}
++  /* c: the bar of tabs; the page ends above it, and what floats at the bottom of the screen moves up by its height */
++  html[data-menu="c"] .tabs.obar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px))}
++  #app.page-in>.obar{animation:none}
++  html[data-menu="c"] body:has(.oshell.menu) .obar{z-index:62}
++  .obar .tab{min-height:58px;justify-content:center;gap:2px;font-size:11px;min-width:0}
++  .obar .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++  .obar .tab svg{box-sizing:content-box;padding:3px 14px;border-radius:999px}
++  .obar .tab[aria-current="page"]{color:var(--hl);font-weight:700}
++  .obar .tab[aria-current="page"] svg{background:var(--hl-soft);box-shadow:inset 0 0 0 1px var(--hl-line)}
++  .obar .tab.off{opacity:.45}
++  html[data-menu="c"] body:has(.obar) main{padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
++  html[data-menu="c"] body:has(.obar) .redofab{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
++  html[data-menu="c"] body:has(.obar) .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
++  html[data-menu="c"] body:has(.obar) .jbar{bottom:68px}
++  html[data-menu="c"] body:has(.obar) :is(#instbar,#pushbar){bottom:calc(70px + env(safe-area-inset-bottom,0px))}
++  @media (prefers-reduced-motion:reduce){html[data-menu] .oside,html[data-menu] .oshell.menu .oside,html[data-menu] .oscrim{transition:none}}
++}
+ .bracket .bround{flex:1 1 190px;width:auto;min-width:190px;max-width:236px}
+ /* « Pourquoi cet horaire » (js/justify.js): one colour per reason, the hatched empty spaces, the pins, the two grids, the dark bar */
+ .jk-busy{--jk:#c2417e}.jk-rest{--jk:#3b7dd8}.jk-ref{--jk:#8a5cd0}.jk-wait{--jk:#d4870f}.jk-net{--jk:#14998a}.jk-few{--jk:#7d8896}.jk-order{--jk:#b0705a}
+diff --git a/js/actions.js b/js/actions.js
+index ef3d9fe..b4a3b6c 100644
+--- a/js/actions.js
++++ b/js/actions.js
+@@ -186,6 +186,8 @@ function onClick(e) {
+   }
+   const g = e.target.closest('[data-go]');
+   const a0 = e.target.closest('[data-act]');
++  /* prototype of the phone menu: a link tapped in the open menu closes it, whatever it does next */
++  if (ui.omenu && (g || a0) && (a0 || g).dataset.act !== 'omenu' && e.target.closest('.oside')) ui.omenu = false;
+   if (g && !(a0 && g.contains(a0))) {
+     /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id;
+     if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto;
+diff --git a/js/click-org.js b/js/click-org.js
+index 0f2cad1..5c5e45c 100644
+--- a/js/click-org.js
++++ b/js/click-org.js
+@@ -83,8 +83,18 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
+         window.scrollTo(0, 0);
+       }
+       break;
++    /* prototype of the phone menu: « Menu » (a), « More » (c), the ✕ and the dimmed page open and close the side menu */
++    case 'omenu':
++      ui.omenu = !ui.omenu;
++      if (ui.omenu) navArm();
++      render();
++      break;
++    case 'odayOff':
++      toast(T('Opens when you start the tournament.'));
++      break;
+     case 'opage': {
+       const before = NAV.before || navSnap();
++      ui.omenu = false; /* prototype of the phone menu: a tab of the bottom bar tapped under the open sheet */
+       ui.op = a.dataset.v;
+       if (ui.op === 'cap') capSeen(OEV());
+       ui.anim = 'page';
+@@ -100,6 +110,7 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
+ 
+     case 'osec': {
+       /* a section link of the side menu: open the card if it is folded, then bring it to the top */
++      if ($('.oshell.menu')) render(); /* tapped in the open phone menu, which onClick just closed: draw it closed first */
+       const e = orgSecs()[+a.dataset.i];
+       if (!e) break;
+       if (e.tagName === 'DETAILS' && !e.open) {
+diff --git a/js/lang-fr.js b/js/lang-fr.js
+index dc8c1c4..a403541 100644
+--- a/js/lang-fr.js
++++ b/js/lang-fr.js
+@@ -1008,6 +1008,8 @@ const FR = {
+   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
+   "Pick a referee": "Choisir un arbitre",
+   "Upcoming": "À venir",
++  "Menu": "Menu",
++  "More": "Plus",
+   "During the tournament": "Pendant le tournoi",
+   "A team will not come": "Une équipe ne viendra pas",
+   "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Touchez « Absente » à côté d’elle : l’horaire s’ajuste en bougeant le moins de matchs possible.",
+diff --git a/js/lang.js b/js/lang.js
+index e15e8b5..c1805f0 100644
+--- a/js/lang.js
++++ b/js/lang.js
+@@ -982,6 +982,8 @@ const ES = {
+   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
+   "Pick a referee": "Elegir un árbitro",
+   "Upcoming": "Próximos",
++  "Menu": "Menú",
++  "More": "Más",
+   "During the tournament": "Durante el torneo",
+   "A team will not come": "Un equipo no vendrá",
+   "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Toque « Ausente » al lado: el horario se ajusta moviendo los menos partidos posibles.",
+diff --git a/js/organizer.js b/js/organizer.js
+index e0aac11..82c3686 100644
+--- a/js/organizer.js
++++ b/js/organizer.js
+@@ -98,13 +98,17 @@ function vOrganize() {
+   if (SUPER) SUPER_EV.add(ev.id); /* a platform admin opened it as organizer: his changes to it are saved (runsEv) */
+   if (ui.op === 'cat') ui.op = 'cats'; /* 18.117: a category's page became « More options » of its card on Category formats */
+   const page = ui.op || 'home';
+-  const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}${redoBar(ev)}</div></div>`;
++  const wrap = body =>
++    `<div class="oshell${ui.omenu ? ' menu' : ''}">${orgSide(ev, page)}${menuScrim()}` +
++    `<div class="omain">${body}${redoBar(ev)}</div></div>${MENU === 'c' ? orgTabs(ev, page) : ''}`;
+   const si = PREP.findIndex(x => x[0] === page),
+-    crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
++    step = si >= 0 ? T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
+   if (page !== 'home')
+     return wrap(
+       `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}` +
+-        `</button><span class="muted small">${esc(ev.name)}${crumb}</span></div>` +
++        `</button>${menuBtn()}<span class="muted small ocrumb"><span class="ocr-n">${esc(ev.name)}</span>` +
++        `${step ? `<span class="ocr-d"> · </span><span>${step}</span>` : ''}</span></div>` +
++        (MENU === 'b' ? orgBand(ev, page) : '') +
+         (si >= 0 ? capStrip(ev) : '') +
+         (
+           {
+@@ -135,6 +139,73 @@ function vOrganize() {
+     );
+   return wrap(manageHome(ev));
+ }
++/* PROTOTYPE, not for publication as is (Rayan, 26 Dec. 2026, on his phone on « Règles de l'horaire »: « in pc we had a sidebar on the
++   left to see everything, how to incorporate this here? », then « Ça donnerait quoi visuellement dans l'app ? »). Three ways to reach
++   the organizer pages on a phone, picked by ?menu=a, b or c so he can see each one in the real app; without it nothing changes.
++   a: a « Menu » button beside « ‹ » opens the side menu of the PC (the same orgSide) as a drawer from the left.
++   b: a band of the sections under the header (orgBand), and under it the pages of the open section.
++   c: a bar of tabs at the bottom (orgTabs); « More » opens the side menu of the PC as a sheet from the bottom.
++   The one he keeps stays, without the switch; the two others leave in the same commit. */
++const MENU = new URLSearchParams(location.search).get('menu') || '';
++document.documentElement.dataset.menu = MENU;
++const menuBtn = () =>
++  MENU !== 'a'
++    ? ''
++    : `<button class="btn omenu" data-act="omenu" aria-expanded="${!!ui.omenu}">${ic('menu', 20)}<span>${T('Menu')}</span></button>`;
++/* the dimmed page behind the open menu: a tap on it closes the menu */
++const menuScrim = () => (MENU === 'a' || MENU === 'c' ? `<button class="oscrim" data-act="omenu" aria-label="${T('Close')}"></button>` : '');
++const secPages = sec => PREP.filter(x => x[3] === sec);
++/* b: one pill per section of the side menu, numbered and ticked as there; the tournament-day pages are pale until the start */
++function orgBand(ev, page) {
++  const cur = (PREP.find(x => x[0] === page) || [])[3];
++  const pill = (k, label, on, n, mark) =>
++    `<button class="fchip ${on ? 'on' : ''}" data-act="opage" data-v="${k}" ${on ? 'aria-current="page"' : ''}>` +
++    `${n ? `<span class="stepn">${n}</span>` : ''}${label}${mark}</button>`;
++  const secs = [...new Set(PREP.map(x => x[3]))].map(sec => {
++    const pages = secPages(sec),
++      st = pages.map(x => stepState(ev, x[0])),
++      mark = st.includes('warn') ? '<b class="ob-w">!</b>' : st.every(x => x === 'done') ? CHECK : '';
++    return pill(pages[0][0], T(pages.length === 1 ? pages[0][2] : PREP_SEC2), cur === sec, sec, mark);
++  });
++  const day = [
++    ['scores', 'Scores'],
++    ['announce', 'Announcements']
++  ].map(([k, l]) => (ev.started ? pill(k, T(l), page === k, 0, '') : `<button class="fchip off" data-act="odayOff">${T(l)}</button>`));
++  const sub = secPages(cur);
++  return (
++    `<div class="oband"><nav class="fchips" aria-label="${T('Sections')}">${pill('home', T('Overview'), page === 'home', 0, '')}` +
++    `${secs.join('')}${day.join('')}</nav>` +
++    (sub.length > 1
++      ? `<nav class="utabs">` +
++        `${sub.map(([k, , l]) => `<button data-act="opage" data-v="${k}" aria-pressed="${page === k}">${T(l)}</button>`).join('')}</nav>`
++      : '') +
++    `</div>`
++  );
++}
++/* b: the open section and the open page are brought into sight in their row, which starts at its beginning on every new page */
++function orgBandView() {
++  document.querySelectorAll('.oband .fchip.on, .oband .utabs [aria-pressed="true"]').forEach(on => {
++    const row = on.parentElement;
++    row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
++  });
++}
++/* c: four pages one tap away and « More » for the whole menu. The preparation is the overview, which lists its steps. */
++const TAB_PREP = ['home', 'info', 'courts', 'cats', 'rules', 'cap', 'divs', 'pools', 'playoffs'];
++function orgTabs(ev, page) {
++  const tab = (act, icon, label, on, off) =>
++    `<button class="tab ${off ? 'off' : ''}" ${act} ${on ? 'aria-current="page"' : ''}>${ic(icon, 22)}<span>${label}</span></button>`;
++  const to = k => `data-act="opage" data-v="${k}"`,
++    more = !!ui.omenu || !TAB_PREP.concat('teams', 'schedule', 'scores').includes(page);
++  return (
++    `<nav class="tabs obar" aria-label="${T('Sections')}">` +
++    tab(to('home'), 'dash', T('Preparation'), !more && TAB_PREP.includes(page)) +
++    tab(to('teams'), 'users', T('Teams'), !more && page === 'teams') +
++    tab(to('schedule'), 'cal', T('Schedule'), !more && page === 'schedule') +
++    (ev.started ? tab(to('scores'), 'score', T('Scores'), !more && page === 'scores') : tab('data-act="odayOff"', 'score', T('Scores'), false, true)) +
++    tab(`data-act="omenu" aria-expanded="${!!ui.omenu}"`, 'more', T('More'), more) +
++    `</nav>`
++  );
++}
+ /* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
+    section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
+    to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
+@@ -173,7 +244,8 @@ function orgSide(ev, page) {
+     max = ev.divs.reduce((n, d) => n + d.max, 0);
+   return (
+     `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
+-    `</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
++    `</span></button>${MENU === 'a' || MENU === 'c' ? `<button class="os-close" data-act="omenu" aria-label="${T('Close')}">${ic('x', 20)}</button>` : ''}` +
++    `<div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
+     `<span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
+    <nav aria-label="${T('Sections')}">` +
+     `${it('home', 'dash', T('Overview'))}
+@@ -273,9 +345,9 @@ function manageHome(ev) {
+     evMs = S.matches.filter(m => m.ev === ev.id),
+     lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
+   let h =
+-    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>` +
++    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>${menuBtn()}` +
+     `<button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button>` +
+-    `</div>
++    `</div>${MENU === 'b' ? orgBand(ev, 'home') : ''}
+    <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>` +
+     `${esc(ev.name)}</h1><span class="muted small">${fRange(ev.start, lastDay(ev))} · ` +
+     `${esc(ev.venue || T('No venue yet'))}${ev.city && !normTxt(ev.venue).includes(normTxt(ev.city)) ? ', ' + esc(ev.city) : ''}` +
+diff --git a/js/views.js b/js/views.js
+index 7a5f56d..c22f4ee 100644
+--- a/js/views.js
++++ b/js/views.js
+@@ -24,7 +24,10 @@ const ICON = {
+   up: '<path d="M6 15l6-6 6 6"/>',
+   down: '<path d="M6 9l6 6 6-6"/>',
+   dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+-  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'
++  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
++  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
++  x: '<path d="M6 6l12 12M18 6L6 18"/>',
++  more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>'
+ };
+ const ic = (k, s = 22) =>
+   `<svg width="${s}" height="${s}` +
+@@ -122,6 +125,13 @@ function navBack() {
+     if (NAV.stack.length) navArm();
+     return;
+   } /* a 2nd back while asked: leave (review of 18.74: no stacked entries) */
++  if (ui.omenu) {
++    /* prototype of the phone menu: the back gesture closes the open menu, as it closes a window */
++    ui.omenu = false;
++    render();
++    if (NAV.stack.length) navArm();
++    return;
++  }
+   navPop();
+ }
+ /* Back to the step before (the back gesture, and the « ‹ » of the organizer pages since 18.121). false: nothing to go back to. */
+@@ -2045,6 +2055,7 @@ function render() {
+     }, 1500);
+   }
+   if (ui.route === 'organize') orgSubNav();
++  if (ui.route === 'organize' && MENU === 'b') orgBandView();
+   if ($('#daysm')) daysModal(); /* the courts window (18.90) follows each + / − and typed time */
+   if ($('#fmtsm')) fmtSheet(); /* the format window of a phase (18.115) follows each + / − */
+   const app = $('#app'),

@@ -6,7 +6,7 @@ const path = require('path');
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; }, has = k => argv.includes(k);
 const ROOT = '/home/user/mk2', OUT = __dirname;
 const LEG = arg('--legend', '1,2,3').split(','), ONLY = arg('--only', 'cap,why,grid,desk,pub').split(','), TAG = arg('--tag', '');
-const DARK = has('--dark');
+const DARK = has('--dark'), ZOOM = arg('--zoom', 'full'), TAP = arg('--tapcat', ''), VIEW = arg('--view', 'grid');
 
 function pageFreeze() {
   const T0 = 1798812000000, D = Date; let s = 12345;
@@ -74,6 +74,8 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       };
       /* the grid with what is right above and under it: from the day's header to the end of the legend */
       const gridShot = async (file, maxH) => {
+        if (VIEW === 'list') { await p.evaluate(() => { const a = document.querySelector('.lg') || document.querySelector('.sched'); const w = document.createElement('div'); w.id = 'shotbox'; const ra = a.getBoundingClientRect();
+          w.style.cssText = `position:absolute;left:0;width:1px;top:${ra.top + window.scrollY - 60}px;height:700px;pointer-events:none`; document.body.appendChild(w); }); await shot('#shotbox', file, 0, 700); await p.evaluate(() => document.querySelector('#shotbox').remove()); return; }
         await p.evaluate(() => { const a = document.querySelector('.gbar'), b = document.querySelector('.lgwrap') || document.querySelector('.gscroll'); const w = document.createElement('div'); w.id = 'shotbox';
           const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); w.style.cssText = `position:absolute;left:0;width:1px;top:${ra.top + window.scrollY}px;height:${rb.bottom - ra.top}px;pointer-events:none`; document.body.appendChild(w); });
         await shot('#shotbox', file, 14, maxH, L === '3');
@@ -90,15 +92,17 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
           await overflow('cap'); await jShot(name('2-capacite-telephone'));
         }
         if (ONLY.includes('grid')) {
-          await p.evaluate(() => { ui.op = 'schedule'; S.gridZoom = 'full'; ui.jHide = { [ui.orgEv]: true }; go('organize'); }); await p.waitForTimeout(800);
+          await p.evaluate(([Z, V]) => { ui.op = 'schedule'; S.gridZoom = Z; ui.schedView = V; ui.jHide = { [ui.orgEv]: true }; go('organize'); }, [ZOOM, VIEW]); await p.waitForTimeout(800);
+        if (TAP && L === '3') { await p.click(`.lgrow >> nth=${TAP}`); await p.waitForTimeout(500); }
           await overflow('grid'); await gridShot(name('3-horaire-organisateur-telephone'), 900);
         }
         if (ONLY.includes('pub')) {
-          await p.evaluate(id => { startEv(evById(id)); S.orgMode = {}; ui.tab = ui.tab || {}; ui.tab[id] = 'schedule'; S.gridZoom = 'full'; ui.schedDiv = ''; go('ev', id); }, info.id); await p.waitForTimeout(800);
+          await p.evaluate(([id, Z]) => { startEv(evById(id)); S.orgMode = {}; ui.tab = ui.tab || {}; ui.tab[id] = 'schedule'; S.gridZoom = Z; ui.schedDiv = ''; go('ev', id); }, [info.id, ZOOM]); await p.waitForTimeout(800);
           await overflow('pub'); await gridShot(name('5-horaire-joueurs-telephone'), 900);
         }
       } else {
-        await p.evaluate(() => { ui.op = 'schedule'; S.gridZoom = 'full'; ui.jHide = { [ui.orgEv]: true }; go('organize'); }); await p.waitForTimeout(800);
+        await p.evaluate(([Z, V]) => { ui.op = 'schedule'; S.gridZoom = Z; ui.schedView = V; ui.jHide = { [ui.orgEv]: true }; go('organize'); }, [ZOOM, VIEW]); await p.waitForTimeout(800);
+        if (TAP && L === '3') { await p.click(`.lgrow >> nth=${TAP}`); await p.waitForTimeout(500); }
         await overflow('desk'); await gridShot(name('4-horaire-organisateur-ordinateur'), 900);
       }
       if (errs.length) console.log('PAGE ERRORS ' + JSON.stringify(errs.slice(0, 5)));
