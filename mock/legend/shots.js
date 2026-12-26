@@ -62,7 +62,7 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       const shot = async (sel, file, pad = 10, maxH = 1500, end = false) => {
         const box = await p.evaluate(sel => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { y: r.top + window.scrollY, h: r.height }; }, sel);
         if (!box) { console.log('MISSING ' + sel + ' for ' + file); return; }
-        await p.evaluate(() => { window.scrollTo(0, 0); const t = document.querySelector('#toast'); if (t) t.style.display = 'none'; }); await p.waitForTimeout(100);
+        await p.evaluate(() => { window.scrollTo(0, 0); const t = document.querySelector('#toast'); if (t) t.style.display = 'none'; const j = document.querySelector('.jbar'); if (j) j.style.display = 'none'; }); await p.waitForTimeout(100);
         const vp = p.viewportSize(), h = Math.min(maxH, box.h + 2 * pad), mx = await p.evaluate(() => { if (window.innerWidth < 700) return { x: 0, w: window.innerWidth }; const r = (document.querySelector('section.card:has(.gscroll)') || document.querySelector('main')).getBoundingClientRect(); return { x: Math.max(0, r.left - 12), w: Math.min(r.width + 24, window.innerWidth) }; });
         await p.screenshot({ path: file, fullPage: true, clip: { x: mx.x, y: Math.max(0, end ? box.y + box.h + pad - h : box.y - pad), width: mx.w, height: h } });
         console.log('wrote ' + path.basename(file) + ' h=' + Math.round(box.h));

@@ -1,31 +1,31 @@
-# v153 progress (branch rest-rule, /home/user/sideout-rest)
+# 18.153 (rest rule, « Allow 3 matches in a row », fold) — progress, FINAL
 
-Base: 130be22 (wip: rest = one whole match or a pause). Structure green, 135 unit tests (134 pass, 1 todo) at the start.
+Branch rest-rule in /home/user/sideout-rest, base 130be22. All work committed, nothing pushed, version unchanged, no reference updated.
 
-## Done (committed)
-- A ledger.js: IN_ROW_GAP comment rewritten, restedAt comment (18.153), thirdsInRow(ev, ms), busyBook(ev, ms, max) holds the maximum
-  (rowAfter(t, s, e) no longer takes it), rowAfter walks the NEAREST neighbour (bug with matches of different lengths), tests.
-- B objective.js: OBJ_KEYS term 'thirds' after lateN; objective() (thirdsInRow), quickScore (gridThirds on the slot grid); tests.
-- C contract.js: IDEAL_IN_ROW, idealInRow(ev), inRowAim(ev) (BUILD.inRow); place-pools.js and reserveSwiss read inRowAim;
-  retimeInOrder's book made with inRowAim; build.js: searchSchedules (steps 1-3), lastResort, buildEvent0 searches a second time with
-  BUILD.inRow = maxPlay only when lastResort; each full entry keeps inRow, keepSchedule makes the kept one again the same way;
-  groupedOf and otherOptions never take more thirds than the best / the kept.
-- H unit tests: ledger (2), objective (2), build (3: unchecked, checked+fits, checked+too full).
+Commits: 97b9b03 (A, B, C), f7ba6e5 (build unit tests), d6be5ac (E, F, G), then « two named bench scenarios (H), CLAUDE.md and docs (D, I) ».
 
-## Left
-D debt line (CLAUDE.md), E report + page sentence, F checkbox, G fold, H stress scenarios, report.js old vectors guard, justify.js k,
-I docs, checks (pages, regression --ui, selftest, named bench compare, ten tournaments).
+Done by spec letter
+- A ledger: thirdsInRow; busyBook(ev, ms, max) holds its maximum; rowAfter walks the nearest neighbour (bug with unequal lengths).
+- B objective: OBJ_KEYS term `thirds` after lateN; gridThirds in quickScore; objective() fills it.
+- C contract: IDEAL_IN_ROW, idealInRow, inRowAim, thirdsAllowed, ALLOWED_IN_ROW; BUILD.inRow; build: searchSchedules, lastResort.
+- D known debt line in CLAUDE.md (tools after the build place by the hard rule).
+- E report: thirdRuns, keptVector; Schedule page: thirdsNote (one sentence).
+- F Rules page: row3Tog (box = rules.maxPlay 2/3), click row3; stepper, its dictionary lines, the stale sentence, the generic
+  stepField branch and the lever's sentence removed; fit lever and justify option set the same box.
+- G promiseFold: fold 'rules:min' with chips.
+- H unit tests (144 tests), stress scenarios a-allow3-full / a-allow3-fits.
+- I CLAUDE.md, docs/horaire.md.
 
-## Decisions where the spec was silent (or contradicts itself)
-- IDEAL_IN_ROW lives in contract.js (layer 0), not ledger.js as A says: C needs it in a reader of contract.js and a file may only
-  use the files above it.
-- busyBook(ev, ms, max = maxPlay(ev)): the book holds the maximum; the pools of a build pass inRowAim, the tools keep the hard rule.
-  So the ledger itself never reads the build's memory.
-- thirds stays AFTER lateN as B says. Consequence seen on default tournament 9 (10 courts M16+W12+C8, box checked): same 60 minutes
-  after closing, 3 -> 2 matches after closing, 4 third matches in a row used. The lead's sentence « only when the day would
-  otherwise end later after closing time » would want thirds BEFORE lateN. Reported, not changed.
-- lastResort looks at bestOf(full) of the first search (groupedOf never ends later after closing than the best).
+Decisions where the spec was silent or contradicted itself
+- IDEAL_IN_ROW lives in contract.js (the reader needs it; ledger.js is below contract).
+- thirds is AFTER lateN as B says; consequence on default tournament 9 (same 60 min late, 3 -> 2 late matches, 4 thirds).
+- lastResort looks at bestOf(full).
+- A schedule stored before 18.153 has a 13-term vector: keptVector measures it again.
+- Checking the box after a schedule exists keeps the pools of the first build (takeWay never changes the way once matches exist).
 
-## NOTE FROM THE LEAD (14:50 UTC): your remark on « thirds after lateN » is right
-The specification's section B is corrected: the term goes right after lateMin and BEFORE lateN (a third match in a row only when it
-cuts the minutes after closing time). Move it, with its tests and docs.
+Checks (final code): structure green; unit 144 tests, 143 pass, 0 fail, 1 todo, 69 s; node --check all files; pages 246/27/21 unchanged;
+regression --ui: same 8 differences + BROKEN wayFirst as the base 130be22, plus the Rules pages (9 screens, ui.rules);
+selftest: 1 mutation not caught (REF_OVERCAP), same on the base; bench named scenarios 119 + 2 new, 0 hard-rule failures,
+only e-maxplay4 and a-15t-maxplay3 differ from bench-rest.json.
+Outputs: /tmp/claude-0/s/044065882602/scratchpad/v153/tmp/ (f1..f3 logs, bench-v153-f1..f3.json, reg-ui.log, reg-ui-base.log),
+/tmp/claude-0/s/044065882602/scratchpad/v153/ten-final.txt, screenshots in /tmp/claude-0/s/044065882602/scratchpad/v153/shots/.

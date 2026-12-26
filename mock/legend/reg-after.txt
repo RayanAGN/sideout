@@ -1,5 +1,0 @@
-DIFFERENT: screens ['ev0/divisions', 'ev0/live', 'ev0/myteam', 'ev0/playoffs', 'ev0/schedule', 'ev0/standings', 'ev1/schedule', 'ev2/schedule', 'ev3/schedule', 'home', 'me', 'modal/matchModal', 'modal/notesModal', 'modal/orgModal', 'modal/scoreModal', 'modal/teamModal', 'org0/announce', 'org0/cat', 'org0/cats', 'org0/courts', 'org0/home', 'org0/info', 'org0/schedule', 'org0/scores', 'org1/schedule', 'org2/schedule']
-DIFFERENT: ui 
-  reference: {"home": "ba27941a7545", "info": "2ee2c36428a3", "courts": "ad2911c6125d", "cats": "7649a14017a0", "cat": "7649a14017a0", "rules": "544c93673482", "cap": "a248da28cc4a", "teams": "50d9d75e23e2", "schedule": "aa0bd7616fd5"} 
-  now:       {"home": "ba27941a7545", "info": "2ee2c36428a3", "courts": "ad2911c6125d", "cats": "7649a14017a0", "cat": "7649a14017a0", "rules": "544c93673482", "cap": "a248da28cc4a", "teams": "50d9d75e23e2", "schedule": "90e1af7387d5"}
-version 18.152 | 2 difference(s) | no error

@@ -1,7 +1,7 @@
 {
  "label": "tmine",
  "fpv": 2,
- "at": "2026-12-26T14:52:57.485Z",
+ "at": "2026-12-26T14:53:29.783Z",
  "git": {
   "head": "b1adf7d",
   "dirty": []
@@ -12,7 +12,7 @@
   "only": "a-pool6-4g-4c,a-pool6-4g-x2-6c,a-pool6-4g-6x6-3c,a-14t-4c,a-14t-6c,a-14t-8c,a-20t-5c,a-7+7-6c,a-men-coed-nets-6x6,a-men-coed-nets-few,a-men-coed-nets-never,a-men8-coed12-6x6,a-men-women-2x2-nets,a-men6-women20,a-cons-shorter,a-cons-8-8-third,a-2x16-cons-8c,a-all-bracket-4c,a-all-bracket-po-15,a-adv12-byes-6c,a-adv24-12c,a-overall-10,a-single-set-rounds,a-20+5-6c,a-20+5-refother,a-20+5-pref,a-5cats-8c,a-5cats-8c-few,a-late-cat-12h,a-3cats-late,a-lunch,a-pause-1215,a-pause-playoffs,a-courts-open-12,a-courts-close-14,a-courts-close-1530-po,a-2days-poday1,a-2days-poday0,a-2days-day2-3c,a-2days-spill,a-overflow-24-4c,a-perpool-b3",
   "workers": 4
  },
- "wallSec": 17,
+ "wallSec": 14,
  "bootErrors": [],
  "summary": {
   "scenarios": 42,
@@ -42,9 +42,9 @@
   "breaks": 233,
   "prefOver": 5,
   "netOut": 0,
-  "buildMsSum": 45879,
-  "buildMsMax": 8242,
-  "buildMsP90": 2465,
+  "buildMsSum": 39840,
+  "buildMsMax": 6317,
+  "buildMsP90": 2046,
   "opsFailed": 0,
   "buildFailed": 0,
   "ops": {
@@ -59,7 +59,7 @@
    "id": "a-pool6-4g-4c",
    "fails": [],
    "counts": {},
-   "buildMs": 27,
+   "buildMs": 20,
    "teams": 6,
    "cats": 1,
    "matches": 17,
@@ -124,13 +124,13 @@
    },
    "desc": "pool of 6 with 4 games (Chris order), 4 courts",
    "order": 0,
-   "wallMs": 36
+   "wallMs": 26
   },
   {
    "id": "a-pool6-4g-x2-6c",
    "fails": [],
    "counts": {},
-   "buildMs": 434,
+   "buildMs": 272,
    "teams": 12,
    "cats": 1,
    "matches": 31,
@@ -195,13 +195,13 @@
    },
    "desc": "two pools of 6, 4 games, 6 courts",
    "order": 1,
-   "wallMs": 456
+   "wallMs": 286
   },
   {
    "id": "a-pool6-4g-6x6-3c",
    "fails": [],
    "counts": {},
-   "buildMs": 47,
+   "buildMs": 23,
    "teams": 6,
    "cats": 1,
    "matches": 17,
@@ -266,13 +266,13 @@
    },
    "desc": "pool of 6 6x6, 4 games, 3 courts",
    "order": 2,
-   "wallMs": 57
+   "wallMs": 28
   },
   {
    "id": "a-14t-4c",
    "fails": [],
    "counts": {},
-   "buildMs": 616,
+   "buildMs": 788,
    "teams": 14,
    "cats": 1,
    "matches": 35,
@@ -337,13 +337,13 @@
    },
    "desc": "14 teams 2x2 default promise on 4 courts",
    "order": 3,
-   "wallMs": 635
+   "wallMs": 799
   },
   {
    "id": "a-14t-6c",
    "fails": [],
    "counts": {},
-   "buildMs": 984,
+   "buildMs": 667,
    "teams": 14,
    "cats": 1,
    "matches": 35,
@@ -408,13 +408,13 @@
    },
    "desc": "14 teams 2x2 default promise on 6 courts",
    "order": 4,
-   "wallMs": 1001
+   "wallMs": 678
   },
   {
    "id": "a-14t-8c",
    "fails": [],
    "counts": {},
-   "buildMs": 1223,
+   "buildMs": 963,
    "teams": 14,
    "cats": 1,
    "matches": 35,
@@ -479,13 +479,13 @@
    },
    "desc": "14 teams 2x2 default promise on 8 courts",
    "order": 5,
-   "wallMs": 1237
+   "wallMs": 970
   },
   {
    "id": "a-20t-5c",
    "fails": [],
    "counts": {},
-   "buildMs": 413,
+   "buildMs": 459,
    "teams": 20,
    "cats": 1,
    "matches": 47,
@@ -550,13 +550,13 @@
    },
    "desc": "20 teams default promise on 5 courts",
    "order": 6,
-   "wallMs": 430
+   "wallMs": 471
   },
   {
    "id": "a-7+7-6c",
    "fails": [],
    "counts": {},
-   "buildMs": 220,
+   "buildMs": 310,
    "teams": 14,
    "cats": 2,
    "matches": 40,
@@ -632,13 +632,13 @@
    },
    "desc": "two categories of 7 on 6 courts",
    "order": 7,
-   "wallMs": 242
+   "wallMs": 326
   },
   {
    "id": "a-men-coed-nets-6x6",
    "fails": [],
    "counts": {},
-   "buildMs": 299,
+   "buildMs": 409,
    "teams": 24,
    "cats": 2,
    "matches": 46,
@@ -714,13 +714,13 @@
    },
    "desc": "Men 12 adv 8 + Coed 12 adv 4, 6 courts, nets 2.43 / 2.35",
    "order": 8,
-   "wallMs": 306
+   "wallMs": 436
   },
   {
    "id": "a-men-coed-nets-few",
    "fails": [],
    "counts": {},
-   "buildMs": 354,
+   "buildMs": 286,
    "teams": 24,
    "cats": 2,
    "matches": 46,
@@ -799,13 +799,13 @@
    },
    "desc": "same with netMode few",
    "order": 9,
-   "wallMs": 364
+   "wallMs": 296
   },
   {
    "id": "a-men-coed-nets-never",
    "fails": [],
    "counts": {},
-   "buildMs": 144,
+   "buildMs": 276,
    "teams": 24,
    "cats": 2,
    "matches": 46,
@@ -884,13 +884,13 @@
    },
    "desc": "same with netMode never",
    "order": 10,
-   "wallMs": 157
+   "wallMs": 289
   },
   {
    "id": "a-men8-coed12-6x6",
    "fails": [],
    "counts": {},
-   "buildMs": 215,
+   "buildMs": 561,
    "teams": 20,
    "cats": 2,
    "matches": 40,
@@ -966,13 +966,13 @@
    },
    "desc": "Men 8 adv 8 + Coed 12 adv 4, 6 courts indoor",
    "order": 11,
-   "wallMs": 232
+   "wallMs": 588
   },
   {
    "id": "a-men-women-2x2-nets",
    "fails": [],
    "counts": {},
-   "buildMs": 310,
+   "buildMs": 319,
    "teams": 24,
    "cats": 2,
    "matches": 46,
@@ -1048,13 +1048,13 @@
    },
    "desc": "Men 12 adv 8 + Women 12 adv 4 beach, 6 courts",
    "order": 12,
-   "wallMs": 318
+   "wallMs": 337
   },
   {
    "id": "a-men6-women20",
    "fails": [],
    "counts": {},
-   "buildMs": 390,
+   "buildMs": 382,
    "teams": 26,
    "cats": 2,
    "matches": 46,
@@ -1130,13 +1130,13 @@
    },
    "desc": "Men 6 (1 pool) + Women 20, 6 courts, adv 4/8",
    "order": 13,
-   "wallMs": 405
+   "wallMs": 401
   },
   {
    "id": "a-cons-shorter",
    "fails": [],
    "counts": {},
-   "buildMs": 107,
+   "buildMs": 128,
    "teams": 16,
    "cats": 1,
    "matches": 39,
@@ -1205,13 +1205,13 @@
    },
    "desc": "adv 8 + consolation 8 in 1 set (shorter than main), third place, 4 courts",
    "order": 14,
-   "wallMs": 120
+   "wallMs": 139
   },
   {
    "id": "a-cons-8-8-third",
    "fails": [],
    "counts": {},
-   "buildMs": 75,
+   "buildMs": 107,
    "teams": 16,
    "cats": 1,
    "matches": 39,
@@ -1277,13 +1277,13 @@
    },
    "desc": "adv 8 + cons 8 + third, 4 courts",
    "order": 15,
-   "wallMs": 84
+   "wallMs": 116
   },
   {
    "id": "a-2x16-cons-8c",
    "fails": [],
    "counts": {},
-   "buildMs": 905,
+   "buildMs": 699,
    "teams": 32,
    "cats": 2,
    "matches": 78,
@@ -1360,13 +1360,13 @@
    },
    "desc": "two categories 16, adv 8 + cons 8 + third, 8 courts",
    "order": 16,
-   "wallMs": 941
+   "wallMs": 743
   },
   {
    "id": "a-all-bracket-4c",
    "fails": [],
    "counts": {},
-   "buildMs": 103,
+   "buildMs": 181,
    "teams": 16,
    "cats": 1,
    "matches": 39,
@@ -1431,13 +1431,13 @@
    },
    "desc": "all 16 teams in the bracket on 4 courts",
    "order": 17,
-   "wallMs": 115
+   "wallMs": 197
   },
   {
    "id": "a-all-bracket-po-15",
    "fails": [],
    "counts": {},
-   "buildMs": 372,
+   "buildMs": 436,
    "teams": 15,
    "cats": 1,
    "matches": 43,
@@ -1503,13 +1503,13 @@
    },
    "desc": "promise kept by playoffs (every team in a bracket), 15 teams, 6 courts",
    "order": 18,
-   "wallMs": 393
+   "wallMs": 449
   },
   {
    "id": "a-adv12-byes-6c",
    "fails": [],
    "counts": {},
-   "buildMs": 80,
+   "buildMs": 50,
    "teams": 12,
    "cats": 1,
    "matches": 29,
@@ -1574,13 +1574,13 @@
    },
    "desc": "12 teams adv 12 (byes) 4x4, 6 courts",
    "order": 19,
-   "wallMs": 97
+   "wallMs": 58
   },
   {
    "id": "a-adv24-12c",
    "fails": [],
    "counts": {},
-   "buildMs": 188,
+   "buildMs": 142,
    "teams": 24,
    "cats": 1,
    "matches": 59,
@@ -1645,13 +1645,13 @@
    },
    "desc": "24 teams adv 24 (R32 with byes), 12 courts",
    "order": 20,
-   "wallMs": 211
+   "wallMs": 156
   },
   {
    "id": "a-overall-10",
    "fails": [],
    "counts": {},
-   "buildMs": 113,
+   "buildMs": 70,
    "teams": 10,
    "cats": 1,
    "matches": 17,
@@ -1716,13 +1716,13 @@
    },
    "desc": "overall ranking adv 6, 6 courts",
    "order": 21,
-   "wallMs": 122
+   "wallMs": 88
   },
   {
    "id": "a-single-set-rounds",
    "fails": [],
    "counts": {},
-   "buildMs": 140,
+   "buildMs": 43,
    "teams": 12,
    "cats": 1,
    "matches": 25,
@@ -1787,13 +1787,13 @@
    },
    "desc": "playoff rounds single set everywhere",
    "order": 22,
-   "wallMs": 176
+   "wallMs": 50
   },
   {
    "id": "a-20+5-6c",
    "fails": [],
    "counts": {},
-   "buildMs": 878,
+   "buildMs": 1071,
    "teams": 25,
    "cats": 2,
    "matches": 61,
@@ -1869,13 +1869,13 @@
    },
    "desc": "20 + 5 teams 2x2, 6 courts",
    "order": 23,
-   "wallMs": 892
+   "wallMs": 1081
   },
   {
    "id": "a-20+5-refother",
    "fails": [],
    "counts": {},
-   "buildMs": 840,
+   "buildMs": 1362,
    "teams": 25,
    "cats": 2,
    "matches": 61,
@@ -1951,13 +1951,13 @@
    },
    "desc": "20 + 5 teams, referees from another pool",
    "order": 24,
-   "wallMs": 855
+   "wallMs": 1391
   },
   {
    "id": "a-20+5-pref",
    "fails": [],
    "counts": {},
-   "buildMs": 1321,
+   "buildMs": 1450,
    "teams": 25,
    "cats": 2,
    "matches": 61,
@@ -2033,13 +2033,13 @@
    },
    "desc": "20 + 5, Women pref courts 5-6, Coed 1-4",
    "order": 25,
-   "wallMs": 1334
+   "wallMs": 1463
   },
   {
    "id": "a-5cats-8c",
    "fails": [],
    "counts": {},
-   "buildMs": 7836,
+   "buildMs": 5998,
    "teams": 45,
    "cats": 5,
    "matches": 120,
@@ -2152,13 +2152,13 @@
    },
    "desc": "5 categories 16/6/10/5/8 mixed types, 8 courts 09-21",
    "order": 26,
-   "wallMs": 7881
+   "wallMs": 6035
   },
   {
    "id": "a-5cats-8c-few",
    "fails": [],
    "counts": {},
-   "buildMs": 8242,
+   "buildMs": 6317,
    "teams": 45,
    "cats": 5,
    "matches": 120,
@@ -2270,13 +2270,13 @@
    },
    "desc": "same, netMode few",
    "order": 27,
-   "wallMs": 8276
+   "wallMs": 6362
   },
   {
    "id": "a-late-cat-12h",
    "fails": [],
    "counts": {},
-   "buildMs": 2380,
+   "buildMs": 2461,
    "teams": 24,
    "cats": 2,
    "matches": 62,
@@ -2352,13 +2352,13 @@
    },
    "desc": "16 + 8 teams, the 8 start at 12:00, 6 courts 09-21",
    "order": 28,
-   "wallMs": 2425
+   "wallMs": 2481
   },
   {
    "id": "a-3cats-late",
    "fails": [],
    "counts": {},
-   "buildMs": 1592,
+   "buildMs": 1169,
    "teams": 36,
    "cats": 3,
    "matches": 71,
@@ -2447,13 +2447,13 @@
    },
    "desc": "3 categories 8/12/16 adv 4/8/8, Women start 12:00, 8 courts",
    "order": 29,
-   "wallMs": 1662
+   "wallMs": 1250
   },
   {
    "id": "a-lunch",
    "fails": [],
    "counts": {},
-   "buildMs": 664,
+   "buildMs": 433,
    "teams": 12,
    "cats": 1,
    "matches": 31,
@@ -2518,13 +2518,13 @@
    },
    "desc": "lunch pause 12:00-13:00, 12 teams 6 courts",
    "order": 30,
-   "wallMs": 675
+   "wallMs": 463
   },
   {
    "id": "a-pause-1215",
    "fails": [],
    "counts": {},
-   "buildMs": 612,
+   "buildMs": 265,
    "teams": 12,
    "cats": 1,
    "matches": 31,
@@ -2589,13 +2589,13 @@
    },
    "desc": "pause 12:15-12:45 (off the grid)",
    "order": 31,
-   "wallMs": 644
+   "wallMs": 278
   },
   {
    "id": "a-pause-playoffs",
    "fails": [],
    "counts": {},
-   "buildMs": 95,
+   "buildMs": 87,
    "teams": 16,
    "cats": 1,
    "matches": 31,
@@ -2660,13 +2660,13 @@
    },
    "desc": "pause 14:00-14:30 during the playoffs",
    "order": 32,
-   "wallMs": 132
+   "wallMs": 102
   },
   {
    "id": "a-courts-open-12",
    "fails": [],
    "counts": {},
-   "buildMs": 2191,
+   "buildMs": 1885,
    "teams": 28,
    "cats": 2,
    "matches": 70,
@@ -2742,13 +2742,13 @@
    },
    "desc": "courts 4-6 open at 12:00, 16 + 12 teams",
    "order": 33,
-   "wallMs": 2202
+   "wallMs": 1904
   },
   {
    "id": "a-courts-close-14",
    "fails": [],
    "counts": {},
-   "buildMs": 2512,
+   "buildMs": 1977,
    "teams": 28,
    "cats": 2,
    "matches": 70,
@@ -2824,13 +2824,13 @@
    },
    "desc": "courts 4-6 close at 14:00, 16 + 12 teams",
    "order": 34,
-   "wallMs": 2533
+   "wallMs": 1995
   },
   {
    "id": "a-courts-close-1530-po",
    "fails": [],
    "counts": {},
-   "buildMs": 96,
+   "buildMs": 36,
    "teams": 12,
    "cats": 1,
    "matches": 25,
@@ -2897,13 +2897,13 @@
    },
    "desc": "courts 1-3 close 15:30 during playoffs",
    "order": 35,
-   "wallMs": 125
+   "wallMs": 44
   },
   {
    "id": "a-2days-poday1",
    "fails": [],
    "counts": {},
-   "buildMs": 2465,
+   "buildMs": 2046,
    "teams": 28,
    "cats": 2,
    "matches": 70,
@@ -2981,13 +2981,13 @@
    },
    "desc": "2 days, playoffs on day 2, 16 + 12",
    "order": 36,
-   "wallMs": 2509
+   "wallMs": 2062
   },
   {
    "id": "a-2days-poday0",
    "fails": [],
    "counts": {},
-   "buildMs": 3070,
+   "buildMs": 2303,
    "teams": 28,
    "cats": 2,
    "matches": 70,
@@ -3063,13 +3063,13 @@
    },
    "desc": "2 days, playoffs right after pools",
    "order": 37,
-   "wallMs": 3088
+   "wallMs": 2326
   },
   {
    "id": "a-2days-day2-3c",
    "fails": [],
    "counts": {},
-   "buildMs": 1365,
+   "buildMs": 1402,
    "teams": 28,
    "cats": 2,
    "matches": 70,
@@ -3150,13 +3150,13 @@
    },
    "desc": "2 days, day 2 has 3 courts",
    "order": 38,
-   "wallMs": 1388
+   "wallMs": 1419
   },
   {
    "id": "a-2days-spill",
    "fails": [],
    "counts": {},
-   "buildMs": 959,
+   "buildMs": 940,
    "teams": 32,
    "cats": 2,
    "matches": 78,
@@ -3232,13 +3232,13 @@
    },
    "desc": "2 days 16 + 16 adv 16, poDay 0, may spill to day 2",
    "order": 39,
-   "wallMs": 979
+   "wallMs": 970
   },
   {
    "id": "a-overflow-24-4c",
    "fails": [],
    "counts": {},
-   "buildMs": 780,
+   "buildMs": 952,
    "teams": 24,
    "cats": 1,
    "matches": 55,
@@ -3303,13 +3303,13 @@
    },
    "desc": "does not fit: 24 teams on 4 courts in one day",
    "order": 40,
-   "wallMs": 799
+   "wallMs": 966
   },
   {
    "id": "a-perpool-b3",
    "fails": [],
    "counts": {},
-   "buildMs": 222,
+   "buildMs": 95,
    "teams": 12,
    "cats": 1,
    "matches": 25,
@@ -3374,7 +3374,7 @@
    },
    "desc": "3 pools of 4, pool C in 3 sets, 6 courts slot 45",
    "order": 41,
-   "wallMs": 250
+   "wallMs": 117
   }
  ]
 }
