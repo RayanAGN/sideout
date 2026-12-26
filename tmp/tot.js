@@ -1,0 +1,1 @@
+const fs=require('fs');for(const f of process.argv.slice(2)){let s=JSON.parse(fs.readFileSync(f)).scenarios;s=Array.isArray(s)?s:Object.values(s);const t=k=>s.reduce((a,x)=>a+(+((x.m||{})[k])||0),0);console.log(f.split('/').pop(),['lateMin','endW','finGap','noRefPool','noRefPO','catChg','teamChg','netChg','breaks'].map(k=>k+' '+t(k)).join(' | '))}
