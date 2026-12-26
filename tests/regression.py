@@ -70,7 +70,7 @@ async def run(ui):
         # too full (8 teams, 3 courts) « Why this schedule » offers « Allow 3 matches in a row » with its gain, « Appliquer » checks the box and the day ends earlier, « Annuler »
         # puts the box and the schedule back, and the box ticked by hand then « Generate » gives the same day; the option shows even with none of its reasons on screen (16 teams, 6 courts)
         b, pg, errs = await page_for(pw)   # its own page: the test teams it makes would shift the random numbers of the steps above
-        out['allow3'] = await pg.evaluate("""() => { const mk = (n, courts) => { const ev = neBuild({ from: '', name: 'allow3', date: '2027-03-06', start: '09:00', end: '18:00', courts, days: 1, preset: '', city: '', venue: '', naming: 'name',
+        out['allow3'] = await pg.evaluate("""() => { const mk = (n, courts) => { const ev = neBuild({ from: '', name: 'allow3', date: '2027-03-06', start: '09:00', end: '17:00', courts, days: 1, preset: '', city: '', venue: '', naming: 'name',
               cats: [{ gender: 'Men', type: '6x6', level: 'Intermediate', max: n }] }); syncDays(ev); S.events.push(ev); ui.orgEv = ev.id; ev.capSeen = true; genTest(ev, ev.divs[0], n, 2); takeWay(ev); generate(ev); return ev; };
           const ms = ev => S.matches.filter(m => m.ev === ev.id), end = ev => hm(Math.max(...ms(ev).map(mEnd))), drop = ev => { S.events = S.events.filter(x => x !== ev); S.matches = S.matches.filter(m => m.ev !== ev.id); ui.jx = ui.chg = null; };
           const offered = ev => { ui.jx = null; const x = jState(ev); x.opts.forEach(o => { x.res[o.id] = jTry(ev, [o.id], x.opts); }); return { shown: justifyCard(ev).includes(T('Allow 3 matches in a row')), gain: jGain(x.base, x.res.maxPlay) / 60000 }; };
