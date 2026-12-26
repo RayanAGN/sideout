@@ -98,13 +98,17 @@ function vOrganize() {
   if (SUPER) SUPER_EV.add(ev.id); /* a platform admin opened it as organizer: his changes to it are saved (runsEv) */
   if (ui.op === 'cat') ui.op = 'cats'; /* 18.117: a category's page became « More options » of its card on Category formats */
   const page = ui.op || 'home';
-  const wrap = body => `<div class="oshell">${orgSide(ev, page)}<div class="omain">${body}${redoBar(ev)}</div></div>`;
+  /* .oscrim: the dimmed page behind the menu open on a phone, a tap on it closes the menu (orgMenu) */
+  const wrap = body =>
+    `<div class="oshell">${orgSide(ev, page)}<div class="oscrim" data-act="omenu"></div>` +
+    `<div class="omain">${body}${redoBar(ev)}</div></div>`;
   const si = PREP.findIndex(x => x[0] === page),
-    crumb = si >= 0 ? ' · ' + T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
+    step = si >= 0 ? T('Step {0} of {1}', PREP[si][3], PREP_SECS) : '';
   if (page !== 'home')
     return wrap(
-      `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}` +
-        `</button><span class="muted small">${esc(ev.name)}${crumb}</span></div>` +
+      `<div class="evtop sub"><button class="back" data-act="oback" aria-label="${T('Back')}">${CHEV}</button>${menuBtn()}` +
+        `<span class="muted small ocrumb"><span class="ocr-n">${esc(ev.name)}</span>` +
+        `${step ? `<span class="ocr-d"> · </span><span>${step}</span>` : ''}</span></div>` +
         (si >= 0 ? capStrip(ev) : '') +
         (
           {
@@ -135,6 +139,41 @@ function vOrganize() {
     );
   return wrap(manageHome(ev));
 }
+/* Rayan, 26 Dec. 2026, on his phone on « Règles de l'horaire »: « in pc we had a sidebar on the left to see everything, how to
+   incorporate this here? »; of three prototypes he chose « Bouton Menu + tiroir ». Under 980 px the side menu, the same orgSide (only
+   its styles change, index.html), is a drawer over the dimmed page, opened by « Menu » beside « ‹ ». A link tapped in it (onClick),
+   the dimmed page, the ✕, Escape and the back gesture (navBack) close it. The keyboard goes into the drawer when it opens, on the
+   page shown, and back to « Menu » when it closes. */
+const menuBtn = () =>
+  `<button class="btn omenu" data-act="omenu" data-v="open" aria-expanded="false" aria-controls="oside">` +
+  `${ic('menu', 20)}<span>${T('Menu')}</span></button>`;
+function orgMenu(open) {
+  if (ui.omenu === open) return;
+  ui.omenu = open;
+  if (open) navArm();
+  else navAfterClose();
+  orgMenuShow();
+  /* the drawer scrolls to the page shown; the page behind stays where it was when « Menu » gets the focus back */
+  (open ? $('.oside [aria-current]') || $('.os-close') : $('.omenu'))?.focus({ preventScroll: !open });
+}
+/* The page shows what ui.omenu says: vOrganize draws the menu closed, and this sets it open in place, after each redraw (render) and
+   at each tap. Not a redraw of its own: at a quarter of a computer's speed one took 0.3 s and more on « Category formats », and the
+   drawer must follow the finger. Behind the open drawer the page and the top bar take no tap and no keyboard focus. */
+function orgMenuShow() {
+  const shell = $('.oshell'),
+    open = !!shell && ui.omenu;
+  $('.top').inert = open;
+  if (!shell) return;
+  shell.classList.toggle('menu', open);
+  if (open) shell.classList.add('slide'); /* from now on it slides, closing included (index.html) */
+  $('.omain').inert = open;
+  $('.omenu').setAttribute('aria-expanded', open);
+}
+/* a phone turned on its side, a window made wider: from 980 px the side menu is in the page again, nothing is left to close by hand */
+matchMedia('(min-width:980px)').addEventListener('change', () => {
+  orgMenu(false);
+  $('.oshell')?.classList.remove('slide');
+});
 /* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
    section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
    to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
@@ -172,8 +211,9 @@ function orgSide(ev, page) {
   const total = ev.divs.reduce((n, d) => n + d.teams.length, 0),
     max = ev.divs.reduce((n, d) => n + d.max, 0);
   return (
-    `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
-    `</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
+    `<aside class="oside" id="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
+    `</span></button><button class="os-close" data-act="omenu" aria-label="${T('Close')}">${ic('x', 20)}</button>` +
+    `<div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
     `<span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
    <nav aria-label="${T('Sections')}">` +
     `${it('home', 'dash', T('Overview'))}
@@ -273,7 +313,7 @@ function manageHome(ev) {
     evMs = S.matches.filter(m => m.ev === ev.id),
     lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
   let h =
-    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>` +
+    `<div class="evtop"><button class="back" data-act="backFromConsole" aria-label="${T('Back')}">${CHEV}</button>${menuBtn()}` +
     `<button class="btn sm" data-go="ev" data-id="${ev.id}">${T('Public page')}</button>` +
     `</div>
    <div class="evhead"><span class="spot ${st[0]}" style="align-self:flex-start">${st[1]}</span><h1>` +
@@ -1493,11 +1533,7 @@ function netCard(ev) {
   );
 }
 function courtTable(ev) {
-  const nC = courtsOf(ev),
-    hue = i => {
-      const [h, sa] = DIV_HUE[i % DIV_HUE.length];
-      return `hsl(${h} ${sa}% 45%)`;
-    };
+  const nC = courtsOf(ev);
   const any = ev.divs.some(
     d => (d.prefCourts || []).length
   ); /* 18.57 (Rayan: « rajoute un bouton réinitialiser »): clears every category's courts at once */
@@ -1508,7 +1544,7 @@ function courtTable(ev) {
     `${explain(T('Optional. Tap the courts each category should use first. An empty row means no request: the schedule decides.'))}` +
       `
     <div class="cpref">` +
-      `${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">` + `${Array.from({ length: nC }, (_, c) => `<button style="--pc:${hue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + (`${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}` + `</button>`)).join('')}` + `</div></div>`).join('')}` +
+      `${ev.divs.map((d, i) => `<div class="cprow"><b class="small">${esc(d.name)}</b><div class="cpchips">` + `${Array.from({ length: nC }, (_, c) => `<button style="--pc:${catHue(i)}" data-act="prefTog" data-d="${d.id}" data-c="${c}" aria-pressed="` + (`${(d.prefCourts || []).includes(c)}" aria-label="${esc(d.name)} · ${T('Court {0}', c + 1)}">${c + 1}` + `</button>`)).join('')}` + `</div></div>`).join('')}` +
       `</div>${netCard(ev)}${prefStale(ev)}${prefClash(ev)
         .map(
           x =>
@@ -2564,56 +2600,52 @@ const capDur = ms => {
   const m = Math.round(ms / MIN);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + pad(m % 60) : '');
 };
-/* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number and the key says what the numbers are. */
+/* 18.54 (Rayan: the header read « TER TER TER » on a phone): a column is too narrow for « Court 7 », so it shows the number alone.
+   Rayan, 26 Dec. 2026 (« une légende partout où il y a un code de couleur »): the key this preview had under it (a square and a
+   name per category, « 1, 2, 3 : terrains. A, B, C : poules ») gave way to the legend of every grid (js/legend.js): the numbers sit
+   under the bands and the pools' letters are in the cells. */
 function capGrid(r, names) {
   names = names && names.length === r.names.length ? names : r.names;
-  const hue = i => {
-      const [h, sa] = DIV_HUE[i % DIV_HUE.length];
-      return `hsl(${h} ${sa}% 45%)`;
-    },
-    short = l => (LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l));
-  return (
-    r.days
-      .map((dy, di) => {
-        const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));
-        /* the last day keeps what runs past midnight */ if (!cells.length) return '';
-        const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)),
-          t0 = dy.s,
-          t1 = Math.max(dy.e, ...cells.map(x => x.e)),
-          mins = (t1 - t0) / MIN,
-          H = Math.round(Math.min(460, Math.max(240, mins * 0.56))),
-          y = t => (((t - t0) / MIN) * H) / mins;
-        const hrs = [];
-        for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
-        return (
-          `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="capg">` +
-          `<div class="capg-h"><span></span>` +
-          `${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}` +
-          `</div>
+  const short = l => (LANG === 'fr' ? String(l).replace(/^SF/, 'DF') : String(l)),
+    cats = names.map(name => ({ name }));
+  return r.days
+    .map((dy, di) => {
+      const cells = r.cells.filter(x => x.s >= dy.s - 1 && (di === r.days.length - 1 || x.s < dy.s + DAY - (dy.s - midnight(dy.s))));
+      /* the last day keeps what runs past midnight */ if (!cells.length) return '';
+      const nC = Math.max(dy.courts, ...cells.map(x => x.c + 1)),
+        t0 = dy.s,
+        t1 = Math.max(dy.e, ...cells.map(x => x.e)),
+        mins = (t1 - t0) / MIN,
+        H = Math.round(Math.min(460, Math.max(240, mins * 0.56))),
+        y = t => (((t - t0) / MIN) * H) / mins;
+      const hrs = [];
+      for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) hrs.push(t);
+      const LG = legendOf(cells, cats, { n: nC, gut: '46px', inset: 19, l: 0, r: 3 });
+      return (
+        `${r.days.length > 1 ? `<b class="small">${T('Day {0}', di + 1)}</b>` : ''}<div class="lgw">${LG.top}<div class="capg">` +
+        `${LG.band}<div class="capg-h"><span></span>` +
+        `${Array.from({ length: nC }, (_, i) => `<span title="${T('Court {0}', i + 1)}">${i + 1}</span>`).join('')}` +
+        `</div>
       <div class="capg-b" style="height:${H + 16}px;--n:${nC}">` +
-          `${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}` +
-          `
+        `${hrs.map(t => `<i class="capg-l" style="top:${y(t).toFixed(1)}px"><em>${fTime(t)}</em></i>`).join('')}` +
+        `
         ${t1 > dy.e ? `<i class="capg-l bad" style="top:${y(dy.e).toFixed(1)}px"></i>` : ''}
         ` +
-          `${cells
-            .map(x => {
-              const h = Math.max(6, y(x.e) - y(x.s) - 2);
-              return (
-                `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${hue(x.di)};top:${y(x.s).toFixed(1)}px;height:` +
-                `${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC}` +
-                ` - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}` +
-                `">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`
-              );
-            })
-            .join('')}` +
-          `</div></div>`
-        );
-      })
-      .join('') +
-    (`<div class="capg-k">` +
-      `${names.map((nm, i) => `<span><i style="background:${hue(i)}"></i>${esc(nm)}</span>`).join('')}` +
-      `<span class="muted">${T('1, 2, 3: courts. A, B, C: pools. Darker: playoffs.')}</span></div>`)
-  );
+        `${cells
+          .map(x => {
+            const h = Math.max(6, y(x.e) - y(x.s) - 2);
+            return (
+              `<b class="capg-c${x.pool ? '' : ' po'}" style="--pc:${catHue(x.di)};top:${y(x.s).toFixed(1)}px;height:` +
+              `${h.toFixed(1)}px;left:calc(46px + ${x.c} * (100% - 46px) / ${nC});width:calc((100% - 46px) / ${nC}` +
+              ` - 3px)" title="${esc(names[x.di])} · ${x.pool ? T('Pool {0}', x.pool) : esc(short(x.label))} · ${fTime(x.s)}` +
+              `">${h >= 13 ? (x.pool ? esc(x.pool) : esc(short(x.label))) : ''}</b>`
+            );
+          })
+          .join('')}` +
+        `</div></div>${LG.bottom}</div>`
+      );
+    })
+    .join('');
 }
 /* 18.54 (Rayan: « quand ça fait n'importe quoi comme ça, pourquoi pas juste dire impossible »). With a promise too high for the day, the best
    option was a tiny tournament with most courts empty. When the matches of the best option fill less than 40 % of the court time, the card

@@ -186,6 +186,8 @@ function onClick(e) {
   }
   const g = e.target.closest('[data-go]');
   const a0 = e.target.closest('[data-act]');
+  /* a link tapped in the organizer's menu open on a phone closes it first, whatever it does next (Rayan, 26 Dec. 2026) */
+  if (ui.omenu && (g || a0) && e.target.closest('.oside')) orgMenu(false);
   if (g && !(a0 && g.contains(a0))) {
     /* a button inside the row wins; the sheet's backdrop (closeScrim) does not */ const id = g.dataset.id;
     if (g.dataset.tabto && id) ui.tab[id] = g.dataset.tabto;
@@ -1112,6 +1114,7 @@ document.addEventListener(
 );
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#modal').innerHTML) leaveModal();
+  else if (e.key === 'Escape') orgMenu(false);
   if (e.key === 'Enter' && e.target.id === 'rg-email') {
     e.preventDefault();
     $('[data-act=addEmail]').click();

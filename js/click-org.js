@@ -83,6 +83,10 @@ function clickOrg(e, g, a0, a, act, id, m, OEV, ODIV) {
         window.scrollTo(0, 0);
       }
       break;
+    /* « Menu » opens the side menu on a phone; its ✕ and the dimmed page close it (Rayan, 26 Dec. 2026) */
+    case 'omenu':
+      orgMenu(a.dataset.v === 'open');
+      break;
     case 'opage': {
       const before = NAV.before || navSnap();
       ui.op = a.dataset.v;
