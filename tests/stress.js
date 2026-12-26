@@ -435,10 +435,12 @@ function pageBench(){
       if (/^SW/.test(spec)){ const p = d.pools.find(q => q.id === m.pool); return p ? p.teams : d.teams; } if (spec[0] === '#' || spec[0] === '@') return d.teams; const p = d.pools.find(q => q.id === spec[0]); return p ? p.teams : d.teams; };
     const seatMs = ok.filter(m => (m.hs || m.as || m.refSpec) && dOf[m.div]).map(m => { const d = dOf[m.div]; return { m, who: new Set([m.hs, m.as, m.refSpec].flatMap(sp => poss(d, m, sp, 0))) }; });
     Object.entries(uses).forEach(([t, l]) => { const d = teamDiv[t]; if (!d) return; seatMs.forEach(x => { if (x.m.div !== d.id || !x.who.has(t)) return; const u = l.find(u => u.m !== x.m && ov(u.m, x.m)); if (u) fail('TEAM_MAYBE', tName0(t) + ' ' + (u.k === 'R' ? 'refs ' : 'plays ') + lab(u.m) + ' while it may be in ' + lab(x.m)); }); });
-    /* ---- max matches in a row (pool play, real time: next match within 5 minutes of the end of the previous one) */
+    /* ---- max matches in a row (pool play, real time: the team has not rested since the previous match: one whole match, or a pause of the day that leaves it 15 minutes) */
+    const PZ = []; for (let dy = 0; dy < ev.days; dy++) (((ev.dayCfg || [])[dy] || {}).pauses || []).forEach(z => { if (z && z.start < z.end) PZ.push([at(dayTs(ev, dy), z.start), at(dayTs(ev, dy), z.end)]); });
     Object.entries(uses).forEach(([t, l]) => { const p = l.filter(x => x.k === 'P' && x.m.stage === 'pool').map(x => x.m); let run = 1;
-      for (let i = 1; i < p.length; i++){ const same = schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start), g = p[i].start - E(p[i - 1]);
-        if (same && g < 5 * MN){ run++; if (run > mp){ fail('MAX_IN_ROW', tName0(t) + ' ' + run + ' in a row ending ' + lab(p[i]) + ' (max ' + mp + ')'); } } else run = 1; } });
+      for (let i = 1; i < p.length; i++){ const same = schedDay(ev, p[i].start) === schedDay(ev, p[i - 1].start), e0 = E(p[i - 1]), len = e0 - p[i - 1].start, st = p[i].start;
+        const rested = st - e0 >= len || PZ.some(([zs, ze]) => zs >= e0 && ze <= st && ze - e0 >= Math.min(15 * MN, len));
+        if (same && !rested){ run++; if (run > mp){ fail('MAX_IN_ROW', tName0(t) + ' ' + run + ' in a row ending ' + lab(p[i]) + ' (max ' + mp + ')'); } } else run = 1; } });
     /* ---- Swiss rounds in order */
     divs.forEach(d => d.pools.forEach(p => { if (!isSwiss(d, p)) return; const l = ok.filter(m => m.div === d.id && m.pool === p.id && m.swiss); const R = Math.max(0, ...l.map(m => m.swiss));
       for (let r = 2; r <= R; r++){ const a = l.filter(m => m.swiss === r - 1), b = l.filter(m => m.swiss === r); if (a.length && b.length && Math.min(...b.map(m => m.start)) < Math.max(...a.map(E))) fail('SWISS_ORDER', 'cat ' + ev.divs.indexOf(d) + ' pool ' + p.id + ' round ' + r); } }));

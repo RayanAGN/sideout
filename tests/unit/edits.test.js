@@ -171,8 +171,9 @@ test('a Swiss round paired on its slots: a pair goes where it fits, even when th
   const mk = (home, away, hhmm, dur, court) => ({ id: home + hhmm, ev: ev.id, div: ev.divs[0].id, stage: 'pool', home, away, start: t(hhmm), dur, court });
   const s1 = mk(null, null, '10:00', 20, 'Court 1');
   const s2 = mk(null, null, '11:00', 30, 'Court 1');
-  /* C plays 10:35-10:58: free for the first slot (a 15-minute rest after it, IN_ROW_GAP), not for the second (2 minutes before it) */
-  app.run('S.matches').push(mk(C, X, '10:35', 23, 'Court 2'), s1, s2);
+  /* C plays 10:40-10:58: free for the first slot (it rests 20 minutes after it, one whole match), not for the second (2 minutes
+     before it) */
+  app.run('S.matches').push(mk(C, X, '10:40', 18, 'Court 2'), s1, s2);
   same(app.pairsToSlots(ev, [s1, s2], [[A, B], [C, D]]), [[C, D], [A, B]]);
 });
 

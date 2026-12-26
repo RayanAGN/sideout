@@ -26,7 +26,7 @@
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
    Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
-             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (backToBack, schedViolations), objective.js (OBJ_KEYS, objCmp,
+             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, objCmp,
              objective, objTerm, quickScore, STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
              retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
@@ -158,7 +158,7 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
         let placed = 0;
         const used = [];
         /* a pause between the rounds (lunch, the night) ends the run */
-        if (after >= 0 && s < slots.length && !backToBack(slots[after].e, slots[s].t, slots[after].e - slots[after].t)) inRow = 0;
+        if (after >= 0 && s < slots.length && !rightAfter(slots[after].e, slots[s].t, slots[after].e - slots[after].t)) inRow = 0;
         if (inRow >= maxPlay(ev)) {
           s++;
           inRow = 0;
