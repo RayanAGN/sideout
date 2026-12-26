@@ -48,7 +48,7 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
   for (const L of LEG) {
     for (const dev of ['phone', 'desk']) {
       const phone = dev === 'phone';
-      if (!phone && !ONLY.includes('desk')) continue;
+      if (!phone && !ONLY.includes('desk') && !ONLY.includes('whydesk')) continue;
       if (phone && !ONLY.some(x => ['cap', 'why', 'grid', 'pub'].includes(x))) continue;
       const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: DARK ? 'dark' : 'light' }
         : { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme: DARK ? 'dark' : 'light' });
@@ -62,6 +62,7 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       const shot = async (sel, file, pad = 10, maxH = 1500, end = false) => {
         const box = await p.evaluate(sel => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { y: r.top + window.scrollY, h: r.height }; }, sel);
         if (!box) { console.log('MISSING ' + sel + ' for ' + file); return; }
+        await p.evaluate(() => { window.scrollTo(0, 0); const t = document.querySelector('#toast'); if (t) t.style.display = 'none'; }); await p.waitForTimeout(100);
         const vp = p.viewportSize(), h = Math.min(maxH, box.h + 2 * pad), mx = await p.evaluate(() => { if (window.innerWidth < 700) return { x: 0, w: window.innerWidth }; const r = (document.querySelector('section.card:has(.gscroll)') || document.querySelector('main')).getBoundingClientRect(); return { x: Math.max(0, r.left - 12), w: Math.min(r.width + 24, window.innerWidth) }; });
         await p.screenshot({ path: file, fullPage: true, clip: { x: mx.x, y: Math.max(0, end ? box.y + box.h + pad - h : box.y - pad), width: mx.w, height: h } });
         console.log('wrote ' + path.basename(file) + ' h=' + Math.round(box.h));
@@ -85,6 +86,7 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       if (phone) {
         if (ONLY.includes('why')) {
           await p.evaluate(() => { ui.op = 'schedule'; go('organize'); }); await p.waitForTimeout(6000);
+          if (has('--tick')) { await p.click('#jcard .jopt input'); await p.waitForTimeout(5000); if (has('--tabnew')) { await p.click('.jtabs button >> nth=1'); await p.waitForTimeout(300); } }
           await overflow('why'); await jShot(name('1-pourquoi-telephone'));
         }
         if (ONLY.includes('cap')) {
@@ -101,6 +103,8 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
           await overflow('pub'); await gridShot(name('5-horaire-joueurs-telephone'), 900);
         }
       } else {
+        if (ONLY.includes('whydesk')) { await p.evaluate(() => { ui.op = 'schedule'; go('organize'); }); await p.waitForTimeout(6000); if (has('--tick')) { await p.click('#jcard .jopt input'); await p.waitForTimeout(5000); } await jShot(name('1-pourquoi-ordinateur')); }
+        if (!ONLY.includes('desk')) { await ctx.close(); continue; }
         await p.evaluate(([Z, V]) => { ui.op = 'schedule'; S.gridZoom = Z; ui.schedView = V; ui.jHide = { [ui.orgEv]: true }; go('organize'); }, [ZOOM, VIEW]); await p.waitForTimeout(800);
         if (TAP && L === '3') { await p.click(`.lgrow >> nth=${TAP}`); await p.waitForTimeout(500); }
         await overflow('desk'); await gridShot(name('4-horaire-organisateur-ordinateur'), 900);

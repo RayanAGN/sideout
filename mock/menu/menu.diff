@@ -139,7 +139,7 @@ index e15e8b5..c1805f0 100644
    "A team will not come": "Un equipo no vendrá",
    "Tap « Absent » beside it: the schedule adjusts and moves as few matches as possible.": "Toque « Ausente » al lado: el horario se ajusta moviendo los menos partidos posibles.",
 diff --git a/js/organizer.js b/js/organizer.js
-index e0aac11..82c3686 100644
+index e0aac11..01540cc 100644
 --- a/js/organizer.js
 +++ b/js/organizer.js
 @@ -98,13 +98,17 @@ function vOrganize() {
@@ -163,7 +163,7 @@ index e0aac11..82c3686 100644
          (si >= 0 ? capStrip(ev) : '') +
          (
            {
-@@ -135,6 +139,73 @@ function vOrganize() {
+@@ -135,6 +139,75 @@ function vOrganize() {
      );
    return wrap(manageHome(ev));
  }
@@ -180,8 +180,10 @@ index e0aac11..82c3686 100644
 +  MENU !== 'a'
 +    ? ''
 +    : `<button class="btn omenu" data-act="omenu" aria-expanded="${!!ui.omenu}">${ic('menu', 20)}<span>${T('Menu')}</span></button>`;
-+/* the dimmed page behind the open menu: a tap on it closes the menu */
-+const menuScrim = () => (MENU === 'a' || MENU === 'c' ? `<button class="oscrim" data-act="omenu" aria-label="${T('Close')}"></button>` : '');
++/* a and c show the side menu over the page: the dimmed page behind it and the ✕ in it both close it */
++const MENU_OVER = MENU === 'a' || MENU === 'c';
++const menuScrim = () => (MENU_OVER ? `<button class="oscrim" data-act="omenu" aria-label="${T('Close')}"></button>` : '');
++const menuClose = () => (MENU_OVER ? `<button class="os-close" data-act="omenu" aria-label="${T('Close')}">${ic('x', 20)}</button>` : '');
 +const secPages = sec => PREP.filter(x => x[3] === sec);
 +/* b: one pill per section of the side menu, numbered and ticked as there; the tournament-day pages are pale until the start */
 +function orgBand(ev, page) {
@@ -229,7 +231,7 @@ index e0aac11..82c3686 100644
 +    tab(to('home'), 'dash', T('Preparation'), !more && TAB_PREP.includes(page)) +
 +    tab(to('teams'), 'users', T('Teams'), !more && page === 'teams') +
 +    tab(to('schedule'), 'cal', T('Schedule'), !more && page === 'schedule') +
-+    (ev.started ? tab(to('scores'), 'score', T('Scores'), !more && page === 'scores') : tab('data-act="odayOff"', 'score', T('Scores'), false, true)) +
++    tab(ev.started ? to('scores') : 'data-act="odayOff"', 'score', T('Scores'), !more && page === 'scores', !ev.started) +
 +    tab(`data-act="omenu" aria-expanded="${!!ui.omenu}"`, 'more', T('More'), more) +
 +    `</nav>`
 +  );
@@ -237,17 +239,16 @@ index e0aac11..82c3686 100644
  /* 18.108 (Rayan: « les sous-sections en dessous de leur section à gauche »): under the page open in the side menu, a link to each
     section of that page. The sections are read from the page as drawn (its top-level folded cards and its titles), so a section added
     to a page shows up here without a list to keep in step. SUB is the empty box orgSide leaves; orgSubNav fills it after each render. */
-@@ -173,7 +244,8 @@ function orgSide(ev, page) {
+@@ -173,7 +246,7 @@ function orgSide(ev, page) {
      max = ev.divs.reduce((n, d) => n + d.max, 0);
    return (
      `<aside class="oside"><button class="os-back" data-act="backFromConsole">${CHEV}<span>${T('My tournaments')}` +
 -    `</span></button><div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
-+    `</span></button>${MENU === 'a' || MENU === 'c' ? `<button class="os-close" data-act="omenu" aria-label="${T('Close')}">${ic('x', 20)}</button>` : ''}` +
-+    `<div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
++    `</span></button>${menuClose()}<div class="os-ev"><span class="lbl">${T('Organizing')}</span><b>${esc(ev.name)}</b>` +
      `<span class="tm2">${fRange(ev.start, lastDay(ev))}</span></div>
     <nav aria-label="${T('Sections')}">` +
      `${it('home', 'dash', T('Overview'))}
-@@ -273,9 +345,9 @@ function manageHome(ev) {
+@@ -273,9 +346,9 @@ function manageHome(ev) {
      evMs = S.matches.filter(m => m.ev === ev.id),
      lastEnd = evMs.length ? Math.max(...evMs.map(mEnd)) : 0;
    let h =
