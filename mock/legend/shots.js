@@ -60,13 +60,11 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       if (phone && L === LEG[0]) console.log(JSON.stringify(info));
       const name = s => path.join(OUT, `legend${L}-${s}${TAG ? '-' + TAG : ''}${DARK ? '-dark' : ''}.png`);
       const shot = async (sel, file, pad = 10, maxH = 1500) => {
-        const el = await p.$(sel); if (!el) { console.log('MISSING ' + sel + ' for ' + file); return; }
-        await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
-        const box = await el.boundingBox(); const vp = p.viewportSize();
-        /* clip in page coordinates: full page screenshot */
-        const sy = await p.evaluate(() => window.scrollY);
-        await p.screenshot({ path: file, fullPage: true, clip: { x: 0, y: Math.max(0, box.y + sy - pad), width: vp.width, height: Math.min(maxH, box.height + 2 * pad) } });
-        console.log('wrote ' + path.basename(file));
+        const box = await p.evaluate(sel => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { y: r.top + window.scrollY, h: r.height }; }, sel);
+        if (!box) { console.log('MISSING ' + sel + ' for ' + file); return; }
+        const vp = p.viewportSize();
+        await p.screenshot({ path: file, fullPage: true, clip: { x: 0, y: Math.max(0, box.y - pad), width: vp.width, height: Math.min(maxH, box.h + 2 * pad) } });
+        console.log('wrote ' + path.basename(file) + ' h=' + Math.round(box.h));
       };
       const overflow = async label => { const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); if (o.sw > o.cw) console.log('OVERFLOW ' + label + ' ' + JSON.stringify(o)); };
       if (phone) {

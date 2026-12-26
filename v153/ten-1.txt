@@ -1,0 +1,12 @@
+#   courts / teams                     | box unchecked (maxPlay 2)    | box checked (maxPlay 3)     
+                                       | END  late thirds off  hard ms | END  late thirds off  hard ms
+1   3 courts: M8                       | 19:00 60   0      0    none 56    | 18:00 0    4      0    none 48   
+2   4 courts: M9                       | 18:25 25   0      3    none 96    | 18:00 0    3      0    none 165  
+3   4 courts: M10                      | 18:00 0    0      0    none 150   | 18:00 0    0      0    none 139  
+4   4 courts: M12                      | 18:00 0    0      0    none 217   | 18:00 0    0      0    none 180  
+5   8 courts: M8 + W8 + C6             | 19:00 60   0      0    none 770   | 18:00 0    7      0    none 823  
+6   6 courts: M8 + W8                  | 19:00 60   0      0    none 374   | 18:00 0    8      0    none 285  
+7   5 courts: M8 + W4 + C5             | 19:00 60   0      0    none 483   | 18:00 0    2      0    none 938  
+8   7 courts: M9 + W10 + C5            | 19:00 60   0      1    none 987   | 19:00 60   0      1    none 2105 
+9   10 courts: M16 + W12 + C8          | 19:00 60   0      0    none 501   | 19:00 60   4      0    none 976  
+10  6 courts: M16                      | 18:00 0    0      0    none 472   | 18:00 0    0      0    none 480  

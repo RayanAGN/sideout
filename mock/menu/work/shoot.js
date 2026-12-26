@@ -22,7 +22,7 @@ function pageSetup(names){
   let k = 0;
   ev.divs.forEach(d => { genTest(ev, d, 8, 2); d.teams.forEach(t => { team(t).name = names[k++ % names.length]; }); });
   try { takeWay(ev); } catch (e) {}
-  buildEvent(ev);
+  buildEvent(ev); document.querySelector('#toast').hidden = true;
   ui.op = 'rules'; go('organize');
   return ev.divs.map(d => d.name).join(' | ') + ' · matches ' + S.matches.filter(m => m.ev === ev.id).length;
 }
