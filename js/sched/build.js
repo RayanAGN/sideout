@@ -29,8 +29,8 @@
    Uses:     contract.js (BUILD, inRowAim, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin, thirdsAllowed),
              pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
-             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, objCmp,
-             objective, objTerm, quickScore, STRAY_MAX_MIN),
+             mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations, thirdsInRow), objective.js (OBJ_KEYS,
+             objCmp, objective, objTerm, quickScore, STRAY_MAX_MIN),
              referees.js (assignRefs), place-pools.js (autoSplit, backStarts, packPools, packTape, pairSplits, polish, regroup,
              retimePools, tighten, STRICT_ORDER_UPTO, tapeBackward, tapeOptions), place-playoffs.js (placePlayoffs), utils.js (MIN, rng),
              model.js (S, schedDay, sig, syncDays, markBuilt).
@@ -678,13 +678,15 @@ const NET_PAUSE_MIN = 10;
       played that much earlier;
    2. else every match from the change on, on every court, is played NET_PAUSE_MIN later (a pause for the whole gym: the nets of
       the other courts that change then get it too), only when the day still ends before closing time.
-   A move is kept only when no hard rule is broken more often than before (a team busy then, a pause of the day…); otherwise
-   those matches stay. Returns true when a match moved. */
+   A move is kept only when no hard rule is broken more often than before (a team busy then, a pause of the day…) and no team
+   plays one more third match in a row (18.153, Rayan: « ça ne devrait JAMAIS ARRIVER »; the judge has already chosen, so nothing
+   would weigh it after); otherwise those matches stay. Returns true when a match moved. */
 function pauseBeforeNets(ev, ms) {
   const net = Object.fromEntries(ev.divs.map(d => [d.id, netOf(d)]));
   const byCourt = {};
   ms.forEach(m => (byCourt[schedDay(ev, m.start) + '|' + m.court] = byCourt[schedDay(ev, m.start) + '|' + m.court] || []).push(m));
-  const P = { ev, ms, was: schedViolations(ev, ms).length, last: Math.max(...ms.map(mEnd)), close: lastClosing(ev) };
+  const faults = () => [schedViolations(ev, ms).length, thirdsInRow(ev, ms).length];
+  const P = { faults, was: faults(), ms, last: Math.max(...ms.map(mEnd)), close: lastClosing(ev) };
   Object.values(byCourt).forEach(l => {
     l.sort((a, b) => a.start - b.start);
     let from = 0; /* the first match since the last net change */
@@ -701,8 +703,8 @@ function pauseBeforeNets(ev, ms) {
 function pauseAt(P, l, from, i) {
   const tryMove = (block, by) => {
     block.forEach(m => (m.start += by));
-    const now = schedViolations(P.ev, P.ms).length;
-    if (now > P.was) {
+    const now = P.faults();
+    if (now.some((n, k) => n > P.was[k])) {
       block.forEach(m => (m.start -= by));
       return false;
     }

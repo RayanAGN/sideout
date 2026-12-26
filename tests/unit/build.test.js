@@ -312,6 +312,24 @@ test("an order typed by the organizer and Chris's order for a pool of 4 are play
   same(app.poolMatches(d, d.pools[0]).map(([a, b]) => [d.pools[0].teams.indexOf(a) + 1, d.pools[0].teams.indexOf(b) + 1]), typed);
 });
 
+/* 18.153 (review): « Pause before a net change » moves matches after the judge has chosen, and only refused a move that broke a
+   hard rule: with « Allow 3 matches in a row » it closed a team's rest on a day that ends well inside the hours */
+test('« Pause before a net change » never makes a third match in a row', () => {
+  const day = maxPlay => {
+    const cats = [{ gender: 'Men', type: '6x6', n: 6 }, { gender: 'Women', type: '6x6', n: 6 }];
+    const ev = tournament(app, { courts: 1, slot: 30, end: '20:00', rules: { maxPlay }, cats });
+    const [M, W] = ev.divs;
+    const at = (d, h, a, t) => ({ ev: ev.id, div: d.id, pool: 'A', stage: 'pool', home: d.teams[h], away: d.teams[a], court: 'Court 1', t });
+    const list = [at(M, 0, 1, '09:00'), at(M, 0, 2, '09:30'), at(M, 0, 3, '10:30'), at(W, 0, 1, '11:00')];
+    const made = app.run('(function (j, ev) { return JSON.parse(j).map(m => mkMatch(Object.assign(m, { start: at(dayTs(ev, 0), m.t) }))); })');
+    const ms = made(JSON.stringify(list), ev);
+    app.pauseBeforeNets(ev, ms);
+    return [ms.map(m => hm(m.start)), app.thirdsInRow(ev, ms).length];
+  };
+  same(day(3), [['09:00', '09:30', '10:30', '11:10'], 0], 'the men keep their rest: the pause is taken after them');
+  same(day(2), day(3), 'as with the box unchecked');
+});
+
 test('the checker of the hard rules names each fault put into a correct schedule', () => {
   const { ev, ms } = build(beach(4, [{ type: '2x2', n: 8, set: { advAll: 4, startAt: '09:45' } }]));
   same(broken(ev, ms), []);
