@@ -59,34 +59,47 @@ const CATS6 = [{ gender: 'Men', type: '4x4', n: 8 }, { gender: 'Coed', type: '4x
       const info = await p.evaluate(`(${pageRun.toString()})(${JSON.stringify(spec)})`);
       if (phone && L === LEG[0]) console.log(JSON.stringify(info));
       const name = s => path.join(OUT, `legend${L}-${s}${TAG ? '-' + TAG : ''}${DARK ? '-dark' : ''}.png`);
-      const shot = async (sel, file, pad = 10, maxH = 1500) => {
+      const shot = async (sel, file, pad = 10, maxH = 1500, end = false) => {
         const box = await p.evaluate(sel => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { y: r.top + window.scrollY, h: r.height }; }, sel);
         if (!box) { console.log('MISSING ' + sel + ' for ' + file); return; }
-        const vp = p.viewportSize();
-        await p.screenshot({ path: file, fullPage: true, clip: { x: 0, y: Math.max(0, box.y - pad), width: vp.width, height: Math.min(maxH, box.h + 2 * pad) } });
+        const vp = p.viewportSize(), h = Math.min(maxH, box.h + 2 * pad), mx = await p.evaluate(() => { if (window.innerWidth < 700) return { x: 0, w: window.innerWidth }; const r = (document.querySelector('section.card:has(.gscroll)') || document.querySelector('main')).getBoundingClientRect(); return { x: Math.max(0, r.left - 12), w: Math.min(r.width + 24, window.innerWidth) }; });
+        await p.screenshot({ path: file, fullPage: true, clip: { x: mx.x, y: Math.max(0, end ? box.y + box.h + pad - h : box.y - pad), width: mx.w, height: h } });
         console.log('wrote ' + path.basename(file) + ' h=' + Math.round(box.h));
+      };
+      const jShot = async file => {
+        await p.evaluate(() => { const a = document.querySelector('#jcard'), b = document.querySelector('#jcard .jcols'); const w = document.createElement('div'); w.id = 'shotbox';
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); w.style.cssText = `position:absolute;left:0;width:1px;top:${ra.top + window.scrollY}px;height:${rb.bottom - ra.top + 150}px;pointer-events:none`; document.body.appendChild(w); });
+        await shot('#shotbox', file, 8, 1400);
+        await p.evaluate(() => document.querySelector('#shotbox').remove());
+      };
+      /* the grid with what is right above and under it: from the day's header to the end of the legend */
+      const gridShot = async (file, maxH) => {
+        await p.evaluate(() => { const a = document.querySelector('.gbar'), b = document.querySelector('.lgwrap') || document.querySelector('.gscroll'); const w = document.createElement('div'); w.id = 'shotbox';
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); w.style.cssText = `position:absolute;left:0;width:1px;top:${ra.top + window.scrollY}px;height:${rb.bottom - ra.top}px;pointer-events:none`; document.body.appendChild(w); });
+        await shot('#shotbox', file, 14, maxH, L === '3');
+        await p.evaluate(() => document.querySelector('#shotbox').remove());
       };
       const overflow = async label => { const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); if (o.sw > o.cw) console.log('OVERFLOW ' + label + ' ' + JSON.stringify(o)); };
       if (phone) {
         if (ONLY.includes('why')) {
           await p.evaluate(() => { ui.op = 'schedule'; go('organize'); }); await p.waitForTimeout(6000);
-          await overflow('why'); await shot('#jcard', name('1-pourquoi-telephone'), 8, 1300);
+          await overflow('why'); await jShot(name('1-pourquoi-telephone'));
         }
         if (ONLY.includes('cap')) {
           await p.evaluate(() => { ui.op = 'cap'; go('organize'); }); await p.waitForTimeout(9000);
-          await overflow('cap'); await shot('#capBox', name('2-capacite-telephone'), 8, 1500);
+          await overflow('cap'); await jShot(name('2-capacite-telephone'));
         }
         if (ONLY.includes('grid')) {
           await p.evaluate(() => { ui.op = 'schedule'; S.gridZoom = 'full'; ui.jHide = { [ui.orgEv]: true }; go('organize'); }); await p.waitForTimeout(800);
-          await overflow('grid'); await shot('section.card:has(.gscroll)', name('3-horaire-organisateur-telephone'), 8, 1300);
+          await overflow('grid'); await gridShot(name('3-horaire-organisateur-telephone'), 900);
         }
         if (ONLY.includes('pub')) {
-          await p.evaluate(id => { S.orgMode = {}; ui.tab = ui.tab || {}; ui.tab[id] = 'schedule'; S.gridZoom = 'full'; go('ev', id); }, info.id); await p.waitForTimeout(800);
-          await overflow('pub'); await shot('section.card:has(.gscroll)', name('5-horaire-joueurs-telephone'), 8, 1300);
+          await p.evaluate(id => { startEv(evById(id)); S.orgMode = {}; ui.tab = ui.tab || {}; ui.tab[id] = 'schedule'; S.gridZoom = 'full'; ui.schedDiv = ''; go('ev', id); }, info.id); await p.waitForTimeout(800);
+          await overflow('pub'); await gridShot(name('5-horaire-joueurs-telephone'), 900);
         }
       } else {
         await p.evaluate(() => { ui.op = 'schedule'; S.gridZoom = 'full'; ui.jHide = { [ui.orgEv]: true }; go('organize'); }); await p.waitForTimeout(800);
-        await overflow('desk'); await shot('section.card:has(.gscroll)', name('4-horaire-organisateur-ordinateur'), 10, 1400);
+        await overflow('desk'); await gridShot(name('4-horaire-organisateur-ordinateur'), 900);
       }
       if (errs.length) console.log('PAGE ERRORS ' + JSON.stringify(errs.slice(0, 5)));
       await ctx.close();

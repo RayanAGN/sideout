@@ -28,11 +28,11 @@ function pageSetup(names){
 }
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light', locale: 'fr-CA' };
 const PC = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme: 'light', locale: 'fr-CA' };
-async function open(b, opt, menu){
+async function open(b, opt, menu, root){
   const ctx = await b.newContext(opt); await ctx.addInitScript(pageFreeze);
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 300)));
-  await p.goto('file://' + path.join(ROOT, 'index.html') + (menu ? '?menu=' + menu : '')); await p.waitForTimeout(600);
+  await p.goto('file://' + path.join(root || ROOT, 'index.html') + (menu ? '?menu=' + menu : '')); await p.waitForTimeout(600);
   console.log((menu || 'base') + ': ' + await p.evaluate(`(${pageSetup.toString()})(${JSON.stringify(NAMES)})`));
   await p.waitForTimeout(900);
   p.errs = errs; p.ctx = ctx;
