@@ -154,7 +154,7 @@ is false.
 | 6 | `referees.js` | Who referees: ONE assigner for the pool matches, the playoff matches and « complete the referees », with one order of choice | `assignRefs` (a whole schedule or the matches given), `refFor` (one pool match placed by a tool), `fillMissingRefs`; inside: `serveWave` (the matches that start together), `evenDuties`, `REF_RANK` |
 | 7 | `place-pools.js` | Each pool match gets a slot and a court (a court per pool, or Chris's columns), never more matches at once than the pool and the category can referee (`refRoom`). `packPools` keeps every fixed order strictly; `packTape` keeps a typed order strictly, one of Chris's strictly up to 4 teams only (`STRICT_ORDER_UPTO`), and above that follows it loosely (`o.soft`) or keeps only the big matches for the end. Every number they decide with is named, with its reason: `POOL_COURT_COST`, `PICK`, `CELL_RANK`, `BLOCK_RANK`, `WAIT_COST`... | `packPools` (→ `poolJobs`, `poolCourts`, `poolFill`), `packTape` (→ `tapeJobs`, `tapeReserve`, `tapePlay`), `tapeOptions` (→ `tapeHeights`, `tapeOrders`, `tapeLayouts`, `tapePriorities`), `autoSplit`, `polish` (→ `polishCategory`, `poolRulesBroken`), `retimePools` (→ `retimeInOrder`, `refereeRoom`) |
 | 8 | `place-playoffs.js` | Each playoff match gets a time and a court. No referee logic: a match never waits for one. Nothing kept on the tournament: what the pools leave (when each court is free, its last net, each category's courts) is read from the pool matches (`poolsLeft`) | `placePlayoffs` (the order of the categories, with or without holding courts: each try judged by `objPlaced`), `placeBracket` (one bracket: whole tries, `placeWhole`, round by round or not, on its own courts or on every free one, judged by `bracketVector`), inside a round one rule each, in minutes (`ROUND`): `courtWaits` (which court), `moreCourts` (how many courts: main matches first), `startTogether` (a wave starts together), `roundOver` (a consolation round waits for the main round before it); the hours of a court through `courtFit` (calendar) |
-| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0` (four numbered steps), `searchSchedules` (steps 1 to 3, run a second time by `lastResort` when the box « Allow 3 matches in a row » is checked and the day still ends after closing), `SEARCH` (how many candidates of each kind), `columnLayouts`, `rankLayouts`, `poolLayouts`, `completeLayout`, `schedFrom`, `reserveSwiss`, `cleanestLayouts`, `retryBest`, `completeUntilSound`, `bestOf`, `keepSchedule`, `otherOptions`, `simulate` |
+| 9 | `build.js` | One build: candidates, the best kept, the other options; trials that leave no trace | `buildEvent`, `buildEvent0` (four numbered steps), `searchSchedules` (steps 1 to 3, run a second time by `lastResort` when the box « Allow 3 matches in a row » is checked and the day still ends after closing), `SEARCH` (how many candidates of each kind), `columnLayouts`, `rankLayouts`, `poolLayouts`, `completeLayout`, `schedFrom`, `reserveSwiss`, `cleanestLayouts`, `retryBest`, `tightenBest`, `keepOrders`, `completeUntilSound`, `bestOf`, `keepSchedule`, `otherOptions`, `simulate` |
 | 10 | `edits.js` | Every change to a schedule that exists. Each tool places with `placeFree` (the calendar and the ledger: `earliestOn`, `busyBook`) and the tools that move matches go through the safety net `keepRules`: a change that would break a hard rule the schedule did not break changes nothing and names the rules | `placeFree`, `keepRules`, `relayPlan`/`relayApply`, `adjustPlan`/`adjustApply` (`stillWorks`), `absentTeam` (`dropTeam`: `standIns`, `redrawBrackets`, `leaveCategory`), `absent3Plan`, `rebuildPlayoffs`, `syncSwiss` (`pairsToSlots`), `applyFormats` |
 | 11 | `report.js` | What the organizer is told about his schedule: the warnings, and the advice of a later start for a category | `fairness`, `thirdRuns` (the teams that play a third match in a row the organizer allowed), `netShort`, `netOff`, `prefOut`; `findDelays` (the search, in the background), `delayTries`, `probeStart`, the `DELAY_*` thresholds |
 
@@ -217,6 +217,10 @@ tries is one table, `SEARCH`, at the top of the search in `build.js`.
   same layouts with Chris's match orders, and `retryBest` the best ones again with other draws of the polish (a draw that
   ends on a layout already completed is skipped). While every schedule completed breaks a hard rule, `completeUntilSound`
   completes the next layouts of the ranking too.
+  `tightenBest` completes the best ones again with each pool in the fewest rounds it can (`tighten`), and `keepOrders` drops the
+  schedules that play one of Chris's orders out of order without a real gain (`ORDER_WORTH`: with the last round kept, for the day,
+  a final, the courts asked for, a referee or the categories' courts; with the last round moved, only for the hard rules or the
+  minutes after closing time).
 - **4. The one kept.** `bestOf`: the schedule `objCmp` ranks first, the first completed among equals (or the option the
   organizer picked in « Choices made »). `keepSchedule` puts it in `S.matches`; `ev.report` keeps the draw, the measures,
   the vector (`report.v`) and the other options (`otherOptions`: never a schedule that breaks more hard rules than the one
@@ -366,13 +370,13 @@ tools/format.sh                      # format every JS file but the dictionaries
 tools/version_check.sh               # the files of the site changed: did the version? (GitHub fails a push to main otherwise)
 ```
 
-The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 417 tournaments (the client's real layouts, the repro cases,
+The stress bench (`TZ=America/Toronto node tests/stress.js`) builds 421 tournaments (the client's real layouts, the repro cases,
 the first-time organizer's: only teams, courts and hours given, every setting default; 300 random ones), checks every hard rule with its own checker, runs each after-generation tool, and keeps a fingerprint of every
 schedule. The fingerprint holds what the generator writes: every match (teams or seats, court, time, length, format, referee and
 how it was found), the report of the build (the options offered, the measures, the layout kept) and what each operation returns,
 including the search for a later start. It does not hold what the pages draw: that is `tests/regression.py --ui`.
 
-**The reference of the bench is in the repo: `tests/bench-baseline.json`** (the hard-rule counts and the fingerprints of the 417
+**The reference of the bench is in the repo: `tests/bench-baseline.json`** (the hard-rule counts and the fingerprints of the 421
 scenarios, as `tests/golden.json` is the reference of the regression). Every run of the bench ends by judging itself against
 it and fails (exit code 1) when a scenario throws, hangs or raises a page error, or when a hard rule is broken more often than
 the baseline says; with `--same`, which `tools/check.sh` always gives, it also fails when any schedule differs.
