@@ -32,3 +32,11 @@ Not run yet at this point: bench with ops for maxPlay<=2 identity (see final che
 
 ## 6 (minor) net pause creates a third — FIXED (commit "18.153 review 6")
 Reproduced by unit test (1 court, 09:00 09:30 10:30 + women 11:00): maxPlay 3 moved 10:30 -> 10:00, thirds 1. Fix: tryMove counts thirdsInRow too. Now 11:10 pause after, 0 thirds.
+
+## 7 (minor) thirds not back to back — NOT A DEFECT OF AN ADDED PAUSE; limit documented (commit "18.153 review 7, 8")
+Reproduced (fix/r7.js): r77-209/213/216 gaps 15-25 min. fix/r7b.js: in all 5 gaps, no court of the net free (hours included) at the end of the previous match.
+No code change. CLAUDE.md row + docs/horaire.md say it. To tell Rayan.
+
+## 8 (minor) quick vector ranks differently with the box — FIXED for the stated symptom (same commit)
+Reproduced (fix/r8.js): r77-153 same end, different schedule. Fix: gridThirds only when inRowAim > ideal (second search). 70 randoms: 36 fit, 0 differ.
+LEFT: grid cells with 3 in a row at aim 2 in unchecked builds (packTape) not traced; changing it re-ranks every unchecked build (spec: identical for maxPlay<=2).

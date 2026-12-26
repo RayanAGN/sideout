@@ -56,7 +56,7 @@ const gridShot = (p, file, o = {}) => L.shotBetween(p, '.gbar', '.gbar ~ .lgw', 
     await sched(p, { hide: true });
     await p.evaluate(() => { const g = document.querySelector('.gbar'); window.scrollTo(0, g.getBoundingClientRect().top + scrollY - 140); }); await p.waitForTimeout(200);
     await p.screenshot({ path: L.OUT + '/legend-17a-horaire-menu-ferme.png' }); console.log('wrote legend-17a-horaire-menu-ferme.png');
-    await p.evaluate(() => window.scrollTo(0, 0)); await p.click('[data-act="omenu"]'); await p.waitForTimeout(500);
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.click('button[data-act="omenu"]:not(.os-close):visible'); await p.waitForTimeout(500);
     await p.screenshot({ path: L.OUT + '/legend-17b-horaire-menu-ouvert.png' }); console.log('wrote legend-17b-horaire-menu-ouvert.png');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     console.log((await p.evaluate(() => !!document.querySelector('.sgrid .lgband') && !document.querySelector('.oshell.menu'))) ? 'PASS drawer closed, the band is still in the grid' : 'FAIL drawer / band');
