@@ -795,11 +795,26 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
     alts,
     slot: slotMin(ev),
     layout: tape ? 'tape' : 'pools',
-    pri: tape && tape.pri && !tape.back ? divs.filter((d, i) => tape.pri[i] > 0).map(d => d.id) : [],
+    /* these two lists are read by the page as facts (18.157: « starts later, at 9:00 » for a category that starts at opening, « in
+       waves » for four quarter-finals at once): the plan of the layout, and only when the schedule really does it */
+    pri: tape && tape.pri && !tape.back ? divs.filter((d, i) => tape.pri[i] > 0 && inWaves(d, ms)).map(d => d.id) : [],
     /* 18.126: the categories that start later than asked, the day being read backward from its end (tapeBackward, backStarts) */
-    late: tape && tape.from ? divs.filter((d, i) => tape.from[i] > startSlot(slots, d)).map(d => d.id) : [],
+    late: tape && tape.from ? divs.filter((d, i) => tape.from[i] > startSlot(slots, d) && startsLate(slots, d, ms)).map(d => d.id) : [],
     opt: tape ? { T: tape.T, dir: tape.dir, big: tape.big, fill: tape.fill, w: tape.w, oi: tape.oi } : null
   };
+}
+
+/* Is the first round of the main bracket of a category played at more than one time? */
+function inWaves(d, ms) {
+  const main = ms.filter(m => m.div === d.id && m.stage === 'main');
+  const first = Math.min(...main.map(m => m.round));
+  return new Set(main.filter(m => m.round === first).map(m => m.start)).size > 1;
+}
+
+/* Does a category play its first pool match after the time it could start at? */
+function startsLate(slots, d, ms) {
+  const pool = ms.filter(m => m.div === d.id && m.stage === 'pool');
+  return pool.length > 0 && Math.min(...pool.map(m => m.start)) > slots[startSlot(slots, d)].t;
 }
 
 /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best n schedules so far, each pool in the fewest rounds it can

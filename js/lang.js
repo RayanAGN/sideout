@@ -975,6 +975,7 @@ const ES = {
   "{0} matches have no referee: no team is free at that time.": "{0} partidos no tienen árbitro: ningún equipo está libre a esa hora.",
   "Pick a referee": "Elegir un árbitro",
   "Upcoming": "Próximos",
+  "{0}: 1 court instead of {1} (court {2})": "{0}: 1 cancha en lugar de {1} (cancha {2})",
   ", {0} in the consolation": ", {0} en la consolación",
   "Main bracket: one round less in {0} categories": "Cuadro principal: una ronda menos en {0} categorías",
   "1 fewer team in the playoffs": "1 equipo menos en las eliminatorias",

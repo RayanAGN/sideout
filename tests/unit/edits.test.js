@@ -379,3 +379,12 @@ test('« Adjust » with matches that last longer: the day shifts by what the mat
   same(order(), first);
   same(app.schedViolations(ev, ms()), []);
 });
+
+test('a team that leaves: with « each team takes 2 courts » its normal pairs are not said to be a lack of teams', () => {
+  const app = load('js/sched/edits.js');
+  const cats = [{ gender: 'Men', type: '6x6', n: 10 }];
+  const ev = tournament(app, { courts: 4, slot: 60, rules: { refPair: true, refCourts: 2 }, set: { minGames: 4 }, cats });
+  app.buildEvent(ev);
+  assert.ok(app.S.matches.some(m => m.refDouble), 'some teams referee two courts');
+  same(app.absentTeam(ev, ev.divs[0], ev.divs[0].teams[9]).doubled, []);
+});

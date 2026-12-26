@@ -12,7 +12,7 @@
              a row first, the organizer's maximum only when they would otherwise end after closing time (placeOnce, holdMatches,
              lateBy).
              keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, slotMin, thirdsAllowed), pools-model.js (ensurePlan, poolFmt, poolLen,
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, refPair, slotMin, thirdsAllowed), pools-model.js (ensurePlan, poolFmt, poolLen,
              scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit,
              courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js
              (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor,
@@ -717,6 +717,11 @@ function dropTeam(ev, div, X) {
   const pool = div.pools.find(p => p.teams.includes(X));
   const changes = standIns(ev, div, X);
   const hisRefs = all().filter(m => m.ref === X && !played(m));
+  const wasDouble = new Set(
+    all()
+      .filter(m => m.refDouble)
+      .map(m => m.id)
+  );
   hisRefs.forEach(m => {
     m.ref = null;
     m.refSpec = null;
@@ -734,8 +739,9 @@ function dropTeam(ev, div, X) {
   ev.schedStale = false;
   markBuilt(ev);
   const noRef = hisRefs.filter(m => S.matches.includes(m) && noRefM(m)); /* its referee duties that no free team could take */
-  /* covered, but by a team that already referees another court at that time */
-  const doubled = all().filter(m => !played(m) && m.ref && m.refDouble);
+  /* covered, but by a team that already referees another court at that time, which it did not do before; with « each team takes 2
+     courts » that is how the organizer wants it (18.157: every normal pair of courts was listed under « No free team ») */
+  const doubled = refPair(ev) ? [] : all().filter(m => !played(m) && m.ref && m.refDouble && !wasDouble.has(m.id));
   return {
     changes,
     bracket,
