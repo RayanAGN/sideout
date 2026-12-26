@@ -10,11 +10,12 @@
              its playoffs estimated: the one cheap pre-filter of a build); objTerm (one term of a vector, by name) and OBJ_MAIN
              (how many terms are priorities, the last one being tie-breakers); the measures the pages read too: courtChanges,
              breakRuns; OBJ_KEYS (the order of the terms: build.js finds the end term in it); STRAY_MAX_MIN (build.js: the most a
-             grouped schedule may cost before closing time).
+             grouped schedule may cost before closing time),
+             refShort (the matches of a pool layout that cannot have a referee).
    Inside:   NET_FEW and netMinutes (what « Limit net changes » is worth in time), STRAY, STRAY_MAX_MIN,
              strayMatches and strayMinutes (what a pool match away from its category's courts is worth in time),
              MINOR (the small weights inside the last term), whenMeasures and whereMeasures (the times and the courts of a
-             schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, refShort, gridThirds (the third matches in a row of a pool
+             schedule), layoutMinor, poEstimate, idleCourts, poolBreaks, gridThirds (the third matches in a row of a pool
              layout).
    Uses:     contract.js (consSeats, idealInRow, inRowAim, mainSeats, maxBreak, netMode, prefOf, refCap, refCover, refWide, slotMin),
              brackets-model.js (bracketShape, roundKey, roundMin), calendar.js (courtName, courtNo, dayOpens, evCourts, GRID_SLOTS,
