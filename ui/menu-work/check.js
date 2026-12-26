@@ -14,7 +14,9 @@ const tree = async p => { const c = await p.context().newCDPSession(p); const { 
   ok('aria-controls names the drawer', await p.evaluate(() => document.getElementById(document.querySelector('.omenu').getAttribute('aria-controls')) === document.querySelector('.oside')));
   let t = await tree(p);
   ok('closed: a screen reader gets the Menu button and nothing of the drawer', t.includes('button:Menu') && !t.some(x => /Vue d’ensemble|Mes tournois|Page publique/.test(x)), t.filter(x => /^button:/.test(x)).slice(0, 4).join(' | '));
+  await p.evaluate(() => { const r0 = render; window.__n = 0; render = function () { window.__n++; return r0.apply(this, arguments); }; Object.assign(render, r0); });
   await p.tap('.omenu'); await wait(p); s = await L.st(p);
+  ok('opening redraws nothing (the drawer follows the finger)', await p.evaluate(() => window.__n) === 0, 'render() calls: ' + await p.evaluate(() => window.__n));
   ok('tap on Menu: drawer open at the left, page behind out of reach, focus on the page shown', s.omenu && s.vis === 'visible' && s.x === 0 && s.exp === 'true' && s.mainInert && s.topInert && s.bodyOv === 'hidden' && /os-i.*on.*in drawer/.test(s.focus), j(s));
   t = await tree(p);
   ok('open: a screen reader gets the drawer and nothing of the page behind', t.some(x => /button:.*Vue d’ensemble/.test(x)) && t.includes('button:Fermer') && !t.some(x => /Matchs garantis|Notifications|Plus d’infos/.test(x)), t.filter(x => /^button:/.test(x)).length + ' buttons');
@@ -39,7 +41,9 @@ const tree = async p => { const c = await p.context().newCDPSession(p); const { 
   ok('keyboard: Enter on Menu opens, 16 Tabs never land on the page behind or the top bar', (await L.st(p)).omenu && tabs.every(x => x === 'in' || x === 'BODY'), tabs.join(' '));
   await p.keyboard.press('Escape'); await wait(p);
   /* a page tapped */
+  await p.evaluate(() => { window.__n = 0; });
   await p.tap('.omenu'); await wait(p); await p.tap('.oside .os-i[data-v="schedule"]'); await wait(p, 900); s = await L.st(p);
+  ok('open, then a page tapped: one redraw in all', await p.evaluate(() => window.__n) === 1, 'render() calls: ' + await p.evaluate(() => window.__n));
   ok('a page tapped in the drawer closes it and opens the page', !s.omenu && s.vis === 'hidden' && s.op === 'schedule' && !s.mainInert && !s.topInert, j(s));
   await L.shot(p, 'menu-03-horaire');
   await p.evaluate(() => history.back()); await wait(p, 900); s = await L.st(p);
@@ -53,8 +57,10 @@ const tree = async p => { const c = await p.context().newCDPSession(p); const { 
   await wait(p, 200); await L.shot(p, 'menu-04-horaire-ouvert-bas');
   const r = await p.evaluate(() => { const o = document.querySelector('.oside'), top = o.scrollTop; render(); const n = document.querySelector('.oside');
     const anim = document.getAnimations().filter(a => n.contains(a.effect.target) || a.effect.target.classList.contains('oscrim')).length;
-    return { same: n === window.__o, top0: top, top1: n.scrollTop, x: n.getBoundingClientRect().x, anim, omenu: ui.omenu, focusIn: !!document.activeElement.closest('.oside') }; });
-  ok('a redraw while open: same element, still open, same scroll, nothing animates', r.same && r.omenu && r.top0 === r.top1 && r.x === 0 && r.anim === 0, j(r));
+    return { same: n === window.__o, top0: top, top1: n.scrollTop, x: n.getBoundingClientRect().x, anim, omenu: ui.omenu, focusIn: !!document.activeElement.closest('.oside'),
+      flip: document.querySelectorAll('.gc').length, exp: document.querySelector('.omenu').getAttribute('aria-expanded'), mainInert: document.querySelector('.omain').inert, topInert: document.querySelector('.top').inert }; });
+  ok('a redraw while open: same element, still open, same scroll, focus kept, page still out of reach, nothing animates',
+    r.same && r.omenu && r.top0 === r.top1 && r.top0 > 0 && r.x === 0 && r.anim === 0 && r.focusIn && r.exp === 'true' && r.mainInert && r.topInert, j(r));
   const r2 = await p.evaluate(() => { ui.anim = 'page'; render(); const n = document.querySelector('.oside');
     return { rebuilt: n !== window.__o, x: n.getBoundingClientRect().x, vis: getComputedStyle(n).visibility, omenu: ui.omenu,
       anim: document.getAnimations().filter(a => a.effect.target === n || a.effect.target.classList.contains('oscrim')).length }; });
