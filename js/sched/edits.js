@@ -10,7 +10,7 @@
              the earliest time when a court can take it by the hard rules (earliestOn of ledger.js: the court's hours, the start
              times, who is busy, matches in a row) after the matches it waits for (waitsUntil).
              keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js (maxPlay, poDayOf, prefOf, slotMin), pools-model.js (ensurePlan, poolFmt, poolLen, scaleLen, swissPair,
+   Uses:     contract.js (poDayOf, prefOf, slotMin), pools-model.js (ensurePlan, poolFmt, poolLen, scaleLen, swissPair,
              syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit, courtName, courtNo,
              dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn,
              netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js
@@ -274,7 +274,7 @@ function stillWorks(ev, m, book, D, moved) {
   if (feeders(m).some(id => moved.ids.has(id)) || (m.stage !== 'pool' && moved.pools.has(m.div))) return false;
   if (m.swiss > 1 && moved.swiss.has(swissKey(m, m.swiss - 1))) return false;
   if (book.busyUntil(m.court, [m.home, m.away], s, e)) return false;
-  return m.stage !== 'pool' || ![m.home, m.away].some(t => book.rowAfter(t, s, e, maxPlay(ev)));
+  return m.stage !== 'pool' || ![m.home, m.away].some(t => book.rowAfter(t, s, e));
 }
 
 /* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
@@ -372,7 +372,7 @@ function canStandIn(ev, P, m, skip) {
   const s = m.start;
   const e = mEnd(m);
   const as = Object.assign({}, m, { home: P, away: null });
-  return !book.playsDuring(P, s, e) && !book.rowAfter(P, s, e, maxPlay(ev)) && startFloor(ev, as, s) === s;
+  return !book.playsDuring(P, s, e) && !book.rowAfter(P, s, e) && startFloor(ev, as, s) === s;
 }
 
 /* Team P takes the place of the absent team X in match m: its referee duties that overlap the match are given up. */
@@ -750,9 +750,7 @@ function pairsToSlots(ev, slots, pairs) {
     ev,
     S.matches.filter(m => m.ev === ev.id && !slots.includes(m))
   );
-  const fits = slots.map(m =>
-    pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m), maxPlay(ev))))
-  );
+  const fits = slots.map(m => pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m)))));
   const slotOf = pairs.map(() => -1);
   const take = (i, seen) =>
     pairs.some((_, j) => {

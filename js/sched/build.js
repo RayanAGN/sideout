@@ -5,7 +5,9 @@
              options shown to the organizer; trying something without leaving a trace.
    Offers:   buildEvent (the entry point of « Generate ») and buildEvent0 (one build; lite = the quick search of the trials);
              around a build: simulate (run anything, then put everything back).
-   Inside:   buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps:
+   Inside:   buildEvent0 starts from startBuild (the pools of every category) and reads as four numbered steps, the first three
+             being one search (searchSchedules), made a second time only as a last resort (lastResort: « Allow 3 matches in a
+             row » is checked and the day still ends after closing time; the placers then aim at the organizer's maximum):
                1. the pool layouts   poolLayouts (packPools of place-pools.js: a court per pool), then columnLayouts (the courts
                                      filled in columns);
                2. their ranking      rankLayouts (the quick vector of each, the most promising polished);
@@ -24,7 +26,8 @@
                                      men from court 1 as on Chris's grids, when the judge finds it as good), and with
                                      « Pause before a net change » the free moments moved before them (pauseBeforeNets).
              SEARCH says how many candidates each step tries. Every choice between two candidates is the judge's (objCmp).
-   Uses:     contract.js (BUILD, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin), pools-model.js (isSwiss,
+   Uses:     contract.js (BUILD, idealInRow, inRowAim, maxPlay, mkMatch, netMode, netPause, newBuild, noRefMax, refCap, slotMin),
+             pools-model.js (isSwiss,
              makePools, poolFmt, poolMatches, poolsMatch, poolSpec, swissFirst, swissRounds), calendar.js (courtName, courtNo, lastClosing,
              mEnd, netAllow, netOf, slotsOf, startSlot), ledger.js (rightAfter, schedViolations), objective.js (OBJ_KEYS, objCmp,
              objective, objTerm, quickScore, STRAY_MAX_MIN),
@@ -159,7 +162,7 @@ function reserveSwiss(ev, divs, slots, occ, ms) {
         const used = [];
         /* a pause between the rounds (lunch, the night) ends the run */
         if (after >= 0 && s < slots.length && !rightAfter(slots[after].e, slots[s].t, slots[after].e - slots[after].t)) inRow = 0;
-        if (inRow >= maxPlay(ev)) {
+        if (inRow >= inRowAim(ev)) {
           s++;
           inRow = 0;
         }
@@ -531,7 +534,10 @@ function otherOptions(ev, full, kept, rec, picked) {
      is kept by every schedule completed (refFit), « Toutes les catégories commencent dès l'ouverture » by every layout tried
      (allStart: no later start is tried), closing time by sane. */
   const keeps = m => m.prefOver <= me.prefOver && (netMode(ev) !== 'few' || m.netChg <= me.netChg);
-  const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m) && keeps(x.m));
+  /* 18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER »): nor an option with more of them than the
+     schedule kept, which would use them to end earlier */
+  const rests = x => objTerm(x.v, 'thirds') <= objTerm(kept.v, 'thirds');
+  const sound = full.filter(x => objTerm(x.v, 'hard') <= objTerm(kept.v, 'hard') && sane(x.m) && keeps(x.m) && rests(x));
   /* 18.150 (Rayan, 21 Dec. 2026: « 3 pauses n'est pas un dilemne »): no option for fewer breaks in a row */
   ['end', 'changes', 'strays', 'noRef', 'prefOver'].forEach(k => {
     const l = sound.filter(x => x.m[k] < me[k]).sort((a, b) => objCmp(a.v, b.v));
@@ -576,15 +582,16 @@ const shownMeasures = o => ({
 });
 
 /* One pool layout (r) completed into a whole schedule (schedFrom), judged (objective) and added to full. Each entry of full:
-   { r, v: its vector for the judge, m: what the organizer is shown of it, sig }. sig is what finds this very schedule again when
-   the organizer picks it in « Choices made »: its layout, its quick vector and its rank among the schedules completed. */
+   { r, v: its vector for the judge, m: what the organizer is shown of it, sig, inRow }. sig is what finds this very schedule again
+   when the organizer picks it in « Choices made »: its layout, its quick vector and its rank among the schedules completed. inRow:
+   how many matches in a row the placers aimed at when it was made (BUILD.inRow), for keepSchedule to make it again the same way. */
 function completeLayout(ev, divs, slots, full, r) {
   const ms = schedFrom(ev, divs, slots, r);
   /* the tie-breakers only the layout knows are the last term of its quick vector */
   const o = objective(ev, ms, objTerm(r.q, 'minor'));
   const m = shownMeasures(o);
   const tape = r.tape ? JSON.stringify(Object.assign({}, r.tape, { order: r.tape.order.join('') })) : 'pools';
-  full.push({ r, v: o.v, m, sig: tape + '|' + r.q.join('.') + '|' + full.length });
+  full.push({ r, v: o.v, m, sig: tape + '|' + r.q.join('.') + '|' + full.length, inRow: BUILD.inRow });
 }
 
 /* The complete schedule the judge ranks first; among equals, the one completed first. */
@@ -611,6 +618,7 @@ function groupedOf(ev, full, best) {
     f.m.strays <= b.strays /* nor more matches away from their category's courts */ &&
     f.m.late <= b.late /* never after closing time because of it (Rayan, 20 Dec. 2026: « Jamais après fermeture ») */ &&
     objTerm(f.v, 'lateN') <= objTerm(best.v, 'lateN') /* nor more matches after hours */ &&
+    objTerm(f.v, 'thirds') <= objTerm(best.v, 'thirds') /* nor more third matches in a row (18.153: a last resort) */ &&
     f.m.end <= b.end + STRAY_MAX_MIN * MIN;
   const better = (f, g) => f.m.poolChg - g.m.poolChg || f.m.apart - g.m.apart || f.m.strays - g.m.strays || objCmp(f.v, g.v);
   return full.reduce((g, f) => (ok(f) && better(f, g) < 0 ? f : g), best);
@@ -762,6 +770,7 @@ function courtUnits(day, courts, rank) {
 function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   const picked = kept !== rec;
   const alts = otherOptions(ev, full, kept, rec, picked);
+  BUILD.inRow = kept.inRow;
   const ms0 = schedFrom(ev, divs, slots, kept.r);
   const ms = inCourtOrder(ev, divs, slots, kept.r, ms0);
   /* the courts renumbered (18.151: they can change a team's courts, so the vector) and the pauses move matches after the schedule
@@ -790,11 +799,75 @@ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
   };
 }
 
+/* Steps 1 to 3 of a build: every whole schedule worth judging, added to full. The pool placers aim at inRowAim (contract.js): the
+   ideal number of matches in a row, or the organizer's maximum when buildEvent0 searches a second time (lastResort). */
+function searchSchedules(ev, divs, slots, base, lite, full) {
+  const mode = lite ? 'lite' : 'full';
+  /* 1. the pool layouts: a court per pool, then the columns */
+  const pools = poolLayouts(ev, divs, slots);
+  const cands = pools.slice();
+  const want = poolMatchCount(divs);
+  const qOf = r => quickScore(ev, divs, slots, r);
+  columnLayouts(ev, divs, slots, lite, want, qOf, cands);
+  /* 2. the quick vector of each layout (quickScore, objective.js), the most promising polished */
+  const priC = rankLayouts(ev, divs, slots, base, lite, want, qOf, cands);
+  /* 3. whole schedules for the best layouts, each judged for real */
+  const fits = refFit(ev);
+  const fit = cands.some(fits);
+  const tryFull = r => (fit && !fits(r) ? null : completeLayout(ev, divs, slots, full, r));
+  const top = cands.slice(0, SEARCH.completed[mode]);
+  top.forEach(tryFull);
+  cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
+  blockFirst(cands, SEARCH.blocks[mode])
+    .filter(r => !top.includes(r))
+    .forEach(tryFull);
+  priC.forEach(tryFull);
+  sequenceLayouts(ev, divs, slots, base, want, qOf, top.concat(priC), tryFull);
+  if (!lite) {
+    /* the court-per-pool layouts always stay in the running (the quick ranking can misjudge them) */
+    cands.filter(r => pools.includes(r) && !top.includes(r)).forEach(tryFull);
+    retryBest(ev, divs, slots, base, want, qOf, full, tryFull);
+  }
+  /* 18.139: the best schedules so far, their borrowed matches grouped (regroup): one more candidate each, kept only if better.
+     A grouped schedule with more net changes than the one it comes from is dropped: grouping is for fewer net changes (Rayan), and
+     the judge ranks the categories on a court before the nets (the bench: one fewer category change had cost six more nets). */
+  full
+    .slice()
+    .sort((a, b) => objCmp(a.v, b.v))
+    .slice(0, SEARCH.regroup[mode])
+    .forEach(f => {
+      const g = regroup(ev, divs, slots, f.r);
+      if (!g) return;
+      const n = full.length;
+      tryFull(g);
+      if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
+    });
+  /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best schedules so far, each pool in the fewest rounds it
+     can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits) */
+  full
+    .slice()
+    .sort((a, b) => objCmp(a.v, b.v))
+    .slice(0, SEARCH.tighten[mode])
+    .forEach(f => {
+      const g = tighten(ev, divs, slots, f.r);
+      if (g) tryFull(g);
+    });
+  completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
+}
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER. Si ça arrive…
+   l'option doit être cochée et met les back to back »). A third match in a row is worth looking for only when the organizer allows
+   it (maxPlay above the ideal) and the best schedule without one still ends after closing time: never to end earlier inside the
+   hours. full: the schedules of the first search. */
+function lastResort(ev, full) {
+  const best = bestOf(full);
+  return !!best && maxPlay(ev) > idealInRow(ev) && objTerm(best.v, 'lateMin') > 0;
+}
+
 /* One build. seedNum: the draw to use (a rebuild that must give the same schedule),
    else the tournament's own. pick: the signature of the option to keep instead of the best one. lite: the quick search of the
    trials (SEARCH). */
 function buildEvent0(ev, seedNum, pick, lite) {
-  const mode = lite ? 'lite' : 'full';
   const divs = startBuild(ev);
   const outer = BUILD;
   BUILD = newBuild();
@@ -802,57 +875,15 @@ function buildEvent0(ev, seedNum, pick, lite) {
     const slots = slotsOf(ev);
     /* the same categories and teams always give the same draws, so the same schedule while the settings do not change */
     const base = seedNum ?? strSeed(sig(ev));
-    /* 1. the pool layouts: a court per pool, then the columns */
-    const pools = poolLayouts(ev, divs, slots);
-    const cands = pools.slice();
-    const want = poolMatchCount(divs);
-    const qOf = r => quickScore(ev, divs, slots, r);
-    columnLayouts(ev, divs, slots, lite, want, qOf, cands);
-    /* 2. the quick vector of each layout (quickScore, objective.js), the most promising polished */
-    const priC = rankLayouts(ev, divs, slots, base, lite, want, qOf, cands);
-    /* 3. whole schedules for the best layouts, each judged for real */
+    /* 1 to 3. the pool layouts, their ranking, whole schedules (searchSchedules): no team plays a third match in a row */
     const full = [];
-    const fits = refFit(ev);
-    const fit = cands.some(fits);
-    const tryFull = r => (fit && !fits(r) ? null : completeLayout(ev, divs, slots, full, r));
-    const top = cands.slice(0, SEARCH.completed[mode]);
-    top.forEach(tryFull);
-    cleanestLayouts(cands, top.length, SEARCH.cleanest[mode]).forEach(tryFull);
-    blockFirst(cands, SEARCH.blocks[mode])
-      .filter(r => !top.includes(r))
-      .forEach(tryFull);
-    priC.forEach(tryFull);
-    sequenceLayouts(ev, divs, slots, base, want, qOf, top.concat(priC), tryFull);
-    if (!lite) {
-      /* the court-per-pool layouts always stay in the running (the quick ranking can misjudge them) */
-      cands.filter(r => pools.includes(r) && !top.includes(r)).forEach(tryFull);
-      retryBest(ev, divs, slots, base, want, qOf, full, tryFull);
+    searchSchedules(ev, divs, slots, base, lite, full);
+    /* 1 to 3 again, as a last resort: the same search with up to the organizer's maximum in a row. The judge then chooses among
+       the schedules of both (fewer minutes after closing time first, then fewer third matches in a row) */
+    if (lastResort(ev, full)) {
+      BUILD.inRow = maxPlay(ev);
+      searchSchedules(ev, divs, slots, base, lite, full);
     }
-    /* 18.139: the best schedules so far, their borrowed matches grouped (regroup): one more candidate each, kept only if better.
-       A grouped schedule with more net changes than the one it comes from is dropped: grouping is for fewer net changes (Rayan), and
-       the judge ranks the categories on a court before the nets (the bench: one fewer category change had cost six more nets). */
-    full
-      .slice()
-      .sort((a, b) => objCmp(a.v, b.v))
-      .slice(0, SEARCH.regroup[mode])
-      .forEach(f => {
-        const g = regroup(ev, divs, slots, f.r);
-        if (!g) return;
-        const n = full.length;
-        tryFull(g);
-        if (full.length > n && full[n].m.netChg > f.m.netChg) full.splice(n, 1);
-      });
-    /* 18.151 (Rayan: « il faut VRAIMENT que l'algorithme marche »): the best schedules so far, each pool in the fewest rounds it
-       can (tighten): one more candidate each, kept only if better (10 courts, 8/6/6 teams: 18:05 became a day that fits) */
-    full
-      .slice()
-      .sort((a, b) => objCmp(a.v, b.v))
-      .slice(0, SEARCH.tighten[mode])
-      .forEach(f => {
-        const g = tighten(ev, divs, slots, f.r);
-        if (g) tryFull(g);
-      });
-    completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
     const rec = groupedOf(ev, full, bestOf(full));
     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);

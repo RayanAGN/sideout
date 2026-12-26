@@ -19,7 +19,7 @@ const place = (ev, list) => {
 const pool4 = more => Object.assign({ courts: 2, end: '12:00', cats: [{ type: '2x2', n: 4, pools: [[1, 2, 3, 4]] }] }, more);
 
 test('the order of the priorities: each one wins over everything after it', () => {
-  const order = ['hard', 'lateMin', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net', 'breaks', 'minor'];
+  const order = ['hard', 'lateMin', 'thirds', 'end', 'finMax', 'finSum', 'pref', 'noRef', 'catChg', 'teamChg', 'net', 'breaks', 'minor'];
   same(
     app.OBJ_KEYS.filter(k => k !== 'lateN'),
     order
@@ -33,6 +33,34 @@ test('the order of the priorities: each one wins over everything after it', () =
 test('the number of late matches only decides between schedules that end as many minutes after closing time', () => {
   assert.ok(better({ lateMin: 15, lateN: 6 }, { lateMin: 30, lateN: 1 }), 'fewer minutes first, whatever the number of matches');
   assert.ok(better({ lateMin: 30, lateN: 1, end: 600 }, { lateMin: 30, lateN: 2, end: 540 }), 'then fewer late matches');
+});
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER ») */
+test('a third match in a row is a last resort: it loses to any schedule without one, unless it ends less late after closing time', () => {
+  assert.ok(better({ end: 600 }, { thirds: 1, end: 480 }), 'inside the hours: never a third match in a row to end earlier');
+  assert.ok(better({ lateMin: 15, thirds: 4 }, { lateMin: 30 }), 'fewer minutes after closing time first');
+  assert.ok(better({ lateMin: 30, thirds: 1 }, { lateMin: 30, thirds: 2, end: 1 }), 'then as few of them as possible');
+  assert.ok(better({ thirds: 9 }, { hard: 1 }), 'and never a hard rule broken for it');
+});
+
+test('the judge counts the third matches in a row of a schedule, and of a pool layout on the slot grid, only when 3 in a row are allowed', () => {
+  const games = [[1, 2, '09:00', 1, 3], [1, 3, '09:30', 1, 2], [1, 4, '10:00', 1, 3], [2, 3, '10:30', 1, 4]];
+  const cells = d => games.map(([h, a], s) => ({ h: d.teams[h - 1], a: d.teams[a - 1], div: d.id, pool: 'A', pk: d.id + '/A', s, c: 0 }));
+  const quick = ev => {
+    const r = { placed: cells(ev.divs[0]), wait: 0 };
+    app.quickScore(ev, ev.divs, app.slotsOf(ev), r);
+    return app.objTerm(r.q, 'thirds');
+  };
+  const allowed = tournament(app, pool4({ rules: { maxPlay: 3 } }));
+  const o = app.objective(allowed, place(allowed, games));
+  assert.equal(o.thirds, 1, 'team 1 at 10:00');
+  assert.equal(app.objTerm(o.v, 'thirds'), 1);
+  assert.equal(quick(allowed), 1, 'the same count on the grid, before the playoffs exist');
+  const strict = tournament(app, pool4());
+  const o2 = app.objective(strict, place(strict, games));
+  assert.equal(o2.thirds, 0, 'box unchecked: the term is always 0');
+  assert.equal(app.objTerm(o2.v, 'hard') - app.objTerm(o.v, 'hard'), 1, 'the match breaks the hard rule instead');
+  assert.equal(quick(strict), 0);
 });
 
 test('a hard rule broken is worse than ending late, and ending late worse than a match without a referee', () => {

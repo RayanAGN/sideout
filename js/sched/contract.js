@@ -3,8 +3,10 @@
 
    For:      the contract between the generator and the rest of the app: the data it reads and writes (written once, below), one
              reader per organizer setting, the match factory, and the one object that carries what a build remembers.
-   Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay, maxBreak,
-             refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode, netPause,
+   Offers:   mkMatch, evOfDiv, BUILD / newBuild; the setting readers slotMin, catLen, b3Of, minOf, minWayOf, maxPlay (with
+             idealInRow and inRowAim: how many matches in a row a team ideally plays, and how many the placers aim at now),
+             maxBreak, refCap, NOREF_FEW and noRefMax (« matchs sans arbitre permis »), refWide, allStart, refPair, refRest, netMode,
+             netPause,
              prefOf, poDayOf, poOverall, thirdPlace, mainSeats, consSeats, startAtOf; the referee model in numbers
              refCover and refRoom (how many matches a group of teams can play at once and still referee itself); the bounds of a
              match length MATCH_LEN and matchLen.
@@ -80,10 +82,12 @@ const evOfDiv = d => {
                not change while a schedule is built (13 000 match lists were made per build before).
      slot:     Map tournament id -> its time slot in minutes (calendar.js, mLen): the length of a pool match is asked millions of
                times while the referees are named, and looking the tournament up each time took a tenth of a big build.
+     inRow:    how many pool matches in a row the placers aim at now (inRowAim, below): 0 = the ideal, as every build starts;
+               build.js sets the organizer's maximum for its second search, the last resort of « Allow 3 matches in a row ».
    The other things that outlive a build are listed at the top of build.js. */
 let BUILD = null;
 
-const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap(), slot: new Map() });
+const newBuild = () => ({ tooEarly: new Map(), pools: new WeakMap(), slot: new Map(), inRow: 0 });
 
 /* ---------------------------------------------------------------- the organizer's settings, one reader each */
 
@@ -123,6 +127,20 @@ const minOf = (ev, d) => {
    the number was missing. All of them ask here now. For a tournament of the app (1 to 6, set by a stepper) nothing differs; a
    tournament built by hand without the number is now held to DEF_RULES.maxPlay everywhere, the warning included. */
 const maxPlay = ev => Math.max(1, +(ev.rules || {}).maxPlay || DEF_RULES.maxPlay);
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). Whatever
+   the organizer allows (maxPlay: 3 once « Allow 3 matches in a row » is checked), a team ideally plays no more than this many pool
+   matches in a row and then sits one whole match out. A match past it is a last resort: the judge counts each one right after the
+   end after closing time (objective.js, thirds), and a build only looks for them when the day would otherwise end after closing
+   time (build.js). 2 is the number the app always had as its default; the ideal is maxPlay itself when the tournament holds 1. */
+const IDEAL_IN_ROW = 2;
+
+const idealInRow = ev => Math.min(maxPlay(ev), IDEAL_IN_ROW);
+
+/* How many pool matches in a row the placers aim at now: the ideal, or what build.js wrote in the build's memory for its second
+   search (BUILD.inRow: the organizer's maximum). The one reader of everything that places a pool match during a build; the hard
+   rule and the tools that change a schedule afterwards (edits.js) keep maxPlay. */
+const inRowAim = ev => (BUILD && BUILD.inRow) || idealInRow(ev);
 
 /* How many time slots in a row a team may wait without playing before it counts as a long break (2, so 3 in a row is flagged, as
    Chris asked) unless the tournament holds its own number. */

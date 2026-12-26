@@ -9,7 +9,8 @@
              is placed once the pool grid is made; backToBack
              (the one predicate of « in a row »: the next match starts before the team has rested, restedAt: one whole match, or
              a pause of the day, pausesOf), poolRuns (each team's matches in a row, read by the hard rule and by the warning of
-             report.js), inRowSlots (the same on the slot grid, for the pool placers), rightAfter (a match that starts less than
+             report.js), thirdsInRow (the pool matches past the ideal in a run: the last resort the judge counts), inRowSlots (the
+             same on the slot grid, for the pool placers), rightAfter (a match that starts less than
              restGap after another ends: the grid and the referees); netOut
              (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard rule broken, as
              data); seatTeams (the teams a bracket seat or a Swiss round not paired yet may turn out to be).
@@ -17,18 +18,20 @@
              facts (ruleFacts: the matches, who plays and referees when). One family = one function rules…(V) that adds what it
              finds to V.out (rulesCourtClash, rulesCourtHours, rulesTeams, rulesSeats, rulesInRow...). A new hard rule is a new
              family in that list, or a line in the family it belongs to.
-   Uses:     contract.js (maxPlay, poDayOf, refCap, thirdPlace), pools-model.js (isSwiss, poolMatches, swissRounds), brackets-model.js
-             (bracketShape, consSeeds, poSeeds), calendar.js (closesLast, courtFit, courtNo, courtWin, dayCloses, dayOpens, FIT_TRIES,
-             mEnd, mLen, netAllow, overlap, pausesOn, poolStartHM, startFloor), utils.js (at, hm, midnight, MIN), model.js (dayCfg,
-             dayIndex, dayTs, S, schedDay).
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, refCap, thirdPlace), pools-model.js (isSwiss, poolMatches, swissRounds),
+             brackets-model.js (bracketShape, consSeeds, poSeeds), calendar.js (closesLast, courtFit, courtNo, courtWin, dayCloses,
+             dayOpens, FIT_TRIES, mEnd, mLen, netAllow, overlap, pausesOn, poolStartHM, startFloor), utils.js (at, hm, midnight,
+             MIN), model.js (dayCfg, dayIndex, dayTs, S, schedDay).
    Does not: place or move anything, and holds no text: what it finds is shown by the pages (js/organizer.js, js/grid.js,
              js/actions.js). The pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while
              they build a candidate (CLAUDE.md, Known debt); everything that places a match after them asks busyBook. */
 
-/* The shortest stop that can rest a team: 15 minutes (18.152, Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos »; it was 5 minutes
-   until 18.151, and the generator then started a match 5 minutes after the hour to call it a rest, and every next match of that court
-   came 5 minutes late). Two matches less than this apart are in a row whatever lies between them, and so is a referee's « right
-   after » (rightAfter). */
+/* A stop shorter than this never rests a team: 15 minutes. Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos » (the generator
+   started a match 5 minutes after the hour to call it a rest, and every next match of that court came 5 minutes late). Then, asked
+   on 26 Dec. 2026 whether a third match may start 15 minutes later: « Pourquoi il y aurait un 15 min de pause ? », « Pas 10 minutes,
+   juste met les back to back ». So no wait the generator chooses is a rest, whatever its length (restedAt, below), and this number
+   only says two things: how long a pause set by the organizer must leave a team to be its rest, and what « right after » means
+   for two slots of the grid and for a referee (rightAfter). */
 const IN_ROW_GAP = 15 * MIN;
 
 /* IN_ROW_GAP, or one match as long for a shorter one (an empty 10-minute slot is a rest; with 15 minutes the team of 10-minute matches
@@ -43,10 +46,11 @@ const rightAfter = (endFirst, startNext, lenFirst) => startNext - endFirst < res
 const pausesOf = ev => Array.from({ length: ev.days }, (_, d) => pausesOn(ev, d)).flat();
 
 /* When a team whose match of lenFirst ended at endFirst has rested: one whole match later (it sits one out, as an empty slot of the
-   grid), or sooner at the end of a pause of the day (Chris counts a break the same way). 18.154, the audit of Rayan's vacation: with
-   « 15 minutes apart » as the whole rule, the generator started a third match 15 minutes late to call it a rest, as it did with 5
-   minutes until 18.151: that court then played at 11:15, 12:15, 13:15 beside the others on the hour, and the day ended 15 minutes
-   after closing time. A wait chosen by the generator is not a rest; a match the team sits out, or a pause the organizer set, is. */
+   grid), or sooner at the end of a pause of the day (Chris counts a break the same way). 18.153 (Rayan, 26 Dec. 2026: « Pourquoi il
+   y aurait un 15 min de pause ? »): with « 15 minutes apart » as the whole rule, the generator started a third match 15 minutes
+   late to call it a rest, as it did with 5 minutes until 18.151: that court then played at 11:15, 12:15, 13:15 beside the others on
+   the hour, and the day ended 15 minutes after closing time. A wait chosen by the generator is not a rest; a match the team sits
+   out, or a pause the organizer set, is. */
 const restedAt = (endFirst, lenFirst, pauses) =>
   Math.min(endFirst + lenFirst, ...pauses.filter(p => p.s >= endFirst && p.e - endFirst >= restGap(lenFirst)).map(p => p.e));
 
@@ -93,15 +97,27 @@ function poolRuns(ev, ms) {
   return out;
 }
 
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER »). The pool
+   matches of a schedule that are past the ideal in a run (idealInRow, contract.js: the third match in a row of a team, and any
+   after it), each match once even when it is so for both its teams. None while the organizer allows no more than the ideal: a
+   match past his maximum is a hard rule broken (rulesInRow), not a last resort. Read by the judge (objective.js) and by what the
+   organizer is told (report.js). */
+function thirdsInRow(ev, ms) {
+  const ideal = idealInRow(ev);
+  if (maxPlay(ev) <= ideal) return [];
+  return [...new Set(poolRuns(ev, ms).flatMap(r => r.ms.slice(ideal)))];
+}
+
 /* Who is busy when: the one table the tools that change a schedule ask before they place a match (Rayan, 14 Dec. 2026: the hard rules
    are the ledger's, not copied in each tool). Made from the matches that stay; each match placed is added (add). An interval is
    [s, e) in ms.
      busyUntil(c, who, s, e)     the end of what keeps court c or the teams who busy then, 0 when all are free;
      playsDuring(t, s, e)        team t plays then;
      teamFree(t, s, e)           team t neither plays nor referees then;
-     rowAfter(t, s, e, max)      0 when a pool match of t at [s, e) leaves it at most max pool matches in a row, else a later time
-                                 to try (past the neighbour that makes the run too long). */
-function busyBook(ev, ms) {
+     rowAfter(t, s, e)           0 when a pool match of t at [s, e) leaves it at most max pool matches in a row, else a later time
+                                 to try (past the neighbour that makes the run too long).
+   max: the hard rule (maxPlay) unless the caller holds itself to fewer (the pools of a build aim at inRowAim, 18.153). */
+function busyBook(ev, ms, max = maxPlay(ev)) {
   const PZ = pausesOf(ev);
   const courts = {};
   const teams = {};
@@ -123,11 +139,22 @@ function busyBook(ev, ms) {
       const l = hits(courts[c], s, e).concat(...who.filter(Boolean).map(t => hits(teams[t], s, e)));
       return l.length ? Math.max(...l.map(x => x.e)) : 0;
     },
-    rowAfter(t, s, e, max) {
+    rowAfter(t, s, e) {
       if (!t) return 0;
       const l = (teams[t] || []).filter(x => x.pool);
-      const before = lo => l.find(y => y.s < lo && backToBack(y.e, lo, y.e - y.s, PZ));
-      const after = (from, end) => l.find(y => y.s > from && backToBack(end, y.s, end - from, PZ));
+      /* the nearest match on each side, as poolRuns walks them: with matches of different lengths, a long match and the short
+         one after it can both still be « in a row » with a third */
+      const nearest = (list, side) => list.reduce((best, y) => (!best || side * (y.s - best.s) < 0 ? y : best), null);
+      const before = lo =>
+        nearest(
+          l.filter(y => y.s < lo && backToBack(y.e, lo, y.e - y.s, PZ)),
+          -1
+        );
+      const after = (from, end) =>
+        nearest(
+          l.filter(y => y.s > from && backToBack(end, y.s, end - from, PZ)),
+          1
+        );
       let n = 1;
       let next = 0;
       for (let x = before(s); x; x = before(x.s)) {
@@ -152,12 +179,11 @@ function busyBook(ev, ms) {
    once the time reaches it, for a caller that only wants a court better than one it has. */
 function earliestOn(ev, m, c, lo, book, who = [m.home, m.away], until = Infinity) {
   const L = mLen(m);
-  const max = maxPlay(ev);
   let t = lo;
   for (let i = 0; i < FIT_TRIES; i++) {
     t = courtFit(ev, courtNo(c) - 1, t, L);
     if (!(t < until)) return Infinity;
-    const rows = m.stage === 'pool' ? Math.max(...who.map(x => book.rowAfter(x, t, t + L, max))) : 0;
+    const rows = m.stage === 'pool' ? Math.max(...who.map(x => book.rowAfter(x, t, t + L))) : 0;
     const later = Math.max(startFloor(ev, m, t), book.busyUntil(c, who, t, t + L), rows);
     if (later <= t) return t;
     t = later;

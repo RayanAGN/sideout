@@ -44,7 +44,7 @@ test('a referee team covers at most the courts set at once, and never referees w
 const runOf = (ev, ms) => app.poolRuns(ev, ms).map(r => r.ms.length);
 const inRowRule = (ev, ms) => app.schedViolations(ev, ms).filter(v => v.rule === 'MAX_IN_ROW').length;
 
-/* 18.152 (Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos »), then 18.154: the generator did the same with 15 minutes (a third
+/* 18.152 (Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos »), then 18.153: the generator did the same with 15 minutes (a third
    match 15 minutes late, and that court off the hour for the rest of the day). A team has rested once it sat out one whole match */
 test('in a row: a team has rested once it sat out one whole match; a third match 15 minutes late is still in a row', () => {
   const ev = tournament(app, spec({ slot: 45, rules: { maxPlay: 2 } }));
@@ -55,6 +55,23 @@ test('in a row: a team has rested once it sat out one whole match; a third match
   const rest = place(apart, [[1, 2, '09:00', 1], [1, 3, '09:45', 1], [1, 4, '11:15', 1]]);
   same(runOf(apart, rest), [2]);
   assert.equal(inRowRule(apart, rest), 0);
+});
+
+/* 18.153 (Rayan, 26 Dec. 2026: « Ajoute une option d'autoriser 3 matchs de suite, mais ça ne devrait JAMAIS ARRIVER ») */
+test('a third match in a row is counted once the organizer allows 3: each match once, even when it is the third of both its teams', () => {
+  const games = [[1, 3, '09:00', 1], [2, 4, '09:00', 2], [1, 4, '09:45', 1], [2, 3, '09:45', 2], [1, 2, '10:30', 1], [3, 4, '11:15', 1]];
+  const ev = tournament(app, spec({ slot: 45, rules: { maxPlay: 3 } }));
+  const ms = place(ev, games);
+  same(app.thirdsInRow(ev, ms).map(m => app.hm(m.start)), ['10:30'], '10:30 is the third of teams 1 and 2; 11:15 follows a rest');
+  assert.equal(inRowRule(ev, ms), 0, 'allowed: not a hard rule broken');
+  /* with the box unchecked the same match breaks the hard rule, and is not counted a second time as a last resort */
+  const strict = tournament(app, spec({ slot: 45, rules: { maxPlay: 2 } }));
+  const ms2 = place(strict, games);
+  same(app.thirdsInRow(strict, ms2), []);
+  assert.ok(inRowRule(strict, ms2) > 0);
+  /* a tournament that holds 1 match in a row: the ideal is 1 too, nothing is a last resort */
+  assert.equal(app.idealInRow(tournament(app, spec({ rules: { maxPlay: 1 } }))), 1);
+  assert.equal(app.idealInRow(tournament(app, spec({ rules: { maxPlay: 4 } }))), 2);
 });
 
 test('in a row around a short pause: a pause that leaves the team 15 minutes rests it, a shorter one does not', () => {
@@ -110,9 +127,22 @@ test('who is busy when: a team that plays or referees is busy, a court is taken,
   assert.equal(book.teamFree(d.teams[4], t('09:15'), t('10:00')), false, 'the referee of the first match');
   assert.equal(book.playsDuring(d.teams[4], t('09:15'), t('10:00')), false, 'refereeing is not playing');
   /* a third match of team 1 at 10:30 would be 3 in a row: the next time to try is one whole match after its last match ends */
-  assert.equal(book.rowAfter(d.teams[0], t('10:30'), t('11:15'), 2), t('11:15'));
-  assert.equal(book.rowAfter(d.teams[0], t('10:45'), t('11:30'), 2), t('11:15'), '15 minutes late is not a rest');
-  assert.equal(book.rowAfter(d.teams[0], t('11:15'), t('12:00'), 2), 0);
+  assert.equal(book.rowAfter(d.teams[0], t('10:30'), t('11:15')), t('11:15'));
+  assert.equal(book.rowAfter(d.teams[0], t('10:45'), t('11:30')), t('11:15'), '15 minutes late is not a rest');
+  assert.equal(book.rowAfter(d.teams[0], t('11:15'), t('12:00')), 0);
+});
+
+test('who is busy when, with matches of different lengths: the run is counted through the nearest match, as the hard rule counts it', () => {
+  const ev = tournament(app, spec({ slot: 20, rules: { maxPlay: 2 } }));
+  const d = ev.divs[0];
+  /* a 60-minute match, then a 20-minute one right after: a third at 10:20 would be 3 in a row (both rests still run) */
+  const ms = place(ev, [[1, 2, '09:00', 1], [1, 3, '10:00', 1]]);
+  ms[0].dur = 60;
+  const t = hhmm => app.at(app.dayTs(ev, 0), hhmm);
+  const third = place(ev, [[1, 4, '10:20', 1]]);
+  assert.equal(inRowRule(ev, ms.concat(third)), 1, 'the hard rule');
+  assert.ok(app.busyBook(ev, ms).rowAfter(d.teams[0], t('10:20'), t('10:40')) > 0, 'the book says the same, whatever the order of its matches');
+  assert.ok(app.busyBook(ev, ms.slice().reverse()).rowAfter(d.teams[0], t('10:20'), t('10:40')) > 0);
 });
 
 test('the earliest time a court can take a match: its own hours, then who is busy, then the start time of the team', () => {

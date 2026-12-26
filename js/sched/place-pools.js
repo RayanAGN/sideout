@@ -23,7 +23,7 @@
              referees needed). The numbers that decide, each named with its reason: POOL_COURT_COST (packPools), PICK, CELL_RANK,
              BLOCK_RANK, SEQ_AHEAD, PAIR_FROM (packTape), REGROUP_TRIES (regroup), TAPE_ORDERS, TAPE_HEIGHTS, PRIORITY_ALONE
              (tapeOptions), BACKWARD (tapeBackward), POLISH_TRIES, WAIT_COST, POLISH_NO_REF (polish), FILL_GUARD.
-   Uses:     contract.js (allStart, consSeats, mainSeats, maxBreak, maxPlay, netMode, noRefMax, prefOf, refCap, refRoom, refWide,
+   Uses:     contract.js (allStart, consSeats, inRowAim, mainSeats, maxBreak, netMode, noRefMax, prefOf, refCap, refRoom, refWide,
              slotMin, startAtOf, thirdPlace),
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
@@ -232,7 +232,7 @@ function poolFill(K, J, spill) {
         tooEarly(x.a, slots[s].t)
       )
         continue;
-      if ([x.h, x.a].some(t => at[t] && inRowSlots(at[t], s, slots) > maxPlay(ev))) continue;
+      if ([x.h, x.a].some(t => at[t] && inRowSlots(at[t], s, slots) > inRowAim(ev))) continue;
       got.push(x);
       here.add(x.h);
       here.add(x.a);
@@ -286,7 +286,7 @@ function tapeContext(ev, divs, slots, o) {
     slots,
     o,
     nC,
-    mp: maxPlay(ev),
+    mp: inRowAim(ev),
     wide: refWide(ev),
     rc: o.noRef ? Infinity : refCap(ev) /* o.noRef: « Matchs sans arbitre permis », no referee planned for (refRoom) */,
     pcOf,
@@ -963,7 +963,7 @@ function tapeHeights(ev, divs, slots) {
     }
     T0 = s + 1;
   }
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   let T1 = T0;
   divs.forEach(d =>
     d.pools.forEach(p => {
@@ -1076,7 +1076,7 @@ function tapeLayouts(divs, nC, orders, Ts, fills) {
 function tapePriorities(ev, divs, slots, orders, Ts, fills) {
   const pri = poPriority(ev, divs, Ts[0], slotMin(ev));
   if (!pri.length) return [];
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   const po = orders.slice();
   const seenO = new Set(po.map(o => o.join(',')));
   if (divs.length > 2 && divs.length <= 4)
@@ -1176,7 +1176,7 @@ function backShares(divs, nC, slot, cats, E) {
 function tapeBackward(ev, divs, slots) {
   const nC = slotCourts(slots);
   if (allStart(ev) || divs.length < 2 || divs.length > nC || netAllow(ev) || divs.some(d => prefOf(d, nC).length)) return [];
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   const slot = slotMin(ev);
   /* each category: its first round, its pool matches, how many it can play per round at its pools' pace */
   const cats = divs.map(d => {
@@ -1300,7 +1300,7 @@ const POLISH_NO_REF = 500;
    their slots (same pool or another pool of the category) when that shortens the longest waits (never 3 matches in a row,
    never a team twice in a round, always a free team of the category to referee, Chris's fixed orders untouched). */
 function polish(ev, slots, r, R, divs) {
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   const by = {};
   r.placed.forEach(x => (by[x.div] = by[x.div] || []).push(x));
   Object.entries(by).forEach(([did, L0]) => {
@@ -1432,7 +1432,7 @@ function regroupEdges(L, slots) {
 }
 
 function regroup(ev, divs, slots, r) {
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   const locked = new Set(r.placed.filter(x => x.tl || x.sw).map(x => x.pk));
   const t = Object.assign({}, r, { placed: r.placed.map(x => Object.assign({}, x)) });
   const L = t.placed;
@@ -1539,7 +1539,7 @@ function tighten(ev, divs, slots, r) {
 /* One pool of tighten (P: its matches in the layout L; budget.left: the steps the call has left): the fewest rounds from its first
    one, or nothing changed. True when shorter. */
 function tightPool(ev, divs, slots, L, P, budget) {
-  const mp = maxPlay(ev);
+  const mp = inRowAim(ev);
   const wide = refWide(ev);
   const rc = noRefMax(ev) === Infinity ? Infinity : refCap(ev);
   const group = x => (wide ? '' : x.div);
@@ -1720,7 +1720,9 @@ function refereeRoom(ev, book) {
    Swiss round keeps its reserved time as the earliest (reserveSwiss in build.js reserved it after the round before). */
 function retimeInOrder(ev, pools, roam) {
   const order = pools.slice().sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
-  const book = busyBook(ev, []);
+  /* 18.153: the pools of a build keep to what the placers aim at (inRowAim: no third match in a row unless the build looks for
+     them), which the book then holds in place of the hard rule's maximum */
+  const book = busyBook(ev, [], inRowAim(ev));
   const PZ = pausesOf(ev);
   const swEnd = {};
   const NA = netAllow(ev) || {};
@@ -1741,7 +1743,7 @@ function retimeInOrder(ev, pools, roam) {
        pair came out had a team 2 in a row, 1 at most) */
     const who = m.swiss && !m.home ? poolTeams(m) : undefined;
     const run0 = m.swiss > 1 ? swRun[prev] || 1 : 0;
-    if (who && run0 >= maxPlay(ev)) lo = Math.max(lo, restedAt(swEnd[prev] || 0, mLen(m), PZ));
+    if (who && run0 >= inRowAim(ev)) lo = Math.max(lo, restedAt(swEnd[prev] || 0, mLen(m), PZ));
     const on = (c, limit) => (roam && !m.swiss ? room.earliest(m, c, lo, limit) : earliestOn(ev, m, c, lo, book, who, limit));
     let t = on(m.court, Infinity);
     /* another court is only worth asking when this one makes the match wait */
