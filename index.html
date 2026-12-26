@@ -19,7 +19,7 @@ window.LIVE_HOSTS = ['sideoutvolley.ca', 'www.sideoutvolley.ca'];
      (Samsung Internet, Chrome's automatic dark mode) did it, half-way, because the page never said it has its own light and
      dark themes. render() narrows this to the theme chosen in the app. -->
 <meta name="color-scheme" content="light dark">
-<meta name="sideout-version" content="18.153">
+<meta name="sideout-version" content="18.154">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Tournois de volleyball : inscriptions, horaires, arbitres, pointages et classements.">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -346,7 +346,26 @@ label.fchip::after{content:"";position:absolute;right:13px;top:calc(50% - 6px);w
 .capg-l.bad{border-top:2px dashed var(--bad,#c0392b);z-index:2}
 .capg-c{position:absolute;box-sizing:border-box;border-radius:4px;border-left:3px solid var(--pc);background:color-mix(in srgb,var(--pc) 24%,var(--surface));font-size:11px;line-height:1.1;font-weight:600;color:var(--ink);padding:2px 0 0 4px;overflow:hidden;white-space:nowrap}
 .capg-c.po{background:color-mix(in srgb,var(--pc) 58%,var(--surface))}
-.capg-k{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.capg-k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+/* js/legend.js (Rayan, 26 Dec. 2026: « je sais pas c'est quelle couleur par catégorie »): the band of each category above the courts,
+   the chips where a band has no room for a name, the swatches « Poules / Éliminatoires ». Which name of a band shows, and whether a
+   chip shows, is decided by widths alone, no script: a percentage is the width of the band (.lgn) or of the row of chips (.lgc), and
+   a difference of widths times a large number is either nothing or more than enough. No container unit: min() and clamp() are older
+   than the color-mix() the cells already need. */
+.lg{font-size:12px;line-height:16px}
+.lgchips{display:flex;flex-wrap:wrap;align-items:flex-start}
+.lgc{--on:min(calc((var(--need,99999px) - 100%)*99999),var(--fit));box-sizing:border-box;height:16px;max-width:clamp(0px,var(--on),100%);margin:0 clamp(0px,var(--on),12px) clamp(-16px,var(--on),6px) 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;color:var(--ink)}
+.lgc.l{--fit:calc((100% + .01px - var(--lw))*99999)}.lgc.s{--fit:calc((var(--lw) - 100%)*99999)}
+.lgc i,.lgnote i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--pc)}
+.lgnote{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:12px;line-height:16px;color:var(--muted)}
+.lgnote i{--pc:color-mix(in srgb,var(--muted) var(--pt,24%),var(--surface))}.lgnote i.d{--pt:58%}
+.lgnote i.r{width:22px;background:linear-gradient(90deg,color-mix(in srgb,var(--muted) 14%,var(--surface)),color-mix(in srgb,var(--muted) 44%,var(--surface)))}
+.lgband{display:grid}
+.lgb{box-sizing:border-box;min-width:0;height:20px;margin-bottom:3px;padding:0 2px;border-radius:6px 6px 2px 2px;border-bottom:3px solid var(--pc);background:color-mix(in srgb,var(--pc) 22%,var(--surface));color:var(--ink);font:700 11px/17px var(--body);text-align:center;white-space:nowrap}
+.lgn{display:inline-block;max-width:min(100%,calc((100% - var(--a))*99999),calc((var(--b,99999px) + .01px - 100%)*99999));overflow:hidden;vertical-align:bottom;text-overflow:ellipsis}
+.sgrid>.lgband{grid-row:1;grid-column:1 / -1;padding-top:4px;background:var(--soft)}.sgrid>.lgband .lgb{margin-bottom:0}
+.sgrid>.lgcorner{grid-row:1;grid-column:1;padding:0;border:0}
+.lgband.lgfix .lgb{padding:0 6px;text-align:left}.lgband.lgfix .lgn{position:sticky;left:calc(var(--gtw) + 6px)}
+.lgb,.lgc i,.lgnote i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rdot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--surface);transition:border-width .22s var(--spring),border-color .18s}
 .rcard.on .rdot{border:6px solid var(--accent)}
 .pools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
@@ -1035,35 +1054,36 @@ input[type=text],input[type=email],input[type=number],input[type=search],input[t
 <div id="modal"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <!-- The code is in js/, loaded in this order (see CLAUDE.md for the map). The ?v= number changes with every version. -->
-<script src="js/version.js?v=18.153"></script>
-<script src="js/lang-fr.js?v=18.153"></script>
-<script src="js/utils.js?v=18.153"></script>
-<script src="js/lang.js?v=18.153"></script>
-<script src="js/model.js?v=18.153"></script>
-<script src="js/sched/contract.js?v=18.153"></script>
-<script src="js/sched/pools-model.js?v=18.153"></script>
-<script src="js/sched/brackets-model.js?v=18.153"></script>
-<script src="js/sched/calendar.js?v=18.153"></script>
-<script src="js/sched/ledger.js?v=18.153"></script>
-<script src="js/sched/objective.js?v=18.153"></script>
-<script src="js/sched/referees.js?v=18.153"></script>
-<script src="js/sched/place-pools.js?v=18.153"></script>
-<script src="js/sched/place-playoffs.js?v=18.153"></script>
-<script src="js/sched/build.js?v=18.153"></script>
-<script src="js/sched/edits.js?v=18.153"></script>
-<script src="js/sched/report.js?v=18.153"></script>
-<script src="js/tournament.js?v=18.153"></script>
-<script src="js/views.js?v=18.153"></script>
-<script src="js/organizer.js?v=18.153"></script>
-<script src="js/formats.js?v=18.153"></script>
-<script src="js/grid.js?v=18.153"></script>
-<script src="js/justify.js?v=18.153"></script>
-<script src="js/account.js?v=18.153"></script>
-<script src="js/cloud.js?v=18.153"></script>
-<script src="js/click-common.js?v=18.153"></script>
-<script src="js/click-player.js?v=18.153"></script>
-<script src="js/click-org.js?v=18.153"></script>
-<script src="js/click-sched.js?v=18.153"></script>
-<script src="js/actions.js?v=18.153"></script>
+<script src="js/version.js?v=18.154"></script>
+<script src="js/lang-fr.js?v=18.154"></script>
+<script src="js/utils.js?v=18.154"></script>
+<script src="js/lang.js?v=18.154"></script>
+<script src="js/model.js?v=18.154"></script>
+<script src="js/sched/contract.js?v=18.154"></script>
+<script src="js/sched/pools-model.js?v=18.154"></script>
+<script src="js/sched/brackets-model.js?v=18.154"></script>
+<script src="js/sched/calendar.js?v=18.154"></script>
+<script src="js/sched/ledger.js?v=18.154"></script>
+<script src="js/sched/objective.js?v=18.154"></script>
+<script src="js/sched/referees.js?v=18.154"></script>
+<script src="js/sched/place-pools.js?v=18.154"></script>
+<script src="js/sched/place-playoffs.js?v=18.154"></script>
+<script src="js/sched/build.js?v=18.154"></script>
+<script src="js/sched/edits.js?v=18.154"></script>
+<script src="js/sched/report.js?v=18.154"></script>
+<script src="js/tournament.js?v=18.154"></script>
+<script src="js/legend.js?v=18.154"></script>
+<script src="js/views.js?v=18.154"></script>
+<script src="js/organizer.js?v=18.154"></script>
+<script src="js/formats.js?v=18.154"></script>
+<script src="js/grid.js?v=18.154"></script>
+<script src="js/justify.js?v=18.154"></script>
+<script src="js/account.js?v=18.154"></script>
+<script src="js/cloud.js?v=18.154"></script>
+<script src="js/click-common.js?v=18.154"></script>
+<script src="js/click-player.js?v=18.154"></script>
+<script src="js/click-org.js?v=18.154"></script>
+<script src="js/click-sched.js?v=18.154"></script>
+<script src="js/actions.js?v=18.154"></script>
 </body>
 </html>
