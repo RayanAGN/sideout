@@ -126,7 +126,7 @@ function placeFree(ev, d, list, frozen, o) {
   const depth = feedDepth(list);
   list.sort((a, b) => depth(a) - depth(b) || a.start - b.start || courtNo(a.court, 0) - courtNo(b.court, 0));
   const from = Math.max(o.from || 0, ev.started ? nowUp() : 0);
-  const book = busyBook(frozen);
+  const book = busyBook(ev, frozen);
   const D = endsOf(frozen);
   const courts = courtsFor(ev, d, list, o);
   const allCourts = Array.from({ length: evCourts(ev) }, (_, c) => courtName(c));
@@ -289,7 +289,7 @@ function adjustPlan(ev) {
   const todo = JSON.parse(JSON.stringify(all.filter(m => !fixed(m)))).sort((a, b) => a.start - b.start);
   if (!todo.length) return null;
   const was = new Map(todo.map(m => [m.id, m.start + '|' + m.court + '|' + mLen(m)]));
-  const book = busyBook(frozen);
+  const book = busyBook(ev, frozen);
   const D = endsOf(frozen);
   const kept = frozen.slice();
   const moved = { ids: new Set(), pools: new Set(), swiss: new Set() };
@@ -365,7 +365,10 @@ function adjustApply(ev, p) {
    13 Dec. 2026: the team that replaces an absent one never breaks max in a row), nor before its own start time? skip: a match of P that
    goes away. Its referee duties at that time are given to others (fillMissingRefs). */
 function canStandIn(ev, P, m, skip) {
-  const book = busyBook(S.matches.filter(x => x.ev === ev.id && x !== skip && x !== m));
+  const book = busyBook(
+    ev,
+    S.matches.filter(x => x.ev === ev.id && x !== skip && x !== m)
+  );
   const s = m.start;
   const e = mEnd(m);
   const as = Object.assign({}, m, { home: P, away: null });
@@ -743,7 +746,10 @@ function rebuildPlayoffs(ev) {
    when none is left (the first slot taking the first pair that fits could leave a later slot with none: a team 2 in a row, max 1).
    A slot no pair fits takes a pair left over. */
 function pairsToSlots(ev, slots, pairs) {
-  const book = busyBook(S.matches.filter(m => m.ev === ev.id && !slots.includes(m)));
+  const book = busyBook(
+    ev,
+    S.matches.filter(m => m.ev === ev.id && !slots.includes(m))
+  );
   const fits = slots.map(m =>
     pairs.map(pr => pr.every(t => book.teamFree(t, m.start, mEnd(m)) && !book.rowAfter(t, m.start, mEnd(m), maxPlay(ev))))
   );

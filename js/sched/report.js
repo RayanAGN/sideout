@@ -17,7 +17,7 @@
    older search). */
 
 /* Rule check on the actual schedule (after manual moves too). A break = a time slot where the team neither plays nor referees.
-   « Too many in a row » is the hard rule's own count (poolRuns, ledger.js: the next pool match starts less than restGap after
+   « Too many in a row » is the hard rule's own count (poolRuns, ledger.js: the next pool match starts before the team has rested after
    the previous one ends), so the warning and the hard rule never disagree: two matches on each side of a pause, or with an empty
    time slot between them, are not in a row. One warning per team and day, with its longest run. */
 function fairness(ev) {
@@ -25,7 +25,7 @@ function fairness(ev) {
   const cap = refCap(ev);
   const all = S.matches.filter(m => m.ev === ev.id);
   const longest = {};
-  poolRuns(all).forEach(r => {
+  poolRuns(ev, all).forEach(r => {
     const k = r.t + '|' + midnight(r.ms[0].start);
     longest[k] = Math.max(longest[k] || 0, r.ms.length);
   });

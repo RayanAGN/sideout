@@ -7,9 +7,10 @@
    Offers:   busyBook (the one table of who is busy when: the courts, the teams that play or referee) and earliestOn (the earliest
              time a court can take a match by the hard rules, or Infinity when none before a given limit): asked before a match
              is placed once the pool grid is made; backToBack
-             (the one predicate of « in a row »: the next match starts less than restGap after the previous one ends), poolRuns
-             (each team's matches in a row, read by the hard rule and by the warning of report.js), inRowSlots (the same predicate
-             on the slot grid, for the pool placers) and restGap (the rest after a match); netOut
+             (the one predicate of « in a row »: the next match starts before the team has rested, restedAt: one whole match, or
+             a pause of the day, pausesOf), poolRuns (each team's matches in a row, read by the hard rule and by the warning of
+             report.js), inRowSlots (the same on the slot grid, for the pool placers), rightAfter (a match that starts less than
+             restGap after another ends: the grid and the referees); netOut
              (matches off their net's courts); overHours (matches past closing time); schedViolations (every hard rule broken, as
              data); seatTeams (the teams a bracket seat or a Swiss round not paired yet may turn out to be).
    Inside:   schedViolations is a list of rule families, RULE_FAMILIES at the end of the file, checked one after the other on the same
@@ -24,36 +25,52 @@
              js/actions.js). The pool placers (place-pools.js) and the playoff placer still keep their own table of who is busy while
              they build a candidate (CLAUDE.md, Known debt); everything that places a match after them asks busyBook. */
 
-/* Two matches of a team are « in a row » when the second starts less than this after the first ends. 15 minutes (18.152, Rayan,
-   23 Dec. 2026: « 5 min, ce n'est pas du repos »; it was 5 minutes until 18.151, and the generator then started a match 5 minutes
-   after the hour to call it a rest, and every next match of that court came 5 minutes late). On a grid of slots two matches back to
-   back are 0 minutes apart; a match moved by hand or given a longer length is still in a row with 5 or 10 minutes between the two.
-   Two matches on each side of a pause, or with an empty slot between them, are not in a row: the team rests (Chris counts a break
-   the same way). A match shorter than this (10-minute slots) rests a team after an empty slot as long as itself (restGap). */
+/* The shortest stop that can rest a team: 15 minutes (18.152, Rayan, 23 Dec. 2026: « 5 min, ce n'est pas du repos »; it was 5 minutes
+   until 18.151, and the generator then started a match 5 minutes after the hour to call it a rest, and every next match of that court
+   came 5 minutes late). Two matches less than this apart are in a row whatever lies between them, and so is a referee's « right
+   after » (rightAfter). */
 const IN_ROW_GAP = 15 * MIN;
 
-/* The rest a team needs after a match lasting lenFirst: IN_ROW_GAP, or one match as long for a shorter one (an empty 10-minute slot
-   is a rest; with 15 minutes the team of 10-minute matches had to sit out 2 slots, and the slot grid of the placers did not know it). */
+/* IN_ROW_GAP, or one match as long for a shorter one (an empty 10-minute slot is a rest; with 15 minutes the team of 10-minute matches
+   had to sit out 2 slots, and the slot grid of the placers did not know it). */
 const restGap = (lenFirst = Infinity) => Math.min(IN_ROW_GAP, lenFirst);
 
+/* The next match starts right after the first one: less than restGap after its end. On the slot grid, two slots that follow each
+   other and are not right after one another have a pause, a closed gym or the night between them. */
+const rightAfter = (endFirst, startNext, lenFirst) => startNext - endFirst < restGap(lenFirst);
+
+/* The pauses of every day (calendar.js), as instants: what backToBack and restedAt are given. */
+const pausesOf = ev => Array.from({ length: ev.days }, (_, d) => pausesOn(ev, d)).flat();
+
+/* When a team whose match of lenFirst ended at endFirst has rested: one whole match later (it sits one out, as an empty slot of the
+   grid), or sooner at the end of a pause of the day (Chris counts a break the same way). 18.154, the audit of Rayan's vacation: with
+   « 15 minutes apart » as the whole rule, the generator started a third match 15 minutes late to call it a rest, as it did with 5
+   minutes until 18.151: that court then played at 11:15, 12:15, 13:15 beside the others on the hour, and the day ended 15 minutes
+   after closing time. A wait chosen by the generator is not a rest; a match the team sits out, or a pause the organizer set, is. */
+const restedAt = (endFirst, lenFirst, pauses) =>
+  Math.min(endFirst + lenFirst, ...pauses.filter(p => p.s >= endFirst && p.e - endFirst >= restGap(lenFirst)).map(p => p.e));
+
 /* THE predicate of « in a row », in real time (Rayan, 13 Dec. 2026: max matches in a row is a hard rule; one definition for the hard
-   rule, the placers, the tools and the warning the organizer reads, so that they never disagree). Two days are always hours apart. */
-const backToBack = (endFirst, startNext, lenFirst) => startNext - endFirst < restGap(lenFirst);
+   rule, the placers, the tools and the warning the organizer reads, so that they never disagree): the next match starts before the
+   team has rested (restedAt). pauses: pausesOf(ev); without them no pause counts as a rest. */
+const backToBack = (endFirst, startNext, lenFirst, pauses = []) => startNext < restedAt(endFirst, lenFirst, pauses);
 
 /* Max matches in a row on the slot grid (the pool placers): how many matches a team plays back to back with the one in slot s, A = the
-   slots where the team plays. The same predicate on the times of the slots (a slot's end is e, slotsOf). */
+   slots where the team plays. On the grid a team rests in an empty slot, or between two slots that do not follow right after one
+   another (rightAfter: a pause, the night). A slot's end is e (slotsOf). */
 function inRowSlots(A, s, slots) {
   let n = 1;
-  const len = k => slots[k].e - slots[k].t;
-  for (let k = s; k > 0 && A.has(k - 1) && backToBack(slots[k - 1].e, slots[k].t, len(k - 1)); k--) n++;
-  for (let k = s; k + 1 < slots.length && A.has(k + 1) && backToBack(slots[k].e, slots[k + 1].t, len(k)); k++) n++;
+  const tied = k => rightAfter(slots[k].e, slots[k + 1].t, slots[k].e - slots[k].t);
+  for (let k = s; k > 0 && A.has(k - 1) && tied(k - 1); k--) n++;
+  for (let k = s; k + 1 < slots.length && A.has(k + 1) && tied(k); k++) n++;
   return n;
 }
 
 /* Each team's runs of pool matches in a row (playoff rounds may follow each other: « max in a row » is a pool rule), in order of
    time: [{ t, ms }], one entry per run of 2 matches or more. ms: the matches of a schedule that have a time. Read by the hard rule
    (rulesInRow) and by the warning the organizer reads (fairness, report.js). */
-function poolRuns(ms) {
+function poolRuns(ev, ms) {
+  const PZ = pausesOf(ev);
   const plays = {};
   ms.forEach(m => {
     if (m.stage !== 'pool' || !isFinite(m.start)) return;
@@ -66,7 +83,7 @@ function poolRuns(ms) {
     l.sort((a, b) => a.start - b.start);
     let run = [l[0]];
     for (let i = 1; i <= l.length; i++) {
-      if (i < l.length && backToBack(mEnd(l[i - 1]), l[i].start, mLen(l[i - 1]))) run.push(l[i]);
+      if (i < l.length && backToBack(mEnd(l[i - 1]), l[i].start, mLen(l[i - 1]), PZ)) run.push(l[i]);
       else {
         if (run.length > 1) out.push({ t, ms: run });
         run = [l[i]];
@@ -84,7 +101,8 @@ function poolRuns(ms) {
      teamFree(t, s, e)           team t neither plays nor referees then;
      rowAfter(t, s, e, max)      0 when a pool match of t at [s, e) leaves it at most max pool matches in a row, else a later time
                                  to try (past the neighbour that makes the run too long). */
-function busyBook(ms) {
+function busyBook(ev, ms) {
+  const PZ = pausesOf(ev);
   const courts = {};
   const teams = {};
   const put = (o, k, x) => (o[k] = o[k] || []).push(x);
@@ -108,12 +126,12 @@ function busyBook(ms) {
     rowAfter(t, s, e, max) {
       if (!t) return 0;
       const l = (teams[t] || []).filter(x => x.pool);
-      const before = lo => l.find(y => y.s < lo && backToBack(y.e, lo, y.e - y.s));
-      const after = (from, end) => l.find(y => y.s > from && backToBack(end, y.s, end - from));
+      const before = lo => l.find(y => y.s < lo && backToBack(y.e, lo, y.e - y.s, PZ));
+      const after = (from, end) => l.find(y => y.s > from && backToBack(end, y.s, end - from, PZ));
       let n = 1;
       let next = 0;
       for (let x = before(s); x; x = before(x.s)) {
-        if (n === 1) next = x.e + restGap(x.e - x.s);
+        if (n === 1) next = restedAt(x.e, x.e - x.s, PZ);
         n++;
       }
       const first = after(s, e);
@@ -489,7 +507,7 @@ function rulesMaybe(V) {
 /* max matches in a row: every pool match past the maximum in a run (poolRuns, the one predicate) */
 function rulesInRow(V) {
   const mp = maxPlay(V.ev);
-  poolRuns(V.ok).forEach(r => r.ms.slice(mp).forEach(m => V.bad('MAX_IN_ROW', [m], { t: r.t })));
+  poolRuns(V.ev, V.ok).forEach(r => r.ms.slice(mp).forEach(m => V.bad('MAX_IN_ROW', [m], { t: r.t })));
 }
 
 /* Swiss rounds in order */
