@@ -1,0 +1,39 @@
+
+scenario               teams  C D  build FAIL      end  gap gRef pool+ poSl  fin+    late  noR idleP idlePO wait tChg cChg net brk
+vrs-test1                 50 10 1    7.0         19:15   79   79    50  130   895            0     0      0    0   64    6   3   8
+vrs-testx                 41 10 1    6.8         18:40  105  105    36   60   510            0     5      5   60   59    1   0   0
+vrs-facile1               41 10 1    3.3         18:25   90   90     9    0   405            0     5      0    0   45    1   0   0
+a-5cats-8c                45  8 1   12.5         23:00   60   60    90  120  1860  10/120    1     0      0   30   96   42  29 107
+a-5cats-8c-few            45  8 1   13.0         23:00   60   60    45  105  1860  10/120    0     0      0    0  106   48  25 101
+n-16+10+6t-5c-6x6         32  5 1    3.4      d2 02:00   24   24    72  120  1536  38/480    0     0      0    0   26    9   9   4
+r1-0                      65 13 1   31.1      d2 01:45   75   75    60  495  1575  64/345    0   155    420  450  196   64  38 158
+r1-3                      21  8 1    0.6         15:45    0    0     0   25    25            3   120     35   25   23    3   3   0
+r1-81                     74 16 1   22.7         23:45   96   96   169   80  1280  14/105    0     5     60   80  250   38  29   3
+r1-94                     78 16 1   47.7         23:00  120  120   120   90   755  79/420    0   215    305   90  181   74  53 175
+r1-131                    52 12 1    8.0         20:45   99   99    23   95   830  21/195    2     0      0    0   85   34  32  20
+r1-156                    42  8 1   12.9         23:00  120  120   120  180  1045  25/240    0     0     60   60   88   47  26  33
+r1-233                    58 12 2    7.7      d2 13:20   85   85    96  125   230            0   630    285  225   89   41   0 100
+(gap/gRef/pool+/poSl/fin+ in minutes of opening time: end vs lower bound, same with the referee bound, pool phase vs its bound, playoff time beyond the bracket path, finals vs their bound; late = matches after closing/minutes; noR = matches without referee; idleP/idlePO = court-minutes idle while a pool/playoff match could start; wait = longest wait of a playoff match with a free court)
+
+13 scenarios, 0 with a hard-rule failure
+gap to lower bound: sum 1013 min, median 85, p90 120 | finals gap 12806, consolation final apart from the main final 0 min | after closing: 8 scenarios, 2025 min | no referee: pool 3 (0 while a team of the category was free), playoffs 3 | uneven referee duties 62
+idle court-min with a match ready: pool 1135, playoffs 1170; playoff waits >= 15 min 62 (24 in a later wave of their round, 30 to start together with their round, 4 consolation matches waiting for the main round before them) | changes: team courts 1308, categories 408, nets 247 | long breaks 709 | off preferred courts 102
+build: total 177 s, p90 31.1 s, max 47.7 s | wall 57 s | /tmp/claude-0/s/044065882602/scratchpad/diag/tmp2/bench-ordN.json
+
+baseline (tests/bench-baseline.json): 13 scenarios of this run are in it
+hard rules: none broken more than the baseline
+schedules: 13 of 13 differ from the baseline (build = the schedule as generated, else after that operation); meant: --update-baseline; not meant: find out why
+  vrs-test1 [build]
+  vrs-testx [build]
+  vrs-facile1 [build]
+  a-5cats-8c [build]
+  a-5cats-8c-few [build]
+  n-16+10+6t-5c-6x6 [build]
+  r1-0 [build]
+  r1-3 [build]
+  r1-81 [build]
+  r1-94 [build]
+  r1-131 [build]
+  r1-156 [build]
+  r1-233 [build]
+BENCH OK

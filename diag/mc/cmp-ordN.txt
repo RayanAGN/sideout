@@ -1,0 +1,16 @@
+bench-base.json -> bench-ordN.json: 5 better, 2 worse, 6 same (first difference in: hard fails, minutes after closing, matches after closing, end, finals, referees, changes, breaks)
+
+WORSE
+  r1-0                     [finGap] finGap+5 changes+8 breaks+10  build +14.4s
+  r1-94                    [finGap] finGap+155 changes-12 breaks+1  build +14.1s
+
+BETTER
+  r1-156                   [lateMin] lateMin-40 end-40 finGap-75 breaks-21  build +5.9s
+  r1-3                     [end] end-45 finGap-80 noRef+3 changes+3 breaks-1
+  r1-233                   [end] end-40 finGap-130 changes+28 breaks+60  build +3.1s
+  vrs-test1                [changes] changes-1 breaks+5
+  vrs-facile1              [changes] changes-3
+
+13 scenarios in both runs
+
+totals: failed 0->0, gapSum 1138->1013, gapMed 90->85, gapP90 125->120, finGapSum 12931->12806, finApart 0->0, lateScen 8->8, lateMin 2065->2025, noRefPool 0->3, noRefPO 3->3, noRefAvoid 0->0, refUneven 54->62, idlePool 2025->1135, idlePO 1325->1170, poWaits 72->62, poWaitsWave 25->24, poWaitsTogether 37->30, poWaitsAligned 5->4, teamChg 1305->1308, catChg 388->408, netChg 247->247, breaks 655->709, prefOver 90->102, buildMsSum 117594->176662, buildMsMax 33601->47694

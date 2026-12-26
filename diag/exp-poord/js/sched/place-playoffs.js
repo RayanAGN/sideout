@@ -6,7 +6,8 @@
              times (referees.js).
    Offers:   placePlayoffs (every category: the order they go in, the courts each takes, several tries; the judge of objective.js
              keeps one).
-   Inside:   poolsLeft (what the pools leave to the playoffs, read from the pool matches), placeBracket (one bracket, on the courts
+   Inside:   poolsLeft (what the pools leave to the playoffs, read from the pool matches), bracketOrders (the orders of the
+             categories tried), placeBracket (one bracket, on the courts
              and from the time it is given: several whole tries, placeWhole, the judge keeps one), bracketVector (what the judge
              compares between two such tries); inside a round, one rule each: courtWaits (which court a match takes: how long it
              waits for a better one), moreCourts (how many courts the round takes), startTogether (the matches of a wave start
@@ -366,6 +367,24 @@ function idleBefore(free, placed, len) {
     });
 }
 
+/* The orders the categories are served in (jobs: one per category, t0 the end of its pools, queue its playoff matches, i its place
+   in the list): the order their pools end, the list order, the reverse. 18.154 (the audit of Rayan's vacation: 6 courts, 8/4/5
+   teams ended at 19:00 where 18:00 was there to take): with the defaults every category ends its pools at the same time, so
+   these three were one and the same, the list order. The 4 teams (2 rounds of playoffs) took 2 courts for their semi-finals
+   beside the 4 quarter-finals of the 8, and the quarter-final of the 5 teams (3 rounds) waited an hour. One more order: the
+   category whose bracket would end last goes first (its rounds one after the other from the end of its pools), and the short
+   brackets take what is left. Each order once. */
+function bracketOrders(jobs) {
+  const sig = o => o.map(j => j.i).join(',');
+  const pathEnd = j => j.t0 + playRounds(j.queue).reduce((t, M) => t + Math.max(...M.map(m => m.dur)) * MIN, 0);
+  return [
+    jobs.slice().sort((a, b) => a.t0 - b.t0 || a.i - b.i),
+    jobs.slice(),
+    jobs.slice().sort((a, b) => b.t0 - a.t0 || a.i - b.i),
+    jobs.slice().sort((a, b) => pathEnd(b) - pathEnd(a) || a.i - b.i)
+  ].filter((o, k, l) => l.findIndex(x => sig(x) === sig(o)) === k);
+}
+
 /* Playoffs are placed after each division's last pool match, on the division's courts first, one after the other in real time
    with the length of each round. They can be rebuilt alone: the pool matches never move. */
 function placePlayoffs(ev, divs, poolMs) {
@@ -386,16 +405,7 @@ function placePlayoffs(ev, divs, poolMs) {
     const mine = new Set([...(left.courtsOf[d.id] || []), ...prefOf(d, nC)]);
     return { d, i, t0, queue, pref: prefOf(d, nC), home: new Set([...prefOf(d, nC), ...own]), mine };
   });
-  /* the categories are served in the order their pools end; the list order and the reverse are tried too */
-  const sigO = o => o.map(j => j.i).join(',');
-  const pathEnd = j => j.t0 + playRounds(j.queue).reduce((t, M) => t + Math.max(...M.map(m => m.dur)) * MIN, 0);
-  const orders = [
-    jobs.slice().sort((a, b) => a.t0 - b.t0 || a.i - b.i),
-    jobs.slice(),
-    jobs.slice().sort((a, b) => b.t0 - a.t0 || a.i - b.i),
-    /* EXPERIMENT: the category whose bracket would end last goes first (the longest path after its pools) */
-    jobs.slice().sort((a, b) => pathEnd(b) - pathEnd(a) || a.i - b.i)
-  ].filter((o, k, l) => l.findIndex(x => sigO(x) === sigO(o)) === k);
+  const orders = bracketOrders(jobs);
   const memo = new Map();
   const all = jobs.flatMap(j => j.queue);
   const shortest = Math.min(...all.map(m => m.dur)) * MIN;

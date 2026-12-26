@@ -424,7 +424,7 @@ function placePlayoffs(ev, divs, poolMs) {
      filled (courtStart); a try without such a hole would come out the same */
   orders.forEach(o =>
     [true, false].forEach(hold => {
-      if (judge(play(o, hold, false)).idle) judge(play(o, hold, true));
+      if (judge(play(o, hold, false)).idle && !globalThis.__NOFILL) judge(play(o, hold, true));
     })
   );
   /* the matches hold the times of the try kept */
