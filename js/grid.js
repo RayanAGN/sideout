@@ -388,17 +388,16 @@ function orderBanner(ev) {
 }
 /* Rule breaks (matches in a row, referee load) that a move would ADD, checked before anything is saved. */
 function issueText(ev, x) {
-  const R = ev.rules,
-    m = x.m && S.matches.find(y => y.id === x.m),
+  const m = x.m && S.matches.find(y => y.id === x.m),
     who = x.t ? tName(x.t) : '';
-  if (x.kind === 'porun') return (m ? mTag(m) + ' · ' : '') + T('the winner plays {0} matches in a row (max {1})', x.n, R.maxPlay);
+  if (x.kind === 'porun') return (m ? mTag(m) + ' · ' : '') + T('the winner plays {0} matches in a row (max {1})', x.n, maxPlay(ev));
   if (x.kind === 'refcoi')
     return (m ? mTag(m) + ' · ' : '') + T('{0} referees the match that decides its next opponent', who || slotLabel(m && m.refSpec, m));
   return (
     who +
     ' · ' +
     (x.kind === 'play'
-      ? T('{0} matches in a row (max {1})', x.n, R.maxPlay)
+      ? T('{0} matches in a row (max {1})', x.n, maxPlay(ev))
       : x.kind === 'refplay'
         ? T('referees while playing at {0}', fTime(x.at))
         : T('referees {0} courts at {1} (max {2})', x.n, fTime(x.at), refCap(ev)))

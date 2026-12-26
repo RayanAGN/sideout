@@ -1006,7 +1006,7 @@ const FR = {
   "{0} matches have no referee: no team is free at that time.": "{0} matchs n’ont pas d’arbitre : aucune équipe n’est libre à cette heure.",
   "Pick a referee": "Choisir un arbitre",
   "Upcoming": "À venir",
-  "Off: a team never plays more than {0} matches in a row, then rests for one whole match.": "Désactivé : une équipe ne joue jamais plus de {0} matchs de suite, puis se repose pendant un match entier.",
+  "Off: a team never plays 3 matches in a row. After 2, it rests for one whole match.": "Désactivé : une équipe ne joue jamais 3 matchs de suite. Après 2, elle se repose pendant un match entier.",
   "On: a team may play {0} matches in a row, only when the day would otherwise end after closing time.": "Activé : une équipe peut jouer {0} matchs de suite, seulement si la journée finirait autrement après la fermeture.",
   "1 team plays {0} matches in a row, as you allowed in the schedule rules.": "1 équipe joue {0} matchs de suite, comme vous l’avez autorisé dans les règles de l’horaire.",
   "{0} teams play up to {1} matches in a row, as you allowed in the schedule rules.": "{0} équipes jouent jusqu’à {1} matchs de suite, comme vous l’avez autorisé dans les règles de l’horaire.",

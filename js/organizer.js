@@ -1137,7 +1137,7 @@ const noRefOpts = () => [
    in a row ». A tournament that holds another number shows checked from 3 up and keeps its number until the box is clicked. */
 const row3Tog = ev => {
   const on = thirdsAllowed(ev);
-  const off = T('Off: a team never plays more than {0} matches in a row, then rests for one whole match.', idealInRow(ev));
+  const off = T('Off: a team never plays 3 matches in a row. After 2, it rests for one whole match.');
   const more = on ? maxPlay(ev) : ALLOWED_IN_ROW;
   const says = T('On: a team may play {0} matches in a row, only when the day would otherwise end after closing time.', more);
   return tog('row3', on, T('Allow 3 matches in a row'), off + ' ' + says);
@@ -2875,7 +2875,7 @@ function refMissing(ev, cap, known) {
       ev.dayCfg,
       ev.slot,
       ev.days,
-      ev.rules.maxPlay,
+      maxPlay(ev),
       ev.rules.maxBreak,
       refWide(ev),
       ev.poDay,
@@ -2973,7 +2973,7 @@ function seqWarn(d, p, ms, ev) {
   const k = Math.max(1, Math.floor(p.teams.length / 3)),
     at = {};
   ms.forEach(([a, b], i) => [a, b].forEach(t => (at[t] = at[t] || []).push(Math.floor(i / k))));
-  const maxP = (ev.rules && ev.rules.maxPlay) || 2,
+  const maxP = maxPlay(ev),
     out = [];
   p.teams.forEach(t => {
     const l = (at[t] || []).sort((x, y) => x - y);

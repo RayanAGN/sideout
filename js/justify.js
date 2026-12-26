@@ -23,7 +23,7 @@
                           card in place, without a full render), and the buttons
              4. APPLIQUER jSays, jApply
              5. CAPACITÉ  jOnCap, jOrCap, jCapRun (the example's context), jCapCard, jCapApply
-   Uses:     js/sched (simulate, buildEvent0, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
+   Uses:     js/sched (simulate, buildEvent0, busyBook, courtNo, courtWin, mEnd, netOf, pausesOn, maxPlay, idealInRow,
              thirdsAllowed, ALLOWED_IN_ROW, thirdsInRow, refCap, refWide, noRefMax, NOREF_FEW, netMode, slotMin),
              tournament.js (generate, waySay, evSnap, fitSig, the fewer sets: fewerPoolSets, fewerPoolSay,
              applyFewerPoolSets, b3Rounds, applyPlayoffsTwoSets), organizer.js (capDur, capProbe, capSrc, capCounts, capDraw, CAPST,
@@ -107,16 +107,18 @@ function jWhy(ev, dm, c, t, row) {
   const len = m => mEnd(m) - m.start;
   const plays = (tm, s, e) => dm.some(x => jTeams(x).includes(tm) && x.start < e && mEnd(x) > s);
   const refs = (tm, s, e) => dm.filter(x => x.ref === tm && x.start < e && mEnd(x) > s).length;
-  /* the matches a team plays in a row with one at [s, e): the ones that end right before it and start right after it */
-  const run = (tm, s, e) => {
-    const mine = dm.filter(x => jTeams(x).includes(tm));
-    let k = 1;
-    for (let u = s, p; (p = mine.find(x => mEnd(x) <= u && u - mEnd(x) < 5 * MIN)); u = p.start) k++;
-    for (let u = e, p; (p = mine.find(x => x.start >= u && x.start - u < 5 * MIN)); u = mEnd(p)) k++;
-    return k;
-  };
   const free = pool.filter(m => jTeams(m).every(tm => !plays(tm, t, t + len(m))));
-  const rested = free.filter(m => jTeams(m).every(tm => run(tm, t, t + len(m)) <= row));
+  /* « In a row » is the ledger's (18.153: one whole match of rest, or a pause). m leaves its own time to come here, so it is not one
+     of the matches it would be in a row with. */
+  const rests = m => {
+    const book = busyBook(
+      ev,
+      dm.filter(x => x !== m),
+      row
+    );
+    return jTeams(m).every(tm => !book.rowAfter(tm, t, t + len(m)));
+  };
+  const rested = free.filter(rests);
   if (!free.length) return { kind: 'busy', div: pool[0].div };
   if (!rested.length) return { kind: 'rest', div: free[0].div };
   /* a referee: a team of the category (of any category with referees from anywhere) that does not play then and still has a court */
