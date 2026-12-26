@@ -1,0 +1,269 @@
+diff --git a/js/sched/place-playoffs.js b/js/sched/place-playoffs.js
+index 7feb7dd..dba81ae 100644
+--- a/js/sched/place-playoffs.js
++++ b/js/sched/place-playoffs.js
+@@ -10,7 +10,8 @@
+              and from the time it is given: several whole tries, placeWhole, the judge keeps one), bracketVector (what the judge
+              compares between two such tries); inside a round, one rule each: courtWaits (which court a match takes: how long it
+              waits for a better one), moreCourts (how many courts the round takes), startTogether (the matches of a wave start
+-             together), roundOver (a round after the round before it); tryRound (one round on given courts), ROUND (their minutes).
++             together), roundOver (a round after the round before it; mainRound: the consolation after the main round before it, or
++             beside its last wave); tryRound (one round on given courts), ROUND (their minutes).
+              The earliest time a court can take a match is courtFit of calendar.js (its hours, the pauses, the next day).
+    Uses:     contract.js (netMode, poDayOf, prefOf, slotMin), brackets-model.js (bracketsOf, playRounds, rKey, roundMin), calendar.js
+              (courtFit, courtName, courtNo, dayOpens, evCourts, lastClosing, mEnd, netAllow, netOf), objective.js (objCmp, objPlaced,
+@@ -78,7 +79,7 @@ function moreCourts(res, best) {
+ /* What one bracket is placed with, the same for every try: the courts and their ranks, the earliest time on a court (memoised), when
+    the team of a seat is known. C: as placeBracket. */
+ function bracketPlace(ev, div, queue, C) {
+-  const { free, holes, cn, t0, nC, home, claimed, asked, mine, memo } = C;
++  const { free, holes, cn, t0, nC, home, claimed, asked, mine, memo, ahead } = C;
+   const net = netOf(div);
+   const few = netMode(ev) === 'few';
+   const lastClose = lastClosing(ev);
+@@ -92,6 +93,7 @@ function bracketPlace(ev, div, queue, C) {
+     net,
+     free,
+     holes,
++    ahead,
+     slotLen,
+     lastClose,
+     all: Array.from({ length: nC }, (_, c) => c),
+@@ -126,12 +128,26 @@ function bracketPlace(ev, div, queue, C) {
+ }
+ 
+ /* The earliest a match may start, by the rounds before it: a consolation match no longer than the main bracket (waitsMain) waits for
+-   the main bracket's round before it (the rounds are counted back from the final), so its teams are free to referee that round and
+-   the two finals line up (Chris); a main match never waits for the consolation. With the rounds played one after the other
+-   (strict), a match also waits for the round before it in its own bracket. */
++   the main bracket's round before it (mainRound), so its teams are free to referee that round and the two finals line up (Chris); a
++   main match never waits for the consolation. With the rounds played one after the other (strict), a match also waits for the round
++   before it in its own bracket. */
+ const roundOver = (B, T, m) => {
+   const own = T.strict ? (T.stEnd[m.stage] ?? B.t0) : B.t0;
+-  return Math.max(own, B.waitsMain(m.stage) ? (T.stEnd.main ?? B.t0) : B.t0);
++  return Math.max(own, mainRound(B, T, m));
++};
++
++/* What a consolation match waits for in the main bracket (the rounds are counted back from the final): the END of the main round
++   before it. 18.153 (the audit of the playoff placer, note PO-1: 10 teams on 3 courts, 6 to the main bracket and 4 to the
++   consolation, ended at 18:15 where 17:15 was there to take; court 3 stayed empty beside the two quarter-finals while the four
++   consolation teams waited, then the round after had 4 matches for 3 courts and the consolation final was played alone an hour
++   after the main final): with B.ahead, the START of the last wave of that main round, so a consolation match takes a court the
++   main round leaves idle (the main matches are placed before it and keep theirs). The consolation final still waits for the main
++   semi-finals to end: the two finals line up (Chris). placePlayoffs tries it once and the judge keeps it only when the schedule is
++   better (the day or a final sooner): where the consolation ends no sooner, it waits as before and its teams referee the main
++   round. */
++const mainRound = (B, T, m) => {
++  if (!B.waitsMain(m.stage)) return B.t0;
++  return (B.ahead && m.label !== 'F' ? T.lastWave : T.stEnd.main) ?? B.t0;
+ };
+ 
+ /* 18.153 (the audit of Rayan's vacation, « Jamais après fermeture »: 8 courts, 8/8/6 teams ended at 19:00 on the hour, or at 18:15 with
+@@ -170,8 +186,9 @@ function takeCourt(F, G, c, st, en) {
+ 
+ /* The match of the round to place next and its court: of the matches whose two teams are known, the one that starts first on a
+    court of W once the court's wait is added (courtWaits); among equals the first in the round, so a main match before a
+-   consolation match. T: the try of the whole bracket (placeWhole); F, done: when each court is free and when each match ends in
+-   this try of the round; from: no start before. */
++   consolation match. T: the try of the whole bracket (placeWhole; T.aligned: a consolation match waited for the main round, so the
++   consolation ahead can differ); F, done: when each court is free and when each match ends in this try of the round; from: no start
++   before. */
+ function nextMatch(B, T, pend, F, G, done, W, waits, from) {
+   let best = null;
+   for (const m of pend) {
+@@ -181,6 +198,7 @@ function nextMatch(B, T, pend, F, G, done, W, waits, from) {
+     const ready = Math.max(a, b, B.t0, from);
+     const tr = Math.max(ready, roundOver(B, T, m));
+     if (tr > ready) T.held = true;
++    if (mainRound(B, T, m) > ready) T.aligned = true;
+     for (const c of W) {
+       const st = courtStart(B, F, G, c, tr, m.dur * MIN);
+       if (st === Infinity) continue;
+@@ -263,14 +281,18 @@ function sparesWave(B, T, M, best, ord0, order, len) {
+ 
+ /* 18.27 (Chris, 8 Dec.: "the finals have all kinds of lengths, it looks weird"): the matches of a wave start together. When the
+    courts of the first wave free up a few minutes apart, the round is placed again on the same courts from the latest of those
+-   times, and kept if it ends at most ROUND.waveSlack later. */
++   times, and kept if it ends at most ROUND.waveSlack later. With the consolation ahead (mainRound), its matches start before the
++   main matches of their round: the main matches are not held back to start with them (20 teams on 6 courts: the semi-finals
++   waited 25 minutes for the consolation's, and the final with them). */
+ function startTogether(B, T, M, best, waits) {
+   const s0 = Math.min(...best.pl.map(x => x.st));
+   const e0 = Math.min(...best.pl.map(x => x.en));
+   const s1 = Math.max(...best.pl.filter(x => x.st < e0).map(x => x.st));
+   if (s1 <= s0) return best;
+   const al = tryRound(B, T, M, [...new Set(best.pl.map(x => x.c))], waits, s1);
+-  return al && al.end <= best.end + ROUND.waveSlack ? al : best;
++  if (!al || al.end > best.end + ROUND.waveSlack) return best;
++  const mainEnd = r => Math.max(0, ...r.pl.filter(x => x.m.stage === 'main').map(x => x.en));
++  return B.ahead && mainEnd(al) > mainEnd(best) + ROUND.waveSlack ? best : al;
+ }
+ 
+ /* The whole bracket, round after round (playRounds: counted back from the final). strict: a round starts when the round before is
+@@ -278,10 +300,22 @@ function startTogether(B, T, M, best, waits) {
+    round is short: the teams with a bye play at once); a consolation match still waits for the main round before it (roundOver).
+    wide: every court not held for another category is taken at once (no wait for its own courts). held: a match waited for the
+    round before (the try that is not strict can differ); spared: a round would end sooner on every free court (the wide tries can
+-   differ). */
++   differ); aligned: a consolation match waited for the main round before it (the consolation ahead can differ: mainRound, which
++   reads T.lastWave, when the last wave of the main round placed last starts). */
+ function placeWhole(B, strict, wide) {
+   const holes = B.holes && B.holes.map(l => l.slice());
+-  const T = { strict, free: B.free.slice(), holes, done: new Map(), stEnd: {}, used: new Set(), plan: [], held: false, spared: false };
++  const T = {
++    strict,
++    free: B.free.slice(),
++    holes,
++    done: new Map(),
++    stEnd: {},
++    used: new Set(),
++    plan: [],
++    held: false,
++    spared: false,
++    aligned: false
++  };
+   for (const M of playRounds(B.queue)) {
+     const len = Math.max(...M.map(m => m.dur)) * MIN;
+     const waits = courtWaits(B.slotLen, len, wide);
+@@ -295,21 +329,26 @@ function placeWhole(B, strict, wide) {
+       T.used.add(x.c);
+       T.stEnd[x.m.stage] = Math.max(T.stEnd[x.m.stage] || 0, x.en);
+     });
++    const mainStarts = best.pl.filter(x => x.m.stage === 'main').map(x => x.st);
++    if (mainStarts.length) T.lastWave = Math.max(...mainStarts);
+     T.free = best.F;
+     T.holes = best.G;
+     T.done = best.done;
+   }
+-  return { plan: T.plan, F: T.free, G: T.holes, v: bracketVector(B.queue, T.plan, B.t0, B.lastClose), held: T.held, spared: T.spared };
++  const v = bracketVector(B.queue, T.plan, B.t0, B.lastClose);
++  return { plan: T.plan, F: T.free, G: T.holes, v, held: T.held, spared: T.spared, aligned: T.aligned };
+ }
+ 
+ /* 18.23 (Chris, 7 Dec.: "use only 2 courts for 2 rounds of quarter-finals, then semi-finals and final").
+    A bracket is placed round by round, each match as early as its two teams and a court allow. Which courts: its own first; another
+    one when the category then ends sooner, which the judge decides between whole tries (placeWhole: a round in waves on its own
+    courts, or on every free court at once; round after round or not). Writes the times and courts of the try kept on the matches,
+-   and on C what the next category starts from. C: free (when each court is free), holes (courtStart: what was left idle before a
+-   playoff match on each court, or null), cn (the last net height on each court), t0 (the
++   and on C what the next category starts from. Returns true when a consolation match waited for the main round before it (the try
++   of placePlayoffs with the consolation ahead can differ). C: free (when each court is free), holes (courtStart: what was left idle
++   before a playoff match on each court, or null), cn (the last net height on each court), t0 (the
+    end of its pools), nC, home (its own courts: asked for, or where it ends its pools), mine (the courts of its pools and the ones
+-   it asked for), claimed (courts held for a category whose playoffs come later), asked (courts such a category asked for), memo. */
++   it asked for), claimed (courts held for a category whose playoffs come later), asked (courts such a category asked for), memo,
++   ahead (mainRound: the consolation beside the last wave of the main round before it). */
+ function placeBracket(ev, div, queue, C) {
+   const B = bracketPlace(ev, div, queue, C);
+   /* round by round on its own courts first; the other ways only where they can differ. Among equals, the first is kept. */
+@@ -327,6 +366,7 @@ function placeBracket(ev, div, queue, C) {
+     C.free[c] = t;
+     if (C.holes) C.holes[c] = res.G[c];
+   });
++  return tries[0].aligned;
+ }
+ 
+ /* What the pools leave to the playoffs, read from the pool matches themselves and never from the tournament, so that the build and
+@@ -366,6 +406,21 @@ function idleBefore(free, placed, len) {
+     });
+ }
+ 
++/* The matches of each round are numbered in the order they are played (QF 1 first), so the schedule reads in order. po: the
++   playoff matches, placed. */
++function numberAsPlayed(po) {
++  const grp = {};
++  po.filter(m => /^(QF|SF)\d+$|^R\d+-\d+$/.test(m.label || '')).forEach(m =>
++    (grp[m.div + m.stage + m.round] = grp[m.div + m.stage + m.round] || []).push(m)
++  );
++  Object.values(grp).forEach(g => {
++    g.sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
++    g.forEach((m, i) => {
++      m.label = m.label.replace(/\d+$/, String(i + 1));
++    });
++  });
++}
++
+ /* Playoffs are placed after each division's last pool match, on the division's courts first, one after the other in real time
+    with the length of each round. They can be rebuilt alone: the pool matches never move. */
+ function placePlayoffs(ev, divs, poolMs) {
+@@ -396,21 +451,24 @@ function placePlayoffs(ev, divs, poolMs) {
+   const memo = new Map();
+   const all = jobs.flatMap(j => j.queue);
+   const shortest = Math.min(...all.map(m => m.dur)) * MIN;
+-  const play = (order, hold, fill) => {
++  const play = (order, hold, fill, ahead) => {
+     const free = left.free.slice();
+     const holes = fill ? free.map(() => []) : null;
+     const cn = left.net.slice();
+     all.forEach(m => Object.assign(m, { start: undefined, court: undefined }));
++    let aligned = false;
+     order.forEach((j, k) => {
+       /* the courts the categories still to come keep (hold) or asked for */
+       const later = order.slice(k + 1);
+       const claimed = new Set(hold ? later.flatMap(o => [...o.home]) : []);
+       const asked = new Set(later.flatMap(o => o.pref));
+-      placeBracket(ev, j.d, j.queue, { free, holes, cn, t0: j.t0, nC, claimed, asked, home: j.home, mine: j.mine, memo });
++      const C = { free, holes, cn, t0: j.t0, nC, claimed, asked, home: j.home, mine: j.mine, memo, ahead };
++      aligned = placeBracket(ev, j.d, j.queue, C) || aligned;
+     });
+     const placed = all.filter(m => m.start);
+     const keep = all.map(m => [m, m.start, m.court]);
+-    return { keep, v: objPlaced(ev, poolMs.concat(placed), all.length - placed.length), idle: idleBefore(left.free, placed, shortest) };
++    const v = objPlaced(ev, poolMs.concat(placed), all.length - placed.length);
++    return { keep, v, idle: idleBefore(left.free, placed, shortest), aligned, how: [order, hold, fill] };
+   };
+   /* Chris (13 Dec., « pas capable d'utiliser les terrains disponibles »): keeping the courts of a category whose playoffs come later left
+      free courts empty while a quarter-final waited a whole time slot. Each order is also tried without holding those courts. The
+@@ -427,22 +485,14 @@ function placePlayoffs(ev, divs, poolMs) {
+       if (judge(play(o, hold, false)).idle) judge(play(o, hold, true));
+     })
+   );
++  /* 18.153 (mainRound): where a consolation match waited for the main round before it, the try kept once more with the consolation
++     ahead. One try more, not every try twice: a build may not get slower */
++  if (best.aligned) judge(play(...best.how, true));
+   /* the matches hold the times of the try kept */
+   best.keep.forEach(([m, st, court]) => {
+     Object.assign(m, { start: st, court });
+     if (!st) ['start', 'court'].forEach(k => delete m[k]);
+   });
+-  const ms = poolMs.concat(all);
+-  // number the matches of each round in the order they are played (QF 1 first), so the schedule reads in order
+-  const grp = {};
+-  ms.filter(m => m.stage !== 'pool' && /^(QF|SF)\d+$|^R\d+-\d+$/.test(m.label || '')).forEach(m =>
+-    (grp[m.div + m.stage + m.round] = grp[m.div + m.stage + m.round] || []).push(m)
+-  );
+-  Object.values(grp).forEach(g => {
+-    g.sort((a, b) => a.start - b.start || courtNo(a.court) - courtNo(b.court));
+-    g.forEach((m, i) => {
+-      m.label = m.label.replace(/\d+$/, String(i + 1));
+-    });
+-  });
++  numberAsPlayed(all);
+   return all;
+ }
+diff --git a/tests/unit/place-playoffs.test.js b/tests/unit/place-playoffs.test.js
+index 5af1bca..2925c5e 100644
+--- a/tests/unit/place-playoffs.test.js
++++ b/tests/unit/place-playoffs.test.js
+@@ -113,3 +113,20 @@ test('a consolation longer than the main bracket keeps its own rounds: only a co
+   assert.equal(wait(3, 3), true, 'as long: counted back from the final');
+   assert.equal(app.bracketPlace(ev, ev.divs[0], [{ stage: 'main', round: 3 }], C).waitsMain('main'), false);
+ });
++
++test('a consolation round does not wait for the main round before it beside an idle court when the day then ends sooner', () => {
++  /* the audit of the playoff placer, note PO-1 (18.153): 10 teams on 3 courts, 6 to the main bracket and 4 to the consolation. The two
++     quarter-finals left court 3 empty while the four consolation teams waited for them to end; the round after then had 4 matches
++     for 3 courts, and the consolation final was played alone an hour after the main final. The first consolation semi-final goes
++     beside the quarter-finals: one round less, and the two finals still start together (Chris) */
++  const { ev, po } = build({ courts: 3, cats: [cat('Coed', 10, { advAll: 6, consAll: 4 })] });
++  const l = po(ev.divs[0]);
++  const qf = l.filter(m => /^QF/.test(m.label));
++  const fin = st => l.find(m => m.stage === st && m.label === 'F');
++  const t0 = Math.min(...l.map(m => m.start));
++  assert.equal(qf.length, 2);
++  assert.ok(qf.every(m => m.start === t0), 'quarter-finals at ' + starts(qf));
++  assert.equal(l.filter(m => m.stage === 'cons' && m.start === t0).length, 1, 'a consolation semi-final beside the quarter-finals');
++  assert.equal(hm(fin('cons').start), hm(fin('main').start));
++  assert.equal((Math.max(...l.map(m => app.mEnd(m))) - t0) / 60000, 180, 'the bracket takes 3 rounds of 60 minutes');
++});

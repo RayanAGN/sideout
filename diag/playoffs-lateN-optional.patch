@@ -1,0 +1,26 @@
+diff --git a/js/sched/objective.js b/js/sched/objective.js
+index e29c227..f530147 100644
+--- a/js/sched/objective.js
++++ b/js/sched/objective.js
+@@ -377,9 +377,11 @@ function whenMeasures(ev, ms) {
+     if (m.stage === 'main' && m.label === 'F') l.f = Math.max(l.f, e);
+   });
+   const fin = Object.values(last).map(l => mins(l.f || l.main || l.all));
++  const over = overHours(ev, ms);
+   return {
+     endAt: end,
+     lateMin: Math.max(0, Math.round((end - close) / MIN)),
++    lateN: over ? over.n : 0,
+     end: mins(end),
+     finMax: Math.max(0, ...fin),
+     finSum: fin.reduce((a, x) => a + x, 0)
+@@ -439,9 +441,7 @@ const objPlaced = (ev, ms, open) => objVec(Object.assign({ hard: open }, whenMea
+    it was made from knows (layoutMinor). */
+ function objective(ev, ms, more = 0) {
+   const o = Object.assign(whenMeasures(ev, ms), whereMeasures(ev, ms));
+-  const oh = overHours(ev, ms);
+   o.hard = schedViolations(ev, ms).length + netOut(ev, ms, m => courtNo(m.court) - 1);
+-  o.lateN = oh ? oh.n : 0;
+   o.noRef = ms.filter(m => !m.ref && !m.refSpec && !(m.swiss && !m.home)).length;
+   const duty = {};
+   ms.slice()
