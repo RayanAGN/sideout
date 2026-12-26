@@ -915,12 +915,16 @@ h1{font-size:40px;line-height:1} h2{font-size:28px;line-height:1.05} h3{font-siz
    Closed, it is out of sight and out of reach of the keyboard and of a screen reader (visibility). It sits under a window (.scrim). */
 .omenu,.oscrim,.os-close{display:none}
 @media not all and (min-width:980px){
-  .oside{display:flex;flex-direction:column;gap:12px;position:fixed;inset:0 auto 0 0;z-index:46;width:min(84vw,320px);background:var(--surface);border-right:1px solid var(--line);box-shadow:8px 0 40px rgba(8,14,24,.25);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-104%);visibility:hidden;transition:transform .26s var(--ease-out),visibility 0s .26s;
+  .oside{display:flex;flex-direction:column;gap:12px;position:fixed;inset:0 auto 0 0;z-index:46;width:min(84vw,320px);background:var(--surface);border-right:1px solid var(--line);box-shadow:8px 0 40px rgba(8,14,24,.25);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-104%);visibility:hidden;
     padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+  /* it slides only once « Menu » was used at this width (.slide, orgMenuShow): a tablet turned upright showed it sliding away unasked */
+  .oshell.slide .oside{transition:transform .26s var(--ease-out),visibility 0s .26s}
   .oshell.menu .oside{transform:none;visibility:visible;transition:transform .26s var(--ease-out)}
-  .oscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(8,14,24,.5);touch-action:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+  .oscrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(8,14,24,.5);touch-action:none;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
   .oshell.menu .oscrim{opacity:1;visibility:visible;transition:opacity .2s}
   body:has(.oshell.menu){overflow:hidden}
+  /* the bars « notifications » and « install » lay over the last links of the open menu; hidden, not removed: they do not slide in again */
+  body:has(.oshell.menu) :is(#instbar,#pushbar){visibility:hidden}
   /* a page arrives (#app.page-in) inside the shell, not with it: a shell that moves would carry the drawer, fixed to the screen, along */
   #app.page-in>.oshell{animation:none}
   #app.page-in>.oshell>.omain{animation:inUp .18s var(--ease-out) both}
@@ -936,7 +940,7 @@ h1{font-size:40px;line-height:1} h2{font-size:28px;line-height:1.05} h3{font-siz
   .ocrumb{display:flex;flex-direction:column;align-items:flex-end;min-width:0;line-height:1.3}
   .ocr-d{display:none}
   .ocr-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
-  @media (prefers-reduced-motion:reduce){.oside,.oshell.menu .oside,.oscrim,.oshell.menu .oscrim{transition:none}}
+  @media (prefers-reduced-motion:reduce){.oshell.slide .oside,.oshell.menu .oside,.oscrim,.oshell.menu .oscrim{transition:none}}
 }
 @media (min-width:980px){
   main:has(.oshell){max-width:1200px}
