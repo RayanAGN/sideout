@@ -28,7 +28,7 @@
              pools-model.js (isSwiss, largestRem, poolLen, poolMatches, poolOrd, poolSpec), brackets-model.js (bracketShape, roundKey,
              roundMin), calendar.js (courtName, courtNo, evCourts, FIT_TRIES, mEnd, mLen, netAllow, netOf, shareCourts, slotCourts,
              startSlot, tooEarly), objective.js (objCmp, quickScore, refShort: regroup and tighten only), ledger.js (backToBack, busyBook,
-             earliestOn, inRowSlots, pausesOf, restedAt), utils.js (midnight, rng).
+             earliestOn, inRowSlots, pausesOf, restedAt), utils.js (midnight, rng, shuffled).
    Does not: compare two schedules (objective.js), place the playoffs (place-playoffs.js) or name a referee (referees.js: the
              placers only leave room for one, a free team per match). A placer returns a candidate:
              { placed: [{ h, a, pool, div, pk, s, c }], wait } (h and a: the two teams; pk: category/pool;
@@ -1046,7 +1046,7 @@ function tapeOrders(divs, Ts, pickOrders) {
     else {
       const R2 = rng(TAPE_ORDERS.seed + divs.length);
       pool = [];
-      for (let k = 0; k < TAPE_ORDERS.draws; k++) pool.push(idx.slice().sort(() => R2() - 0.5));
+      for (let k = 0; k < TAPE_ORDERS.draws; k++) pool.push(shuffled(idx, R2));
     }
     orders.push(
       ...pickOrders(

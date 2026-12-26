@@ -233,7 +233,8 @@ function placeOnce(ev, d, list, frozen, o, inRow) {
    matches in a row; only when the organizer allows more and the day then ends after closing time is it made again with his
    maximum, and that one kept when the day ends less late. */
 function relayPlan(ev, d) {
-  const others = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || relayKeeps(ev)(m)));
+  const stays = relayKeeps(ev, d);
+  const others = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || stays(m)));
   const late = p => lateBy(ev, others.concat(p.placed));
   const rested = relayOnce(ev, d, idealInRow(ev));
   if (!rested || !thirdsAllowed(ev) || !late(rested)) return rested;
@@ -241,12 +242,19 @@ function relayPlan(ev, d) {
   return allowed && late(allowed) < late(rested) ? allowed : rested;
 }
 
-/* The matches of the category that « redo this category » leaves alone; before the start, only one that has a score. */
-const relayKeeps = ev => (ev.started ? settled : played);
+/* The matches of the category that « redo this category » leaves alone. Before the start, only one that has a score; once started,
+   every match settled. But when a team or a setting changed and no match of the category is played or under way yet, only the clock
+   says that it began: it is made again, or the team that just joined would have no match and nothing would say so. */
+function relayKeeps(ev, d) {
+  if (!ev.started) return played;
+  const changed = ev.schedStale || ev.schedSig !== sig(ev);
+  const onCourt = S.matches.some(m => m.ev === ev.id && m.div === d.id && (played(m) || m.live));
+  return changed && !onCourt ? played : settled;
+}
 
 /* relayPlan, with at most inRow pool matches in a row for a team: the category alone is built so, then placed so. */
 function relayOnce(ev, d, inRow) {
-  const stays = relayKeeps(ev);
+  const stays = relayKeeps(ev, d);
   const mine0 = S.matches.filter(m => m.ev === ev.id && m.div === d.id);
   const begun = mine0.some(stays);
   const frozen = S.matches.filter(m => m.ev === ev.id && (m.div !== d.id || stays(m)));
@@ -310,7 +318,7 @@ function relayApply(ev, d) {
   return keepRules(ev, () => {
     const p = relayPlan(ev, d);
     if (!p) return null;
-    const stays = relayKeeps(ev);
+    const stays = relayKeeps(ev, d);
     S.matches = S.matches.filter(m => !(m.ev === ev.id && m.div === d.id && !stays(m))).concat(p.placed);
     if (p.pools) {
       d.pools = p.pools;
@@ -359,8 +367,9 @@ function stillWorks(ev, m, book, D, moved) {
 /* Rayan, 10 Dec. (« si le tournoi a déjà commencé, il faut modifier le moins possible »): a change on the Courts page (a length, the
    hours, the courts, a pause) once the tournament has started. Played matches, matches under way and matches whose time has passed
    stay. Each match to come takes its new length and keeps its court and time while they still work with the new settings
-   (stillWorks); only the others are placed again in the free court time (placeFree). When the day then ends later than before, the
-   whole schedule to come is also tried shifted, and kept when it ends earlier. Returns the plan without changing anything. */
+   (stillWorks); only the others are placed again in the free court time (placeFree). When a day then ends later than before, the
+   whole schedule to come is also tried shifted, and kept when the tournament ends earlier, or at the same time with days that end
+   earlier. Returns the plan without changing anything. */
 function adjustPlan(ev) {
   const all = S.matches.filter(m => m.ev === ev.id);
   const frozen = all.filter(settled);
@@ -368,22 +377,28 @@ function adjustPlan(ev) {
   if (!toCome.length) return null;
   const ends = l => Math.max(...l.map(mEnd));
   const endWas = ends(all);
+  /* how long each day lasts: with the finals on day 2, day 1 alone ended later and the last end did not show it (18.157) */
+  const daysOf = l =>
+    Array.from({ length: ev.days }, (_, i) =>
+      Math.max(0, ...l.filter(m => schedDay(ev, m.start) === i).map(m => mEnd(m) - dayOpens(ev, i)))
+    );
+  const sum = l => daysOf(l).reduce((a, x) => a + x, 0);
   const fresh = () => {
     const l = JSON.parse(JSON.stringify(toCome));
-    l.forEach(m =>
-      newLength(
-        ev,
-        ev.divs.find(x => x.id === m.div),
-        m
-      )
-    );
+    l.forEach(m => {
+      const d = ev.divs.find(x => x.id === m.div);
+      if (d) newLength(ev, d, m);
+    });
     return l;
   };
   let list = adjustKeep(ev, frozen, fresh());
-  if (ends(frozen.concat(list)) > endWas) {
-    const later = adjustShift(ev, frozen, fresh());
-    const broken = l => schedViolations(ev, frozen.concat(l)).length;
-    if (ends(frozen.concat(later)) < ends(frozen.concat(list)) && broken(later) <= broken(list)) list = later;
+  const dayWas = daysOf(all);
+  if (daysOf(frozen.concat(list)).some((x, i) => x > dayWas[i])) {
+    const kept = frozen.concat(list);
+    const shifted = adjustShift(ev, frozen, fresh());
+    const all2 = frozen.concat(shifted);
+    const gain = ends(kept) - ends(all2) || sum(kept) - sum(all2);
+    if (gain > 0 && schedViolations(ev, all2).length <= schedViolations(ev, kept).length) list = shifted;
   }
   const at = m => m.start + '|' + m.court + '|' + mLen(m);
   const was = new Map(toCome.map(m => [m.id, at(m)]));
@@ -429,23 +444,17 @@ function adjustKeep(ev, frozen, todo) {
   return todo;
 }
 
-/* Second way (18.157), tried when the first one ends the day later than before: every match to come, in the order of the schedule,
-   starts as soon as it can but never before its time. With longer matches, one round out of two « still works » where it was and
-   the rounds between them went to the end of the day: 10 minutes more per match ended a day of 18:00 at 20:40, 18:40 this way. */
+/* Second way (18.157), tried when the first one ends a day later than before: every match to come, in the order of the schedule (todo
+   comes by time), starts as soon as it can but never before its time. With longer matches, one round out of two « still works » where
+   it was and the rounds between them went to the end of the day: 10 minutes more per match ended a day of 18:00 at 20:40, 18:40 this
+   way. */
 function adjustShift(ev, frozen, todo) {
   const done = frozen.slice();
-  inPlayOrder(todo.slice())
-    .sort((a, b) => a.start - b.start)
-    .forEach(m => {
-      placeFree(
-        ev,
-        ev.divs.find(x => x.id === m.div),
-        [m],
-        done,
-        { from: m.start }
-      );
-      done.push(m);
-    });
+  todo.forEach(m => {
+    const d = ev.divs.find(x => x.id === m.div);
+    if (d) placeFree(ev, d, [m], done, { from: m.start });
+    done.push(m);
+  });
   return todo;
 }
 

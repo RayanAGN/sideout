@@ -3,7 +3,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load, tournament } = require('./load.js');
+const { load, tournament, same } = require('./load.js');
 
 const app = load('js/sched/place-pools.js');
 const seq = n => Array.from({ length: n }, (_, i) => i + 1);
@@ -137,4 +137,25 @@ test('18.153 tighten: an order the organizer typed is never changed, even where 
   assert.ok(t, 'the other pool got shorter');
   d.pools.forEach(p => assert.ok(inOrder(rounds(p)), 'pool ' + p.id + ' plays its matches in rounds ' + rounds(p)));
   assert.equal(Math.max(...rounds(d.pools[1])), 5, 'the typed pool keeps its 6 rounds');
+});
+
+test('5 categories or more: the orders tried do not depend on how the browser sorts', () => {
+  const orders = own => {
+    const app = load('js/sched/place-pools.js');
+    const ev = tournament(app, { courts: 6, cats: [{ n: 8 }, { n: 6 }, { n: 10 }, { n: 5 }, { n: 7 }] });
+    ev.divs.forEach(d => app.makePools(d, ev));
+    if (own) app.run(own);
+    const got = [];
+    app.tapeOrders(ev.divs, [10], list => (got.push(...list), list));
+    return got.map(o => o.join());
+  };
+  /* another stable sort, one by one: the same answers for a true comparison, another number of questions */
+  const bySteps = `Array.prototype.sort = function (f = (a, b) => (String(a) < String(b) ? -1 : 1)) {
+    for (let i = 1; i < this.length; i++)
+      for (let j = i; j > 0 && f(this[j - 1], this[j]) > 0; j--) [this[j - 1], this[j]] = [this[j], this[j - 1]];
+    return this;
+  }`;
+  const here = orders();
+  assert.ok(here.length > 10);
+  same(orders(bySteps), here);
 });

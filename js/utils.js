@@ -62,6 +62,16 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/* A list in a drawn order (Fisher and Yates), R: the draw, rng(seed). The same draw gives the same order in every browser; never
+   sort with a drawn comparison: its result depends on how the browser sorts, and changed even within one page (18.157). */
+function shuffled(list, R) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(R() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 const store = {
   get(k) {
     try {
