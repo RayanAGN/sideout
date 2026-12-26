@@ -1,0 +1,5 @@
+pool of 5, free order, 5 rounds: []
+pool of 5, free order, 6 rounds: [(2, 1, 2, 1, 2, 2), (2, 2, 1, 1, 2, 2), (2, 2, 1, 2, 1, 2)]
+Chris q>=2 | strict shapes in 4 rounds: [] | in 5 rounds: 1 [(1, 2, 0, 2, 1)] | fewest rounds of a category of k pools: {1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6}
+Chris q=1 | strict shapes in 4 rounds: [(2, 0, 2, 2), (2, 1, 1, 2), (2, 2, 0, 2)] | in 5 rounds: 18 [(0, 2, 0, 2, 2), (0, 2, 1, 1, 2), (0, 2, 2, 0, 2)] | fewest rounds of a category of k pools: {1: 6, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5}
+re-ordered N | strict shapes in 4 rounds: [(2, 0, 2, 2), (2, 1, 1, 2), (2, 2, 0, 2)] | in 5 rounds: 18 [(0, 2, 0, 2, 2), (0, 2, 1, 1, 2), (0, 2, 2, 0, 2)] | fewest rounds of a category of k pools: {1: 6, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5}
