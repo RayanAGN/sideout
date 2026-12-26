@@ -60,3 +60,22 @@ Proof: screenshots in /tmp/claude-0/s/044065882602/scratchpad/ui/shots/ (phone 3
 1280×800, light and dark, French; demo mode through Playwright as /tmp/claude-0/s/044065882602/scratchpad/mock/menu/work/ and
 /tmp/claude-0/s/044065882602/scratchpad/mock/legend/shots.js do; `require('playwright')` works from any directory, never install it). Open every screenshot
 you cite. Fictional data only.
+
+## Section 2, added by the lead after the prototype's author finished (26 Dec. 15:10 UTC): decisions on what its notes left open
+Read /tmp/claude-0/s/044065882602/scratchpad/mock/legend/NOTES.md whole (inventory: jGrid js/justify.js, capGrid js/organizer.js, gridHtml js/grid.js, mCardEd
+js/views.js; courtTable needs no legend; the helper `legendOf` in a new js/legend.js).
+- The owner of a court is the category with the most pool minutes on it, no threshold (the prototype's `LG_OWN` 60 % leaves courts
+  blank: it goes). Neighbouring courts with the same owner merge; a category whose courts are apart gets a band on each group; a
+  court where the second category has at least a third of the pool time is split in both colours. A court with no pool match (only
+  playoffs) takes the category of its playoff matches the same way. No court without a band.
+- The note under or over the grid is two swatches with the words « Poules » and « Éliminatoires », never « Pâle / Foncé » (in the
+  dark theme the pool cells are the darker ones).
+- The old key `.capg-k` leaves with its text; the band replaces the colours' part. Its sentence « 1, 2, 3 : terrains. A, B, C :
+  poules » is not kept: the court numbers sit under the band and the pools' letters are in the cells.
+- CSS container units (`cqw`) are new to the app: keep them only with a fallback that stays readable where they are not supported
+  (one name form shown, not three clipped ones); say in your answer what an older phone shows.
+- 12 courts on a phone, where no name fits: the bands stay as colours and the row of chips (colour + name) gives the names; never
+  bands that silently disappear.
+- A new file js/legend.js is fine if it is the one helper: load it in index.html before the files that use it, add its row to the
+  map of CLAUDE.md (« Map of the code » and « One mechanism per job »), and to tools/format.sh if that lists files. One place for
+  the category's colour expression and one short-name function (`divShort` against the prototype's `lgShort`: keep one).
