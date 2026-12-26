@@ -12,12 +12,13 @@
              a row first, the organizer's maximum only when they would otherwise end after closing time (placeOnce, holdMatches,
              lateBy).
              keepRules, the safety net every tool that moves a match goes through.
-   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, refPair, slotMin, thirdsAllowed), pools-model.js (ensurePlan, poolFmt, poolLen,
-             scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey, roundMin), calendar.js (courtFit,
-             courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen, netAllow, overlap, startFloor), ledger.js
-             (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js (assignRefs, fillMissingRefs, refFacts, refFor,
-             refHolds), place-playoffs.js (placePlayoffs), build.js (buildEvent0, simulate), utils.js (hm, midnight, MIN), lang.js
-             (cName, fTime), model.js (F, fkey, LET, markBuilt, markForfeit, noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
+   Uses:     contract.js (idealInRow, maxPlay, poDayOf, prefOf, refPair, slotMin, thirdsAllowed), pools-model.js (ensurePlan,
+             poolFmt, poolLen, scaleLen, swissPair, syncPlan), brackets-model.js (bracketsOf, fmtForRound, leftOf, rKey,
+             roundMin), calendar.js (courtFit, courtName, courtNo, dayOpens, evCourts, keepNets, lastClosing, mEnd, mLen,
+             netAllow, overlap, startFloor), ledger.js (busyBook, earliestOn, netOut, schedViolations, seatTeams), referees.js
+             (assignRefs, fillMissingRefs, refFacts, refFor, refHolds), place-playoffs.js (placePlayoffs), build.js (buildEvent0,
+             simulate), utils.js (hm, midnight, MIN), lang.js (cName, fTime), model.js (F, fkey, LET, markBuilt, markForfeit,
+             noRefM, played, poSet, S, schedDay, sig, syncDays, tName).
    Does not: draw a page or tell anyone: a plan function (…Plan) changes nothing and returns what would happen; its …Apply does it,
              and returns what the page needs to tell the teams. A tool that would break a hard rule the schedule did not break
              changes nothing and returns { refused: [the rules] } (keepRules): the page says so to the organizer.

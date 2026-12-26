@@ -166,6 +166,9 @@ Dans l'horaire :
 - Quatre fonctions longues (de 60 à 79 lignes, la limite est 80) font encore plus d'une chose.
 - Une ligne de la répartition automatique des terrains lit les terrains préférés sans passer par leur lecteur.
 - Les deux placeurs de poules gardent un ordre fixe de deux façons différentes.
+- « Ne jamais changer les filets » répartit les terrains selon le nombre de matchs seulement, sans regarder les terrains demandés ni
+  ceux qui ferment tôt. Essayé puis retiré en 18.157 : il faut d'abord garder la répartition avec l'horaire, sinon un réglage changé
+  après coup la déplace sous les matchs.
 - Les imports explicites entre fichiers sont reportés (Rayan, 15 déc.).
 
 Dans le reste de l'app (la semaine suivante, décidé par Rayan) : les pages lisent encore quelques réglages elles-mêmes, les essais

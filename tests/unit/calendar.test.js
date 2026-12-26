@@ -88,16 +88,3 @@ test('the earliest a match may start by the start times asked: its pool on day 1
   assert.equal(hm(app.startFloor(ev, m, t('09:00'))), '12:15');
   assert.equal(hm(app.startFloor(ev, m, t('13:00'))), '13:00');
 });
-
-test('« Never change nets »: the net heights take the courts their categories asked for, and share the courts that close early', () => {
-  const cats = [{ gender: 'Men', type: '6x6', n: 8 }, { gender: 'Women', type: '6x6', n: 6 }];
-  const courts = (more, women) => {
-    const two = [cats[0], Object.assign({}, cats[1], women)];
-    const ev = tournament(app, Object.assign({ courts: 6, set: { netMode: 'never' }, cats: two }, more));
-    return ev.divs.map(d => [...app.netAllow(ev)[d.id]].map(c => c + 1));
-  };
-  same(courts(), [[1, 2, 3, 4], [5, 6]], 'the men from court 1');
-  same(courts({}, { set: { prefCourts: [0, 1] } }), [[3, 4, 5, 6], [1, 2]], 'the women asked for courts 1 and 2');
-  const byCourt = [0, 1, 2, 3, 4, 5].map(i => ({ start: '09:00', end: i < 4 ? '18:00' : '13:00' }));
-  same(courts({ dayCfg: [{ byCourt }] }), [[1, 2, 5], [3, 4, 6]], 'one court that closes at 13:00 each');
-});

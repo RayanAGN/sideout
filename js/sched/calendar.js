@@ -11,8 +11,8 @@
              (while a tool runs, the courts per net height stay those the schedule was made with).
    Inside:   lastCourts (behind closesLast); divStartHM and divStartOf (the start asked for a category); the small memories SLOT_C,
              SLOT_AT and NA_MEMO, each keyed by the object it describes, and NA_KEPT (the courts per net height pinned by keepNets).
-   Uses:     contract.js (BUILD, netMode, prefOf, slotMin, startAtOf), pools-model.js (planOf, poolMatches), utils.js (at, hm, midnight,
-             MIN), model.js (dayCfg, dayIndex, dayTs, evById, S, schedDay).
+   Uses:     contract.js (BUILD, netMode, slotMin, startAtOf), pools-model.js (planOf, poolMatches), utils.js (at, hm, midnight, MIN),
+             model.js (dayCfg, dayIndex, dayTs, evById, S, schedDay).
    Does not: say whether a team is free (ledger.js) or choose anything. It answers « is this court open then? », never « where should
              this match go? ».
    Kept between calls: SLOT_C and SLOT_AT (answers per slot grid, forgotten with the grid), NA_MEMO (the courts per net height of a
@@ -360,9 +360,9 @@ function shareCourts(load, nC) {
   return n;
 }
 
-/* With « Never change nets » (netMode 'never', contract.js) netAllow gives each net height its own block of courts side by side
-   (netBlocks: sized by its matches, on the smallest day; one block in each group of courts that keep the same hours) and returns,
-   per category, the courts it may use; null when there is nothing to separate or not enough courts. */
+/* With « Never change nets » (netMode 'never', contract.js) netAllow gives each net height its own block of courts side by side (sized
+   by its matches, on the smallest day) and returns, per category, the courts it may use; null when there is nothing to separate or not
+   enough courts. */
 const NA_MEMO = new WeakMap(); /* 18.59: computed for every layout tried, so kept until something it depends on changes */
 
 /* The blocks of a schedule that exists stay those it was made with while a tool changes it: the blocks are sized by each height's
@@ -386,10 +386,8 @@ function netAllow(ev) {
   if (NA_KEPT.has(ev)) return NA_KEPT.get(ev);
   const key = [
     ev.days,
-    JSON.stringify((ev.dayCfg || []).map(c => [c.courts, c.byCourt && [c.start, c.end, c.byCourt]])),
-    ev.divs
-      .map(d => (d.prefCourts || []).join('.') + '/' + d.id + d.teams.length + '.' + d.pools.map(p => p.teams.length).join('-') + netOf(d))
-      .join()
+    (ev.dayCfg || []).map(c => c.courts).join(),
+    ev.divs.map(d => d.id + d.teams.length + '.' + d.pools.map(p => p.teams.length).join('-') + netOf(d)).join()
   ].join('|');
   const hit = NA_MEMO.get(ev);
   if (hit && hit.key === key) return hit.v;
@@ -411,50 +409,18 @@ function netAllow0(ev) {
   const keys = Object.keys(G).sort((a, b) => ((a === 'H' ? 9 : a === 'L' ? 2.24 : +a) < (b === 'H' ? 9 : b === 'L' ? 2.24 : +b) ? 1 : -1));
   const nC = evCourts(ev, true);
   if (keys.length < 2 || keys.length > nC) return null;
-  /* highest net from court 1, unless another order gives more of the courts the categories asked for (18.157: the women asked for
-     courts 1 to 3 and played every match on 4 to 6) */
-  const load = {};
-  keys.forEach(k => (load[k] = G[k].load));
-  const groups = courtsByHours(ev, nC, keys.length);
-  const asked = sets => keys.reduce((a, k) => a + G[k].divs.reduce((b, d) => b + prefOf(d, nC).filter(c => sets[k].has(c)).length, 0), 0);
-  let best = null;
-  ordersOf(keys).forEach(order => {
-    const sets = netBlocks(groups, order, load);
-    const got = asked(sets);
-    if (!best || got > best.got) best = { sets, got };
-  });
+  const n = shareCourts(
+    keys.map(k => G[k].load),
+    nC
+  );
   const out = {};
-  keys.forEach(k => G[k].divs.forEach(d => (out[d.id] = best.sets[k])));
-  return out;
-}
-
-/* Every order of a few things, the order given first. */
-const ordersOf = l => (l.length < 2 ? [l] : l.flatMap((x, i) => ordersOf(l.filter((_, j) => j !== i)).map(o => [x, ...o])));
-
-/* The courts 0 to nC - 1 in groups that keep the same hours every day, so that each net height gets its part of the courts that
-   close early (18.157: one height had both of them, and played its last 5 matches one by one on its only other court, an hour after
-   closing time). One group when a group has fewer courts than there are heights. */
-function courtsByHours(ev, nC, heights) {
-  const by = {};
-  for (let c = 0; c < nC; c++) {
-    const hours = JSON.stringify(Array.from({ length: Math.max(1, ev.days || 1) }, (_, day) => courtWin(ev, day, c)));
-    (by[hours] = by[hours] || []).push(c);
-  }
-  const groups = Object.values(by);
-  return groups.every(g => g.length >= heights) ? groups : [groups.flat().sort((a, b) => a - b)];
-}
-
-/* In each group of courts, a block of courts side by side per net height, in this order, sized by its matches: height -> courts. */
-function netBlocks(groups, order, load) {
-  const sets = {};
-  order.forEach(k => (sets[k] = new Set()));
-  const loads = order.map(k => load[k]);
-  groups.forEach(g => {
-    let at = 0;
-    shareCourts(loads, g.length).forEach((n, i) => {
-      g.slice(at, at + n).forEach(c => sets[order[i]].add(c));
-      at += n;
+  let c = 0;
+  keys.forEach((k, i) => {
+    const set = new Set(Array.from({ length: n[i] }, (_, j) => c + j));
+    c += n[i];
+    G[k].divs.forEach(d => {
+      out[d.id] = set;
     });
   });
-  return sets;
+  return out;
 }
