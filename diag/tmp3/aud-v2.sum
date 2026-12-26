@@ -1,0 +1,41 @@
+d10 END 16:30 closing 18:00 | NO REFEREE: 1 of 27 matches (p | 1
+d11 END 16:30 closing 18:00 | NO REFEREE: 0 of 29 matches | 1
+d12 END 16:30 closing 18:00 | NO REFEREE: 0 of 31 matches | 1
+d13 END 16:30 closing 18:00 | NO REFEREE: 1 of 33 matches (p | 1
+d14 END 16:30 closing 18:00 | NO REFEREE: 0 of 35 matches | 1
+d16 END 17:30 closing 18:00 | NO REFEREE: 0 of 38 matches | 1
+d18 END 18:00 closing 18:00 | NO REFEREE: 0 of 43 matches | 1
+d20 END 18:00 closing 18:00 | NO REFEREE: 0 of 47 matches | 1
+d24 END 19:30 closing 18:00  ** AFTER CLOSING by 90 min ** | NO REFEREE: 0 of 55 matches | 1
+d6 END 15:45 closing 18:00 | NO REFEREE: 0 of 14 matches | 1
+d7 END 17:15 closing 18:00 | NO REFEREE: 1 of 20 matches (p | 1
+d9 END 16:55 closing 18:00 | NO REFEREE: 2 of 24 matches (p | 1
+e10 END 18:15 closing 18:00  ** AFTER CLOSING by 15 min ** | NO REFEREE: 0 of 27 matches | 1
+e12 END 17:30 closing 18:00 | NO REFEREE: 0 of 28 matches | 1
+e12i END 19:00 closing 18:00  ** AFTER CLOSING by 60 min ** | NO REFEREE: 0 of 28 matches | 1
+t01 END 18:00 closing 18:00 | NO REFEREE: 0 of 18 matches | 1
+t02 END 17:00 closing 18:00 | NO REFEREE: 4 of 23 matches (p | 1
+t03 END 18:00 closing 18:00 | NO REFEREE: 0 of 29 matches | 1
+t04 END 18:00 closing 18:00 | NO REFEREE: 0 of 34 matches | 1
+t05 END 17:30 closing 18:00 | NO REFEREE: 0 of 39 matches | 1
+t06 END 17:20 closing 18:00 | NO REFEREE: 0 of 39 matches | 1
+t07 END 16:55 closing 18:00 | NO REFEREE: 0 of 38 matches | 1
+t08 END 17:30 closing 18:00 | NO REFEREE: 0 of 29 matches | 1
+t09 END 16:30 closing 18:00 | NO REFEREE: 0 of 36 matches | 1
+t10 END 17:30 closing 18:00 | NO REFEREE: 0 of 59 matches | 1
+t11 END 16:15 closing 19:00 | NO REFEREE: 0 of 56 matches | 1
+t12 END 17:30 closing 20:00 | NO REFEREE: 0 of 78 matches | 1
+t13 END 16:50 closing 18:00 | NO REFEREE: 0 of 39 matches | 1
+t14 END 16:45 closing 18:00 | NO REFEREE: 0 of 28 matches | 1
+t14b END 16:45 closing 18:00 | NO REFEREE: 0 of 28 matches | 1
+t15 END 17:30 closing 18:00 | NO REFEREE: 0 of 49 matches | 1
+t16 END 17:45 closing 18:00 | NO REFEREE: 0 of 31 matches | 1
+t17 END 20:15 closing 18:00  ** AFTER CLOSING by 135 min ** | NO REFEREE: 0 of 54 matches | 1
+t18 END d2 14:00 closing d2 18:00 | NO REFEREE: 0 of 57 matches | 1
+t19 END 17:50 closing 19:00 | NO REFEREE: 0 of 88 matches | 1
+t20 END 16:30 closing 18:00 | NO REFEREE: 4 of 23 matches (p | 1
+t21 END 16:30 closing 18:00 | NO REFEREE: 4 of 40 matches (p | 1
+t22 END 17:15 closing 20:00 | NO REFEREE: 0 of 28 matches | 1
+t23 END 17:15 closing 20:00 | NO REFEREE: 0 of 19 matches | 1
+t24 END 18:00 closing 18:00 | NO REFEREE: 0 of 25 matches | 1
+t25 END 18:45 closing 19:00 | NO REFEREE: 0 of 68 matches | 1

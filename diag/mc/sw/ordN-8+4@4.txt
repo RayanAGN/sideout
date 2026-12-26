@@ -1,0 +1,20 @@
+SETTINGS courts=4 hours=09:00-18:00 slot=60 days=1 poDay=0 minGames=4 minWay="" netMode="" rules={"maxPlay":2,"maxBreak":2,"refCourts":2,"refPreferBreak":true,"refPair":true} build=671ms
+FORECAST (status bar before Generate): end 18:00
+CAT A Men 6x6 Intermediate n=8 fmt=f2-25 minMode=pool pools=[8] poolMatches=16 playoffMatches=7 main=8 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=15:00 end=18:00 guarantee={"low":5,"everyoneInPlayoffs":true} courts=1,2,3,4
+CAT B Women 6x6 Intermediate n=4 fmt=f2-25 minMode=pool pools=[4] poolMatches=6 playoffMatches=3 main=4 cons=0 first=09:00 poolsEnd=15:00 firstPlayoff=16:00 end=18:00 guarantee={"low":4,"everyoneInPlayoffs":true} courts=2,4
+END 18:00 closing 18:00
+GRID (rows = start times, columns = courts 1..4; cat:Ppool or playoff label; ! = no referee; (NN) = length when not the slot; .. = court busy)
+    09:00 A:PA       |B:PA       |A:PA       |A:PA       
+    10:00 A:PA       |B:PA       |A:PA       |A:PA       
+    11:00 A:PA       |B:PA       |A:PA       |           
+    12:00 A:PA       |B:PA       |A:PA       |A:PA       
+    13:00 A:PA       |B:PA       |A:PA       |           
+    14:00 A:PA       |B:PA       |A:PA       |A:PA       
+    15:00 A:QF1      |A:QF2      |A:QF3      |A:QF4      
+    16:00 A:SF1      |B:SF1!     |A:SF2      |B:SF2!     
+    17:00 A:F        |B:F        |           |           
+HARD RULES BROKEN: none
+NO REFEREE: 2 of 32 matches (pool 0)
+FAIRNESS (warnings the organizer reads): []
+PREF/NET: prefOut=[] netOff=0
+REPORT layout=tape picked=false v=[0,0,0,540,540,1080,0,2,3,28,0,0,54] me={"end":1799535600000,"late":0,"changes":3,"noRef":2,"prefOver":0,"netChg":3,"strays":0,"poolChg":0,"apart":1} late=[] alts=0
