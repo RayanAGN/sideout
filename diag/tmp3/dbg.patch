@@ -1,0 +1,73 @@
+diff --git a/js/sched/build.js b/js/sched/build.js
+index 04b3679..8d66206 100644
+--- a/js/sched/build.js
++++ b/js/sched/build.js
+@@ -218,6 +218,20 @@ function schedFrom(ev, divs, slots, best, renumber) {
+   /* the referees last, on the real times: a match never waits for one (Rayan, 13 Dec. 2026). The pool matches first, their duties
+      shared equally, then the playoffs: the playoffs rebuilt alone (rebuildPlayoffs) start from those same pool duties, so they get
+      the same referees as the build. */
++  if (globalThis.__LOG) {
++    const P = globalThis.__PP;
++    const lines = P.tries.map(r => {
++      r.keep.forEach(([m, st, court]) => Object.assign(m, { start: st, court }));
++      ms.forEach(m => { delete m.ref; delete m.refSpec; delete m.refDouble; delete m.refCoi; });
++      assignRefs(ev, ms, pools, true);
++      assignRefs(ev, ms, po, false);
++      const o = objective(ev, ms);
++      return 'DBG ' + (r === P.best ? '*' : ' ') + ' o=' + r.o + ' hold=' + +r.hold + ' fill=' + +r.fill + ' placed=' + JSON.stringify(r.v) + ' full=' + JSON.stringify(o.v);
++    });
++    lines.forEach(l => console.log(l));
++    P.best.keep.forEach(([m, st, court]) => Object.assign(m, { start: st, court }));
++    ms.forEach(m => { delete m.ref; delete m.refSpec; delete m.refDouble; delete m.refCoi; });
++  }
+   assignRefs(ev, ms, pools, true);
+   assignRefs(ev, ms, po, false);
+   return ms;
+@@ -762,7 +776,10 @@ function courtUnits(day, courts, rank) {
+ function keepSchedule(ev, divs, slots, base, full, rec, kept) {
+   const picked = kept !== rec;
+   const alts = otherOptions(ev, full, kept, rec, picked);
++  globalThis.__LOG = true;
++  console.log('DBG KEEP ' + ev.name + ' v=' + JSON.stringify(kept.v));
+   const ms0 = schedFrom(ev, divs, slots, kept.r);
++  globalThis.__LOG = false;
+   const ms = inCourtOrder(ev, divs, slots, kept.r, ms0);
+   /* the courts renumbered (18.151: they can change a team's courts, so the vector) and the pauses move matches after the schedule
+      was judged: what the organizer is shown is measured again, with the layout's own tie-breakers as completeLayout did */
+@@ -855,6 +872,8 @@ function buildEvent0(ev, seedNum, pick, lite) {
+     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
+     /* 4. the best one, or the option the organizer picked */
+     const rec = groupedOf(ev, full, bestOf(full));
++    if (!lite) full.forEach(f => console.log('DBG C ' + JSON.stringify(f.v) + ' pc=' + f.m.poolChg + ' ap=' + f.m.apart + ' st=' + f.m.strays + ' net=' + f.m.netChg + ' nr=' + f.m.noRef + ' ' + (f === rec ? 'REC ' : '') + (f === bestOf(full) ? 'BEST ' : '') + f.sig.replace(/"pref":\{[^}]*\},?/, '').slice(0, 150)));
++    if (!lite) console.log('DBG FULL n=' + full.length + ' best=' + JSON.stringify(bestOf(full).v) + ' rec=' + JSON.stringify(rec.v) + ' same=' + (rec === bestOf(full)) + ' recSig=' + rec.sig.slice(0, 80));
+     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
+   } finally {
+     BUILD = outer;
+diff --git a/js/sched/place-playoffs.js b/js/sched/place-playoffs.js
+index 7feb7dd..345ee84 100644
+--- a/js/sched/place-playoffs.js
++++ b/js/sched/place-playoffs.js
+@@ -416,7 +416,9 @@ function placePlayoffs(ev, divs, poolMs) {
+      free courts empty while a quarter-final waited a whole time slot. Each order is also tried without holding those courts. The
+      judge keeps one try (objective.js: no match forgotten, the day, each final, the courts); among equals, the first. */
+   let best = null;
++  const DBGT = [];
+   const judge = r => {
++    DBGT.push(r);
+     if (!best || objCmp(r.v, best.v) < 0) best = r;
+     return r;
+   };
+@@ -424,9 +426,12 @@ function placePlayoffs(ev, divs, poolMs) {
+      filled (courtStart); a try without such a hole would come out the same */
+   orders.forEach(o =>
+     [true, false].forEach(hold => {
+-      if (judge(play(o, hold, false)).idle) judge(play(o, hold, true));
++      const r0 = judge(play(o, hold, false));
++      Object.assign(r0, { o: sigO(o), hold, fill: false });
++      if (r0.idle && !globalThis.__NOFILL) Object.assign(judge(play(o, hold, true)), { o: sigO(o), hold, fill: true });
+     })
+   );
++  globalThis.__PP = { tries: DBGT, best, all };
+   /* the matches hold the times of the try kept */
+   best.keep.forEach(([m, st, court]) => {
+     Object.assign(m, { start: st, court });

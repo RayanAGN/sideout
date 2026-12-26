@@ -1,0 +1,158 @@
+{
+ "label": "dbg",
+ "fpv": 2,
+ "at": "2026-12-26T03:46:16.806Z",
+ "git": {
+  "head": "b54d64d",
+  "dirty": [
+   "M js/sched/build.js",
+   " M js/sched/place-playoffs.js"
+  ]
+ },
+ "args": {
+  "n": 300,
+  "seed": 1,
+  "only": "r1-147",
+  "workers": 4
+ },
+ "wallSec": 20,
+ "bootErrors": [],
+ "summary": {
+  "scenarios": 1,
+  "failed": 0,
+  "byRule": {},
+  "gapSum": 173,
+  "gapMed": 173,
+  "gapP90": 173,
+  "gapRefSum": 173,
+  "finGapSum": 745,
+  "finApart": 0,
+  "lateScen": 0,
+  "lateMin": 0,
+  "noRefPool": 0,
+  "noRefPO": 0,
+  "noRefAvoid": 0,
+  "refUneven": 4,
+  "idlePool": 80,
+  "idlePO": 35,
+  "poWaits": 1,
+  "poWaitsWave": 0,
+  "poWaitsTogether": 1,
+  "poWaitsAligned": 0,
+  "teamChg": 121,
+  "catChg": 16,
+  "netChg": 16,
+  "breaks": 0,
+  "prefOver": 0,
+  "netOut": 0,
+  "buildMsSum": 17232,
+  "buildMsMax": 17232,
+  "buildMsP90": 17232,
+  "opsFailed": 0,
+  "buildFailed": 0,
+  "ops": {
+   "notes": {
+    "poRebuildDiffers": 0,
+    "nondeterministic": 0
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "r1-147",
+   "fails": [],
+   "counts": {},
+   "buildMs": 17232,
+   "teams": 59,
+   "cats": 3,
+   "matches": 194,
+   "courts": 14,
+   "days": 3,
+   "m": {
+    "end": "d2 15:00",
+    "endW": 810,
+    "lb": 637,
+    "lbCourt": 637,
+    "gap": 173,
+    "gapRef": 173,
+    "poolEndW": 510,
+    "poolLB": 445,
+    "poolGap": 65,
+    "poSlack": 95,
+    "finGap": 745,
+    "fin": "0:d2 12:00(+285) 1:d2 15:00(+265) 2:d2 13:00(+195)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "15:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 11,
+      "end": 630,
+      "lb": 345,
+      "poolEnd": 510,
+      "poolLB": 225,
+      "fin": 630,
+      "finLB": 345,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 17,
+      "end": 810,
+      "lb": 545,
+      "poolEnd": 485,
+      "poolLB": 315,
+      "fin": 810,
+      "finLB": 545,
+      "poSlack": 95
+     },
+     {
+      "di": 2,
+      "n": 31,
+      "end": 810,
+      "lb": 615,
+      "poolEnd": 510,
+      "poolLB": 315,
+      "fin": 690,
+      "finLB": 495,
+      "poSlack": 0
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 56,
+    "refOtherCat": 6,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 121,
+    "teamChgMax": 5,
+    "catChg": 16,
+    "netChg": 16,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 0,
+    "maxWait": 115,
+    "idlePool": 80,
+    "idlePO": 35,
+    "poWaitMax": 35,
+    "poWaits": 1,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 1,
+    "poWaitWho": [
+     "1:main SF1 d2 13:00 on Court 4, court 1 free at d2 12:25 (together)"
+    ]
+   },
+   "fp": {
+    "build": "194:adc523116d2c74b8"
+   },
+   "desc": "2x2:11,2x2:17,2x2:31 C14 D3 08:30-15:30 way-pool mp2 rc1 poDay0 dayCourts cons draw minOwn plan netH",
+   "order": 0,
+   "wallMs": 17305
+  }
+ ]
+}
