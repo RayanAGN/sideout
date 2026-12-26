@@ -1,0 +1,3420 @@
+{
+ "label": "fin",
+ "fpv": 2,
+ "at": "2026-12-26T04:33:14.838Z",
+ "git": {
+  "head": "b54d64d",
+  "dirty": [
+   "M js/sched/place-playoffs.js"
+  ]
+ },
+ "args": {
+  "n": 300,
+  "seed": 1,
+  "only": "r1-200,r1-147,r1-165,r1-298,r1-0,r1-81,r1-131,r1-156,r1-3,r1-233,a-5cats-8c,a-5cats-8c-few,n-16+10+6t-5c-6x6,vrs-test1,vrs-testx,vrs-facile1,a-2days-spill,a-2days-longcat,r1-44,r1-250",
+  "workers": 4
+ },
+ "wallSec": 245,
+ "bootErrors": [],
+ "summary": {
+  "scenarios": 20,
+  "failed": 1,
+  "byRule": {
+   "SLOW": {
+    "scenarios": 1,
+    "n": 1
+   }
+  },
+  "gapSum": 2313,
+  "gapMed": 96,
+  "gapP90": 225,
+  "gapRefSum": 2313,
+  "finGapSum": 19971,
+  "finApart": 60,
+  "lateScen": 11,
+  "lateMin": 2835,
+  "noRefPool": 0,
+  "noRefPO": 6,
+  "noRefAvoid": 0,
+  "refUneven": 79,
+  "idlePool": 3090,
+  "idlePO": 2060,
+  "poWaits": 88,
+  "poWaitsWave": 19,
+  "poWaitsTogether": 57,
+  "poWaitsAligned": 7,
+  "teamChg": 2014,
+  "catChg": 548,
+  "netChg": 283,
+  "breaks": 940,
+  "prefOver": 131,
+  "netOut": 0,
+  "buildMsSum": 370330,
+  "buildMsMax": 70094,
+  "buildMsP90": 48078,
+  "opsFailed": 0,
+  "buildFailed": 1,
+  "ops": {
+   "det": {
+    "run": 11,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 171508
+   },
+   "pick": {
+    "run": 11,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 137575
+   },
+   "lite": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 83138
+   },
+   "delays": {
+    "run": 11,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 77965
+   },
+   "po": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 2259
+   },
+   "relay": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 14788
+   },
+   "fill": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 707
+   },
+   "absent": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 1058
+   },
+   "absent3": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 676
+   },
+   "adjust": {
+    "run": 20,
+    "skipped": 0,
+    "fails": 0,
+    "ms": 2182
+   },
+   "swiss": {
+    "run": 1,
+    "skipped": 19,
+    "fails": 0,
+    "ms": 59
+   },
+   "notes": {
+    "poRebuildDiffers": 0,
+    "nondeterministic": 0
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "vrs-test1",
+   "fails": [],
+   "counts": {},
+   "buildMs": 11356,
+   "teams": 50,
+   "cats": 4,
+   "matches": 119,
+   "courts": 10,
+   "days": 1,
+   "m": {
+    "end": "19:15",
+    "endW": 645,
+    "lb": 567,
+    "lbCourt": 567,
+    "gap": 79,
+    "gapRef": 79,
+    "poolEndW": 450,
+    "poolLB": 401,
+    "poolGap": 50,
+    "poSlack": 130,
+    "finGap": 895,
+    "fin": "0:19:15(+225) 1:18:40(+265) 2:18:40(+180) 3:19:00(+225)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "21:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 19,
+      "end": 645,
+      "lb": 420,
+      "poolEnd": 405,
+      "poolLB": 180,
+      "fin": 645,
+      "finLB": 420,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 5,
+      "end": 610,
+      "lb": 345,
+      "poolEnd": 360,
+      "poolLB": 225,
+      "fin": 610,
+      "finLB": 345,
+      "poSlack": 130
+     },
+     {
+      "di": 2,
+      "n": 19,
+      "end": 610,
+      "lb": 430,
+      "poolEnd": 405,
+      "poolLB": 225,
+      "fin": 610,
+      "finLB": 430,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 7,
+      "end": 630,
+      "lb": 405,
+      "poolEnd": 450,
+      "poolLB": 225,
+      "fin": 630,
+      "finLB": 405,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 33,
+    "refOtherCat": 0,
+    "refSpread": 1,
+    "refUneven": 1,
+    "noRefAvoid": 0,
+    "teamChg": 62,
+    "teamChgMax": 3,
+    "catChg": 9,
+    "netChg": 5,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 2,
+    "breaks": 3,
+    "maxWait": 225,
+    "idlePool": 5,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "119:a4d5a6f0d6920e8d",
+    "det": "119:a4d5a6f0d6920e8d",
+    "pick": "119:8a4d1f4e77528231",
+    "lite": "119:6e7e5e7348133c81",
+    "delays": "119:9b2ea0979ac45cc2",
+    "po": "119:a4d5a6f0d6920e8d",
+    "relay": "119:996b9882354de6db",
+    "fill": "119:f731f9ad17a0d0b6",
+    "absent": "116:c1214a1442f3f9d9",
+    "absent3": "119:a4d5a6f0d6920e8d",
+    "adjust": "119:1c5984013b276517",
+    "swiss": "119:a4d5a6f0d6920e8d"
+   },
+   "ops": {
+    "det": {
+     "ms": 9434,
+     "same": true
+    },
+    "pick": {
+     "ms": 7104,
+     "kind": "changes",
+     "picked": true
+    },
+    "lite": {
+     "ms": 1404,
+     "n": 119
+    },
+    "delays": {
+     "ms": 2546,
+     "tries": 12
+    },
+    "po": {
+     "ms": 40,
+     "same": true
+    },
+    "relay": {
+     "ms": 76,
+     "n": 38,
+     "moved": 38
+    },
+    "fill": {
+     "ms": 20,
+     "cleared": 40,
+     "n": 40,
+     "left": 0
+    },
+    "absent": {
+     "ms": 19,
+     "bracket": "redrawn",
+     "changes": 3,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 33,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 53,
+     "n": 80,
+     "moved": 80,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "real: 19 Men (plan 4+5+9 kept for 18 teams) + 5 Women + 19 Coed + 7 Women, 10 courts 08:30-21:00",
+   "order": 0,
+   "wallMs": 32160
+  },
+  {
+   "id": "vrs-testx",
+   "fails": [],
+   "counts": {},
+   "buildMs": 10336,
+   "teams": 41,
+   "cats": 3,
+   "matches": 107,
+   "courts": 10,
+   "days": 1,
+   "m": {
+    "end": "18:40",
+    "endW": 610,
+    "lb": 505,
+    "lbCourt": 505,
+    "gap": 105,
+    "gapRef": 105,
+    "poolEndW": 405,
+    "poolLB": 369,
+    "poolGap": 36,
+    "poSlack": 60,
+    "finGap": 510,
+    "fin": "0:18:40(+180) 1:17:45(+150) 2:18:15(+180)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "20:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 18,
+      "end": 610,
+      "lb": 430,
+      "poolEnd": 405,
+      "poolLB": 225,
+      "fin": 610,
+      "finLB": 430,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 10,
+      "end": 555,
+      "lb": 405,
+      "poolEnd": 315,
+      "poolLB": 225,
+      "fin": 555,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 13,
+      "end": 585,
+      "lb": 405,
+      "poolEnd": 405,
+      "poolLB": 225,
+      "fin": 585,
+      "finLB": 405,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 24,
+    "refOtherCat": 0,
+    "refSpread": 0,
+    "refUneven": 0,
+    "noRefAvoid": 0,
+    "teamChg": 59,
+    "teamChgMax": 3,
+    "catChg": 1,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 0,
+    "maxWait": 90,
+    "idlePool": 5,
+    "idlePO": 5,
+    "poWaitMax": 60,
+    "poWaits": 1,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 1,
+    "poWaitWho": [
+     "1:main SF1 15:45 on Court 5, court 6 free at 14:45 (together)"
+    ]
+   },
+   "fp": {
+    "build": "107:cd3293499e68f0d9",
+    "det": "107:cd3293499e68f0d9",
+    "pick": "107:298bd3b79877bb8a",
+    "lite": "107:b8a8c1e2c96496c5",
+    "delays": "107:18297281831b680d",
+    "po": "107:cd3293499e68f0d9",
+    "relay": "107:f04700b556b23784",
+    "fill": "107:1105c79f19ad6911",
+    "absent": "105:9bec108aac51069c",
+    "absent3": "107:cd3293499e68f0d9",
+    "adjust": "107:8d352f036c715638",
+    "swiss": "107:cd3293499e68f0d9"
+   },
+   "ops": {
+    "det": {
+     "ms": 6633,
+     "same": true
+    },
+    "pick": {
+     "ms": 7642,
+     "kind": "end",
+     "picked": true
+    },
+    "lite": {
+     "ms": 3294,
+     "n": 107
+    },
+    "delays": {
+     "ms": 9102,
+     "tries": 12
+    },
+    "po": {
+     "ms": 34,
+     "same": true
+    },
+    "relay": {
+     "ms": 550,
+     "n": 47,
+     "moved": 47
+    },
+    "fill": {
+     "ms": 33,
+     "cleared": 36,
+     "n": 36,
+     "left": 0
+    },
+    "absent": {
+     "ms": 60,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 53,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 113,
+     "n": 77,
+     "moved": 77,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "real: 18 Men (cross 8 + 5 + 5, 4 games) + 10 Women + 13 Coed (6+7, 4 games), 10 courts 08:30-20:00, b3 60",
+   "order": 1,
+   "wallMs": 37891
+  },
+  {
+   "id": "vrs-facile1",
+   "fails": [],
+   "counts": {},
+   "buildMs": 3974,
+   "teams": 41,
+   "cats": 3,
+   "matches": 101,
+   "courts": 10,
+   "days": 1,
+   "m": {
+    "end": "18:25",
+    "endW": 565,
+    "lb": 475,
+    "lbCourt": 475,
+    "gap": 90,
+    "gapRef": 90,
+    "poolEndW": 360,
+    "poolLB": 351,
+    "poolGap": 9,
+    "poSlack": 0,
+    "finGap": 405,
+    "fin": "0:18:00(+135) 1:18:25(+135) 2:18:00(+135)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "20:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 12,
+      "end": 540,
+      "lb": 405,
+      "poolEnd": 360,
+      "poolLB": 225,
+      "fin": 540,
+      "finLB": 405,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 20,
+      "end": 565,
+      "lb": 430,
+      "poolEnd": 360,
+      "poolLB": 225,
+      "fin": 565,
+      "finLB": 430,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 9,
+      "end": 540,
+      "lb": 405,
+      "poolEnd": 360,
+      "poolLB": 225,
+      "fin": 540,
+      "finLB": 405,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 29,
+    "refOtherCat": 0,
+    "refSpread": 1,
+    "refUneven": 2,
+    "noRefAvoid": 0,
+    "teamChg": 48,
+    "teamChgMax": 3,
+    "catChg": 1,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 0,
+    "maxWait": 90,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "101:af74aaf2a9b3d232",
+    "det": "101:af74aaf2a9b3d232",
+    "pick": "101:af74aaf2a9b3d232",
+    "lite": "101:5def8af6441b5f4f",
+    "delays": "101:2dfa5a2385f2365c",
+    "po": "101:af74aaf2a9b3d232",
+    "relay": "101:f5533e0cad61929e",
+    "fill": "101:1cb2ec866a26fa2d",
+    "absent": "97:f3d8ecfe78c52e1b",
+    "absent3": "101:af74aaf2a9b3d232",
+    "adjust": "101:fda7158bbe470dff",
+    "swiss": "101:af74aaf2a9b3d232"
+   },
+   "ops": {
+    "det": {
+     "ms": 3103,
+     "same": true
+    },
+    "pick": {
+     "ms": 0,
+     "alts": 0
+    },
+    "lite": {
+     "ms": 908,
+     "n": 101
+    },
+    "delays": {
+     "ms": 2494,
+     "tries": 12
+    },
+    "po": {
+     "ms": 4,
+     "same": true
+    },
+    "relay": {
+     "ms": 246,
+     "n": 51,
+     "moved": 49
+    },
+    "fill": {
+     "ms": 14,
+     "cleared": 34,
+     "n": 34,
+     "left": 0
+    },
+    "absent": {
+     "ms": 22,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 15,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 49,
+     "n": 71,
+     "moved": 71,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "real: 12 Coed (4 + cross 8) + 20 Coed (4x5) + 9 Men, every team in a bracket (minWay po), refOther, 10 courts 09:00-20:00",
+   "order": 2,
+   "wallMs": 10880
+  },
+  {
+   "id": "a-5cats-8c",
+   "fails": [],
+   "counts": {},
+   "buildMs": 20207,
+   "teams": 45,
+   "cats": 5,
+   "matches": 120,
+   "courts": 8,
+   "days": 1,
+   "m": {
+    "end": "23:00",
+    "endW": 840,
+    "lb": 780,
+    "lbCourt": 780,
+    "gap": 60,
+    "gapRef": 60,
+    "poolEndW": 645,
+    "poolLB": 555,
+    "poolGap": 90,
+    "poSlack": 120,
+    "finGap": 1860,
+    "fin": "0:21:00(+315) 1:23:00(+435) 2:22:00(+375) 3:23:00(+360) 4:23:00(+375)",
+    "lateN": 10,
+    "lateMin": 120,
+    "close": "21:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 16,
+      "end": 720,
+      "lb": 405,
+      "poolEnd": 480,
+      "poolLB": 225,
+      "fin": 720,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 1,
+      "n": 6,
+      "end": 840,
+      "lb": 405,
+      "poolEnd": 645,
+      "poolLB": 225,
+      "fin": 840,
+      "finLB": 405,
+      "poSlack": 15
+     },
+     {
+      "di": 2,
+      "n": 10,
+      "end": 780,
+      "lb": 405,
+      "poolEnd": 540,
+      "poolLB": 225,
+      "fin": 780,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 3,
+      "n": 5,
+      "end": 840,
+      "lb": 480,
+      "poolEnd": 600,
+      "poolLB": 300,
+      "fin": 840,
+      "finLB": 480,
+      "poSlack": 60
+     },
+     {
+      "di": 4,
+      "n": 8,
+      "end": 840,
+      "lb": 465,
+      "poolEnd": 540,
+      "poolLB": 285,
+      "fin": 840,
+      "finLB": 465,
+      "poSlack": 120
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 1,
+    "noRefSwiss": 0,
+    "refOutPool": 17,
+    "refOtherCat": 5,
+    "refSpread": 2,
+    "refUneven": 6,
+    "noRefAvoid": 0,
+    "teamChg": 96,
+    "teamChgMax": 3,
+    "catChg": 42,
+    "netChg": 29,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 107,
+    "maxWait": 165,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 30,
+    "poWaits": 3,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 3,
+    "poWaitWho": [
+     "0:main QF4 18:00 on Court 5, court 5 free at 17:30 (together)",
+     "0:main QF1 18:00 on Court 2, court 2 free at 17:45 (together)",
+     "0:main QF2 18:00 on Court 3, court 3 free at 17:45 (together)"
+    ]
+   },
+   "fp": {
+    "build": "120:754990678b2aa5a0",
+    "det": "120:754990678b2aa5a0",
+    "pick": "120:8129ad2b3b91fc73",
+    "lite": "120:7bc0289f3e7ef2ba",
+    "delays": "120:2b0c2405ba63c79b",
+    "po": "120:754990678b2aa5a0",
+    "relay": "120:69f77bbfe1f1f74e",
+    "fill": "120:5dedecebfd9cfd86",
+    "absent": "117:bf7cf0907cac94e0",
+    "absent3": "120:754990678b2aa5a0",
+    "adjust": "120:b308af97d768e285",
+    "swiss": "120:754990678b2aa5a0"
+   },
+   "ops": {
+    "det": {
+     "ms": 9746,
+     "same": true
+    },
+    "pick": {
+     "ms": 8241,
+     "kind": "changes",
+     "picked": true
+    },
+    "lite": {
+     "ms": 2806,
+     "n": 120
+    },
+    "delays": {
+     "ms": 4809,
+     "tries": 12
+    },
+    "po": {
+     "ms": 19,
+     "same": true
+    },
+    "relay": {
+     "ms": 368,
+     "n": 39,
+     "moved": 37
+    },
+    "fill": {
+     "ms": 10,
+     "cleared": 40,
+     "n": 40,
+     "left": 1
+    },
+    "absent": {
+     "ms": 14,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 11,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 31,
+     "n": 83,
+     "moved": 75,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "5 categories 16/6/10/5/8 mixed types, 8 courts 09-21",
+   "order": 3,
+   "wallMs": 46342
+  },
+  {
+   "id": "a-5cats-8c-few",
+   "fails": [],
+   "counts": {},
+   "buildMs": 9564,
+   "teams": 45,
+   "cats": 5,
+   "matches": 120,
+   "courts": 8,
+   "days": 1,
+   "m": {
+    "end": "23:00",
+    "endW": 840,
+    "lb": 780,
+    "lbCourt": 780,
+    "gap": 60,
+    "gapRef": 60,
+    "poolEndW": 600,
+    "poolLB": 555,
+    "poolGap": 45,
+    "poSlack": 105,
+    "finGap": 1860,
+    "fin": "0:23:00(+435) 1:23:00(+435) 2:22:00(+375) 3:21:00(+240) 4:23:00(+375)",
+    "lateN": 10,
+    "lateMin": 120,
+    "close": "21:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 16,
+      "end": 840,
+      "lb": 405,
+      "poolEnd": 555,
+      "poolLB": 225,
+      "fin": 840,
+      "finLB": 405,
+      "poSlack": 105
+     },
+     {
+      "di": 1,
+      "n": 6,
+      "end": 840,
+      "lb": 405,
+      "poolEnd": 585,
+      "poolLB": 225,
+      "fin": 840,
+      "finLB": 405,
+      "poSlack": 75
+     },
+     {
+      "di": 2,
+      "n": 10,
+      "end": 780,
+      "lb": 405,
+      "poolEnd": 540,
+      "poolLB": 225,
+      "fin": 780,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 3,
+      "n": 5,
+      "end": 720,
+      "lb": 480,
+      "poolEnd": 510,
+      "poolLB": 300,
+      "fin": 720,
+      "finLB": 480,
+      "poSlack": 30
+     },
+     {
+      "di": 4,
+      "n": 8,
+      "end": 840,
+      "lb": 465,
+      "poolEnd": 600,
+      "poolLB": 285,
+      "fin": 840,
+      "finLB": 465,
+      "poSlack": 60
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 13,
+    "refOtherCat": 6,
+    "refSpread": 3,
+    "refUneven": 5,
+    "noRefAvoid": 0,
+    "teamChg": 106,
+    "teamChgMax": 3,
+    "catChg": 48,
+    "netChg": 25,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 101,
+    "maxWait": 225,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "120:bb405e89d4b79155",
+    "det": "120:bb405e89d4b79155",
+    "pick": "120:08c1ea54e1f77831",
+    "lite": "120:bbd51a30435b30ac",
+    "delays": "120:86d39fd03f8c87b4",
+    "po": "120:bb405e89d4b79155",
+    "relay": "120:6de41a1af95c8440",
+    "fill": "120:6bfc7b1f11e7b229",
+    "absent": "118:6be400c10526f6d9",
+    "absent3": "120:bb405e89d4b79155",
+    "adjust": "120:e4d42641945f1fc4",
+    "swiss": "120:bb405e89d4b79155"
+   },
+   "ops": {
+    "det": {
+     "ms": 13509,
+     "same": true
+    },
+    "pick": {
+     "ms": 20058,
+     "kind": "changes",
+     "picked": true
+    },
+    "lite": {
+     "ms": 3792,
+     "n": 120
+    },
+    "delays": {
+     "ms": 6085,
+     "tries": 12
+    },
+    "po": {
+     "ms": 12,
+     "same": true
+    },
+    "relay": {
+     "ms": 84,
+     "n": 39,
+     "moved": 38
+    },
+    "fill": {
+     "ms": 10,
+     "cleared": 40,
+     "n": 40,
+     "left": 0
+    },
+    "absent": {
+     "ms": 17,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 12,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 33,
+     "n": 80,
+     "moved": 75,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "same, netMode few",
+   "order": 4,
+   "wallMs": 53257
+  },
+  {
+   "id": "a-2days-spill",
+   "fails": [],
+   "counts": {},
+   "buildMs": 2832,
+   "teams": 32,
+   "cats": 2,
+   "matches": 78,
+   "courts": 6,
+   "days": 2,
+   "m": {
+    "end": "d2 11:00",
+    "endW": 660,
+    "lb": 567,
+    "lbCourt": 567,
+    "gap": 93,
+    "gapRef": 93,
+    "poolEndW": 360,
+    "poolLB": 360,
+    "poolGap": 0,
+    "poSlack": 95,
+    "finGap": 490,
+    "fin": "0:d2 10:00(+215) 1:d2 11:00(+275)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "18:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 16,
+      "end": 600,
+      "lb": 385,
+      "poolEnd": 360,
+      "poolLB": 180,
+      "fin": 600,
+      "finLB": 385,
+      "poSlack": 35
+     },
+     {
+      "di": 1,
+      "n": 16,
+      "end": 660,
+      "lb": 385,
+      "poolEnd": 360,
+      "poolLB": 180,
+      "fin": 660,
+      "finLB": 385,
+      "poSlack": 95
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 18,
+    "refOtherCat": 1,
+    "refSpread": 1,
+    "refUneven": 2,
+    "noRefAvoid": 0,
+    "teamChg": 14,
+    "teamChgMax": 2,
+    "catChg": 11,
+    "netChg": 11,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 8,
+    "maxWait": 135,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 10,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "78:65d8ea20c6af157c",
+    "det": "78:65d8ea20c6af157c",
+    "pick": "78:07f693b1e0a2b396",
+    "lite": "78:65d8ea20c6af157c",
+    "delays": "78:b0c489afbbf32d9d",
+    "po": "78:65d8ea20c6af157c",
+    "relay": "78:fe15eb48546f2271",
+    "fill": "78:8f65aa6e9254d3b5",
+    "absent": "74:2c69cad0545c3e56",
+    "absent3": "78:65d8ea20c6af157c",
+    "adjust": "78:9c32083b91a3a0af",
+    "swiss": "78:65d8ea20c6af157c"
+   },
+   "ops": {
+    "det": {
+     "ms": 3097,
+     "same": true
+    },
+    "pick": {
+     "ms": 2745,
+     "kind": "changes",
+     "picked": true
+    },
+    "lite": {
+     "ms": 877,
+     "n": 78
+    },
+    "delays": {
+     "ms": 2159,
+     "tries": 8
+    },
+    "po": {
+     "ms": 39,
+     "same": true
+    },
+    "relay": {
+     "ms": 136,
+     "n": 39,
+     "moved": 38
+    },
+    "fill": {
+     "ms": 12,
+     "cleared": 26,
+     "n": 26,
+     "left": 0
+    },
+    "absent": {
+     "ms": 48,
+     "bracket": "redrawn",
+     "changes": 3,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 18,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 55,
+     "n": 54,
+     "moved": 54,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 1,
+     "skipped": true
+    }
+   },
+   "desc": "2 days 16 + 16 adv 16, poDay 0, may spill to day 2",
+   "order": 5,
+   "wallMs": 12134
+  },
+  {
+   "id": "a-2days-longcat",
+   "fails": [],
+   "counts": {},
+   "buildMs": 3696,
+   "teams": 24,
+   "cats": 2,
+   "matches": 62,
+   "courts": 4,
+   "days": 2,
+   "m": {
+    "end": "d2 15:00",
+    "endW": 900,
+    "lb": 840,
+    "lbCourt": 840,
+    "gap": 60,
+    "gapRef": 60,
+    "poolEndW": 720,
+    "poolLB": 630,
+    "poolGap": 90,
+    "poSlack": 120,
+    "finGap": 300,
+    "fin": "0:d2 14:00(+120) 1:d2 15:00(+180)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "18:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 12,
+      "end": 840,
+      "lb": 720,
+      "poolEnd": 540,
+      "poolLB": 270,
+      "fin": 840,
+      "finLB": 720,
+      "poSlack": 120
+     },
+     {
+      "di": 1,
+      "n": 12,
+      "end": 900,
+      "lb": 720,
+      "poolEnd": 720,
+      "poolLB": 360,
+      "fin": 900,
+      "finLB": 720,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 9,
+    "refOtherCat": 0,
+    "refSpread": 2,
+    "refUneven": 2,
+    "noRefAvoid": 0,
+    "teamChg": 38,
+    "teamChgMax": 3,
+    "catChg": 3,
+    "netChg": 3,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 46,
+    "maxWait": 180,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "62:1d9b398b2f9503b8",
+    "det": "62:1d9b398b2f9503b8",
+    "pick": "62:9b843609825366e3",
+    "lite": "62:edea58161d8c1235",
+    "delays": "62:a35608ab7acfba14",
+    "po": "62:1d9b398b2f9503b8",
+    "relay": "62:b9d3c7ef654bc6c7",
+    "fill": "62:ba66ff691a0de2c0",
+    "absent": "59:a8b5ef1852964684",
+    "absent3": "62:1d9b398b2f9503b8",
+    "adjust": "62:feecc41bef821b81",
+    "swiss": "62:1d9b398b2f9503b8"
+   },
+   "ops": {
+    "det": {
+     "ms": 2084,
+     "same": true
+    },
+    "pick": {
+     "ms": 1750,
+     "kind": "end",
+     "picked": true
+    },
+    "lite": {
+     "ms": 805,
+     "n": 62
+    },
+    "delays": {
+     "ms": 2856,
+     "tries": 8
+    },
+    "po": {
+     "ms": 14,
+     "same": true
+    },
+    "relay": {
+     "ms": 166,
+     "n": 31,
+     "moved": 31
+    },
+    "fill": {
+     "ms": 8,
+     "cleared": 21,
+     "n": 21,
+     "left": 0
+    },
+    "absent": {
+     "ms": 12,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 9,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 21,
+     "n": 42,
+     "moved": 28,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "2 days, Men 12 + Women 12 2x2, Women at 60 min on a 45 grid (what does not fit in day 1 goes to day 2, not the evening)",
+   "order": 6,
+   "wallMs": 11488
+  },
+  {
+   "id": "n-16+10+6t-5c-6x6",
+   "fails": [],
+   "counts": {},
+   "buildMs": 7037,
+   "teams": 32,
+   "cats": 3,
+   "matches": 83,
+   "courts": 5,
+   "days": 1,
+   "m": {
+    "end": "d2 02:00",
+    "endW": 1020,
+    "lb": 996,
+    "lbCourt": 996,
+    "gap": 24,
+    "gapRef": 24,
+    "poolEndW": 840,
+    "poolLB": 768,
+    "poolGap": 72,
+    "poSlack": 120,
+    "finGap": 1536,
+    "fin": "0:d2 02:00(+456) 1:d2 02:00(+540) 2:d2 02:00(+540)",
+    "lateN": 38,
+    "lateMin": 480,
+    "close": "18:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 16,
+      "end": 1020,
+      "lb": 564,
+      "poolEnd": 840,
+      "poolLB": 384,
+      "fin": 1020,
+      "finLB": 564,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 10,
+      "end": 1020,
+      "lb": 480,
+      "poolEnd": 720,
+      "poolLB": 300,
+      "fin": 1020,
+      "finLB": 480,
+      "poSlack": 120
+     },
+     {
+      "di": 2,
+      "n": 6,
+      "end": 1020,
+      "lb": 480,
+      "poolEnd": 720,
+      "poolLB": 300,
+      "fin": 1020,
+      "finLB": 480,
+      "poSlack": 120
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 12,
+    "refOtherCat": 0,
+    "refSpread": 2,
+    "refUneven": 2,
+    "noRefAvoid": 0,
+    "teamChg": 26,
+    "teamChgMax": 2,
+    "catChg": 9,
+    "netChg": 9,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 4,
+    "maxWait": 180,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "83:a96c66fee5ada145",
+    "det": "83:a96c66fee5ada145",
+    "pick": "83:a96c66fee5ada145",
+    "lite": "83:9f0e8338c118141e",
+    "delays": "83:4c76230ef6bc55c3",
+    "po": "83:a96c66fee5ada145",
+    "relay": "83:f6f276a854853f88",
+    "fill": "83:5ed9cbdde2fb5664",
+    "absent": "81:c8b0e0a2627ffb96",
+    "absent3": "83:a96c66fee5ada145",
+    "adjust": "83:589ebc95c6e4b8c7",
+    "swiss": "83:a96c66fee5ada145"
+   },
+   "ops": {
+    "det": {
+     "ms": 7771,
+     "same": true
+    },
+    "pick": {
+     "ms": 0,
+     "alts": 0
+    },
+    "lite": {
+     "ms": 2627,
+     "n": 83
+    },
+    "delays": {
+     "ms": 4372,
+     "tries": 9
+    },
+    "po": {
+     "ms": 12,
+     "same": true
+    },
+    "relay": {
+     "ms": 376,
+     "n": 39,
+     "moved": 39
+    },
+    "fill": {
+     "ms": 15,
+     "cleared": 28,
+     "n": 28,
+     "left": 0
+    },
+    "absent": {
+     "ms": 17,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 11,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 32,
+     "n": 58,
+     "moved": 58,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "first-time organizer: 16 Coed + 10 Men + 6 Women 6x6 on 5 courts, 09:00-18:00, defaults",
+   "order": 7,
+   "wallMs": 22318
+  },
+  {
+   "id": "r1-0",
+   "fails": [],
+   "counts": {},
+   "buildMs": 48078,
+   "teams": 65,
+   "cats": 5,
+   "matches": 211,
+   "courts": 13,
+   "days": 1,
+   "m": {
+    "end": "d2 01:45",
+    "endW": 1065,
+    "lb": 990,
+    "lbCourt": 890,
+    "gap": 75,
+    "gapRef": 75,
+    "poolEndW": 870,
+    "poolLB": 810,
+    "poolGap": 60,
+    "poSlack": 615,
+    "finGap": 1570,
+    "fin": "0:22:45(+280) 1:d2 01:25(+180) 2:d2 01:30(+60) 3:d2 00:50(+735) 4:d2 01:45(+315)",
+    "lateN": 64,
+    "lateMin": 345,
+    "close": "20:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 9,
+      "end": 885,
+      "lb": 605,
+      "poolEnd": 640,
+      "poolLB": 420,
+      "fin": 885,
+      "finLB": 605,
+      "poSlack": 60
+     },
+     {
+      "di": 1,
+      "n": 27,
+      "end": 1045,
+      "lb": 900,
+      "poolEnd": 780,
+      "poolLB": 660,
+      "fin": 1045,
+      "finLB": 865,
+      "poSlack": 25
+     },
+     {
+      "di": 2,
+      "n": 13,
+      "end": 1050,
+      "lb": 990,
+      "poolEnd": 870,
+      "poolLB": 810,
+      "fin": 1050,
+      "finLB": 990,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 10,
+      "end": 1050,
+      "lb": 275,
+      "poolEnd": 295,
+      "poolLB": 135,
+      "fin": 1010,
+      "finLB": 275,
+      "poSlack": 615
+     },
+     {
+      "di": 4,
+      "n": 6,
+      "end": 1065,
+      "lb": 750,
+      "poolEnd": 780,
+      "poolLB": 570,
+      "fin": 1065,
+      "finLB": 750,
+      "poSlack": 105
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 45,
+    "refOtherCat": 11,
+    "refSpread": 3,
+    "refUneven": 7,
+    "noRefAvoid": 0,
+    "teamChg": 193,
+    "teamChgMax": 7,
+    "catChg": 59,
+    "netChg": 34,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 148,
+    "maxWait": 300,
+    "idlePool": 185,
+    "idlePO": 375,
+    "poWaitMax": 570,
+    "poWaits": 10,
+    "poWaitsWave": 1,
+    "poWaitsTogether": 7,
+    "poWaitWho": [
+     "0:main QF3 20:00 on Court 5, court 7 free at 18:40 (together)",
+     "0:main QF2 20:00 on Court 4, court 7 free at 18:40 (together)",
+     "1:main R16-8 21:25 on Court 1, court 7 free at 21:00 (wave)",
+     "1:main QF1 22:25 on Court 1, court 1 free at 21:50 (together)",
+     "3:main QF1 21:25 on Court 11, court 12 free at 15:00 (together)",
+     "3:main QF2 21:25 on Court 12, court 12 free at 15:00 (together)",
+     "3:main QF3 21:25 on Court 13, court 12 free at 15:00 (together)",
+     "3:main QF4 22:30 on Court 9, court 12 free at 15:00 (other)",
+     "3:cons F d2 00:30 on Court 12, court 12 free at 15:00 (aligned)",
+     "4:main QF2 22:45 on Court 10, court 10 free at 22:30 (together)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "211:d3b265f5c6058c39",
+    "det": "211:d3b265f5c6058c39",
+    "pick": "211:d3b265f5c6058c39",
+    "lite": "211:dd6e4ac3fabe32b1",
+    "delays": "211:7b749b05384fc11a",
+    "po": "211:d3b265f5c6058c39",
+    "relay": "211:45add212b953571f",
+    "fill": "211:ad54f721d304866c",
+    "absent": "202:9402d0d4d4910fef",
+    "absent3": "211:d3b265f5c6058c39",
+    "adjust": "211:32b54ae7463274f8",
+    "swiss": "211:d3b265f5c6058c39"
+   },
+   "ops": {
+    "det": {
+     "ms": 35314,
+     "same": true
+    },
+    "pick": {
+     "ms": 1,
+     "alts": 0
+    },
+    "lite": {
+     "ms": 6035,
+     "n": 211
+    },
+    "delays": {
+     "ms": 21066,
+     "tries": 12
+    },
+    "po": {
+     "ms": 328,
+     "same": true
+    },
+    "relay": {
+     "ms": 2817,
+     "n": 89,
+     "moved": 87
+    },
+    "fill": {
+     "ms": 98,
+     "cleared": 70,
+     "n": 70,
+     "left": 0
+    },
+    "absent": {
+     "ms": 108,
+     "bracket": "redrawn",
+     "changes": 8,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 79,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 272,
+     "n": 145,
+     "moved": 128,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 1,
+     "skipped": true
+    }
+   },
+   "desc": "6x6:9,6x6:27,6x6:13,4x4:10,6x6:6 C13 D1 08:00-20:00 way-po mp2 rc2 noPair mlen rfmt rdur late cons poolCount plan overall catStart poolSize x-min6",
+   "order": 8,
+   "wallMs": 114518
+  },
+  {
+   "id": "r1-3",
+   "fails": [],
+   "counts": {},
+   "buildMs": 870,
+   "teams": 21,
+   "cats": 2,
+   "matches": 42,
+   "courts": 8,
+   "days": 1,
+   "m": {
+    "end": "16:30",
+    "endW": 480,
+    "lb": 435,
+    "lbCourt": 236,
+    "gap": 45,
+    "gapRef": 45,
+    "poolEndW": 375,
+    "poolLB": 330,
+    "poolGap": 45,
+    "poSlack": 15,
+    "finGap": 105,
+    "fin": "0:16:30(+45) 1:15:55(+60)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "16:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 7,
+      "end": 480,
+      "lb": 435,
+      "poolEnd": 375,
+      "poolLB": 330,
+      "fin": 480,
+      "finLB": 435,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 14,
+      "end": 445,
+      "lb": 385,
+      "poolEnd": 225,
+      "poolLB": 180,
+      "fin": 445,
+      "finLB": 385,
+      "poSlack": 15
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 19,
+    "refOtherCat": 2,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 19,
+    "teamChgMax": 2,
+    "catChg": 4,
+    "netChg": 4,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 1,
+    "breaks": 1,
+    "maxWait": 45,
+    "idlePool": 110,
+    "idlePO": 0,
+    "poWaitMax": 15,
+    "poWaits": 5,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 5,
+    "poWaitWho": [
+     "1:main R16-1 12:30 on Court 1, court 1 free at 12:15 (together)",
+     "1:main R16-2 12:30 on Court 2, court 2 free at 12:15 (together)",
+     "1:main R16-3 12:30 on Court 3, court 3 free at 12:15 (together)",
+     "1:main R16-6 12:30 on Court 8, court 8 free at 12:15 (together)",
+     "1:main R16-5 12:30 on Court 7, court 7 free at 12:15 (together)"
+    ]
+   },
+   "fp": {
+    "build": "42:e3c1c982a2d6729f",
+    "lite": "42:31968df790d5d90f",
+    "po": "42:e3c1c982a2d6729f",
+    "relay": "42:7343fe98bc39a15a",
+    "fill": "42:00f3aba4f49419b4",
+    "absent": "38:686ab504e018b49b",
+    "absent3": "42:e3c1c982a2d6729f",
+    "adjust": "42:270d7477acf27ac1",
+    "swiss": "42:e3c1c982a2d6729f"
+   },
+   "ops": {
+    "lite": {
+     "ms": 422,
+     "n": 42
+    },
+    "po": {
+     "ms": 35,
+     "same": true
+    },
+    "relay": {
+     "ms": 138,
+     "n": 31,
+     "moved": 31
+    },
+    "fill": {
+     "ms": 16,
+     "cleared": 14,
+     "n": 16,
+     "left": 0
+    },
+    "absent": {
+     "ms": 26,
+     "bracket": "redrawn",
+     "changes": 3,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 20,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 41,
+     "n": 30,
+     "moved": 30,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "4x4:7,4x4:14 C8 D1 08:30-16:30 min2 mp2 rc3 noPair rdur third pref catStart poolCount",
+   "order": 9,
+   "wallMs": 1624
+  },
+  {
+   "id": "r1-44",
+   "fails": [],
+   "counts": {},
+   "buildMs": 30676,
+   "teams": 65,
+   "cats": 3,
+   "matches": 223,
+   "courts": 13,
+   "days": 1,
+   "m": {
+    "end": "21:15",
+    "endW": 765,
+    "lb": 679,
+    "lbCourt": 679,
+    "gap": 86,
+    "gapRef": 86,
+    "poolEndW": 570,
+    "poolLB": 515,
+    "poolGap": 55,
+    "poSlack": 50,
+    "finGap": 720,
+    "fin": "0:21:05(+310) 1:21:15(+150) 2:21:15(+260)",
+    "lateN": 5,
+    "lateMin": 45,
+    "close": "20:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 21,
+      "end": 755,
+      "lb": 445,
+      "poolEnd": 570,
+      "poolLB": 300,
+      "fin": 755,
+      "finLB": 445,
+      "poSlack": 40
+     },
+     {
+      "di": 1,
+      "n": 34,
+      "end": 765,
+      "lb": 615,
+      "poolEnd": 510,
+      "poolLB": 360,
+      "fin": 765,
+      "finLB": 615,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 10,
+      "end": 765,
+      "lb": 505,
+      "poolEnd": 510,
+      "poolLB": 300,
+      "fin": 765,
+      "finLB": 505,
+      "poSlack": 50
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 2,
+    "noRefSwiss": 0,
+    "refOutPool": 76,
+    "refOtherCat": 0,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 196,
+    "teamChgMax": 5,
+    "catChg": 60,
+    "netChg": 45,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 32,
+    "maxWait": 210,
+    "idlePool": 0,
+    "idlePO": 70,
+    "poWaitMax": 25,
+    "poWaits": 7,
+    "poWaitsWave": 2,
+    "poWaitsTogether": 5,
+    "poWaitWho": [
+     "0:main R16-7 19:05 on Court 5, court 11 free at 18:50 (wave)",
+     "0:main R16-8 19:05 on Court 6, court 11 free at 18:50 (wave)",
+     "0:main QF2 19:30 on Court 2, court 11 free at 19:05 (together)",
+     "0:main QF3 19:30 on Court 3, court 11 free at 19:05 (together)",
+     "0:main QF1 19:30 on Court 1, court 1 free at 19:15 (together)",
+     "1:main R16-1 17:50 on Court 5, court 5 free at 17:30 (together)",
+     "1:main R16-2 17:50 on Court 6, court 6 free at 17:30 (together)"
+    ]
+   },
+   "fp": {
+    "build": "223:7b36f18ba299e94a",
+    "lite": "223:706127051d070d21",
+    "po": "223:7b36f18ba299e94a",
+    "relay": "223:30a4e51deae61963",
+    "fill": "223:d8c6dbc89f3f7dfa",
+    "absent": "216:93296ceb33f3e42e",
+    "absent3": "223:7b36f18ba299e94a",
+    "adjust": "223:5c58b7c32ef3f7c0",
+    "swiss": "223:7b36f18ba299e94a"
+   },
+   "ops": {
+    "lite": {
+     "ms": 15183,
+     "n": 223
+    },
+    "po": {
+     "ms": 145,
+     "same": true
+    },
+    "relay": {
+     "ms": 1942,
+     "n": 132,
+     "moved": 129
+    },
+    "fill": {
+     "ms": 56,
+     "cleared": 73,
+     "n": 73,
+     "left": 2
+    },
+    "absent": {
+     "ms": 72,
+     "bracket": "redrawn",
+     "changes": 6,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 46,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 138,
+     "n": 149,
+     "moved": 105,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 1,
+     "skipped": true
+    }
+   },
+   "desc": "6x6:21,6x6:34,6x6:10 C13 D1 08:30-20:30 slot60 min5 way-po mp2 rc2 refPair rfmt minOwn mlen catStart",
+   "order": 10,
+   "wallMs": 48330
+  },
+  {
+   "id": "r1-81",
+   "fails": [],
+   "counts": {},
+   "buildMs": 34965,
+   "teams": 74,
+   "cats": 4,
+   "matches": 252,
+   "courts": 16,
+   "days": 1,
+   "m": {
+    "end": "23:45",
+    "endW": 825,
+    "lb": 729,
+    "lbCourt": 729,
+    "gap": 96,
+    "gapRef": 96,
+    "poolEndW": 765,
+    "poolLB": 596,
+    "poolGap": 169,
+    "poSlack": 80,
+    "finGap": 1280,
+    "fin": "0:23:45(+450) 1:23:10(+210) 2:21:45(+270) 3:23:45(+350)",
+    "lateN": 14,
+    "lateMin": 105,
+    "close": "22:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 14,
+      "end": 825,
+      "lb": 375,
+      "poolEnd": 765,
+      "poolLB": 315,
+      "fin": 825,
+      "finLB": 375,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 15,
+      "end": 790,
+      "lb": 580,
+      "poolEnd": 585,
+      "poolLB": 375,
+      "fin": 790,
+      "finLB": 580,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 33,
+      "end": 825,
+      "lb": 555,
+      "poolEnd": 585,
+      "poolLB": 315,
+      "fin": 705,
+      "finLB": 435,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 12,
+      "end": 825,
+      "lb": 475,
+      "poolEnd": 540,
+      "poolLB": 270,
+      "fin": 825,
+      "finLB": 475,
+      "poSlack": 80
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 29,
+    "refOtherCat": 8,
+    "refSpread": 1,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 250,
+    "teamChgMax": 5,
+    "catChg": 38,
+    "netChg": 29,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 4,
+    "breaks": 3,
+    "maxWait": 180,
+    "idlePool": 5,
+    "idlePO": 60,
+    "poWaitMax": 80,
+    "poWaits": 6,
+    "poWaitsWave": 2,
+    "poWaitsTogether": 3,
+    "poWaitWho": [
+     "1:cons SF 21:10 on Court 6, court 10 free at 20:45 (aligned)",
+     "3:main QF1 19:45 on Court 2, court 1 free at 19:25 (together)",
+     "3:main QF2 19:45 on Court 13, court 1 free at 19:25 (together)",
+     "3:main QF3 20:45 on Court 2, court 1 free at 19:25 (wave)",
+     "3:main QF4 20:45 on Court 13, court 1 free at 19:25 (wave)",
+     "3:main SF1 21:45 on Court 2, court 10 free at 20:45 (together)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "252:0438d6d2fc869a39",
+    "lite": "252:c25dca733b4a2772",
+    "po": "252:0438d6d2fc869a39",
+    "relay": "252:fcc7b93abeada009",
+    "fill": "252:5b5bc58c49ee221f",
+    "absent": "249:92800cf39d61dc91",
+    "absent3": "252:0438d6d2fc869a39",
+    "adjust": "252:3bd50859662193af",
+    "swiss": "252:0438d6d2fc869a39"
+   },
+   "ops": {
+    "lite": {
+     "ms": 8533,
+     "n": 252
+    },
+    "po": {
+     "ms": 153,
+     "same": true
+    },
+    "relay": {
+     "ms": 992,
+     "n": 113,
+     "moved": 113
+    },
+    "fill": {
+     "ms": 102,
+     "cleared": 84,
+     "n": 84,
+     "left": 0
+    },
+    "absent": {
+     "ms": 153,
+     "bracket": "redrawn",
+     "changes": 6,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 64,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 451,
+     "n": 172,
+     "moved": 172,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 1,
+     "skipped": true
+    }
+   },
+   "desc": "4x4:14,4x4:15,4x4:33,4x4:12 C16 D1 10:00-22:00 min3 way-pool mp3 rc2 noPair cons overall pref catStart x-min6",
+   "order": 11,
+   "wallMs": 45556
+  },
+  {
+   "id": "r1-131",
+   "fails": [],
+   "counts": {},
+   "buildMs": 12031,
+   "teams": 52,
+   "cats": 3,
+   "matches": 133,
+   "courts": 12,
+   "days": 1,
+   "m": {
+    "end": "20:45",
+    "endW": 735,
+    "lb": 636,
+    "lbCourt": 636,
+    "gap": 99,
+    "gapRef": 99,
+    "poolEndW": 450,
+    "poolLB": 427,
+    "poolGap": 23,
+    "poSlack": 95,
+    "finGap": 830,
+    "fin": "0:19:00(+315) 1:20:00(+285) 2:20:45(+230)",
+    "lateN": 21,
+    "lateMin": 195,
+    "close": "17:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 19,
+      "end": 690,
+      "lb": 375,
+      "poolEnd": 360,
+      "poolLB": 135,
+      "fin": 630,
+      "finLB": 315,
+      "poSlack": 90
+     },
+     {
+      "di": 1,
+      "n": 9,
+      "end": 690,
+      "lb": 405,
+      "poolEnd": 450,
+      "poolLB": 225,
+      "fin": 690,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 24,
+      "end": 735,
+      "lb": 505,
+      "poolEnd": 450,
+      "poolLB": 315,
+      "fin": 735,
+      "finLB": 505,
+      "poSlack": 95
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 2,
+    "noRefSwiss": 0,
+    "refOutPool": 48,
+    "refOtherCat": 0,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 85,
+    "teamChgMax": 4,
+    "catChg": 34,
+    "netChg": 32,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 30,
+    "breaks": 20,
+    "maxWait": 90,
+    "idlePool": 0,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "133:fa003df5e36bcac2",
+    "lite": "133:79726416f23b9aa9",
+    "po": "133:fa003df5e36bcac2",
+    "relay": "133:56c794b086d63909",
+    "fill": "133:9fdc725d859421dd",
+    "absent": "128:b2760a4028ed19ab",
+    "absent3": "133:fa003df5e36bcac2",
+    "adjust": "133:c601374df57b5a73",
+    "swiss": "133:fa003df5e36bcac2"
+   },
+   "ops": {
+    "lite": {
+     "ms": 3485,
+     "n": 133
+    },
+    "po": {
+     "ms": 85,
+     "same": true
+    },
+    "relay": {
+     "ms": 1157,
+     "n": 75,
+     "moved": 73
+    },
+    "fill": {
+     "ms": 58,
+     "cleared": 43,
+     "n": 49,
+     "left": 2
+    },
+    "absent": {
+     "ms": 108,
+     "bracket": "redrawn",
+     "changes": 5,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 41,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 153,
+     "n": 89,
+     "moved": 89,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "2x2:19,2x2:9,4x4:24 C12 D1 08:30-17:30 min3 net-few mp2 rc3 byCourt cons overall pref rdur minOwn poolSize",
+   "order": 12,
+   "wallMs": 17198
+  },
+  {
+   "id": "r1-147",
+   "fails": [],
+   "counts": {},
+   "buildMs": 38429,
+   "teams": 59,
+   "cats": 3,
+   "matches": 194,
+   "courts": 14,
+   "days": 3,
+   "m": {
+    "end": "d2 15:00",
+    "endW": 810,
+    "lb": 637,
+    "lbCourt": 637,
+    "gap": 173,
+    "gapRef": 173,
+    "poolEndW": 510,
+    "poolLB": 445,
+    "poolGap": 65,
+    "poSlack": 95,
+    "finGap": 745,
+    "fin": "0:d2 12:00(+285) 1:d2 15:00(+265) 2:d2 13:00(+195)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "15:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 11,
+      "end": 630,
+      "lb": 345,
+      "poolEnd": 510,
+      "poolLB": 225,
+      "fin": 630,
+      "finLB": 345,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 17,
+      "end": 810,
+      "lb": 545,
+      "poolEnd": 485,
+      "poolLB": 315,
+      "fin": 810,
+      "finLB": 545,
+      "poSlack": 95
+     },
+     {
+      "di": 2,
+      "n": 31,
+      "end": 810,
+      "lb": 615,
+      "poolEnd": 510,
+      "poolLB": 315,
+      "fin": 690,
+      "finLB": 495,
+      "poSlack": 0
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 56,
+    "refOtherCat": 6,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 121,
+    "teamChgMax": 5,
+    "catChg": 16,
+    "netChg": 16,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 0,
+    "maxWait": 115,
+    "idlePool": 80,
+    "idlePO": 35,
+    "poWaitMax": 35,
+    "poWaits": 1,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 1,
+    "poWaitWho": [
+     "1:main SF1 d2 13:00 on Court 4, court 1 free at d2 12:25 (together)"
+    ]
+   },
+   "fp": {
+    "build": "194:adc523116d2c74b8",
+    "lite": "194:1d427265394adea4",
+    "po": "194:adc523116d2c74b8",
+    "relay": "194:d86a502e79a8090a",
+    "fill": "194:8c01cdcfb45c8892",
+    "absent": "188:b3cf5c0c3e61f8da",
+    "absent3": "194:adc523116d2c74b8",
+    "adjust": "194:1ec2f04928100604",
+    "swiss": "194:adc523116d2c74b8"
+   },
+   "ops": {
+    "lite": {
+     "ms": 6505,
+     "n": 194
+    },
+    "po": {
+     "ms": 812,
+     "same": true
+    },
+    "relay": {
+     "ms": 1548,
+     "n": 109,
+     "moved": 106
+    },
+    "fill": {
+     "ms": 60,
+     "cleared": 65,
+     "n": 65,
+     "left": 0
+    },
+    "absent": {
+     "ms": 116,
+     "bracket": "redrawn",
+     "changes": 6,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 51,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 174,
+     "n": 138,
+     "moved": 134,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "2x2:11,2x2:17,2x2:31 C14 D3 08:30-15:30 way-pool mp2 rc1 poDay0 dayCourts cons draw minOwn plan netH",
+   "order": 13,
+   "wallMs": 47790
+  },
+  {
+   "id": "r1-156",
+   "fails": [],
+   "counts": {},
+   "buildMs": 11073,
+   "teams": 42,
+   "cats": 5,
+   "matches": 131,
+   "courts": 8,
+   "days": 1,
+   "m": {
+    "end": "23:40",
+    "endW": 880,
+    "lb": 720,
+    "lbCourt": 699,
+    "gap": 160,
+    "gapRef": 160,
+    "poolEndW": 760,
+    "poolLB": 600,
+    "poolGap": 160,
+    "poSlack": 230,
+    "finGap": 1120,
+    "fin": "0:21:00(+180) 1:23:40(+160) 2:20:20(+180) 3:21:20(+250) 4:20:50(+350)",
+    "lateN": 25,
+    "lateMin": 280,
+    "close": "19:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 11,
+      "end": 720,
+      "lb": 540,
+      "poolEnd": 480,
+      "poolLB": 360,
+      "fin": 720,
+      "finLB": 540,
+      "poSlack": 60
+     },
+     {
+      "di": 1,
+      "n": 9,
+      "end": 880,
+      "lb": 720,
+      "poolEnd": 760,
+      "poolLB": 600,
+      "fin": 880,
+      "finLB": 720,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 4,
+      "end": 680,
+      "lb": 500,
+      "poolEnd": 560,
+      "poolLB": 380,
+      "fin": 680,
+      "finLB": 500,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 9,
+      "end": 740,
+      "lb": 490,
+      "poolEnd": 390,
+      "poolLB": 280,
+      "fin": 740,
+      "finLB": 490,
+      "poSlack": 140
+     },
+     {
+      "di": 4,
+      "n": 9,
+      "end": 830,
+      "lb": 420,
+      "poolEnd": 420,
+      "poolLB": 240,
+      "fin": 710,
+      "finLB": 360,
+      "poSlack": 230
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 13,
+    "refOtherCat": 1,
+    "refSpread": 3,
+    "refUneven": 6,
+    "noRefAvoid": 0,
+    "teamChg": 94,
+    "teamChgMax": 5,
+    "catChg": 41,
+    "netChg": 24,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 21,
+    "breaks": 54,
+    "maxWait": 190,
+    "idlePool": 145,
+    "idlePO": 155,
+    "poWaitMax": 190,
+    "poWaits": 11,
+    "poWaitsWave": 2,
+    "poWaitsTogether": 6,
+    "poWaitWho": [
+     "0:main QF3 18:00 on Court 4, court 8 free at 17:40 (wave)",
+     "0:main QF4 18:00 on Court 5, court 8 free at 17:40 (wave)",
+     "0:main SF1 19:00 on Court 4, court 8 free at 18:00 (together)",
+     "1:cons F 22:40 on Court 8, court 4 free at 21:40 (aligned)",
+     "3:main QF2 16:15 on Court 3, court 3 free at 16:00 (together)",
+     "3:main SF1 17:55 on Court 1, court 8 free at 17:40 (together)",
+     "3:main F 20:20 on Court 6, court 8 free at 19:00 (other)",
+     "4:main SF1 18:50 on Court 1, court 8 free at 17:40 (together)",
+     "4:main SF2 18:50 on Court 3, court 8 free at 17:40 (together)",
+     "4:cons QF 19:50 on Court 1, court 8 free at 17:40 (aligned)",
+     "4:cons SF1 20:50 on Court 1, court 8 free at 17:40 (together)"
+    ],
+    "poWaitsAligned": 2
+   },
+   "fp": {
+    "build": "131:7991e583ee319adc",
+    "lite": "131:cd1c706fb346eb1a",
+    "po": "131:7991e583ee319adc",
+    "relay": "131:dac60ed40169178e",
+    "fill": "131:1df2460c96a8a95b",
+    "absent": "126:4f0a96336ae0f848",
+    "absent3": "131:7991e583ee319adc",
+    "adjust": "131:c257959b1d540f36",
+    "swiss": "131:7991e583ee319adc"
+   },
+   "ops": {
+    "lite": {
+     "ms": 6232,
+     "n": 131
+    },
+    "po": {
+     "ms": 91,
+     "same": true
+    },
+    "relay": {
+     "ms": 1545,
+     "n": 33,
+     "moved": 33
+    },
+    "fill": {
+     "ms": 36,
+     "cleared": 44,
+     "n": 44,
+     "left": 0
+    },
+    "absent": {
+     "ms": 46,
+     "bracket": "redrawn",
+     "changes": 5,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 69,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 147,
+     "n": 91,
+     "moved": 87,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 21,
+     "skipped": true
+    }
+   },
+   "desc": "6x6:11,6x6:9,6x6:4,4x4:9,6x6:9 C8 D1 09:00-19:00 slot40 min0 net-few mp1 rc2 noPair third pref poolCount cons netH plan catStart rfmt rdur mlen",
+   "order": 14,
+   "wallMs": 19444
+  },
+  {
+   "id": "r1-165",
+   "fails": [],
+   "counts": {},
+   "buildMs": 9250,
+   "teams": 36,
+   "cats": 4,
+   "matches": 100,
+   "courts": 9,
+   "days": 1,
+   "m": {
+    "end": "20:35",
+    "endW": 725,
+    "lb": 500,
+    "lbCourt": 500,
+    "gap": 225,
+    "gapRef": 225,
+    "poolEndW": 585,
+    "poolLB": 340,
+    "poolGap": 245,
+    "poSlack": 60,
+    "finGap": 555,
+    "fin": "0:15:30(+120) 1:16:45(+90) 2:20:35(+270) 3:17:15(+75)",
+    "lateN": 5,
+    "lateMin": 125,
+    "close": "18:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 4,
+      "end": 420,
+      "lb": 300,
+      "poolEnd": 270,
+      "poolLB": 180,
+      "fin": 420,
+      "finLB": 300,
+      "poSlack": 30
+     },
+     {
+      "di": 1,
+      "n": 11,
+      "end": 555,
+      "lb": 405,
+      "poolEnd": 315,
+      "poolLB": 225,
+      "fin": 495,
+      "finLB": 405,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 11,
+      "end": 725,
+      "lb": 455,
+      "poolEnd": 585,
+      "poolLB": 315,
+      "fin": 725,
+      "finLB": 455,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 10,
+      "end": 525,
+      "lb": 450,
+      "poolEnd": 330,
+      "poolLB": 270,
+      "fin": 525,
+      "finLB": 450,
+      "poSlack": 15
+     }
+    ],
+    "finApart": 60,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 22,
+    "refOtherCat": 4,
+    "refSpread": 2,
+    "refUneven": 5,
+    "noRefAvoid": 0,
+    "teamChg": 68,
+    "teamChgMax": 5,
+    "catChg": 21,
+    "netChg": 13,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 6,
+    "breaks": 51,
+    "maxWait": 315,
+    "idlePool": 160,
+    "idlePO": 95,
+    "poWaitMax": 120,
+    "poWaits": 5,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 3,
+    "poWaitWho": [
+     "1:cons SF1 15:30 on Court 8, court 7 free at 13:45 (other)",
+     "1:cons SF2 15:45 on Court 5, court 7 free at 13:45 (aligned)",
+     "3:main QF2 14:15 on Court 3, court 3 free at 14:00 (together)",
+     "3:main QF3 14:15 on Court 4, court 4 free at 14:00 (together)",
+     "3:main QF1 14:15 on Court 2, court 7 free at 14:00 (together)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "100:593f628331758d8f",
+    "lite": "100:dbf9215ca2a5c5e9",
+    "po": "100:593f628331758d8f",
+    "relay": "100:78e9a81f0cc9ddd1",
+    "fill": "100:821fdf3cdd3a12a7",
+    "absent": "97:ebe28a16799f9d5d",
+    "absent3": "95:c496c279eaebcf83",
+    "adjust": "100:fe6682cacc010a42",
+    "swiss": "100:593f628331758d8f"
+   },
+   "ops": {
+    "lite": {
+     "ms": 1588,
+     "n": 100
+    },
+    "po": {
+     "ms": 45,
+     "same": true
+    },
+    "relay": {
+     "ms": 260,
+     "n": 30,
+     "moved": 30
+    },
+    "fill": {
+     "ms": 5,
+     "cleared": 33,
+     "n": 33,
+     "left": 0
+    },
+    "absent": {
+     "ms": 11,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 31,
+     "offered": true,
+     "n": 3
+    },
+    "adjust": {
+     "ms": 18,
+     "n": 68,
+     "moved": 64,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "6x6:4,6x6:11,2x2:11,2x2:10 C9 D1 08:30-18:30 way-po mp2 rc2 refPair third netH cons pref rfmt plan",
+   "order": 15,
+   "wallMs": 11327
+  },
+  {
+   "id": "r1-200",
+   "fails": [],
+   "counts": {},
+   "buildMs": 24009,
+   "teams": 84,
+   "cats": 5,
+   "matches": 201,
+   "courts": 16,
+   "days": 1,
+   "m": {
+    "end": "d2 02:00",
+    "endW": 1080,
+    "lb": 747,
+    "lbCourt": 747,
+    "gap": 333,
+    "gapRef": 333,
+    "poolEndW": 720,
+    "poolLB": 578,
+    "poolGap": 143,
+    "poSlack": 360,
+    "finGap": 1680,
+    "fin": "0:19:00(+240) 1:22:00(+300) 2:23:25(+420) 3:19:25(+360) 4:19:00(+360)",
+    "lateN": 44,
+    "lateMin": 420,
+    "close": "19:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 21,
+      "end": 660,
+      "lb": 420,
+      "poolEnd": 540,
+      "poolLB": 300,
+      "fin": 660,
+      "finLB": 420,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 36,
+      "end": 1080,
+      "lb": 720,
+      "poolEnd": 720,
+      "poolLB": 420,
+      "fin": 840,
+      "finLB": 540,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 9,
+      "end": 925,
+      "lb": 505,
+      "poolEnd": 660,
+      "poolLB": 300,
+      "fin": 925,
+      "finLB": 505,
+      "poSlack": 60
+     },
+     {
+      "di": 3,
+      "n": 6,
+      "end": 685,
+      "lb": 325,
+      "poolEnd": 180,
+      "poolLB": 180,
+      "fin": 685,
+      "finLB": 325,
+      "poSlack": 360
+     },
+     {
+      "di": 4,
+      "n": 12,
+      "end": 660,
+      "lb": 300,
+      "poolEnd": 300,
+      "poolLB": 240,
+      "fin": 660,
+      "finLB": 300,
+      "poSlack": 300
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 2,
+    "refOutPool": 55,
+    "refOtherCat": 10,
+    "refSpread": 2,
+    "refUneven": 8,
+    "noRefAvoid": 0,
+    "teamChg": 115,
+    "teamChgMax": 3,
+    "catChg": 18,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 35,
+    "breaks": 2,
+    "maxWait": 360,
+    "idlePool": 420,
+    "idlePO": 775,
+    "poWaitMax": 240,
+    "poWaits": 13,
+    "poWaitsWave": 1,
+    "poWaitsTogether": 10,
+    "poWaitWho": [
+     "0:cons F 18:00 on Court 13, court 1 free at 17:00 (aligned)",
+     "1:cons R32-8 21:00 on Court 1, court 12 free at 20:00 (together)",
+     "1:cons R32-9 21:00 on Court 2, court 12 free at 20:00 (together)",
+     "1:cons R16-3 22:00 on Court 4, court 5 free at 21:00 (together)",
+     "1:cons R16-5 22:00 on Court 6, court 5 free at 21:00 (together)",
+     "1:cons R16-6 22:00 on Court 7, court 5 free at 21:00 (together)",
+     "1:cons R16-7 22:00 on Court 8, court 5 free at 21:00 (together)",
+     "2:main QF2 19:25 on Court 11, court 9 free at 19:00 (together)",
+     "2:main QF3 20:25 on Court 10, court 9 free at 19:00 (wave)",
+     "2:main SF1 21:25 on Court 10, court 12 free at 20:25 (together)",
+     "3:main QF1 17:00 on Court 7, court 10 free at 14:00 (together)",
+     "3:main QF2 17:00 on Court 8, court 10 free at 14:00 (together)",
+     "4:main F 18:00 on Court 9, court 10 free at 14:00 (other)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "201:ef1b758950fb2824",
+    "det": "201:ef1b758950fb2824",
+    "pick": "201:3292fbeeeccdfc75",
+    "lite": "201:83521070e45e3cd3",
+    "delays": "201:aea05b82d0b7bcc1",
+    "po": "201:ef1b758950fb2824",
+    "relay": "201:18b49ff8700d7385",
+    "fill": "201:1c289aa486bde4b8",
+    "absent": "199:48044b12cc5109dd",
+    "absent3": "201:ef1b758950fb2824",
+    "adjust": "201:27e63550b19653fd",
+    "swiss": "201:8f280811ac81b790"
+   },
+   "ops": {
+    "det": {
+     "ms": 20904,
+     "same": true
+    },
+    "pick": {
+     "ms": 24185,
+     "kind": "strays",
+     "picked": true
+    },
+    "lite": {
+     "ms": 3470,
+     "n": 201
+    },
+    "delays": {
+     "ms": 5844,
+     "tries": 12
+    },
+    "po": {
+     "ms": 138,
+     "same": true
+    },
+    "relay": {
+     "ms": 1217,
+     "n": 100,
+     "moved": 100
+    },
+    "fill": {
+     "ms": 64,
+     "cleared": 66,
+     "n": 66,
+     "left": 0
+    },
+    "absent": {
+     "ms": 58,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 40,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 163,
+     "n": 139,
+     "moved": 80,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 33,
+     "r2": 2
+    }
+   },
+   "desc": "6x6:21,6x6:36,6x6:9,6x6:6,6x6:12 C16 D1 08:00-19:00 way-pool net-never mp2 rc2 refOther rdur cons netH mlen third pref catStart rfmt overall plan",
+   "order": 16,
+   "wallMs": 80398
+  },
+  {
+   "id": "r1-233",
+   "fails": [],
+   "counts": {},
+   "buildMs": 11666,
+   "teams": 58,
+   "cats": 5,
+   "matches": 126,
+   "courts": 12,
+   "days": 2,
+   "m": {
+    "end": "d2 14:00",
+    "endW": 870,
+    "lb": 745,
+    "lbCourt": 578,
+    "gap": 125,
+    "gapRef": 125,
+    "poolEndW": 585,
+    "poolLB": 384,
+    "poolGap": 201,
+    "poSlack": 125,
+    "finGap": 360,
+    "fin": "0:d2 12:05(+30) 1:d2 12:15(+45) 2:d2 12:30(+60) 3:d2 13:30(+95) 4:d2 13:20(+130)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "17:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 7,
+      "end": 755,
+      "lb": 725,
+      "poolEnd": 570,
+      "poolLB": 210,
+      "fin": 755,
+      "finLB": 725,
+      "poSlack": 0
+     },
+     {
+      "di": 1,
+      "n": 12,
+      "end": 765,
+      "lb": 720,
+      "poolEnd": 585,
+      "poolLB": 180,
+      "fin": 765,
+      "finLB": 720,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 8,
+      "end": 780,
+      "lb": 720,
+      "poolEnd": 225,
+      "poolLB": 90,
+      "fin": 780,
+      "finLB": 720,
+      "poSlack": 60
+     },
+     {
+      "di": 3,
+      "n": 12,
+      "end": 840,
+      "lb": 745,
+      "poolEnd": 480,
+      "poolLB": 225,
+      "fin": 840,
+      "finLB": 745,
+      "poSlack": 95
+     },
+     {
+      "di": 4,
+      "n": 19,
+      "end": 870,
+      "lb": 700,
+      "poolEnd": 585,
+      "poolLB": 180,
+      "fin": 830,
+      "finLB": 700,
+      "poSlack": 125
+     }
+    ],
+    "finApart": 0,
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 45,
+    "refOtherCat": 2,
+    "refSpread": 2,
+    "refUneven": 5,
+    "noRefAvoid": 0,
+    "teamChg": 70,
+    "teamChgMax": 3,
+    "catChg": 32,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 32,
+    "breaks": 40,
+    "maxWait": 165,
+    "idlePool": 1025,
+    "idlePO": 370,
+    "poWaitMax": 225,
+    "poWaits": 15,
+    "poWaitsWave": 7,
+    "poWaitsTogether": 7,
+    "poWaitWho": [
+     "2:main SF1 d2 10:30 on Court 2, court 11 free at d2 09:30 (together)",
+     "3:main R16-3 d2 08:55 on Court 5, court 11 free at d2 08:30 (wave)",
+     "3:main R16-4 d2 09:20 on Court 5, court 11 free at d2 08:30 (wave)",
+     "3:main QF1 d2 09:30 on Court 3, court 11 free at d2 08:55 (together)",
+     "3:main QF2 d2 09:30 on Court 4, court 11 free at d2 08:55 (together)",
+     "3:main QF4 d2 10:30 on Court 4, court 11 free at d2 09:45 (wave)",
+     "3:main SF2 d2 11:30 on Court 5, court 11 free at d2 10:30 (together)",
+     "4:main R16-3 d2 09:40 on Court 7, court 11 free at d2 09:15 (wave)",
+     "4:main R16-4 d2 09:40 on Court 8, court 11 free at d2 09:15 (wave)",
+     "4:main QF1 d2 10:05 on Court 7, court 11 free at d2 09:40 (together)",
+     "4:main QF2 d2 10:05 on Court 8, court 11 free at d2 09:40 (together)",
+     "4:main QF3 d2 11:05 on Court 7, court 11 free at d2 10:05 (wave)",
+     "4:main QF4 d2 11:05 on Court 8, court 11 free at d2 10:05 (wave)",
+     "4:main SF1 d2 12:05 on Court 7, court 11 free at d2 11:05 (together)",
+     "4:cons F d2 13:00 on Court 8, court 11 free at d2 09:15 (aligned)"
+    ],
+    "poWaitsAligned": 1
+   },
+   "fp": {
+    "build": "126:1b7ac2082dacd384",
+    "lite": "126:26ef8fe02d57168f",
+    "po": "126:1b7ac2082dacd384",
+    "relay": "126:c9f0d7acc7787328",
+    "fill": "126:7d1b800d896ad8c5",
+    "absent": "123:bd2ae25bd30e2675",
+    "absent3": "126:1b7ac2082dacd384",
+    "adjust": "126:0bfb530096109c58",
+    "swiss": "126:1b7ac2082dacd384"
+   },
+   "ops": {
+    "lite": {
+     "ms": 1971,
+     "n": 126
+    },
+    "po": {
+     "ms": 124,
+     "same": true
+    },
+    "relay": {
+     "ms": 290,
+     "n": 39,
+     "moved": 38
+    },
+    "fill": {
+     "ms": 50,
+     "cleared": 42,
+     "n": 42,
+     "left": 0
+    },
+    "absent": {
+     "ms": 79,
+     "bracket": "redrawn",
+     "changes": 3,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 44,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 120,
+     "n": 87,
+     "moved": 58,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 1,
+     "skipped": true
+    }
+   },
+   "desc": "4x4:7,4x4:12,4x4:8,2x2:12,4x4:19 C12 D2 08:30-17:30 min2 net-never mp1 rc2 poDay1 byCourt dayCourts mlen rfmt minOwn pref third cons",
+   "order": 17,
+   "wallMs": 14505
+  },
+  {
+   "id": "r1-250",
+   "fails": [
+    {
+     "rule": "SLOW",
+     "detail": "70094 ms"
+    }
+   ],
+   "counts": {
+    "SLOW": 1
+   },
+   "buildMs": 70094,
+   "teams": 61,
+   "cats": 4,
+   "matches": 243,
+   "courts": 12,
+   "days": 1,
+   "m": {
+    "end": "d2 07:00",
+    "endW": 1260,
+    "lb": 1035,
+    "lbCourt": 1025,
+    "gap": 225,
+    "gapRef": 225,
+    "poolEndW": 1020,
+    "poolLB": 834,
+    "poolGap": 186,
+    "poSlack": 130,
+    "finGap": 2430,
+    "fin": "0:d2 07:00(+730) 1:d2 04:00(+225) 2:d2 05:50(+720) 3:d2 07:00(+755)",
+    "lateN": 93,
+    "lateMin": 600,
+    "close": "21:00",
+    "cats": [
+     {
+      "di": 0,
+      "n": 18,
+      "end": 1260,
+      "lb": 530,
+      "poolEnd": 900,
+      "poolLB": 300,
+      "fin": 1260,
+      "finLB": 530,
+      "poSlack": 130
+     },
+     {
+      "di": 1,
+      "n": 23,
+      "end": 1260,
+      "lb": 1035,
+      "poolEnd": 1020,
+      "poolLB": 795,
+      "fin": 1080,
+      "finLB": 855,
+      "poSlack": 0
+     },
+     {
+      "di": 2,
+      "n": 9,
+      "end": 1190,
+      "lb": 470,
+      "poolEnd": 900,
+      "poolLB": 300,
+      "fin": 1190,
+      "finLB": 470,
+      "poSlack": 120
+     },
+     {
+      "di": 3,
+      "n": 11,
+      "end": 1260,
+      "lb": 505,
+      "poolEnd": 1020,
+      "poolLB": 300,
+      "fin": 1260,
+      "finLB": 505,
+      "poSlack": 35
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 1,
+    "noRefSwiss": 0,
+    "refOutPool": 53,
+    "refOtherCat": 12,
+    "refSpread": 1,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 276,
+    "teamChgMax": 10,
+    "catChg": 85,
+    "netChg": 0,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 212,
+    "maxWait": 375,
+    "idlePool": 935,
+    "idlePO": 120,
+    "poWaitMax": 85,
+    "poWaits": 11,
+    "poWaitsWave": 4,
+    "poWaitsTogether": 6,
+    "poWaitWho": [
+     "0:main R32-2 d2 01:25 on Court 10, court 5 free at d2 01:00 (wave)",
+     "0:main R16-3 d2 02:00 on Court 11, court 5 free at d2 01:00 (together)",
+     "0:main R16-4 d2 02:00 on Court 12, court 5 free at d2 01:00 (together)",
+     "0:main R16-1 d2 02:00 on Court 9, court 5 free at d2 01:25 (together)",
+     "0:main R16-5 d2 02:15 on Court 2, court 5 free at d2 01:00 (other)",
+     "0:main R16-6 d2 02:25 on Court 10, court 5 free at d2 01:00 (wave)",
+     "0:main R16-7 d2 02:25 on Court 11, court 5 free at d2 01:00 (wave)",
+     "2:main QF2 d2 02:00 on Court 1, court 5 free at d2 01:00 (wave)",
+     "3:main QF2 d2 04:00 on Court 8, court 8 free at d2 03:25 (together)",
+     "3:main QF3 d2 04:00 on Court 9, court 9 free at d2 03:25 (together)",
+     "3:main QF4 d2 04:00 on Court 12, court 12 free at d2 03:25 (together)"
+    ]
+   },
+   "fp": {
+    "build": "243:43f13a0d615130dd",
+    "det": "243:43f13a0d615130dd",
+    "pick": "243:e6dc01a35d82232a",
+    "lite": "243:b73614bb2b177412",
+    "delays": "243:49e5e7832b0adb27",
+    "po": "243:43f13a0d615130dd",
+    "relay": "243:5f88326aa98ef200",
+    "fill": "243:8c048ba6dbb418bc",
+    "absent": "232:25503702d29d6438",
+    "absent3": "243:43f13a0d615130dd",
+    "adjust": "243:c115a337a44c708f",
+    "swiss": "243:43f13a0d615130dd"
+   },
+   "ops": {
+    "det": {
+     "ms": 59913,
+     "same": true
+    },
+    "pick": {
+     "ms": 65849,
+     "kind": "changes",
+     "picked": true
+    },
+    "lite": {
+     "ms": 9958,
+     "n": 243
+    },
+    "delays": {
+     "ms": 16632,
+     "tries": 8
+    },
+    "po": {
+     "ms": 43,
+     "same": true
+    },
+    "relay": {
+     "ms": 595,
+     "n": 135,
+     "moved": 133
+    },
+    "fill": {
+     "ms": 14,
+     "cleared": 80,
+     "n": 80,
+     "left": 1
+    },
+    "absent": {
+     "ms": 22,
+     "bracket": "redrawn",
+     "changes": 11,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 15,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 58,
+     "n": 164,
+     "moved": 106,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "6x6:18,6x6:23,6x6:9,6x6:11 C12 D1 10:00-21:00 way-po net-never mp2 rc2 late mlen rfmt rdur cons overall minOwn poolCount netH",
+   "order": 18,
+   "wallMs": 223321
+  },
+  {
+   "id": "r1-298",
+   "fails": [],
+   "counts": {},
+   "buildMs": 10187,
+   "teams": 47,
+   "cats": 4,
+   "matches": 133,
+   "courts": 11,
+   "days": 1,
+   "m": {
+    "end": "20:05",
+    "endW": 695,
+    "lb": 595,
+    "lbCourt": 589,
+    "gap": 100,
+    "gapRef": 100,
+    "poolEndW": 450,
+    "poolLB": 391,
+    "poolGap": 59,
+    "poSlack": 175,
+    "finGap": 720,
+    "fin": "0:20:00(+310) 1:18:00(+200) 2:20:05(+100) 3:18:30(+110)",
+    "lateN": 0,
+    "lateMin": 0,
+    "close": "20:30",
+    "cats": [
+     {
+      "di": 0,
+      "n": 10,
+      "end": 690,
+      "lb": 380,
+      "poolEnd": 340,
+      "poolLB": 205,
+      "fin": 690,
+      "finLB": 380,
+      "poSlack": 175
+     },
+     {
+      "di": 1,
+      "n": 11,
+      "end": 690,
+      "lb": 430,
+      "poolEnd": 450,
+      "poolLB": 250,
+      "fin": 570,
+      "finLB": 370,
+      "poSlack": 60
+     },
+     {
+      "di": 2,
+      "n": 20,
+      "end": 695,
+      "lb": 595,
+      "poolEnd": 415,
+      "poolLB": 315,
+      "fin": 695,
+      "finLB": 595,
+      "poSlack": 0
+     },
+     {
+      "di": 3,
+      "n": 6,
+      "end": 600,
+      "lb": 490,
+      "poolEnd": 450,
+      "poolLB": 340,
+      "fin": 600,
+      "finLB": 490,
+      "poSlack": 0
+     }
+    ],
+    "noRefPool": 0,
+    "noRefPO": 0,
+    "noRefSwiss": 0,
+    "refOutPool": 22,
+    "refOtherCat": 0,
+    "refSpread": 2,
+    "refUneven": 4,
+    "noRefAvoid": 0,
+    "teamChg": 78,
+    "teamChgMax": 3,
+    "catChg": 16,
+    "netChg": 4,
+    "netOut": 0,
+    "netShort": false,
+    "prefOver": 0,
+    "breaks": 108,
+    "maxWait": 180,
+    "idlePool": 15,
+    "idlePO": 0,
+    "poWaitMax": 0,
+    "poWaits": 0,
+    "poWaitsWave": 0,
+    "poWaitsTogether": 0,
+    "poWaitWho": []
+   },
+   "fp": {
+    "build": "133:41dca4befed97da3",
+    "lite": "133:97e2594e1edef16e",
+    "po": "133:41dca4befed97da3",
+    "relay": "133:8dfdf9426843302f",
+    "fill": "133:ef93bf9e645a2c48",
+    "absent": "128:b617a5b186b2c7eb",
+    "absent3": "133:41dca4befed97da3",
+    "adjust": "133:b6819867a5436d73",
+    "swiss": "133:41dca4befed97da3"
+   },
+   "ops": {
+    "lite": {
+     "ms": 3243,
+     "n": 133
+    },
+    "po": {
+     "ms": 86,
+     "same": true
+    },
+    "relay": {
+     "ms": 285,
+     "n": 59,
+     "moved": 56
+    },
+    "fill": {
+     "ms": 26,
+     "cleared": 44,
+     "n": 44,
+     "left": 0
+    },
+    "absent": {
+     "ms": 50,
+     "bracket": "redrawn",
+     "changes": 4,
+     "noRef": 0
+    },
+    "absent3": {
+     "ms": 14,
+     "offered": false
+    },
+    "adjust": {
+     "ms": 60,
+     "n": 89,
+     "moved": 73,
+     "pause": true
+    },
+    "swiss": {
+     "ms": 0,
+     "skipped": true
+    }
+   },
+   "desc": "4x4:10,4x4:11,4x4:20,6x6:6 C11 D1 08:30-20:30 net-few mp2 rc2 noPair mlen rfmt third cons catStart rdur plan",
+   "order": 19,
+   "wallMs": 14076
+  }
+ ]
+}

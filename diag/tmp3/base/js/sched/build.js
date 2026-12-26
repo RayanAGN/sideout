@@ -855,7 +855,6 @@ function buildEvent0(ev, seedNum, pick, lite) {
     completeUntilSound(cands, full, tryFull, SEARCH.moreIfBroken[mode]);
     /* 4. the best one, or the option the organizer picked */
     const rec = groupedOf(ev, full, bestOf(full));
-    if (!lite) full.forEach(f => console.log('DBG C ' + JSON.stringify(f.v) + ' pc=' + f.m.poolChg + ' ap=' + f.m.apart + ' st=' + f.m.strays + ' net=' + f.m.netChg + ' nr=' + f.m.noRef + ' ' + (f === rec ? 'REC ' : '') + (f === bestOf(full) ? 'BEST ' : '') + f.sig.replace(/"pref":\{[^}]*\},?/, '').slice(0, 150)));
     keepSchedule(ev, divs, slots, base, full, rec, (pick && full.find(x => x.sig === pick)) || rec);
   } finally {
     BUILD = outer;
