@@ -1582,6 +1582,7 @@ function tightPool(ev, divs, slots, L, P, budget, strict) {
   const go = (i, end) => {
     if (i === order.length) return true;
     if (++nodes > TIGHT_NODES || --budget.left < 0) return false;
+    window.__steps = (window.__steps || 0) + 1; /* TEMP-COUNT */
     const x = order[i];
     /* a strict order: never in a round before the match that comes before it (the same round is in order, as the placers) */
     for (let s = strict && i ? put[i - 1][0] : s0; s <= end; s++) {

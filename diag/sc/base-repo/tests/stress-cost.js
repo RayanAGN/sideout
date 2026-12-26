@@ -357,7 +357,7 @@ function pageBench(){
     const fail = (rule, detail) => { out.counts[rule] = (out.counts[rule] || 0) + 1; if (out.fails.filter(f => f.rule === rule).length < 8) out.fails.push({ rule, detail }); };
     try {
       ev = B.make(spec);
-      const __n = { c: 0, t: 0, p: 0 }; const __oc = window.completeLayout, __ot = window.tighten, __op = window.tightPool; window.completeLayout = function (...a) { __n.c++; return __oc.apply(this, a); }; window.tighten = function (...a) { __n.t++; return __ot.apply(this, a); }; window.tightPool = function (...a) { __n.p++; return __op.apply(this, a); }; buildEvent(ev); window.completeLayout = __oc; window.tighten = __ot; window.tightPool = __op; out.buildMs = __n.c * 1000000 + __n.t * 1000 + __n.p;
+      let __c = 0, __t = 0; const __oc = window.completeLayout, __ot = window.tighten; window.completeLayout = function (...a) { __c++; return __oc.apply(this, a); }; window.tighten = function (...a) { __t++; return __ot.apply(this, a); }; window.__steps = 0; buildEvent(ev); window.completeLayout = __oc; window.tighten = __ot; out.buildMs = __c * 1e8 + __t * 1e6 + Math.round(window.__steps / 100);
       B.check(ev, out, fail);
       out.ids = B.ids(ev); out.fp = { build: B.fp(ev, out.ids) };
       if (spec.validate) out.vdiff = B.vdiff(ev, out.counts, 'build', []);
