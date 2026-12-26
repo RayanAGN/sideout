@@ -1,0 +1,2 @@
+# Python writes these when the tests run: never part of the site
+__pycache__/
