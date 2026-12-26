@@ -1,0 +1,4 @@
+const repo=process.argv[2];const {load,tournament}=require(repo+'/tests/unit/load.js');const app=load('js/sched/build.js');
+app.run(`globalThis.__t={};for(const n of ['tightenBest','tighten','placePlayoffs','polish','retimePools','assignRefs','packTape','packPools','regroup','objective','quickScore','searchSchedules']){try{const f=eval(n);eval(n+'=function(...a){const t=performance.now();try{return f.apply(this,a)}finally{const o=__t[n]=__t[n]||[0,0];o[0]+=performance.now()-t;o[1]++}}'.replaceAll('n]','"'+n+'"]'))}catch(e){__t[n]=String(e.message)}}`);
+const cats=[['Men',27],['Women',22],['Coed',18],['Open',8]].map(([gender,n])=>({gender,type:'4x4',n}));
+const ev=tournament(app,{courts:16,slot:30,set:{minGames:4},end:'17:00',cats});const t=Date.now();app.buildEvent(ev);console.log(repo,Date.now()-t,'ms end',app.hm(ev.report.me.end),JSON.stringify(app.run('__t'),(k,v)=>typeof v==='number'?Math.round(v):v));
