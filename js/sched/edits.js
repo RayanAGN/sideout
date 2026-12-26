@@ -226,8 +226,9 @@ function placeOnce(ev, d, list, frozen, o, inRow) {
 /* 18.39 (Chris: "change one category and freeze the others, so it optimizes a new schedule without touching the rest... you can
    see it before accepting"). The matches of one category are placed again in the court time left free by everything else:
    - nothing played yet in the category: its matches are made again from its current settings (pools, formats, lengths, playoffs);
-   - something is played or under way: those matches stay, the matches to come keep their teams and are placed again from now on
-     (18.157: a match under way was moved, and a category under way with no score entered yet was drawn again).
+   - something is played, under way or its time has passed (relayKeeps): those matches stay, the matches to come keep their teams,
+     take the length set now and are placed again from now on (18.157: a match under way was moved, and a category under way with no
+     score entered yet was drawn again).
    Every other match of the day is an obstacle that does not move. Returns the plan without changing anything.
    18.153 (Rayan, 26 Dec. 2026: a third match in a row « ne devrait JAMAIS ARRIVER »): the plan is made with the ideal number of
    matches in a row; only when the organizer allows more and the day then ends after closing time is it made again with his
@@ -243,13 +244,14 @@ function relayPlan(ev, d) {
 }
 
 /* The matches of the category that « redo this category » leaves alone. Before the start, only one that has a score; once started,
-   every match settled. But when a team or a setting changed and no match of the category is played or under way yet, only the clock
-   says that it began: it is made again, or the team that just joined would have no match and nothing would say so. */
+   every match settled. One exception: a team that joined during the first round has no match in the schedule. While no match of the
+   category is played, marked under way or over, the category is made again with it, as before the start; otherwise that team would
+   stay without a match and nothing would say so. */
 function relayKeeps(ev, d) {
   if (!ev.started) return played;
-  const changed = ev.schedStale || ev.schedSig !== sig(ev);
-  const onCourt = S.matches.some(m => m.ev === ev.id && m.div === d.id && (played(m) || m.live));
-  return changed && !onCourt ? played : settled;
+  const mine = S.matches.filter(m => m.ev === ev.id && m.div === d.id);
+  const left = d.teams.some(t => !mine.some(m => m.home === t || m.away === t));
+  return left && !mine.some(m => played(m) || m.live || mEnd(m) <= Date.now()) ? played : settled;
 }
 
 /* relayPlan, with at most inRow pool matches in a row for a team: the category alone is built so, then placed so. */
@@ -261,8 +263,10 @@ function relayOnce(ev, d, inRow) {
   let list;
   let pools = null;
   let plan = null;
-  if (begun) list = JSON.parse(JSON.stringify(mine0.filter(m => !stays(m))));
-  else {
+  if (begun) {
+    list = JSON.parse(JSON.stringify(mine0.filter(m => !stays(m))));
+    list.forEach(m => newLength(ev, d, m));
+  } else {
     const sc = JSON.parse(JSON.stringify(ev));
     sc.id = ev.id + 'rl';
     sc.divs = sc.divs.filter(x => x.id === d.id);

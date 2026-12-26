@@ -359,6 +359,40 @@ test('« Redo this category » when only the clock says it began: a team that ju
   d.pools[0].teams.push('late');
   assert.ok(!app.relayApply(ev, d).refused);
   assert.ok(app.S.matches.some(m => m.home === 'late' || m.away === 'late'));
+  /* later, with nothing new, nothing under way moves */
+  setClock(app, '10:20');
+  const begun = () => app.S.matches.filter(m => m.start < app.run('Date.now()')).map(m => [m.id, m.start, m.court].join('|')).sort();
+  const was = begun();
+  app.relayApply(ev, d);
+  same(begun(), was);
+});
+
+test('« Redo this category » once started: a change in another category does not move a match under way', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, cats: [{ n: 8 }, { n: 8 }] });
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '09:10');
+  ev.divs[1].teams.pop();
+  ev.schedStale = true;
+  const now = app.run('Date.now()');
+  const begun = () => app.S.matches.filter(m => m.div === 'c1' && m.start < now).map(m => [m.id, m.start, m.court].join('|')).sort();
+  const was = begun();
+  assert.ok(was.length > 0);
+  app.relayApply(ev, ev.divs[0]);
+  same(begun(), was);
+});
+
+test('« Redo this category » once started: the matches to come take the new length of the category', () => {
+  const app = load('js/sched/edits.js');
+  const ev = tournament(app, { courts: 4, cats: [{ n: 8 }] });
+  app.buildEvent(ev);
+  ev.started = true;
+  setClock(app, '09:05');
+  ev.divs[0].mlen = 40;
+  assert.ok(!app.relayApply(ev, ev.divs[0]).refused);
+  const later = app.S.matches.filter(m => m.stage === 'pool' && m.start > app.run('Date.now()'));
+  assert.ok(later.length > 0 && later.every(m => app.mLen(m) === 40 * 60000));
 });
 
 test('« Redo this category » with nothing changed ends no later: the consolation final never takes a semi-final\'s court', () => {
